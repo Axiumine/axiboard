@@ -111,7 +111,10 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     sleep: (ms, signal) => delay(ms, undefined, { signal }),
   });
   const followKeys = screen.holdKeysWhile(() => control.key !== null);
-  screen.onStop(() => { control.pause('screen'); });
+  screen.onStop((isTurnedOff?: boolean) => {
+    if (isTurnedOff === true) control.turnedOff();
+    else control.pause('screen');
+  });
   registerScreenControl(ipcMain, { isFrame: page => frame.isPage(page), now: () => control.now(), ask: decide });
   board.work.useScreen(control);
   const isOfItsStep = (id: string): boolean => control.key !== null && sessions.startedFor(control.key).some(({ sessionId }) => currentId(sessionId) === id);

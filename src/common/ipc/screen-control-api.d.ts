@@ -13,6 +13,21 @@ export type ControlPause = 'asked' | 'user' | 'caps' | 'unseen' | 'screen' | 'su
 export type ControlDoing = 'asking' | 'looking' | 'thinking' | 'waiting' | 'acting';
 export type ControlAct = 'click' | 'double-click' | 'right-click' | 'drag' | 'scroll' | 'type' | 'keys';
 
+/** What it does once the user clicks on it. The names are to be put between quotes: they have none. */
+export interface ControlQuestion {
+  name: ControlAct;
+  target: string;
+  /** The name the system gives what it is on; '' when it gives none. */
+  isCalled: string;
+  keys: string;
+  /** What it types, all of it. */
+  text: string;
+  /** What it may lead to, as far as its names say. */
+  may: ('deletes' | 'moves' | 'overwrites' | 'publishes')[];
+  /** The picture where it goes, or of the whole window: as wide as `width`, with the place as a part of its sides, from 0 to 1. */
+  seen: { image: string; width: number; at: { x: number; y: number } | null }[];
+}
+
 /** A control as the user sees it. */
 export interface ControlNow {
   /** By its name in the plan. */
@@ -24,8 +39,7 @@ export interface ControlNow {
   why: ControlPause | null;
   /** What it does now, or did last; `target` is what whoever thinks calls it. */
   act: { name: ControlAct; target: string } | null;
-  /** What it does once the user clicks on it; `isCalled` is the name the system gives what it is on, '' when it gives none. */
-  asks: { name: ControlAct; target: string; isCalled: string; keys: string } | null;
+  asks: ControlQuestion | null;
   /** Null until it has the user's yes. */
   leftMs: number | null;
   /** Who gets the pictures, and how many went; null when they stay on this computer. */

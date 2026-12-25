@@ -6,7 +6,7 @@
 // while it is paused.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { asksAbout, CLAUDE, controlled, DONE, next, typed, until } = require('../testing/screen-control');
+const { asksAbout, CLAUDE, knowing: controlled, sayDoIt, DONE, next, typed, until } = require('../testing/screen-control');
 const { settled } = require('../testing/reasoning');
 const { windowOf } = require('../testing/screen-fakes');
 
@@ -246,11 +246,14 @@ test('without its frame in sight nothing is done: it pauses', async () => {
 
 test('a menu of the app is the app\'s, and one of another program is not', async () => {
   const menu = more => ({ ...windowOf({ app: 'Numbers' }), id: 'menu', isMenu: true, ...more });
-  const its = controlled({ answers: [next()] });
-  its.front = menu();
-  assert.equal(await its.run(), '');
-  assert.deepEqual([its.acts().length, its.did.some(([what]) => what === 'raise')], [1, false]);
-  for (const over of [menu({ app: 'Mail' }), menu({ isMenu: false })]) {
+  // One that says of which window it is, is that one's alone.
+  for (const over of [menu(), menu({ of: '7' })]) {
+    const its = controlled({ answers: [next()] });
+    its.front = over;
+    assert.equal(await its.run(), '');
+    assert.deepEqual([its.acts().length, its.did.some(([what]) => what === 'raise')], [1, false]);
+  }
+  for (const over of [menu({ app: 'Mail' }), menu({ isMenu: false }), menu({ of: '9' })]) {
     const other = controlled({ answers: [next()] });
     other.front = over;
     other.raises = false;
@@ -320,11 +323,8 @@ test('an act that a pause cut short is written down as such, and one that may ha
     assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'done'], what);
     assert.ok(world.recorded.some(([, { outcome }]) => outcome === 'stopped'), what);
     assert.match(world.asked[1].user, /interrupted, and some of it may be done already/);
-    world.pass(600);
-    world.control.doIt();
-    await until(() => world.control.now() === null || world.control.now().why === 'sure');
-    world.stop();
-    await ended;
+    sayDoIt(world);
+    assert.deepEqual([await ended, world.acts().length], ['', 2], what);
   }
 });
 

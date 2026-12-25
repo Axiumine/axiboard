@@ -82,17 +82,72 @@ html,
   -webkit-line-clamp: 3;
 }
 
-/* What it asks about, with the yes beside it. */
-.screen-control-asks {
+/* What it asks about: all of it can be read, and the yes is always there under it. */
+.screen-control > .screen-control-asks {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.screen-control-question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.screen-control-question > * {
+  flex: none;
+}
+
+.screen-control-may {
+  color: var(--axc-plain-f08098);
+}
+
+.screen-control-text {
+  padding: 5px 8px;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.screen-control-seen {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.screen-control-picture {
+  position: relative;
+  max-width: 100%;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.screen-control-picture img {
+  display: block;
+  width: 100%;
+}
+
+/* Around the place, in two colours, so that it is seen on any window. */
+.screen-control-place {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--axc-border-f08098);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--axc-plain-1a1a26);
 }
 
 .screen-control .screen-control-asks button {
   flex: none;
-  padding: 5px 14px;
   border-color: var(--axc-border-8088ff);
 }
 

@@ -47,6 +47,23 @@ export function shortName(name: string): string {
   return line.length > GLANCE ? `${line.slice(0, GLANCE).replace(/[\uD800-\uDBFF]$/, '')}…` : line;
 }
 
+/** Whatever opens or closes a quote, straight or curly. */
+const QUOTES = /["\u201C-\u201F\u00AB\u00BB\u2039\u203A\u275D\u275E\u300C-\u300F\u301D-\u301F\uFF02]/g;
+const [MOST_START, MOST_END] = [80, 60];
+/**
+ * A name an agent may have written, for a page that puts it between quotes of its own: none in it ends them, and nothing
+ * in it is unseen. Of a long one both ends are there, with how much is left out between them.
+ */
+export function inQuotes(name: string): string {
+  const line = onOneLine(name).replace(QUOTES, '\'').trim();
+  const left = line.length - MOST_START - MOST_END;
+  if (left <= 0) return line;
+  // Not in the middle of an emoji.
+  const start = line.slice(0, MOST_START).replace(/[\uD800-\uDBFF]$/, '');
+  const end = line.slice(-MOST_END).replace(/^[\uDC00-\uDFFF]/, '');
+  return `${start} [… ${left} more letters …] ${end}`;
+}
+
 /** A name an agent may have written: between quotes, on one line. */
 export function quoted(name: string): string {
   const line = onOneLine(name).replaceAll('"', '\\"');

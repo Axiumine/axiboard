@@ -4,7 +4,9 @@
 // of the window, one act proposed for it, the checks, the act, and a new
 // picture. An act is for the picture it was proposed for and no other: when the
 // window moved, or shows something else where the act goes, there is another
-// picture and another proposal. Whoever thinks proposes; that the step may go
+// picture and another proposal. What waits for the user's click is done as it
+// was shown, once they said yes, or not at all: whoever thinks has no part in it
+// any more. Whoever thinks proposes; that the step may go
 // on, that the app is one of its own, the time and the count are looked at
 // here, right before the act, and once more by the hands (hands/performer.ts).
 
@@ -12,11 +14,11 @@ import type { WorkChoice } from '../../../shared/src/settings-work';
 import { present } from '../../common/present';
 import type { ControlDoing, ControlNow, ControlPause } from '../../common/ipc/screen-control-api';
 import type { ActName } from '../hands/acts';
-import type { Hands } from '../hands/hands';
 import { NEVER, whyNever, type Never } from '../hands/never';
 import type { Done, On, Why } from '../hands/performer';
-import { quoted } from '../manage/confirm-text';
+import { inQuotes, quoted } from '../manage/confirm-text';
 import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
+import type { Lasting } from '../manage/risk-words';
 import type { Thinker } from '../reasoning/thinker';
 import type { Point } from '../screen/coordinates';
 import type { SeenWindow, Wanted } from '../screen/eyes';
@@ -26,14 +28,17 @@ import type { Shot } from '../screen/shots';
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { OnScreen } from '../voice/voice-changes';
 import { VOICE_NAME } from '../voice/voice-id';
-import type { Caution, Meant } from './caution';
+import { isCopying, isPasting, type Caution, type Meant } from './caution';
+import { Clipboard } from './clipboard';
 import { Going } from './going';
 import { Count, overAfter, Time, TURNED_OFF, type Clock } from './limits';
 import { cut, type Next } from './next-act';
+import { Pending, type Asked } from './pending';
 import { askNext } from './proposal';
+import { Quiet } from './quiet';
 import { needsYes, type ToAllow } from './question';
-import { isStill, isWhatWasAsked, placesOf, shownOf, type Asked } from './same-place';
-import { inFront, thingsAt } from './where';
+import { asShown, isStill, placesOf } from './same-place';
+import { inFront, thingsAt, type SystemHands } from './where';
 
 /** What a control sees with (screen/looks.ts): the window of an app, by its whole name, after the yes `looker` asks for. */
 export interface Sights { shoot(looker: ControlLooker, app: string, signal: AbortSignal): Promise<Shot> }
@@ -50,7 +55,7 @@ export interface Sign {
 export interface RunDeps {
   plans: Pick<PlanProposals, 'current' | 'mayGoOn' | 'mayUseApp'>;
   sights: Sights;
-  hands: Hands;
+  hands: SystemHands;
   sign: Sign;
   thinker: Pick<Thinker, 'ask'>;
   /** Asks the user; ends the call without a yes. */
@@ -66,20 +71,18 @@ export interface RunDeps {
   sleep: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
-/** Nobody at the mouse and the keyboard for so long: whoever clicked "Allow" still has a hand on it. */
-export const QUIET_MS = 1500;
-const LOOK_AGAIN_MS = 100;
-/** Longer than this they are working at something, and it is a pause. */
-const MOST_UNQUIET_MS = 20_000;
 const WAIT_MS = 1500;
-/** A click this soon after the question was on its way to something else. */
-export const READ_MS = 600;
+/** Between two looks for what the user was shown. */
+const SAME_MS = 150;
 
 const NOT_THERE = 'Another app of the plan is needed, or none has this name.';
 const PASSWORD = 'It came to a field for a password, and Axiboard never touches one. Do that part yourself, then press Try again, or Done if nothing is left.';
 const GONE = 'What moves the mouse and the keyboard has ended in the middle of something, so it stopped. Look at what was done before you press Try again.';
 const MAYBE = 'interrupted, and some of it may be done already: look for it in the picture before anything else, and do not do it twice';
 const IN_THE_WAY = 'not done: another window was in the way';
+const CHANGED = 'not done: the window had changed meanwhile';
+const CHANGED_SINCE = 'not done: the person said yes to it, but the window had changed by then';
+const NOT_OURS = 'not done: only what was copied here right before is pasted, where the system can tell: what the person copied is theirs. Type the text instead';
 const BEFORE = 'not done: it was stopped before it began';
 const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on' };
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
@@ -89,6 +92,8 @@ const whatOf = ({ name, target }: Pick<Meant, 'name' | 'target'>): string => `${
 
 type Proposed = Extract<Next, { is: 'act' }>;
 type OfWindow = Shot & { window: SeenWindow };
+/** An act right before it is done, or how the turn ends without it. */
+type Aimed = { on: On; meant: Meant } | { ends: string | null };
 interface RunOf { step: ApprovedStep; who: WorkChoice; ends: AbortSignal; caution: Caution; minutes: number }
 
 export class StepRun {
@@ -101,13 +106,13 @@ export class StepRun {
   readonly #time: Time;
   readonly #count = new Count();
   readonly #caution: Caution;
+  readonly #clipboard: Clipboard;
   /** The programs the hands were let at, by the names of the system; none in a pause. */
   readonly #held = new Set<string>();
   #isAllowed = false;
   #app: string;
-  /** What waits for the user's click, or has it. */
-  #asked: Asked | null = null;
-  #touchedAt = 0;
+  readonly #pending = new Pending();
+  readonly #quiet: Quiet;
   doing: ControlDoing = 'looking';
   act: { name: ActName; target: string } | null = null;
   /** The pictures that left the computer. */
@@ -125,6 +130,8 @@ export class StepRun {
     this.#going = new Going(ends, () => deps.plans.mayGoOn(step));
     this.#minutes = minutes;
     this.#time = new Time(deps.clock, minutes);
+    this.#clipboard = new Clipboard(deps.hands, deps.sleep);
+    this.#quiet = new Quiet(deps.clock.steady);
   }
 
   get step(): ApprovedStep { return this.#step; }
@@ -137,30 +144,23 @@ export class StepRun {
   get isHolding(): boolean { return this.#held.size > 0; }
 
   /** What it would do if the user said yes. */
-  get asks(): ControlNow['asks'] { return this.#asked && shownOf(this.#asked.meant); }
+  get asks(): ControlNow['asks'] { return this.#pending.shown; }
 
-  /** The user's click on that. It is for this act alone, on the same thing, and goes with the next pause. */
-  sayYes(): boolean {
-    const asked = this.#asked;
-    if (!asked || asked.isYes || this.#deps.clock.steady() - asked.at < READ_MS) return false;
-    asked.isYes = true;
-    this.#caution.note(whatOf(asked.meant), 'not done yet: the person was asked about it and said yes, so do it now');
-    return true;
-  }
+  /** The user's click on that. It is for this act alone, as they saw it, and goes with the next pause. */
+  sayYes(): boolean { return this.#pending.sayYes(this.#deps.clock.steady()); }
 
   /** The plan was paused, or goes on. What was begun before a pause ends with it. */
   follow(): void {
     const mayGoOn = this.#deps.plans.mayGoOn(this.#step);
-    if (mayGoOn && this.#asked?.isYes === false) this.#caution.note(whatOf(this.#asked.meant), 'not done: the person was asked about it and did not say yes');
-    // The question goes with its pause, and a yes with the next one.
-    if (this.#asked?.isYes !== mayGoOn) this.#asked = null;
+    const skipped = this.#pending.follow(mayGoOn);
+    if (skipped) this.#caution.note(whatOf(skipped), 'not done: the person was asked about it and did not say yes');
     this.#going.follow();
     if (!mayGoOn) this.letGo();
   }
 
   /** Nothing is down any more, nobody is watched, and what was true a moment ago may not be. */
   letGo(): void {
-    this.#caution.forget();
+    this.#forget();
     this.#held.clear();
     this.#deps.hands.stop();
     this.#deps.hands.end();
@@ -168,7 +168,7 @@ export class StepRun {
 
   /** Somebody is at the mouse or the keyboard. As it begins it is waited for, and then it is a pause. */
   touched(): void {
-    this.#touchedAt = this.#deps.clock.steady();
+    this.#quiet.touched();
     if (this.#held.size > 0 && this.doing !== 'waiting') this.#deps.pause('user');
   }
 
@@ -191,11 +191,12 @@ export class StepRun {
   async #turn(now: AbortSignal): Promise<string | null> {
     this.#tell('looking');
     const shot = await this.#see(now);
+    const asked = this.#pending.take();
+    if (asked) return this.#doAsked(asked, shot, now);
     this.#tell('thinking');
     const next = await this.#think(shot, now);
     this.#check(now);
     if (next.is === 'act') return this.#do(next, shot, now);
-    this.#asked = null;
     return next.is === 'done' ? '' : this.#otherwise(next, now);
   }
 
@@ -204,7 +205,7 @@ export class StepRun {
     if (next.is === 'other-app') return `The step needs an app that the plan does not name${named(next.target)}. Change the plan to add it, or do it yourself.`;
     const why = this.#count.whyNot(next);
     if (why) return why;
-    this.#caution.forget();
+    this.#forget();
     if (next.is === 'go-to') {
       this.#app = next.app;
       this.#caution.note(`go to ${quoted(next.app)}`, 'done');
@@ -215,35 +216,55 @@ export class StepRun {
   async #do({ name, act, target }: Proposed, shot: Shot, now: AbortSignal): Promise<string | null> {
     const why = this.#count.whyNot(act);
     if (why) return why;
-    const asked = this.#asked;
-    this.#asked = null;
     this.#deps.sign.makeRoom(placesOf(act));
     // The window it was proposed for, as it was: whoever thinks took a while.
     const again = await this.#shoot(now);
-    const said = whatOf({ name, target });
-    if (!isStill(shot, again, act)) return this.#missed(said, 'not done: the window had changed meanwhile');
-    const { hands, sleep } = this.#deps;
-    const on = await inFront(hands, act, again.window, ms => sleep(ms, now));
-    this.#check(now);
-    if (!on) return this.#missed(said, IN_THE_WAY);
-    const meant = { name, act, target, things: await thingsAt(hands, act) };
-    if (meant.things.some(({ isPassword }) => isPassword)) return PASSWORD;
-    if (!this.#caution.mayPaste(meant, this.#app)) return this.#missed(said, 'not done: nothing was copied in this app right before, and what the person copied is theirs');
-    if (this.#caution.asks(meant, this.#step.step.marks) && !(asked && isWhatWasAsked(asked, meant, again))) return this.#ask(meant, again);
+    if (!isStill(shot, again, act)) return this.#missed(whatOf({ name, target }), CHANGED);
+    const aimed = await this.#aim({ name, act, target }, again.window, now);
+    if ('ends' in aimed) return aimed.ends;
+    const may = this.#caution.asks(aimed.meant, this.#step.step.marks);
+    if (may) return this.#ask({ meant: aimed.meant, shot: again }, may);
     await this.#checkSign(now);
-    return this.#perform(meant, on, now);
+    return this.#perform(aimed, now);
+  }
+
+  /** What the user said yes to, just as they saw it. When it does not come to look so again, that yes is over, and it all begins anew. */
+  async #doAsked({ meant, shot }: Asked, first: OfWindow, now: AbortSignal): Promise<string | null> {
+    this.#deps.sign.makeRoom(placesOf(meant.act));
+    const same = await asShown(shot, meant.act, { first, again: () => this.#deps.sleep(SAME_MS, now).then(() => this.#shoot(now)) });
+    if (!same) return this.#missed(whatOf(meant), CHANGED_SINCE);
+    const aimed = await this.#aim(meant, same.window, now);
+    if ('ends' in aimed) return aimed.ends;
+    if (JSON.stringify(aimed.meant.things) !== JSON.stringify(meant.things)) return this.#missed(whatOf(meant), CHANGED_SINCE);
+    await this.#checkSign(now);
+    return this.#perform(aimed, now);
+  }
+
+  /** What the system says is where it goes, right before it. */
+  async #aim({ name, act, target }: Pick<Meant, 'name' | 'act' | 'target'>, window: SeenWindow, now: AbortSignal): Promise<Aimed> {
+    const { hands, sleep } = this.#deps;
+    const said = whatOf({ name, target });
+    const on = await inFront(hands, act, window, ms => sleep(ms, now));
+    this.#check(now);
+    if (!on) return { ends: this.#missed(said, IN_THE_WAY) };
+    const meant = { name, act, target, things: await thingsAt(hands, act) };
+    if (meant.things.some(thing => thing?.isPassword)) return { ends: PASSWORD };
+    if (isPasting(meant) && !await this.#clipboard.isOurs(this.#app)) return { ends: this.#missed(said, NOT_OURS) };
+    return { on, meant };
   }
 
   /** It waits for a click on what it is about to do. */
-  #ask(meant: Meant, shot: Shot): null {
-    this.#asked = { meant, shot, at: this.#deps.clock.steady(), isYes: false };
+  #ask(asked: Asked, may: readonly Lasting[]): null {
+    this.#pending.ask(asked, may, this.#deps.clock.steady());
     this.#deps.pause('sure');
     return null;
   }
 
-  async #perform(meant: Meant, on: On, now: AbortSignal): Promise<string | null> {
-    this.act = { name: meant.name, target: cut(meant.target) };
+  async #perform({ meant, on }: { meant: Meant; on: On }, now: AbortSignal): Promise<string | null> {
+    this.act = { name: meant.name, target: inQuotes(meant.target) };
     this.#tell('acting');
+    const copied = isCopying(meant) ? await this.#clipboard.count() : null;
+    this.#check(now);
     // Hands that fail are gone, and nobody can say how far they came.
     const acting = this.#deps.hands.act(meant.act, on).catch(() => null);
     this.acting = acting;
@@ -252,8 +273,9 @@ export class StepRun {
     if (done?.done) {
       this.#count.done();
       this.#caution.note(whatOf(meant), 'done');
-      this.#caution.done(meant, this.#app);
-      if (now.aborted) this.#caution.forget();
+      this.#caution.done(meant);
+      if (now.aborted) this.#forget();
+      else if (isCopying(meant)) await this.#clipboard.copied(this.#app, copied, now);
       return null;
     }
     return this.#cutShort(meant, done);
@@ -272,14 +294,21 @@ export class StepRun {
   /** Of what was begun nobody knows how far it came; of what was not, it is known that nothing was done. */
   #noteCut(meant: Meant, done: Exclude<Done, { done: true }> | null): void {
     const isBegun = done?.did !== 0;
+    this.#forget();
     if (isBegun) this.#caution.cutShort(meant);
-    else this.#caution.forget();
     this.#caution.note(whatOf(meant), isBegun ? MAYBE : NOT_BEGUN[done.why]);
   }
 
+  /** Nothing was done, and whatever kept it from being done may have changed what was true right after the last act. */
   #missed(what: string, how: string): string | null {
+    this.#forget();
     this.#caution.note(what, how);
     return this.#missedTooOften();
+  }
+
+  #forget(): void {
+    this.#caution.forget();
+    this.#clipboard.forget();
   }
 
   #missedTooOften(): string | null {
@@ -295,10 +324,12 @@ export class StepRun {
     if (this.#held.has(app)) return shot;
     this.#held.add(app);
     this.#tell('waiting');
-    this.#touchedAt = this.#deps.clock.steady();
     await this.#deps.hands.begin({ apps: [...this.#held], seconds: Math.floor(this.#time.leftMs() / 1000) });
     this.#deps.record(this.#step, { action: 'look', app: this.#app, outcome: 'done' });
-    await this.#untilQuiet(now);
+    await this.#quiet.comes(async (ms) => {
+      this.#check(now);
+      await this.#deps.sleep(ms, now);
+    }, () => { this.#deps.pause('user'); });
     this.#tell('looking');
     return this.#shoot(now);
   }
@@ -310,17 +341,8 @@ export class StepRun {
     const { window } = shot;
     // By its whole name, whoever looked for it.
     if (!window || ![window.app, window.program ?? ''].some(name => isNamed(name, this.#app))) return refuse(NOT_THERE);
-    this.#checkNever(window);
+    checkNever(window);
     return { ...shot, window };
-  }
-
-  async #untilQuiet(now: AbortSignal): Promise<void> {
-    const since = this.#deps.clock.steady();
-    while (this.#deps.clock.steady() - this.#touchedAt < QUIET_MS) {
-      if (this.#deps.clock.steady() - since > MOST_UNQUIET_MS) this.#deps.pause('user');
-      this.#check(now);
-      await this.#deps.sleep(LOOK_AGAIN_MS, now);
-    }
   }
 
   readonly #looker: ControlLooker = {
@@ -333,12 +355,14 @@ export class StepRun {
 
   async #allow(wanted: Wanted, { signal, code }: Asking): Promise<void> {
     if (wanted.kind !== 'app') return refuse(NOT_THERE);
-    this.#checkNever({ app: wanted.app, title: '', isOurs: false });
-    const asked = { step: this.#step, who: this.#who, app: wanted.app, code, isClickOnly: this.#isAllowed || this.#deps.plans.current()?.answers === 'click', minutes: this.#minutes };
+    checkNever({ app: wanted.app, title: '', isOurs: false });
+    const asked = { step: this.#step, who: this.#who, app: wanted.app, code, isClickOnly: this.#isAllowed || this.#deps.plans.current()?.answers === 'click', minutes: this.#minutes, asksEach: this.#deps.hands.whatIs === undefined };
     if (code !== null || (!this.#isAllowed && needsYes(asked))) {
       this.#tell('asking');
       await this.#deps.allow(asked, signal);
     }
+    // It ended, or was paused, as the yes came.
+    if (signal.aborted) refuse(CANCELLED);
     if (this.#isAllowed) return;
     this.#isAllowed = true;
     this.#time.begin();
@@ -348,9 +372,8 @@ export class StepRun {
   // --- Thinking ---
 
   #think(shot: Shot, now: AbortSignal): Promise<Next> {
-    const { plans, thinker } = this.#deps;
-    const asked = { goal: present(plans.current(), 'the plan').content.goal, step: this.#step.step, app: this.#app, before: this.#caution.before };
-    return askNext(shot, asked, { thinker, who: this.#who, signal: now, sent: () => { if (this.#who.provider !== 'local') this.pictures += 1; } });
+    const asked = { goal: present(this.#deps.plans.current(), 'the plan').content.goal, step: this.#step.step, app: this.#app, before: this.#caution.before };
+    return askNext(shot, asked, { thinker: this.#deps.thinker, who: this.#who, signal: now, sent: () => { if (this.#who.provider !== 'local') this.pictures += 1; } });
   }
 
   // --- The checks ---
@@ -362,11 +385,6 @@ export class StepRun {
     if (this.#time.leftMs() <= 0) refuse(overAfter(this.#minutes));
   }
 
-  #checkNever(window: Pick<SeenWindow, 'app' | 'title' | 'isOurs' | 'program'>): void {
-    const never = whyNever(window);
-    if (never) refuse(`Axiboard never uses ${quoted(window.app)}: ${NEVER[never]}`);
-  }
-
   async #checkSign(now: AbortSignal): Promise<void> {
     if (!(await this.#deps.sign.isSeen())) this.#deps.pause('unseen');
     this.#check(now);
@@ -376,6 +394,11 @@ export class StepRun {
     this.doing = doing;
     this.#deps.changed();
   }
+}
+
+function checkNever(window: Pick<SeenWindow, 'app' | 'title' | 'isOurs' | 'program'>): void {
+  const never = whyNever(window);
+  if (never) refuse(`Axiboard never uses ${quoted(window.app)}: ${NEVER[never]}`);
 }
 
 const cameInTheWay = (app: string, never: Never | undefined): string => `${quoted(app)} came in the way, and Axiboard never uses it. ${never ? NEVER[never] : ''}`.trim();

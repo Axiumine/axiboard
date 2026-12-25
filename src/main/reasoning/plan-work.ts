@@ -14,6 +14,7 @@ import { isSame, type ApprovedStep, type Exact, type PlanProposals, type PlanVie
 import { Refusal } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
 import { NotStarted, type Started, type VoiceSessions } from '../voice/voice-sessions';
+import { ReasoningProblem } from './problem';
 
 export interface PlanWorkDeps {
   plans: PlanProposals;
@@ -34,6 +35,8 @@ export interface ScreenWork {
   whatLeft(key: string): string;
   /** The plan changed: it was paused, or goes on. */
   follow(): void;
+  /** The user took back their yes to whoever thinks. */
+  disallowed(provider: string): void;
 }
 
 const HOUR = 3600;
@@ -68,6 +71,11 @@ export class PlanWork {
 
   constructor(deps: PlanWorkDeps) {
     this.#deps = deps;
+  }
+
+  /** The user took back their yes to whoever thinks: a step that shows them the screen is over. */
+  disallowed(provider: string): void {
+    this.#screen?.disallowed(provider);
   }
 
   /** What uses the screen is made after this; null when nothing does any more. */
@@ -201,7 +209,7 @@ export class PlanWork {
 
   #wordsOf(err: unknown): string {
     if (err instanceof NotStarted) return `${err.message} ${err.why}`.trim();
-    if (err instanceof Refusal) return err.message;
+    if (err instanceof Refusal || err instanceof ReasoningProblem) return err.message;
     this.#deps.log.error('[voice] a step of a plan failed:', err);
     return WENT_WRONG;
   }

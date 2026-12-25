@@ -16,7 +16,7 @@ const claude = { provider: 'claude', model: '', effort: '' };
 function asking(t, more = {}, signal = new AbortController().signal) {
   const confirmations = new Confirmations({ changed: () => {} });
   t.after(() => { confirmations.closeAll(); });
-  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, stops: 'Touch the mouse.' };
+  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, stops: 'Touch the mouse.' };
   const allowed = allowControl(confirmations, asked, signal).then(() => 'yes', err => err.message);
   return { confirmations, allowed, question: confirmations.list()[0], said: Object.fromEntries(confirmations.list().flatMap(({ details }) => details.map(({ label, value }) => [label, value]))) };
 }
@@ -50,6 +50,12 @@ test('once a text that others wrote came into the conversation, only a click say
   assert.equal(asking(t, { who: claude, isClickOnly: true }).question.answers, 'click');
 });
 
+test('where the system does not say what is under the mouse, it says that each click is asked about, but in a step that has its own', (t) => {
+  assert.equal(asking(t, { who: claude }).said['It asks'], undefined);
+  assert.match(asking(t, { who: claude, asksEach: true }).said['It asks'], /^On this system Axiboard asks before each click/);
+  assert.equal(asking(t, { asksEach: true, step: { marks: ['deletes'] } }).said['It asks'], undefined);
+});
+
 test('on a Mac that is locked for it, the code of the question that follows comes first', (t) => {
   const { question } = asking(t, { code: '407' });
   assert.equal(question.details[0].label, 'Then your Mac asks');
@@ -68,5 +74,5 @@ test('a no, no answer, a stop, or another question that is open: each says why n
   ending.abort();
   assert.match(await stopped.allowed, /cancelled/);
   const busy = asking(t);
-  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, stops: '' }, new AbortController().signal), /answer that one, then press Try again/);
+  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, asksEach: false, stops: '' }, new AbortController().signal), /answer that one, then press Try again/);
 });

@@ -1191,6 +1191,8 @@ A step fails when one of its sessions does not start, or is closed before it has
 
 A step of an approved plan that names an app can be done for you: Axiboard looks at the window of that app, clicks, scrolls, types and presses keys in it. This is off until you turn it on: Settings › Features › Screen › **Let Axiboard use the mouse and the keyboard**. Only the computer has that switch, and it is apart from the one that lets sessions look.
 
+**Where it works today:** on Linux with X11. On a Mac, on Windows and on Linux with Wayland the switch is there and does nothing yet: a step that uses an app stays yours, and the board says so before you approve.
+
 **One act at a time.** Axiboard takes a picture of the window, whoever thinks says the one thing to do next, Axiboard checks it, does it and takes another picture. Right before the act it takes one more: when the window has moved, or shows something else at that place, nothing is done and it begins again. What is not in the picture is never guessed: the step stops and says what is missing.
 
 **Who looks** is who thinks about your tasks, in Settings › Agents. The local model keeps the pictures on this computer. With Claude Code the step and a picture of the window go to its model before each act, with all that the window shows, so you are asked each time a control begins; the frame counts the pictures that went. They are in memory only, never in a file. Codex and OpenCode take a picture only as a file: with them such a step is yours.
@@ -1200,8 +1202,12 @@ A step of an approved plan that names an app can be done for you: Axiboard looks
 - Only the apps the step names, by their whole name, for 15 minutes; a pause does not stop that time. It is 3 minutes on a Linux that cannot tell Axiboard whether the screen is locked. Another app, or another step, goes back to the board.
 - At most 40 acts, and never the same one more than three times in a row.
 - A step marked as one that may not come back asks for a click as it begins, also in a plan you approved.
-- In a step that is not marked, a button or a key that seems to delete, move, overwrite, send or accept something **waits for your click**: the frame says "About to click “Send”. Do it?". **Do it** is a yes to that act alone, and **Skip it**, or "Axiboard, resume", goes on without it. A drag always asks. The words it knows are in Italian and in English, and it goes by the name the system gives the button, where there is one, and by what the model reads: **a button with a name it does not know is not recognised**.
-- It pastes only what it copied itself right before, in the same app: never what you had copied.
+- In a step that is not marked, some acts **wait for your click** in the frame. **Do it** is a yes to that act alone, and **Skip it**, or "Axiboard, resume", goes on without it.
+  - A button or a key that seems to delete, move, overwrite, send or accept something, by the name the system gives it or by what the model reads. The words it knows are in Italian and in English: a button with a name it does not know is not recognised.
+  - Every drag.
+  - Where the system does not say what is there, **every click, Enter and Space, and the first text in each field**: what the model calls a thing proves nothing. Today that is everywhere, as Axiboard does not ask Linux for the names yet.
+- What the frame shows you as it asks is **the picture itself**, with a ring around the place, and all the text it would type. Go by that, not by the name. After your yes Axiboard does that very act, if the window still looks as it did there; otherwise it looks again and asks anew.
+- It pastes only what it copied itself right before, in the same app: never what you had copied. It knows by how often the clipboard changed, never by what is in it, and where the system does not tell that, it does not paste.
 - A field for a password stops the step, where the system says that it is one.
 
 What a window shows was written by others. It can lead whoever thinks to a wrong click; it cannot add an app, time or a kind of act.
@@ -1215,6 +1221,7 @@ What a window shows was written by others. It can lead whoever thinks to a wrong
 | "Stop", "pause", "aspetta", without the name | Only while [Always listening](#always-listening) is on. Nothing else you say is heard meanwhile. A "stop" in the middle of a longer sentence is not recognised |
 | "Axiboard, resume", "Axiboard, riprendi" | It goes on. This takes the name, so that nobody says it by chance |
 | A paired phone | It sees the app and the state, and can pause and stop |
+| Turning off a switch of Settings › Features › Screen, or taking back the yes to the CLI that looks | The step ends, and says why. Turning it on again does not bring it back: **Try again** does |
 
 It always goes on from a new picture. An act that a pause cut short may have been done in part: whoever thinks is told so, and one that seems to send something is not done again on its own. While a step uses the screen, no phone writes in the sessions of that step.
 

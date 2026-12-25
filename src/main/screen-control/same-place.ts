@@ -1,55 +1,62 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Whether an act still goes where it was meant to: the same window, with the
-// same thing at the same place, to the letter. A yes of the user to one act
-// holds for as long as that is so.
+// Whether the place an act goes to looks as it did: for the picture it was
+// proposed for, right around it; for what the user said yes to, all that they
+// were shown.
 
-import type { ControlNow } from '../../common/ipc/screen-control-api';
 import { present } from '../../common/present';
 import type { HandAct } from '../hands/acts';
-import { ShotMap, type Point } from '../screen/coordinates';
+import { ShotMap, type Area, type Point, type Size } from '../screen/coordinates';
 import { isSameWindow, type Shot } from '../screen/shots';
-import { plain } from '../voice/words';
-import type { Meant } from './caution';
-import { cut } from './next-act';
 
 /** Around the place of an act, in points of the screen: what is there must not have changed since the picture. */
-const AROUND = 24;
+const AROUND: Size = { width: 48, height: 48 };
+/** What the user sees of it, as wide as the frame is; of a drag, both ends side by side. */
+const SHOWN: Size = { width: 320, height: 96 };
+const HALF: Size = { width: 156, height: 96 };
 
 export const placesOf = (act: HandAct): Point[] => {
   if (act.act === 'drag') return [act.from, act.to];
   return 'at' in act ? [act.at] : [];
 };
 
-/** What a picture has around a point of the screen. */
-function around({ picture, place }: Shot, at: Point): Buffer {
-  const { size } = picture;
-  const on = present(place, 'the place of a picture');
-  const middle = present(new ShotMap(size, on).toImage(at), 'a place in the picture');
-  const half = Math.ceil(AROUND * size.width / on.width);
-  const [x, y] = [Math.max(0, middle.x - half), Math.max(0, middle.y - half)];
-  const part = { x, y, width: Math.min(size.width - x, 2 * half), height: Math.min(size.height - y, 2 * half) };
-  return picture.encode(part, { width: part.width, height: part.height });
+/** A part of a picture, and where in it the act goes; null for one that goes where the keyboard is. */
+export interface Part { part: Area; at: Point | null }
+
+/** How many pixels of the picture a point of the screen is. */
+export const scaleOf = ({ picture: { size }, place }: Shot): number => size.width / present(place, 'the place of a picture').width;
+
+/** So much of a picture around a point of the screen, or what there is of it. */
+function partAround(shot: Shot, at: Point, by: Size): Part {
+  const { picture: { size }, place } = shot;
+  const middle = present(new ShotMap(size, present(place, 'the place of a picture')).toImage(at), 'a place in the picture');
+  const [halfX, halfY] = [by.width, by.height].map(side => Math.ceil((side / 2) * scaleOf(shot))) as [number, number];
+  const [x, y] = [Math.max(0, middle.x - halfX), Math.max(0, middle.y - halfY)];
+  const part = { x, y, width: Math.min(size.width, middle.x + halfX) - x, height: Math.min(size.height, middle.y + halfY) - y };
+  return { part, at: { x: middle.x - x, y: middle.y - y } };
 }
 
-export const isStill = (before: Shot, now: Shot, act: HandAct): boolean =>
-  before.window !== null && now.window !== null && isSameWindow(now.window, before.window) && placesOf(act).every(at => around(before, at).equals(around(now, at)));
+/** What the user is shown of an act: each place it goes to, or all of the window. */
+export function shownParts(shot: Shot, act: HandAct): Part[] {
+  const places = placesOf(act);
+  return places.length ? places.map(at => partAround(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
+}
 
-const isNear = (a: Point, b: Point | undefined): boolean => b !== undefined && Math.hypot(a.x - b.x, a.y - b.y) < AROUND;
+function isAlike(before: Shot, now: Shot, parts: readonly Part[]): boolean {
+  const { size } = before.picture;
+  const isSame = before.window !== null && now.window !== null && isSameWindow(now.window, before.window) && size.width === now.picture.size.width && size.height === now.picture.size.height;
+  return isSame && parts.every(({ part }) => before.picture.encode(part, part).equals(now.picture.encode(part, part)));
+}
 
-/** An act that the user was asked about, and the picture it was for. */
-export interface Asked { meant: Meant; shot: Shot; at: number; isYes: boolean }
+export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, placesOf(act).map(at => partAround(before, at, AROUND)));
 
-/** The question, as the frame shows it. */
-export const shownOf = ({ name, act, target, things }: Meant): NonNullable<ControlNow['asks']> => ({
-  name, target: cut(target), isCalled: things.map(thing => cut(thing.name)).filter(Boolean).join(' → '), keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '',
-});
+/** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
+const LOOKS = 8;
 
-/** Whether what is about to be done is what the user said yes to: on the same thing, which looks as it did. */
-export function isWhatWasAsked({ meant: asked, shot, isYes }: Asked, meant: Meant, now: Shot): boolean {
-  const places = placesOf(asked.act);
-  const isSame = places.length
-    ? placesOf(meant.act).every((at, index) => isNear(at, places[index]))
-    : JSON.stringify([asked.act, plain(asked.target)]) === JSON.stringify([meant.act, plain(meant.target)]);
-  return isYes && isSame && asked.name === meant.name && JSON.stringify(asked.things) === JSON.stringify(meant.things) && isStill(shot, now, asked.act);
+/** The picture in which all that the user was shown of an act is there as they saw it; null when none comes. `again` takes another one, a moment later. */
+export async function asShown<Taken extends Shot>(shown: Shot, act: HandAct, { first, again }: { first: Taken; again: () => Promise<Taken> }): Promise<Taken | null> {
+  const parts = shownParts(shown, act);
+  let taken = first;
+  for (let look = 0; look < LOOKS && !isAlike(shown, taken, parts); look += 1) taken = await again();
+  return isAlike(shown, taken, parts) ? taken : null;
 }

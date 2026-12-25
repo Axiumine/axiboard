@@ -9,7 +9,8 @@
 
 import type { BrowserWindow, BrowserWindowConstructorOptions, Rectangle, Screen, WebContents } from 'electron';
 import type { ControlNow } from '../../common/ipc/screen-control-api';
-import type { Point } from '../screen/coordinates';
+import { present } from '../../common/present';
+import type { Point, Size } from '../screen/coordinates';
 import type { Sign } from './step-run';
 
 type MadeWindow = Pick<BrowserWindow, 'loadFile' | 'setAlwaysOnTop' | 'setVisibleOnAllWorkspaces' | 'setContentProtection' | 'setBounds' | 'showInactive' | 'isVisible' | 'getNativeWindowHandle' | 'getMediaSourceId' | 'isDestroyed' | 'destroy'> & {
@@ -32,6 +33,16 @@ export interface FrameWindowDeps {
 /** A window that every desktop shows: a panel on the Mac, and on Windows, where nothing else says so, a tool window. */
 const TYPES: Readonly<Record<string, string>> = { darwin: 'panel', win32: 'toolbar' };
 const SIZE = { width: 360, height: 190 };
+/** While it asks about an act, it shows the picture where that goes. */
+const ASKING = { width: 360, height: 420 };
+/** With a text this long, all of it is to be read as well. */
+const LONG_TEXT = 100;
+const ASKING_LONG = { width: 360, height: 580 };
+
+function sizeFor({ asks }: ControlNow): Size {
+  if (!asks) return SIZE;
+  return asks.text.length > LONG_TEXT ? ASKING_LONG : ASKING;
+}
 const FROM_THE_EDGE = 16;
 /** A place this near is under it as well. */
 const ROOM = 24;
@@ -39,10 +50,10 @@ const ROOM = 24;
 const INSET = 24;
 
 /** The corners of a display, the one it opens in first. */
-function cornersOf({ x, y, width, height }: Rectangle): Rectangle[] {
+function cornersOf({ x, y, width, height }: Rectangle, size: Size): Rectangle[] {
   const [left, top] = [x + FROM_THE_EDGE, y + FROM_THE_EDGE];
-  const [right, bottom] = [x + width - SIZE.width - FROM_THE_EDGE, y + height - SIZE.height - FROM_THE_EDGE];
-  return [{ x: right, y: bottom }, { x: left, y: bottom }, { x: right, y: top }, { x: left, y: top }].map(corner => ({ ...corner, ...SIZE }));
+  const [right, bottom] = [x + width - size.width - FROM_THE_EDGE, y + height - size.height - FROM_THE_EDGE];
+  return [{ x: right, y: bottom }, { x: left, y: bottom }, { x: right, y: top }, { x: left, y: top }].map(corner => ({ ...corner, ...size }));
 }
 
 const isNear = ({ x, y, width, height }: Rectangle, at: Point): boolean => at.x >= x - ROOM && at.y >= y - ROOM && at.x < x + width + ROOM && at.y < y + height + ROOM;
@@ -53,9 +64,12 @@ function placesIn({ x, y, width, height }: Rectangle): Point[] {
   return [{ x: x + width / 2, y: y + height / 2 }, { x: left, y: top }, { x: right, y: top }, { x: left, y: bottom }, { x: right, y: bottom }];
 }
 
+/** `corner`: which one of its display it is in, by its place in cornersOf. */
+interface Open { win: MadeWindow; place: Rectangle; corner: number; size: Size; isDrawn: Promise<boolean> }
+
 export class FrameWindow implements Sign {
   readonly #deps: FrameWindowDeps;
-  #open: { win: MadeWindow; place: Rectangle; isDrawn: Promise<boolean> } | null = null;
+  #open: Open | null = null;
 
   constructor(deps: FrameWindowDeps) {
     this.#deps = deps;
@@ -68,6 +82,7 @@ export class FrameWindow implements Sign {
     if (!now) this.#close();
     else {
       this.#open ??= this.#make();
+      this.#resize(this.#open, sizeFor(now));
       this.#open.win.webContents.send('screen-control-changed', now);
     }
   }
@@ -89,12 +104,30 @@ export class FrameWindow implements Sign {
   makeRoom(places: readonly Point[]): void {
     const isFree = (corner: Rectangle): boolean => !places.some(at => isNear(corner, at));
     if (!this.#open || isFree(this.#open.place)) return;
-    const { workArea } = this.#deps.screen.getDisplayNearestPoint(this.#open.place);
+    const corners = this.#cornersFor(this.#open, SIZE);
     // With two places at most one corner is always free, but on a display that is hardly larger than it.
-    const free = cornersOf(workArea).find(isFree);
-    if (!free) return;
-    this.#open.place = free;
-    this.#open.win.setBounds(free);
+    const corner = corners.findIndex(isFree);
+    if (corner < 0) return;
+    this.#open.corner = corner;
+    this.#put(this.#open, corners);
+  }
+
+  /** No taller than its display is. */
+  #cornersFor({ place }: Open, { width, height }: Size): Rectangle[] {
+    const { workArea } = this.#deps.screen.getDisplayNearestPoint(place);
+    return cornersOf(workArea, { width, height: Math.min(height, workArea.height - 2 * FROM_THE_EDGE) });
+  }
+
+  /** Larger or smaller, in the corner it is in: its buttons stay where they are at the bottom of the display. */
+  #resize(open: Open, size: Size): void {
+    if (open.size === size) return;
+    open.size = size;
+    this.#put(open, this.#cornersFor(open, size));
+  }
+
+  #put(open: Open, corners: readonly Rectangle[]): void {
+    open.place = present(corners[open.corner], 'a corner of the display');
+    open.win.setBounds(open.place);
   }
 
   #close(): void {
@@ -108,7 +141,7 @@ export class FrameWindow implements Sign {
     if (this.#deps.BrowserWindow.getAllWindows().every(win => !win.isFocusable())) this.#close();
   }
 
-  #make(): { win: MadeWindow; place: Rectangle; isDrawn: Promise<boolean> } {
+  #make(): Open {
     const { BrowserWindow, appPaths, platform, screen, log } = this.#deps;
     const type = TYPES[platform];
     const win = new BrowserWindow({
@@ -124,13 +157,13 @@ export class FrameWindow implements Sign {
     win.webContents.on('will-navigate', (event) => { event.preventDefault(); });
     // It is out of sight then, which pauses whatever is being done; the next thing there is to say opens another.
     win.webContents.on('render-process-gone', () => { this.#close(); });
-    const [place = { x: 0, y: 0, ...SIZE }] = cornersOf(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea);
+    const place = present(cornersOf(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, SIZE)[0], 'a corner of the display');
     win.setBounds(place);
     win.showInactive();
     const isDrawn = win.loadFile(appPaths.page('screen-control.html')).then(() => true, (err: unknown) => {
       log.error('[screen control] its frame did not open:', err);
       return false;
     });
-    return { win, place, isDrawn };
+    return { win, place, corner: 0, size: SIZE, isDrawn };
   }
 }

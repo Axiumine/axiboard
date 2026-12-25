@@ -6,7 +6,7 @@
 // permit, for the time that is left.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { controlled, next, typed, until } = require('../testing/screen-control');
+const { knowing: controlled, next, typed, until } = require('../testing/screen-control');
 const { settled } = require('../testing/reasoning');
 
 /** What does not end as it should fails, and does not wait for ever. */

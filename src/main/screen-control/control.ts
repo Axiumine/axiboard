@@ -12,7 +12,7 @@ import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
 import type { ScreenWork } from '../reasoning/plan-work';
 import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import { Caution } from './caution';
-import { overAfter, TURNED_OFF } from './limits';
+import { LOOKING_OFF, overAfter, TURNED_OFF } from './limits';
 import { StepRun, type RunDeps } from './step-run';
 
 export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'pause'> {
@@ -33,6 +33,7 @@ const NO_MODEL = 'There is no local model to look at the window. Choose one in S
 const BUSY = 'Another step uses the mouse and the keyboard. Press Try again once it is over.';
 const AGAIN = 'the person had it stop there, and may have done something themselves since: look before anything else';
 const onDisk = (provider: string): string => `${providerLabel(provider)} takes a picture only as a file, and what your screen shows is never written to the disk. For steps that use the screen choose Claude Code or the local model, in Settings › Agents.`;
+const takenBack = (provider: string): string => `You took back the yes to ${providerLabel(provider)}, so it gets no more pictures. Try again asks you anew.`;
 /** Those that take a picture without a file. */
 const TAKE_PICTURES = new Set(['local', 'claude']);
 /** How often the time and the frame are looked at. */
@@ -125,6 +126,16 @@ export class StepControl implements ScreenWork {
     if (!this.#run || this.#why) return;
     this.#why = why;
     this.#deps.plans.pause();
+  }
+
+  /** A switch it is under was turned off: it is over, and turning it on again brings nothing back. */
+  turnedOff(): void {
+    if (this.#run) this.#finish(this.#deps.isOn() ? LOOKING_OFF : TURNED_OFF);
+  }
+
+  /** The user took back their yes to whoever looks at the pictures. */
+  disallowed(provider: string): void {
+    if (this.#run?.who.provider === provider) this.#finish(takenBack(provider));
   }
 
   /** The user's click on what it asks about. */

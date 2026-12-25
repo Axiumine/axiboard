@@ -22,10 +22,11 @@ const { isNamed } = require(srcPaths.file('src/main/screen/names'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 /** @typedef {import('../src/main/screen-control/control').StepControlDeps} Deps */
-/** @typedef {import('../src/main/hands/hands').Hands} Hands */
-/** @typedef {import('../src/main/hands/hands').Thing} Thing */
+/** @typedef {import('../src/main/screen-control/where').SystemHands} Hands */
+/** @typedef {import('../src/main/screen-control/caution').Known} Thing */
 /** @typedef {import('../src/main/hands/acts').HandAct} HandAct */
 /** @typedef {import('../src/main/hands/native').Target} Target */
+/** @typedef {['begin', import('../src/main/hands/hands').Permit] | ['raise', string] | ['act', HandAct, import('../src/main/hands/performer').On] | ['end' | 'stop']} Did what the hands were told */
 /** @typedef {import('../src/main/hands/performer').Done} Done */
 /** @typedef {import('../src/main/screen/eyes').SeenWindow} SeenWindow */
 /** @typedef {import('../src/main/screen/coordinates').Point} Point */
@@ -55,11 +56,13 @@ const orAborted = (waited, signal) => (signal ? Promise.race([waited, new Promis
 function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScreen[] }} */ { who, windows }) {
   return {
     who, windows, isOn: true, isSeen: true, now: 1000, wall: 1_000_000, code: /** @type {string | null} */ (null), minutes: 15,
-    asked: /** @type {(Asked[0] & { asking: Asked[1] })[]} */ ([]), looked: /** @type {string[]} */ ([]), did: /** @type {[string, ...any[]][]} */ ([]),
+    asked: /** @type {(Asked[0] & { asking: Asked[1] })[]} */ ([]), looked: /** @type {string[]} */ ([]), did: /** @type {Did[]} */ ([]),
     recorded: /** @type {[number, Parameters<Deps['record']>[1]][]} */ ([]), allowed: /** @type {Parameters<Deps['allow']>[0][]} */ ([]),
     told: 0, room: /** @type {(readonly Point[])[]} */ ([]), sleeps: 0, wondered: /** @type {(Point | null)[]} */ ([]), running: /** @type {(string | null)[]} */ ([]),
-    /** What the system says is under a point, or has the keyboard. */
-    thing: /** @type {Thing | null | ((at: Point | null) => Thing | null)} */ (null),
+    /** What the system says is under a point, or has the keyboard, where it says anything. */
+    thing: /** @type {Thing | null | ((at: Point | null) => Thing | null)} */ ({ name: 'B2', role: 'cell', isPassword: false }),
+    /** How often the clipboard changed; null where nobody can tell. A copy changes it by `copies`. */
+    clipboard: /** @type {number | null} */ (5), copies: 1,
     /** What the user answers. @type {Deps['allow']} */
     say: () => Promise.resolve(),
     /** What an act comes to. @type {(act: HandAct) => Done} */
@@ -84,8 +87,14 @@ function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScree
 }
 /** @typedef {ReturnType<typeof newWorld>} World */
 
-/** Hands that only write down what they are told. @param {World} world @returns {Hands} */
-function handsOf(world) {
+/** What only some systems can say. @param {World} world @returns {Pick<Hands, 'whatIs' | 'clipboardCount'>} */
+const knowledgeOf = world => ({
+  whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; },
+  clipboardCount: async () => world.clipboard,
+});
+
+/** Hands that only write down what they are told. @param {World} world @param {boolean} knows @returns {Hands} */
+function handsOf(world, knows) {
   /** @param {OnTheScreen | undefined} window @returns {Target | null} */
   const targetOf = window => (window ? { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }), ...(window.of && { of: window.of }) } : null);
   const isAt = (/** @type {Point} */ at) => (/** @type {OnTheScreen} */ { area }) => at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height;
@@ -98,10 +107,11 @@ function handsOf(world) {
     stop: () => { world.did.push(['stop']); },
     under: async at => targetOf(world.front ?? world.windows.find(isAt(at))),
     front: async () => targetOf(world.front ?? world.windows[0]),
-    whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; },
+    ...(knows && knowledgeOf(world)),
     raise: async (id) => { world.did.push(['raise', id]); if (world.raises) world.front = null; },
     act: async (act, on) => {
       world.did.push(['act', act, on]);
+      if (act.act === 'keys' && 'cx'.includes(act.keys.key) && world.clipboard !== null) world.clipboard += world.copies;
       /** @type {Promise<Done>} */
       const ended = new Promise((end) => { world.ends = end; });
       return Promise.race([ended, Promise.resolve(world.onAct(act)).then(() => world.act(act))]).finally(() => { world.ends = null; });
@@ -130,15 +140,16 @@ function sightsOf(world) {
 }
 
 /**
- * `answers`: one for each time it is asked; then the step is done.
- * @param {{ apps?: string[]; text?: string; does?: string[]; who?: ReturnType<Deps['who']>; windows?: OnTheScreen[]; answers?: Answer[]; hands?: boolean }} [options]
+ * `answers`: one for each time it is asked; then the step is done. `knows`: the system says what is under a point, and how
+ * often the clipboard changed. Few do.
+ * @param {{ apps?: string[]; text?: string; does?: string[]; who?: ReturnType<Deps['who']>; windows?: OnTheScreen[]; answers?: Answer[]; hands?: boolean; knows?: boolean }} [options]
  */
-function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella', does = ['adds'], who = LOCAL, windows = [windowOf({ app: 'Numbers', title: 'Budget' })], answers = [], hands: hasHands = true } = {}) {
+function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella', does = ['adds'], who = LOCAL, windows = [windowOf({ app: 'Numbers', title: 'Budget' })], answers = [], hands: hasHands = true, knows = false } = {}) {
   const world = newWorld({ who, windows });
   const pass = (/** @type {number} */ ms) => { world.now += ms; world.wall += ms; };
   const plans = new PlanProposals({ changed: () => { control.follow(); } });
   const control = new StepControl({
-    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world) : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
+    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
     thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },
@@ -158,9 +169,12 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
     throw err;
   });
   const stop = () => { plans.stop(); ending.abort(); };
-  const acts = () => world.did.filter(([what]) => what === 'act').map(([, act]) => /** @type {HandAct} */ (act));
+  const acts = () => world.did.flatMap(did => (did[0] === 'act' ? [did[1]] : []));
   return Object.assign(world, { plans, control, run, stop, pass, acts, approved, ending });
 }
+
+/** Where the system says what is there: a click on something with a harmless name is just done. @param {Parameters<typeof controlled>[0]} [options] */
+const knowing = options => controlled({ ...options, knows: true });
 
 /** Runs until it asks about an act, or to its end. @param {ReturnType<typeof controlled>} world */
 async function asksAbout(world) {
@@ -171,4 +185,10 @@ async function asksAbout(world) {
   return { ended, end, asks: world.control.now()?.asks ?? null };
 }
 
-module.exports = { asksAbout, CLAUDE, controlled, DONE, LOCAL, next, typed, until };
+/** The user's click on what it asks about, once they had the time to read it. @param {ReturnType<typeof controlled>} world */
+function sayDoIt(world) {
+  world.pass(600);
+  world.control.doIt();
+}
+
+module.exports = { asksAbout, CLAUDE, controlled, DONE, knowing, LOCAL, next, sayDoIt, typed, until };

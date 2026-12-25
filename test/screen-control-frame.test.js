@@ -142,6 +142,29 @@ test('it makes room for a click under it or beside it, in another corner of the 
   assert.deepEqual([world.last().bounds.x, world.last().bounds.y], [x, 25 + 16]);
 });
 
+test('while it asks it is larger, in the corner it is in, and no taller than its display', () => {
+  const world = framed();
+  const asks = { ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', text: '' } };
+  world.frame.show(NOW);
+  world.frame.show(asks);
+  assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 420 - 16, width: 360, height: 420 });
+  world.last().bounds = null;
+  world.frame.show(asks);
+  assert.equal(world.last().bounds, null, 'it is put there once');
+  world.frame.show(NOW);
+  assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 190 - 16, width: 360, height: 190 });
+  // It went to the top for a click, and grows down from there.
+  world.frame.makeRoom([{ x: 1300, y: 850 }, { x: 30, y: 850 }]);
+  world.frame.show(asks);
+  assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 420]);
+  world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101) } });
+  assert.equal(world.last().bounds.height, 580);
+  const small = framed({ workArea: { x: 0, y: 0, width: 800, height: 400 } });
+  small.frame.show(NOW);
+  small.frame.show(asks);
+  assert.deepEqual([small.last().bounds.y, small.last().bounds.height], [16, 368]);
+});
+
 test('on a display too small for that it stays, and the click is not done, as it is under it', () => {
   const world = framed({ workArea: { x: 0, y: 0, width: 400, height: 220 } });
   world.frame.show(NOW);

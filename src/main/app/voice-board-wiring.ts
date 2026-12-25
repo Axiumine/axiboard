@@ -105,6 +105,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   followSessions(board, addSink);
   const disallow = (provider: string): void => {
     consent.takeBack(provider);
+    work.disallowed(provider);
     // What it is asked now would go on, and be asked a second time.
     if (board.view()?.thinking?.by.provider === provider) board.cancel();
   };

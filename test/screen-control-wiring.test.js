@@ -26,9 +26,9 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   const saved = { axiboardUsesScreen: true, workReasoningProvider: 'claude', ...settings };
   const app = createVoiceApp({
     listening: fakeListening(saved).listening,
-    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => ({ code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
+    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => (world.asked += 1, { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
   });
-  const world = { did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: null, isOpen: new Set() };
+  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: null, isOpen: new Set() };
   const window = windowOf({ app: 'Numbers' });
   const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
   const under = (at) => {
@@ -80,6 +80,14 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     }
     assert.ok(isSo());
   };
+  const page = () => ({ ...appPageEvent(), sender: Object.assign(world.windows[0].webContents, { getType: () => 'window' }) });
+  /** The user's click in the frame, once it asks and they had the time to read. */
+  const doIt = async () => {
+    await until(() => made.control.now()?.why === 'sure');
+    let steps = 0;
+    await until(() => { steps += 1; return steps > 40; });
+    handlers.get('ask-screen-control')(page(), 'do-it');
+  };
   const start = async () => {
     control.propose({ goal: 'x', steps: [step({ text: 'Write the total', apps: ['Numbers'] })] }, control.startConversation());
     const plan = plans.current();
@@ -94,7 +102,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   /** The first step, let go on until it thinks. */
   const allowed = async () => { await start(); await yes(); };
   t.after(() => { app.confirmations.closeAll(); plans.stop(); });
-  return Object.assign(world, { app, plans, made, saved, handlers, until, start, question, yes, allowed, acts: () => world.did.filter(([what]) => what === 'act').length });
+  return Object.assign(world, { app, plans, made, saved, handlers, until, page, doIt, start, question, yes, allowed, acts: () => world.did.filter(([what]) => what === 'act').length });
 }
 
 test('a step of the plan is done on the screen, after the user\'s yes, with its frame, its keys and the words that stop it', async (t) => {
@@ -102,13 +110,15 @@ test('a step of the plan is done on the screen, after the user\'s yes, with its 
   await world.start();
   assert.deepEqual([world.question().title, world.keysFor, world.hear], ['Use "Numbers" for 15 minutes?', [true], null], 'the microphone still hears a yes');
   assert.equal(world.question().details.at(-1).value, 'Touch the mouse or the keyboard, press ⌃⇧⌫, or click in the frame that shows what it does.');
+  assert.match(world.question().details.at(-3).value, /asks before each click/);
   await world.yes();
   assert.notEqual(world.hear, null);
   assert.equal(world.windows[0].told[1].app, 'Numbers');
+  await world.doIt();
   await world.until(() => world.plans.current().state === 'done');
   assert.equal(world.acts(), 1);
   assert.deepEqual([world.keysFor, world.hear, world.windows[0].isGone, world.isUsed()], [[true, false], null, true, false]);
-  assert.deepEqual(world.app.changes.of('user:voice').filter(({ tool }) => tool === 'screen').map(({ op, targetId }) => [op, targetId]).sort(), [['click', 'Numbers'], ['look', 'Numbers']]);
+  assert.deepEqual(world.app.changes.of('user:voice').filter(({ tool }) => tool === 'screen').map(({ op, targetId }) => [op, targetId]).sort(), [['click', 'Numbers'], ['look', 'Numbers'], ['look', 'Numbers']], 'it looks anew after its question');
 });
 
 test('the question says "stop" only when somebody listens, and no key that another program has', async (t) => {
@@ -152,10 +162,45 @@ test('so do the keys, the lock and the user at the mouse, and "never mind" is a 
   world.stopped();
 });
 
+test('a switch that is turned off ends the step, and turning it on again does not bring it back', async (t) => {
+  for (const [turnOff, why] of [
+    [(world) => { world.saved.axiboardUsesScreen = false; world.stopped(true); world.saved.axiboardUsesScreen = true; }, /^Using the mouse and the keyboard was turned off in Settings\.$/],
+    [world => world.stopped(true), /^Looking at the screen was turned off in Settings, which ends all that uses it\.$/],
+  ]) {
+    t.mock.timers.reset();
+    t.mock.restoreAll();
+    const world = using(t);
+    await world.allowed();
+    turnOff(world);
+    await world.until(() => world.made.control.now() === null);
+    const [{ state, key }] = world.plans.current().steps;
+    assert.deepEqual([state, world.hear, world.acts()], ['failed', null, 0]);
+    assert.match(world.app.voice.board.work.noteOf(key), why);
+    world.stopped(true);
+    world.plans.stop();
+  }
+});
+
+test('a CLI that may no longer be asked gets no other picture: the step that asks it ends', async (t) => {
+  const world = using(t);
+  await world.allowed();
+  await world.until(() => world.made.control.now().doing === 'thinking');
+  world.app.voice.board.thinkers.disallow('codex');
+  assert.notEqual(world.made.control.now(), null);
+  world.app.voice.board.thinkers.disallow('claude');
+  await world.until(() => world.made.control.now() === null);
+  const { asked } = world;
+  let steps = 0;
+  await world.until(() => { steps += 1; return steps > 40; });
+  const [{ state, key }] = world.plans.current().steps;
+  assert.deepEqual([state, world.acts(), world.asked], ['failed', 0, asked]);
+  assert.match(world.app.voice.board.work.noteOf(key), /^You took back the yes to Claude Code, so it gets no more pictures\./);
+});
+
 test('the buttons of the frame are its page\'s alone', async (t) => {
   const world = using(t, { answers: [next({ target: 'Elimina tutto' })] });
   await world.allowed();
-  const page = { ...appPageEvent(), sender: Object.assign(world.windows[0].webContents, { getType: () => 'window' }) };
+  const page = world.page();
   const ask = (what, event = page) => { world.handlers.get('ask-screen-control')(event, what); return world.plans.current().state; };
   assert.equal(world.handlers.get('get-screen-control')(page).app, 'Numbers');
   assert.equal(world.handlers.get('get-screen-control')(appPageEvent()), null);
@@ -201,6 +246,7 @@ test('on Windows it asks the system whether the frame is on another desktop', as
   const world = using(t, { platform: 'win32' });
   await world.allowed();
   // What answers that is not on this computer: it counts as in sight, as for the sign of the microphone.
+  await world.doIt();
   await world.until(() => world.plans.current().state === 'done');
   assert.equal(world.acts(), 1);
 });

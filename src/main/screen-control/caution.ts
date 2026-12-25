@@ -4,32 +4,43 @@
 // done. An act that may delete, move, overwrite or publish something, in a step
 // that was not marked with that, waits for a click, which is for that act alone.
 // So does one that was cut short and may have been done already: nobody can
-// tell, and it is not done a second time on its own.
+// tell, and it is not done a second time on its own. And so does whatever may
+// press something where the system does not say what is there: whoever thinks
+// may call it anything, and the user judges the picture.
 
 import type { ActName, HandAct } from '../hands/acts';
-import type { Thing } from '../hands/hands';
-import { isCopy, isPaste } from '../hands/keys';
+import { isCopy, isPaste, type Keys } from '../hands/keys';
 import type { Lasting } from '../manage/risk-words';
 import type { StepRisk } from '../manage/step-risk';
 import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
 import type { Before } from './next-act';
 
-/** An act that is about to be done, on what the system says is there where it says anything. */
-export interface Meant { name: ActName; act: HandAct; target: string; things: readonly Thing[] }
+/** What the system says is somewhere. `role`: what kind of thing, as a button or a field. */
+export interface Known { name: string; role?: string; isPassword: boolean }
+
+/** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
+export interface Meant { name: ActName; act: HandAct; target: string; things: readonly (Known | null)[] }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
-const PASTES = /^(?:paste|incolla)\b/;
+/** What presses what has the keyboard. */
+const PRESSES = new Set(['enter', 'space']);
+const PASTES = /\b(?:paste|incolla)\b/;
 
-const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map(({ name }) => name)];
-const isKey = ({ act }: Meant, isIt: (keys: Extract<HandAct, { act: 'keys' }>['keys']) => boolean): boolean => act.act === 'keys' && isIt(act.keys);
+const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map(thing => thing?.name ?? '')];
+const isKey = ({ act }: Meant, isIt: (keys: Keys) => boolean): boolean => act.act === 'keys' && isIt(act.keys);
+const isPress = (meant: Meant): boolean => meant.act.act === 'click' || isKey(meant, ({ key }) => PRESSES.has(key));
+const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
+
+export const isCopying = (meant: Meant): boolean => isKey(meant, isCopy);
+/** By the keys, or by what a menu or a button is called. */
+export const isPasting = (meant: Meant): boolean => isKey(meant, isPaste) || (isPress(meant) && namesOf(meant).some(name => PASTES.test(plain(name))));
 
 export class Caution {
   readonly before: Before[] = [];
   /** The kinds of what was cut short, and may have been done. */
   readonly #cut = new Set<Lasting>();
   #last: ActName | null = null;
-  #copiedIn: string | null = null;
 
   note(what: string, how: string): void {
     this.before.push({ what, how });
@@ -38,12 +49,10 @@ export class Caution {
   /** Something came in between: what was true right after the last act may not be any more. */
   forget(): void {
     this.#last = null;
-    this.#copiedIn = null;
   }
 
-  done(meant: Meant, app: string): void {
+  done(meant: Meant): void {
     this.#last = meant.name;
-    if (isKey(meant, isCopy)) this.#copiedIn = app;
     for (const kind of this.#mayDo(meant)) this.#cut.delete(kind);
   }
 
@@ -53,15 +62,16 @@ export class Caution {
     for (const kind of this.#mayDo(meant)) this.#cut.add(kind);
   }
 
-  /** What the user copied is theirs: only what was copied here, in the same app and with nothing in between, is pasted. */
-  mayPaste(meant: Meant, app: string): boolean {
-    const isPasting = isKey(meant, isPaste) || (meant.act.act === 'click' && namesOf(meant).some(name => PASTES.test(plain(name))));
-    return !isPasting || this.#copiedIn === app;
+  /** What it may lead to, when it waits for the user's click; null when it does not. */
+  asks(meant: Meant, marks: readonly StepRisk[]): Lasting[] | null {
+    const may = [...new Set(this.#mayDo(meant))];
+    const isAsked = may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (marks.length === 0 && this.#isBlind(meant));
+    return isAsked ? may : null;
   }
 
-  /** Whether it waits for the user's click. */
-  asks(meant: Meant, marks: readonly StepRisk[]): boolean {
-    return this.#mayDo(meant).some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind));
+  /** It presses something, or begins to write somewhere, and the system does not say what is there. */
+  #isBlind(meant: Meant): boolean {
+    return !isKnown(meant) && (isPress(meant) || (meant.act.act === 'type' && this.#last !== 'type'));
   }
 
   /** What only scrolls does nothing to what it is over. */

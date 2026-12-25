@@ -3,9 +3,9 @@
 // The frame that says what Axiboard does with the mouse and the keyboard, and its buttons.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { ControlAsk, ControlNow } from '../../../common/ipc/screen-control-api';
+import type { ControlAsk, ControlNow, ControlQuestion } from '../../../common/ipc/screen-control-api';
 import { partly } from '../../../../testing/stand-in';
-import { ControlFrame, questionOf, saysOf, timeOf } from './ControlFrame';
+import { ControlFrame, saysOf, timeOf } from './ControlFrame';
 import { installControlFrame } from './island';
 
 const NOW: ControlNow = { app: 'Numbers', place: 2, text: 'Write the total', doing: 'looking', why: null, act: null, asks: null, leftMs: 754_200, sent: null };
@@ -69,17 +69,37 @@ test('the three buttons keep their places, so that reaching for Pause never land
   expect(api.ask.mock.calls).toEqual([['pause'], ['resume'], ['stop']]);
 });
 
+const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }] };
+
 test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
-  api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '' } });
+  api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
   await afterwards(() => { render(<ControlFrame />); });
-  expect(screen.getByRole('alert').textContent).toBe('About to click “Invia”. Do it?Do it');
+  const asked = () => screen.getByRole('alert').textContent;
+  const asks = (more: Partial<ControlQuestion>) => afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, ...more } }); });
+  expect(asked()).toBe('About to click “Invia”.It may send something.Do it');
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.click(button('Do it'));
   // Going on is a no to it, and the button says so.
   fireEvent.click(button('Skip it'));
   expect(api.ask.mock.calls).toEqual([['do-it'], ['resume']]);
-  expect(questionOf({ name: 'click', target: 'OK', isCalled: 'Elimina tutto', keys: '' })).toBe('About to click “Elimina tutto”, which it reads as “OK”. Do it?');
-  expect(questionOf({ name: 'keys', target: 'Send', isCalled: '', keys: 'enter' })).toBe('About to press enter in what it reads as “Send”. Do it?');
+  await asks({ target: 'OK', isCalled: 'Elimina tutto', may: ['deletes', 'moves', 'publishes'] });
+  expect(asked()).toBe('About to click “Elimina tutto”, which it reads as “OK”.It may delete, move, or send something.Do it');
+  await asks({ name: 'keys', target: 'the field', isCalled: '', keys: 'enter', may: [] });
+  expect(asked()).toBe('About to press enter in what it reads as “the field”. This system does not say what it is: look at the picture.Do it');
+  // Whatever direction a name is written in, the words around it stay in their places.
+  expect(document.querySelector('.screen-control-asks bdi')?.textContent).toBe('the field');
+});
+
+test('the user sees the picture itself, with the place in it, and all of the text it would type', async () => {
+  api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
+  await afterwards(() => { render(<ControlFrame />); });
+  expect(screen.getByRole<HTMLImageElement>('img', { name: 'The window, where it goes' }).src).toBe('data:image/png;base64,AAAA');
+  const place = document.querySelector<HTMLElement>('.screen-control-place');
+  expect([place?.style.left, place?.style.top, place?.parentElement?.style.width]).toEqual(['50%', '25%', '320px']);
+  await afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, name: 'type', text: 'Dear all, 42', seen: [{ image: 'data:image/png;base64,BBBB', width: 160, at: null }] } }); });
+  expect(screen.getByLabelText('The text').textContent).toBe('Dear all, 42');
+  expect(screen.getByRole('img', { name: 'The window it goes to' })).toBeTruthy();
+  expect(document.querySelector('.screen-control-place')).toBeNull();
 });
 
 test('before the user\'s yes it does not say that it is using anything', async () => {

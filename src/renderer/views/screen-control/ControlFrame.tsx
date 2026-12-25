@@ -5,7 +5,7 @@
 // pauses it, and what is then under the pointer must not be Resume. The yes to
 // something it asks about is away from them, beside its question.
 import * as React from 'react';
-import type { ControlAct, ControlAsk, ControlNow, ControlPause } from '../../../common/ipc/screen-control-api';
+import type { ControlAct, ControlAsk, ControlNow, ControlPause, ControlQuestion } from '../../../common/ipc/screen-control-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 
 const DOES: Readonly<Record<ControlAct, string>> = {
@@ -25,12 +25,43 @@ const PRESSES: Readonly<Record<ControlAct, string>> = {
   click: 'click', 'double-click': 'double-click', 'right-click': 'right-click', drag: 'drag', scroll: 'scroll', type: 'type in', keys: 'press',
 };
 
+const ask = (what: ControlAsk) => (): void => { void window.api.askScreenControl(what); };
+
+const MAY: Readonly<Record<ControlQuestion['may'][number], string>> = { deletes: 'delete', moves: 'move', overwrites: 'overwrite', publishes: 'send' };
+const anyOf = new Intl.ListFormat('en', { type: 'disjunction' });
+
+/** A name that somebody else wrote. In whatever direction it is written, the words around it stay where they are. */
+const Name = ({ children }: { readonly children: string }): React.ReactElement => <>“<bdi>{children}</bdi>”</>;
+
 /** What it asks the user about, by the name the system gives it; where it gives none, by what the model reads, and it says so. */
-export function questionOf({ name, target, isCalled, keys }: NonNullable<ControlNow['asks']>): string {
-  const on = keys ? `${keys} in ` : '';
-  if (!isCalled) return `About to ${PRESSES[name]} ${on}what it reads as “${target}”. Do it?`;
-  const reads = isCalled === target ? '' : `, which it reads as “${target}”`;
-  return `About to ${PRESSES[name]} ${on}“${isCalled}”${reads}. Do it?`;
+function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: ControlQuestion }): React.ReactElement {
+  const does = keys ? `${PRESSES[name]} ${keys} in` : PRESSES[name];
+  const about = `About to ${does} `;
+  if (!isCalled) return <>{about}what it reads as <Name>{target}</Name>. This system does not say what it is: look at the picture.</>;
+  return <>{about}<Name>{isCalled}</Name>{isCalled === target ? null : <>, which it reads as <Name>{target}</Name></>}.</>;
+}
+
+/** The picture itself, with a ring around the place: what the user says yes to is there, whatever the words above say. */
+const Seen = ({ image, width, at }: Readonly<ControlQuestion['seen'][number]>): React.ReactElement => (
+  <span className="screen-control-picture" style={{ width }}>
+    <img src={image} alt={at ? 'The window, where it goes' : 'The window it goes to'} />
+    {at ? <span className="screen-control-place" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }} /> : null}
+  </span>
+);
+
+function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement {
+  const { text, may, seen } = asks;
+  return (
+    <div className="screen-control-asks" role="alert">
+      <div className="screen-control-question">
+        <p><Question asks={asks} /></p>
+        {may.length ? <p className="screen-control-may">It may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
+        <div className="screen-control-seen">{seen.map((part, index) => <Seen key={index} {...part} />)}</div>
+        {text ? <p className="screen-control-text" aria-label="The text">{text}</p> : null}
+      </div>
+      <button type="button" onClick={ask('do-it')}>Do it</button>
+    </div>
+  );
 }
 
 /** The name of what it uses is what the model reads in the picture: nothing here says that it is so. */
@@ -50,8 +81,6 @@ export function timeOf(leftMs: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-const ask = (what: ControlAsk) => (): void => { void window.api.askScreenControl(what); };
-
 /** While it asks, to go on is a no to what it asks about: the button says so. */
 export function ControlFrame(): React.ReactElement | null {
   const [now, setNow] = React.useState<ControlNow | null>(null);
@@ -70,7 +99,7 @@ export function ControlFrame(): React.ReactElement | null {
       </header>
       <p className="screen-control-step" title={text}>Step {place}: {text}</p>
       {asks
-        ? <div className="screen-control-asks" role="alert"><p className="screen-control-doing" title={questionOf(asks)}>{questionOf(asks)}</p><button type="button" onClick={ask('do-it')}>Do it</button></div>
+        ? <Asks asks={asks} />
         : <p className="screen-control-doing" role="status">{saysOf(now)}</p>}
       {sent?.pictures ? <p className="screen-control-sent">{sent.pictures === 1 ? '1 picture of the window' : `${sent.pictures} pictures of the window`} went to {sent.to}.</p> : null}
       <footer>

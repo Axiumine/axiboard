@@ -4,21 +4,29 @@
 // that would get it, and what is under the point or has the keyboard.
 
 import type { HandAct } from '../hands/acts';
-import type { Hands, Thing } from '../hands/hands';
+import type { Hands } from '../hands/hands';
 import type { Target } from '../hands/native';
 import type { On } from '../hands/performer';
+import type { Point } from '../screen/coordinates';
 import type { SeenWindow } from '../screen/eyes';
+import type { Known } from './caution';
 import { placesOf } from './same-place';
+
+/** The hands, with what only some systems can say: where one of these is left out, or answers null, nobody knows. */
+export type SystemHands = Omit<Hands, 'whatIs' | 'clipboardCount'> & {
+  whatIs?(at: Point | null): Promise<Known | null>;
+  /** How often the clipboard changed: never what is in it. */
+  clipboardCount?(): Promise<number | null>;
+};
 
 /** What a window needs to come to the front, and how often it is looked for. */
 const RAISE_MS = 80;
 const RAISES = 6;
 
-/** What is there, where the system says anything. The names are the user's to read: no log has them, nor whoever thinks. */
-export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Promise<Thing[]> {
+/** What is at each place of an act, or has the keyboard; null where the system does not say. The names are the user's to read: no log has them, nor whoever thinks. */
+export async function thingsAt(hands: Pick<SystemHands, 'whatIs'>, act: HandAct): Promise<(Known | null)[]> {
   const places = placesOf(act);
-  const things = await Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
-  return things.filter(thing => thing !== null);
+  return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
 }
 
 /** The window of the picture, where the act goes: brought to the front when it is not; null when it does not come. */

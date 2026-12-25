@@ -59,12 +59,12 @@ export function noteTool({ named, rootOf }: NoteDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { text: string; project?: string }, conversation) => {
-      const { id, name } = await named.project({ given: args.project, conversation, withChosen: project => ({ ...args, project }) });
+      const { id, name, isElsewhere } = await named.project({ given: args.project, conversation, withChosen: project => ({ ...args, project }) });
       const note = asOneLine(args.text);
       if (!note) refuse('There is nothing to write.');
-      const theirs = conversation.howMuchSaid({ action: SAID, thing: args.project, text: note });
+      const isAskedFor = !isElsewhere && conversation.isAskedFor({ action: SAID, to: args.project, text: note });
       const asking = { title: 'Add a note', projectId: id, details: [{ label: 'Project', value: quoted(name) }, { label: 'Note', value: visible(note) }] };
-      return { action: 'add_note', shown: { action: 'Add a note to', name }, theirs, asking, act: async () => {
+      return { action: 'add_note', shown: { action: 'Add a note to', name }, isAskedFor, asking, act: async () => {
         await appendLine(path.join(rootOf(id), NOTE_FILE), `- ${note}`);
         return { answer: OwnWords.of({ note: 'added' }), outcome: `At the end of its notes: "${note}"` };
       } };

@@ -22,6 +22,7 @@ test('an empty session opens at once in the project in front, or in the one the 
   const { value } = await app.call('start_session', { project: 'Bosco', cli: 'codex' });
   assert.deepEqual([value, app.conversation.resolve(value.project)], [{ session: 's1', project: 'p2' }, { kind: 'project', id: 'bosco' }]);
   assert.deepEqual([app.steps[0].shown, app.steps[1].acted.outcome], [{ action: 'New session in', name: 'Bosco' }, 'The session was started.']);
+  app.conversation.hears('Open claude');
   await app.call('start_session', {});
   assert.deepEqual([launched(app), app.question()], [[['bosco', 'codex', undefined], ['vela', 'claude', undefined]], undefined]);
 });
@@ -35,9 +36,12 @@ test('what the user did not say is asked about: a project, a CLI or a model the 
   }
   // Heard apart, or not quite as it is written.
   const app = setUp(t);
-  app.conversation.hears('apri open code su bosca');
+  app.conversation.hears('apri open code');
   await app.call('start_session', { cli: 'opencode' });
   assert.equal(launched(app).length, 1);
+  app.conversation.hears('apri open code su bosca');
+  assert.equal((await app.call('start_session', { cli: 'opencode' })).value.status, 'waiting', 'the project it leaves out was named');
+  app.host.app.confirmations().closeAll();
   const { value, error } = await app.call('start_session', { project: 'bosca' });
   assert.ok(error ?? value.status === 'waiting', 'a name that is only near is not sure');
 });
@@ -54,9 +58,9 @@ test('the one the user chose among several is theirs', async (t) => {
   assert.deepEqual(launched(app), [['vela', 'claude', undefined]]);
 });
 
-test('one that makes a worktree is asked about, and so is the fourth of a conversation', async (t) => {
+test('one that makes a worktree is asked about, and so is the fourth', async (t) => {
   const app = setUp(t);
-  app.conversation.hears('four sessions please');
+  app.conversation.hears('start a session please');
   for (let nth = 0; nth < 3; nth += 1) await app.call('start_session', {});
   assert.equal(launched(app).length, 3);
   const { value } = await app.call('start_session', {});
@@ -105,7 +109,8 @@ test('no message to a session that cannot take one, before the question or after
 
 test('a message that its CLI would take for a command is not sent', async (t) => {
   const app = setUp(t);
-  for (const text of ['!rm -rf .', ' /clear', '# remember', '$x', '@file', ' \n']) assert.match((await app.call('send_to_session', { text })).error, /has to be typed there/, text);
+  for (const text of ['!rm -rf .', ' /clear', '# remember', '$x', '@file']) assert.match((await app.call('send_to_session', { text })).error, /has to be typed there/, text);
+  assert.match((await app.call('send_to_session', { text: ' \n' })).error, /nothing to write/);
   assert.deepEqual([app.question(), app.did], [undefined, []]);
 });
 

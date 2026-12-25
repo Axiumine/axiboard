@@ -202,6 +202,7 @@ export class Thinking {
         else audience.choose(came.shown, this.#choices({ name, rest }, round.talk, step));
       }
     };
+    conversation.worksUntil(audience.signal);
     const outcome = await this.#deps.control.call(name, args, conversation, onStep);
     for (const requestId of asked) this.#waitFor(requestId, came.shown, round);
     if (!outcome.ok) came.error = outcome.error;

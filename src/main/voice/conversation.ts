@@ -8,21 +8,23 @@
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { OthersText, OwnWords, type VoiceAnswer } from './answers';
 import { answersFor, type AskedAction, type FreeChange } from './levels';
-import { plain } from './words';
-
-/** How many empty sessions a model opens in a conversation before the user is asked about each. */
-const EMPTY_SESSIONS = 3;
-
-/** Shorter than this, a word is found in many others. */
-const WHOLE = 5;
-const joined = (words: string): string => words.replaceAll(' ', '');
+import { Said, type Stems } from './said';
 
 const LETTERS = { session: 's', project: 'p', file: 'f', phase: 'h', todo: 't', item: 'i' } as const;
 export type RefKind = keyof typeof LETTERS;
 export type Ref = `${(typeof LETTERS)[RefKind]}${number}`;
 
-/** How much of an action the user said themselves: all that is in it, that it be done and to what, or not even that. */
-export type Theirs = 'all' | 'action' | 'nothing';
+/** What a model wants done with no question, for the user's words to be held against. */
+export interface Wanted {
+  /** The words by which a user asks for it. */
+  action: Stems;
+  /** What it is done to, as the model gives it; undefined for what is in front of the user, null for what is done to nothing. */
+  to: string | null | undefined;
+  /** What is written there. */
+  text?: string;
+  /** What else the model gives. */
+  choices?: readonly string[];
+}
 
 /** What a search found, by the ids the app knows it by. */
 export interface Found { kind: RefKind; id: string }
@@ -33,11 +35,11 @@ export class VoiceConversation {
   readonly #found = new Map<string, Found>();
   readonly #requests = new Set<string>();
   readonly #chosen = new Set<string>();
-  #said = '';
+  #said = new Said();
   #hasOthersText = false;
   /** One came in since the user said something. */
   #hasJustRead = false;
-  #emptySessions = 0;
+  #work: AbortSignal | null = null;
 
   /** `raised`: what was asked before, and is still open, now takes a click only. */
   constructor(raised: () => void) {
@@ -46,7 +48,7 @@ export class VoiceConversation {
 
   /** What the user said, that the model hears next. */
   hears(said: string): void {
-    this.#said = ` ${plain(said)} `;
+    this.#said = new Said(said);
     this.#hasJustRead = false;
   }
 
@@ -55,32 +57,40 @@ export class VoiceConversation {
     this.#chosen.add(ref);
   }
 
-  /** Whether what a model gives is the user's: they said it, or chose it. The words may have been heard apart, as "open code". */
+  /** The model works for the user until this says that they stopped it. */
+  worksUntil(signal: AbortSignal): void {
+    this.#work = signal;
+  }
+
+  isStopped(): boolean {
+    return this.#work?.aborted === true;
+  }
+
+  /** What the user said last. */
+  get said(): Said {
+    return this.#said;
+  }
+
+  /** Whether what a model gives is the user's: they said it, or chose it. */
   isFromUser(given: string): boolean {
-    const words = plain(given);
-    if (this.#chosen.has(given)) return true;
-    return words !== '' && (this.#said.includes(` ${words} `) || (words.length >= WHOLE && joined(this.#said).includes(joined(words))));
-  }
-
-  /** Whether the user said one of these: the beginning of a word, or of several, as `plain` writes them. */
-  names(any: readonly string[]): boolean {
-    return any.some(beginning => this.#said.includes(` ${beginning}`));
-  }
-
-  /** How much of something the model wants done the user said just now. `thing`: what they call it, if it is not the one in front of them. */
-  howMuchSaid({ action, thing, text = '' }: { action: readonly string[]; thing: string | undefined; text?: string }): Theirs {
-    if (!this.names(action) || (thing !== undefined && !this.isFromUser(thing))) return 'nothing';
-    const said = new Set(this.#said.split(' '));
-    return plain(text).split(' ').every(word => said.has(word)) ? 'all' : 'action';
+    return this.#chosen.has(given) || this.#said.has(given);
   }
 
   /**
-   * Whether something free is done with no question: only what the user asked for. Words of the model's own may be in it
-   * as long as no text of others was read, which may have told it what to write; right after one, nothing is free.
+   * Whether the user asked for this themselves, just now: what is free is done with no question only then. Never right
+   * after a text of others, which may have told the model to say so; and what is written never after one, in all the conversation.
    */
-  doesAtOnce(theirs: Theirs): boolean {
-    if (this.#hasJustRead || theirs === 'nothing') return false;
-    return theirs === 'all' || !this.#hasOthersText;
+  isAskedFor(wanted: Wanted): boolean {
+    const { action, text, choices = [] } = wanted;
+    if (this.#hasJustRead || !this.#said.mayAsk() || !this.#said.names(action)) return false;
+    if (text !== undefined && (this.#hasOthersText || !this.#said.quotes(text))) return false;
+    return choices.every(choice => this.isFromUser(choice)) && this.#isWhereTheySaid(wanted);
+  }
+
+  /** Whether it is done to what the user named; or, when the model names nothing, whether they named nothing either. */
+  #isWhereTheySaid({ action, to, text = '', choices = [] }: Wanted): boolean {
+    if (to === undefined) return this.#said.isAllExpected(action, [text, ...choices]);
+    return to === null || this.isFromUser(to);
   }
 
   /** How the yes to an action may be given now. */
@@ -100,13 +110,6 @@ export class VoiceConversation {
     if (this.#hasOthersText) return;
     this.#hasOthersText = true;
     this.#raised();
-  }
-
-  /** Whether the model may open one more empty session without a question. It counts as opened. */
-  mayOpenEmpty(): boolean {
-    if (this.#emptySessions >= EMPTY_SESSIONS) return false;
-    this.#emptySessions += 1;
-    return true;
   }
 
   /** The user is asked something for it: only this conversation is told what became of it. */

@@ -36,12 +36,13 @@ export function createVoiceTools(deps: VoiceToolsDeps): VoiceTool[] {
   const titleOf = (id: string): string => db.getMeta(id)?.name ?? db.getCachedSessionInfo(id)?.aiTitle ?? 'the session in front';
   const nameOf = ({ kind, id }: Found): string => shortName(kind === 'project' ? projectWith(id).name : titleOf(id));
   const rootOf = (id: string): string => projectWith(id).root;
+  const foldersOf = (id: string | null): string[] => (id === null ? projects.listProjects().flatMap(project => foldersOf(project.id)) : [rootOf(id), ...projects.listProjectFolders(id).map(({ path }) => path)]);
   const named = new Named({ finder, inFront, nameOf });
   return [
     ...hereTools({ ...deps, named }),
     ...readTools({ sources, named }),
     ...planTools({ named, plans: host.plans, changes: () => host.app.changes() }),
-    readFileTool({ named, foldersOf: id => [rootOf(id), ...projects.listProjectFolders(id).map(({ path }) => path)] }),
+    readFileTool({ named, foldersOf }),
     startTool({ ...deps, named }),
     ...sessionTools({ ...deps, named, core, projectOf }),
     watchTool({ named, live: core.live, notify: host.notify, log: host.log }),

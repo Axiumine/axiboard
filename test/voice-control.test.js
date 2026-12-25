@@ -29,7 +29,7 @@ test('a session with a task: the user is asked, the call ends there, and it star
   assert.deepEqual([ok, value.status, app.launches.length], [true, 'waiting', 0]);
   const question = app.question();
   assert.deepEqual([question.sessionId, question.from, question.client, question.projectId, question.tool], ['user:voice', 'Voice', 'Voice', 'app', 'start_session']);
-  assert.deepEqual([question.title, question.answers, question.where, question.expiresAt - question.askedAt], ['Start a Claude session', 'voice-or-click', undefined, 60_000]);
+  assert.deepEqual([question.title, question.answers, question.where, question.expiresAt - question.askedAt], ['Start a Claude session', 'voice-or-click', 'computer', 60_000]);
   assert.deepEqual(labelled(question), {
     CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: 'Claude\'s default', Permissions: 'Default: Prompt for all actions', Prompt: 'Fix the parser',
   });
@@ -109,9 +109,9 @@ test('an empty session starts at once; one that would make a worktree asks', asy
   assert.equal(app.launches.length, 2);
 });
 
-test('the fourth empty session a model opens in a conversation is asked about, each time', async () => {
+test('the fourth empty session a model opens is asked about, each time, in a new conversation too', async () => {
   const app = talking();
-  app.conversation.hears('open some sessions in app');
+  app.conversation.hears('open a session in app');
   const open = () => app.call('start_session', { project: 'App' });
   await Promise.all([open(), open(), open()]);
   assert.deepEqual([app.launches.length, app.confirmations.list()], [3, []]);
@@ -123,8 +123,9 @@ test('the fourth empty session a model opens in a conversation is asked about, e
   assert.equal((await open()).value.status, 'waiting');
   app.confirmations.closeAll();
   const next = app.voice.control.startConversation();
-  next.hears('a session in app');
-  assert.equal((await app.voice.control.call('start_session', { project: 'App' }, next)).value.status, undefined, 'a new conversation counts from the start');
+  next.hears('open a session in app');
+  assert.equal((await app.voice.control.call('start_session', { project: 'App' }, next)).value.status, 'waiting');
+  app.confirmations.closeAll();
 });
 
 test('the name of a project stays out of what the model hears: a session may have written it', async () => {

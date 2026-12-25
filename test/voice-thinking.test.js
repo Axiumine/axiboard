@@ -62,7 +62,7 @@ test('it is ready when a model is chosen, and is made ready with the words and t
 
 test('an action ends the command, and the app says how it ended', async (t) => {
   const app = setUp(t, calls(['put_draft', { text: 'Go on' }]));
-  assert.deepEqual(told(await app.say('scrivi vai avanti')), ['done', 'Write a draft in', 'Login page', 'The draft is there. Nothing was sent.']);
+  assert.deepEqual(told(await app.say('scrivi go on')), ['done', 'Write a draft in', 'Login page', 'The draft is there. Nothing was sent.']);
   assert.deepEqual([app.did, app.asked.length], [[['put', 'login', 'Go on']], 1]);
 });
 
@@ -163,9 +163,9 @@ test('several things with a name: the user chooses, the call is made with that o
 });
 
 test('several calls in one step: how each ended, and what waits for an answer holds the rest', async (t) => {
-  const app = setUp(t, calls(['add_note', { text: 'a' }], ['put_draft', { text: 'b' }]), calls(['add_note', { text: 'a' }], ['start_session', { prompt: 'Test it' }], ['put_draft', { text: 'c' }]));
-  assert.equal((await app.say('scrivi una nota e una bozza')).turn.outcome, 'At the end of its notes: "a" The draft is there. Nothing was sent.');
-  const seen = await app.say('una nota, una sessione e una bozza');
+  const app = setUp(t, calls(['add_note', { project: 'Vela', text: 'a' }], ['put_draft', { session: 'Login page', text: 'b' }]), calls(['add_note', { project: 'Vela', text: 'a' }], ['start_session', { prompt: 'Test it' }], ['put_draft', { text: 'c' }]));
+  assert.equal((await app.say('scrivi una nota in Vela: a. Scrivi una bozza per login page: b')).turn.outcome, 'At the end of its notes: "a" The draft is there. Nothing was sent.');
+  const seen = await app.say('nelle note di Vela: a, una sessione e una bozza');
   assert.equal(seen.turn.outcome, 'At the end of its notes: "a" It waits for your answer: the question is on the screen. The rest was not done: ask for it again.');
   assert.deepEqual(app.did, [['put', 'login', 'b']]);
   app.host.app.confirmations().answer(app.question().id, false);

@@ -18,6 +18,7 @@ import type { VoiceTool } from './kit';
 import { MOST, type Named } from './named';
 import { projectArgument, sessionArgument } from './reads';
 import { SCREEN_NAMES, SCREENS, type Screen } from './screens';
+import { typedText } from './typed-text';
 
 export interface HereDeps {
   named: Named;
@@ -90,12 +91,12 @@ export function hereTools({ named, commands, putInSession }: HereDeps): VoiceToo
     } },
     { tool: TOOLS.screen, prepare: ({ command }: { command: Screen }, conversation) => {
       const { label, said } = SCREENS[command];
-      return { action: 'open', shown: { action: label }, theirs: conversation.names(said) ? 'all' : 'nothing', asking: opening(label), act: async () => {
+      return { action: 'open', shown: { action: label }, isAskedFor: conversation.isAskedFor({ action: said, to: null }), asking: opening(label), act: async () => {
         await show(command);
         return { answer: OwnWords.of({ screen: 'open' }), outcome: 'Done.' };
       } };
     } },
-    { tool: TOOLS.improve, prepare: (_args, conversation) => ({ action: 'open', shown: { action: 'Improve the draft' }, theirs: conversation.names(IMPROVE) ? 'all' : 'nothing', asking: opening('Improve prompt'), act: async () => {
+    { tool: TOOLS.improve, prepare: (_args, conversation) => ({ action: 'open', shown: { action: 'Improve the draft' }, isAskedFor: conversation.isAskedFor({ action: IMPROVE, to: null }), asking: opening('Improve prompt'), act: async () => {
       await show('improve-prompt');
       return { answer: OwnWords.of({ window: 'open' }), outcome: 'Press Improve in its window: the text then goes to the CLI that rewrites it.' };
     } }) },
@@ -105,11 +106,12 @@ export function hereTools({ named, commands, putInSession }: HereDeps): VoiceToo
       card: { title: shortName(title), isChoice: false, rows: lines.map(line => ({ text: '', name: shortName(line) })) },
     }) }) },
     { tool: TOOLS.draft, prepare: async (args: { text: string; session?: string }, conversation) => {
-      const { id, name } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
-      const theirs = conversation.howMuchSaid({ action: DRAFT, thing: args.session, text: args.text });
-      const asking = { title: 'Write a draft in a session', details: [{ label: 'Session', value: quoted(name) }, { label: 'Draft', value: visible(args.text) }] };
-      return { action: 'put_draft', shown: { action: 'Write a draft in', name }, theirs, asking, act: async () => {
-        const put = await putInSession(id, args.text);
+      const draft = typedText(args.text);
+      const { id, name, isElsewhere } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
+      const isAskedFor = !isElsewhere && conversation.isAskedFor({ action: DRAFT, to: args.session, text: draft });
+      const asking = { title: 'Write a draft in a session', details: [{ label: 'Session', value: quoted(name) }, { label: 'Draft', value: visible(draft) }] };
+      return { action: 'put_draft', shown: { action: 'Write a draft in', name }, isAskedFor, asking, act: async () => {
+        const put = await putInSession(id, draft);
         if (!put.ok) refuse(put.error);
         return { answer: OwnWords.of({ draft: 'written, not sent' }), outcome: 'The draft is there. Nothing was sent.' };
       } };

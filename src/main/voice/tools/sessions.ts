@@ -4,7 +4,6 @@
 // it, and only while it can take one, looked at again when it is sent; and its
 // stop, which takes the user's click.
 
-import { asOneLine } from '../../../common/one-line';
 import type { ConfirmationDetail } from '../../../common/ipc/confirmations-api';
 import { quoted, visible } from '../../manage/confirm-text';
 import type { SentNow, WithSendNow } from '../../send-now';
@@ -16,6 +15,7 @@ import type { VoiceConversation } from '../conversation';
 import type { Prepared, VoiceTool } from './kit';
 import type { Named, NamedThing } from './named';
 import { sessionArgument } from './reads';
+import { typedText } from './typed-text';
 
 export interface SessionToolsDeps {
   named: Named;
@@ -46,8 +46,6 @@ const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'>, string>> = {
   'left-there': 'Not sent: the session asked something meanwhile. The message is in its prompt, as a draft.',
   failed: 'It could not be sent.',
 };
-/** What a CLI takes for a command of its own at the start of a line: Claude Code runs what follows a "!". */
-const IS_COMMAND = /^[/!#@$]/;
 
 export function sessionTools({ named, projectOf, core, delivery }: SessionToolsDeps): VoiceTool[] {
   const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
@@ -59,8 +57,7 @@ export function sessionTools({ named, projectOf, core, delivery }: SessionToolsD
   }
 
   async function send(args: { text: string; session?: string }, conversation: VoiceConversation): Promise<Prepared> {
-    const message = asOneLine(args.text);
-    if (!message || IS_COMMAND.test(message)) refuse('Not sent: a message that begins with a sign is a command to the session. It has to be typed there.');
+    const message = typedText(args.text);
     const to = await session(args, conversation);
     const why = delivery.canSendNow(core.live.currentId(to.id));
     if (why) refuse(NOT_SENT[why]);

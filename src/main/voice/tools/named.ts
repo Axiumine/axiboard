@@ -4,6 +4,8 @@
 // a reference it was given, and never sees a list of names to choose from, as
 // others write them. One thing alone is taken; among several the user chooses.
 
+import path from 'node:path';
+import { shortName } from '../../manage/confirm-text';
 import { refuse } from '../../session-control-messages';
 import type { Found as Known, VoiceConversation } from '../conversation';
 import type { Finder, Found, Thing } from '../find';
@@ -28,7 +30,8 @@ export interface Asked {
   withChosen: (ref: string) => object;
 }
 
-export interface NamedThing { id: string; name: string; isSure: boolean }
+/** `isSure`: all of its name was said, or it is what is in front. `isElsewhere`: it is what is in front, and the user named another project. */
+export interface NamedThing { id: string; name: string; isSure: boolean; isElsewhere: boolean }
 
 const NONE_IN_FRONT = {
   project: 'No project is in front, and none was named: which one?',
@@ -72,9 +75,12 @@ export class Named {
     return this.#one('session', asked, ({ sessionId }) => sessionId);
   }
 
-  /** A file of a project. */
-  async file(asked: Asked, projectId: string): Promise<Thing> {
-    return theOne(await this.#find('file', String(asked.given), projectId), asked).thing;
+  /** A file of a project; `isFound`: it was found before, in whatever project, and is given by its reference. */
+  async file(asked: Asked & { given: string }, projectId: string): Promise<{ path: string; name: string; isFound: boolean }> {
+    const known = idOf(asked.conversation, 'file', asked.given);
+    if (known !== null) return { path: known, name: shortName(path.basename(known)), isFound: true };
+    const { id, name } = theOne(await this.#find('file', asked.given, projectId), asked).thing;
+    return { path: id, name, isFound: false };
   }
 
   /** The things with a name; of the project the user is in, where the kind is of one alone. */
@@ -90,10 +96,16 @@ export class Named {
 
   async #one(kind: 'project' | 'session', asked: Asked, inFront: (place: InFront) => string | null): Promise<NamedThing> {
     const { given, conversation } = asked;
-    const known = given === undefined ? inFront(await this.#deps.inFront()) ?? refuse(NONE_IN_FRONT[kind]) : idOf(conversation, kind, given);
-    if (known !== null) return { id: known, name: this.#deps.nameOf({ kind, id: known }), isSure: true };
-    const { thing: { id, name }, isSure } = theOne(await this.#find(kind, String(given), null), asked);
-    return { id, name, isSure };
+    if (given === undefined) {
+      const place = await this.#deps.inFront();
+      const id = inFront(place) ?? refuse(NONE_IN_FRONT[kind]);
+      const isElsewhere = this.#deps.finder.projects().some(project => project.id !== place.projectId && conversation.said.has(project.name));
+      return { id, name: this.#deps.nameOf({ kind, id }), isSure: true, isElsewhere };
+    }
+    const known = idOf(conversation, kind, given);
+    if (known !== null) return { id: known, name: this.#deps.nameOf({ kind, id: known }), isSure: true, isElsewhere: false };
+    const { thing: { id, name }, isSure } = theOne(await this.#find(kind, given, null), asked);
+    return { id, name, isSure, isElsewhere: false };
   }
 
   #find(kind: Kind, given: string, projectId: string | null): Promise<Found> {

@@ -57,10 +57,10 @@ export function watchTool({ named, live, notify, log }: WatchDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { session?: string }, conversation) => {
-      const { id, name } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
-      const theirs = conversation.howMuchSaid({ action: SAID, thing: args.session });
+      const { id, name, isElsewhere } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
+      const isAskedFor = !isElsewhere && conversation.isAskedFor({ action: SAID, to: args.session });
       const asking = { title: 'Tell you when a session is done', details: [{ label: 'Session', value: quoted(name) }] };
-      return { action: 'watch', shown: { action: 'Watch the session', name }, theirs, asking, act: () => {
+      return { action: 'watch', shown: { action: 'Watch the session', name }, isAskedFor, asking, act: () => {
         const now = NOW[live.stateOf(id)];
         if (now) refuse(now);
         if (!watched.has(id)) {

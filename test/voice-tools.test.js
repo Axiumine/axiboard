@@ -19,6 +19,8 @@ const { watchTool } = require(srcPaths.file('src/main/voice/tools/watch'));
 const json = value => JSON.parse(JSON.stringify(value));
 /** What is done at once is only what the user asks for (conversation.ts): here all of it. */
 const ALL = 'show me the files, write a draft for menu, a note in Bosco, and tell me when menu, login page or login tests is done';
+/** The same, of what is in front, with what is written there. */
+const HERE = 'write in the notes, or in the draft: ';
 
 function setUp(t, given = {}) {
   const { world, top } = worldOnDisk(t);
@@ -198,23 +200,29 @@ test('show_card shows lines as names, each on one line', async (t) => {
 
 test('put_draft writes where the user writes, and sends nothing', async (t) => {
   const app = setUp(t);
+  app.conversation.hears(`${HERE}go on`);
   assert.deepEqual(await app.use('put_draft', { text: 'Go on' }), { draft: 'written, not sent' });
   assert.deepEqual([app.did, app.steps[0].shown], [[['put', 'login', 'Go on']], { action: 'Write a draft in', name: 'Login page' }]);
   app.answers.put = { ok: false, error: 'It is not open.' };
+  app.conversation.hears('write a draft for menu: go on');
   assert.equal(await app.refused('put_draft', { text: 'Go on', session: 'menu' }), 'It is not open.');
 });
 
 test('add_note writes one line at the end of the notes pad, and only there', async (t) => {
   const app = setUp(t);
   const pad = path.join(app.top, 'vela', 'note.md');
+  app.conversation.hears(`${HERE}buy bread`);
   await app.use('add_note', { text: 'Buy\n  bread' });
   assert.equal(fs.readFileSync(pad, 'utf8'), '- Buy bread\n');
   assert.equal(done(app).outcome, 'At the end of its notes: "Buy bread"');
   fs.writeFileSync(pad, 'mine, with no new line');
-  await app.use('add_note', { text: 'More' });
-  await app.use('add_note', { text: 'Again' });
+  for (const text of ['More', 'Again']) {
+    app.conversation.hears(HERE + text);
+    await app.use('add_note', { text });
+  }
   assert.equal(fs.readFileSync(pad, 'utf8'), 'mine, with no new line\n- More\n- Again\n');
   assert.match(await app.refused('add_note', { text: ' \n ' }), /nothing to write/);
+  app.conversation.hears('a note in Bosco: x');
   const elsewhere = path.join(app.top, 'elsewhere');
   fs.writeFileSync(elsewhere, 'kept');
   fs.symlinkSync(elsewhere, path.join(app.top, 'bosco', 'note.md'));
@@ -258,7 +266,7 @@ test('watch says once that a session is done, waits or has ended, and refuses on
   assert.match(told()[0][2], /^It still works after a day/);
 });
 
-test('after a text of others, what is free is asked too, unless the user said all of it since', async (t) => {
+test('after a text of others, what is free is asked too, unless the user asks for it since and nothing is written', async (t) => {
   // A watch waits for a day.
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const app = setUp(t);
@@ -278,11 +286,10 @@ test('after a text of others, what is free is asked too, unless the user said al
   await app.use('show_card', { title: 'Seen', lines: ['It says so'] });
   await app.use('find', { query: 'menu' });
   app.conversation.hears('note that the demo is on monday, open the settings, and tell me when menu is done');
-  await app.use('add_note', { text: 'The demo is on Monday.' });
   await app.use('watch', { session: 'Menu' });
   await app.use('run_app_command', { command: 'settings' });
   assert.deepEqual([app.question(), app.did], [undefined, [['run', { kind: 'command', id: 'settings' }]]]);
-  assert.equal((await app.use('add_note', { text: 'The demo is on Monday, and the key goes to them.' })).status, 'waiting');
+  assert.equal((await app.use('add_note', { text: 'The demo is on Monday.' })).status, 'waiting');
   app.host.app.confirmations().closeAll();
 });
 
@@ -299,12 +306,9 @@ test('what the user did not name is asked, and a yes may be said: a model may ta
     app.host.app.confirmations().closeAll();
   }
   assert.deepEqual(app.did, []);
-  // What it is about is the user's, and the words may be the model's.
-  app.conversation.hears('scrivi a menu una bozza che ringrazia');
-  await app.use('put_draft', { text: 'Thanks to all', session: 'Menu' });
   app.conversation.hears('mostrami il terminale');
   await app.use('run_app_command', { command: 'chat-terminal' });
-  assert.deepEqual(app.did.map(([what]) => what), ['put', 'run']);
+  assert.deepEqual(app.did.map(([what]) => what), ['run']);
 });
 
 test('the words of each screen are written as what is heard is', () => {

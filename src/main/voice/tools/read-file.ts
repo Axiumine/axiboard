@@ -15,8 +15,8 @@ import { projectArgument, reading } from './reads';
 
 export interface ReadFileDeps {
   named: Named;
-  /** The root and the attached folders of a project. */
-  foldersOf: (projectId: string) => string[];
+  /** The root and the attached folders of a project, or of all of them. */
+  foldersOf: (projectId: string | null) => string[];
 }
 
 const TOOL: Tool = {
@@ -65,7 +65,7 @@ export function readFileTool({ named, foldersOf }: ReadFileDeps): VoiceTool {
       const project = await named.project({ given: args.project, conversation, withChosen: ref => ({ ...args, project: ref }) });
       const file = await named.file({ given: args.file, conversation, withChosen: ref => ({ ...args, file: ref }) }, project.id);
       return reading({ action: 'Read the file', name: file.name }, async () => {
-        const { text: beginning, isCut } = await beginningOf(await realFile(file.id, foldersOf(project.id)));
+        const { text: beginning, isCut } = await beginningOf(await realFile(file.path, foldersOf(file.isFound ? null : project.id)));
         return { file: file.name, text: beginning, ...(isCut && { more: 'Only the beginning is here.' }) };
       });
     },

@@ -327,7 +327,8 @@ test('who only counts the files to review gets them by folder, and local.sh is n
   h.turn();
   assert.deepEqual(h.setup.waiting('p1'), []);
   h.write('shop/.claude/hooks/run.sh', 'echo hi\n');
-  h.write('shop/local.sh', 'export A=2\n');
+  // Another size too: two writes can have the same time.
+  h.write('shop/local.sh', 'export A=22\n');
   const opened = [];
   for (const name of ['readFileSync', 'openSync']) {
     const real = fs[name];

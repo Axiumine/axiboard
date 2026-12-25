@@ -4,6 +4,7 @@
 // shell, compounds that run in sequence, a task stopped before its process exists, restarts, terminal sizes, the watch of
 // the tasks file of a project, and the list of the tasks of several projects.
 const srcPaths = require('../testing/paths');
+const { standInWatch } = require('../testing/stand-in-watch');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -222,13 +223,7 @@ test('a change of the tasks file of a project, or of the one it inherits, is tol
   fs.mkdirSync(path.join(parent, '.vscode'), { recursive: true });
   fs.mkdirSync(project);
   fs.writeFileSync(path.join(parent, '.vscode', 'tasks.json'), '{}');
-  const watchers = [];
-  const real = fs.watch;
-  t.mock.method(fs, 'watch', (target, listener) => {
-    const watcher = real(target, () => {});
-    watchers.push({ target, listener, watcher });
-    return watcher;
-  });
+  const { watches: watchers } = standInWatch(t);
   const { manager, events } = makeManager([leaf('dev')], { resolveWorktreeParent: () => parent });
   t.mock.timers.enable({ apis: ['setTimeout'] });
   manager.listTasks(project);

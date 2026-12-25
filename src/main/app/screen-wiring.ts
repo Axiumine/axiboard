@@ -61,7 +61,7 @@ class ScreenAccess {
   private readonly eyes: Eyes;
   private readonly watch: LockWatch;
   private readonly lockState: () => Promise<LockState>;
-  private readonly stopped = new Set<() => void>();
+  private readonly stopped = new Set<(isTurnedOff: boolean) => void>();
   /** Whether something else than a session uses the screen now. */
   private isUsed: () => boolean = () => false;
   private wereOn: readonly string[];
@@ -88,13 +88,15 @@ class ScreenAccess {
   }
 
   /** Nothing is drawn, nothing that was seen is kept, what is going on ends, and nobody may look without a new yes. */
-  readonly stop = (): void => {
+  readonly stop = (): void => { this.end(false); };
+
+  private end(isTurnedOff: boolean): void {
     this.looks.stop();
     this.consents.endAll();
     this.eyes.close();
-    for (const listener of [...this.stopped]) listener();
+    for (const listener of [...this.stopped]) listener(isTurnedOff);
     this.follow();
-  };
+  }
 
   /** What there is to stop may be another: the keys are held, and on Linux the lock is looked for, while there is anything. */
   readonly follow = (): void => {
@@ -134,7 +136,7 @@ class ScreenAccess {
     const isLess = this.wereOn.some(name => !areOn.includes(name));
     this.wereOn = areOn;
     if (!isLess) return;
-    this.stop();
+    this.end(true);
     this.eyes.lock();
     this.looks.reopen();
   }
@@ -203,8 +205,8 @@ export interface ScreenOfApp {
   looks: Pick<Looks, 'shoot'>;
   /** Null where nothing can move the mouse. `touched`: somebody else is at the mouse or the keyboard. */
   hands: (deps: { touched: () => void }) => Hands | null;
-  /** The stop keys, the lock of the screen, the sleep, a switch turned off, or the user ending the program that sees. Answers how to hear of it no longer. */
-  onStop: (listener: () => void) => () => void;
+  /** The stop keys, the lock of the screen, the sleep, the user ending the program that sees, or a switch turned off: only that last one is `isTurnedOff`. Answers how to hear of it no longer. */
+  onStop: (listener: (isTurnedOff: boolean) => void) => () => void;
   /** All that keeps a yes safe is there while this says so too. What it answers is called when that may have changed. */
   holdKeysWhile: (isUsed: () => boolean) => () => void;
   /** As the user reads them; null when another program has them. */

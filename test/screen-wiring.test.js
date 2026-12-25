@@ -74,6 +74,20 @@ test('and so does turning it off, but no other setting', async () => {
   await hasEnded(app, shot);
 });
 
+test('whoever hears of a stop is told whether it was a switch, which ends what a pause only holds', () => {
+  const app = world();
+  const heard = [];
+  app.screen.onStop((isTurnedOff) => { heard.push(isTurnedOff); });
+  app.screen.holdKeysWhile(() => true)();
+  app.powerMonitor.emit('lock-screen');
+  app.powerMonitor.emit('suspend');
+  app.held.get('Control+Shift+Backspace')();
+  assert.deepEqual(heard, [false, false, false]);
+  app.state.settings = { agentsSeeScreen: false };
+  app.tell('global-settings-changed', {});
+  assert.deepEqual(heard, [false, false, false, true]);
+});
+
 test('a session that ends takes its yes and its images with it, and one that changes its id keeps them', async () => {
   const app = world();
   const shot = await app.draw();

@@ -78,7 +78,7 @@ test('where the wheel goes to the window that has the keys, it turns only in tha
   for (const routing of [0, 1, null]) {
     world.routing = routing;
     world.log.length = 0;
-    assert.throws(() => { hands.turn(true, { x: 950, y: 50 }); }, /another window/);
+    assert.throws(() => { hands.turn(true, { x: 950, y: 50 }); }, { reason: { why: 'other' } });
     assert.deepEqual(world.log, []);
     hands.turn(true, { x: 50, y: 50 });
     assert.deepEqual(world.log, ['to 50,50', 'wheel -120']);
@@ -168,56 +168,131 @@ test('a window is brought to the front, also one that is minimised', () => {
   assert.equal(hands.touches(), 0, 'what it takes is ours');
 });
 
-test('only what is down is let go of, also when the user changed keyboard meanwhile', () => {
+test('only what these hands pressed is let go of, also when the user changed keyboard meanwhile, and never what the user holds', () => {
   const { hands, world } = atNotes();
-  hands.letGoOfAll();
-  assert.deepEqual(world.log, []);
+  world.down = new Set([1, 0xa0]);
+  assert.equal(hands.letGoOfAll(), true);
+  hands.press('left', false);
+  hands.key('shift', false);
+  assert.deepEqual([world.log, [...world.down]], [[], [1, 0xa0]], 'a file that the user drags is not dropped');
+  world.down.clear();
   hands.press('right', true);
   for (const name of ['main', 'c']) hands.key(name, true);
   world.layouts = { 40: [] };
   world.log.length = 0;
-  hands.letGoOfAll();
+  assert.equal(hands.letGoOfAll(), true);
   assert.deepEqual([...world.down], []);
-  assert.deepEqual(world.log, ['button 2 up', 'ctrl up', 'c up']);
+  assert.deepEqual(world.log, ['c up', 'ctrl up', 'button 2 up']);
 });
 
-test('others let go of what these left down', () => {
-  const { hands, world, koffi } = atNotes();
-  hands.press('left', true);
-  hands.key('shift', true);
-  new Win32Hands(koffi).letGoOfAll();
-  assert.deepEqual([...world.down], []);
-  // A modifier that the keyboard has not keeps nothing else down.
-  world.layouts = { 40: [0xa2] };
-  world.down = new Set([1, 0xa2]);
-  new Win32Hands(koffi).letGoOfAll();
-  assert.deepEqual([...world.down], []);
+test('what is down is told before it goes down, and others let go of just that', () => {
+  const told = [];
+  const { koffi, world } = atNotes();
+  const hands = new Win32Hands(koffi, { holds: (held) => { told.push([held, [...world.down]]); } });
+  hands.press('left', true, { x: 5, y: 6 });
+  hands.moveTo({ x: 7, y: 8 });
+  hands.moveTo({ x: 8, y: 8 });
+  hands.key('main', true);
+  const button = { button: 'left', window: '100', isDrag: false };
+  assert.deepEqual(told, [[[button], []], [[{ ...button, isDrag: true }], [1]], [[{ ...button, isDrag: true }, { key: 'main' }], [1]]]);
+  // The user holds Shift: it is not in what they left.
+  world.down.add(0xa0);
+  world.layouts = { 40: [] };
+  world.log.length = 0;
+  assert.equal(new Win32Hands(koffi).letGoOfAll([], told.at(-1)[0]), true);
+  assert.deepEqual([...world.down], [0xa0]);
+  assert.deepEqual(world.log, ['ctrl up', 'escape down', 'escape up', 'button 1 up'], 'and what was dragged is given up');
 });
 
-test('what cannot go up while Windows asks for the administrator goes up as soon as it can', () => {
-  for (const blocked of [{ desktop: 'Winlogon' }, { isDeaf: true }]) {
-    const { hands, world } = atNotes();
-    hands.press('left', true);
+test('what Windows does not take is not down, and nothing is let go of for it', () => {
+  const told = [];
+  const { koffi, world } = atNotes();
+  const hands = new Win32Hands(koffi, { holds: (held) => { told.push(held.length); } });
+  world.desktop = 'Winlogon';
+  assert.throws(() => { hands.press('right', true); }, /did not take it/);
+  assert.throws(() => { hands.key('main', true); }, /did not take it/);
+  world.desktop = 'Default';
+  hands.press('right', false);
+  hands.touches();
+  assert.deepEqual([told, world.log], [[1, 0, 1, 0], []]);
+});
+
+/** Where nothing comes through, and Windows says that nothing is down: its question for the administrator, the lock of the screen, and a window that runs above the others. */
+const CLOSED = [['a question', { desktop: 'Winlogon' }, { desktop: 'Default' }], ['the lock', { desktop: null }, { desktop: 'Default' }], ['a window above', { front: 200 }, { front: 100 }]];
+const withOneAbove = () => atNotes({ windows: { ...NOTES, 200: { pid: 50 }, 300: { pid: 41, at: { x: 600, y: 400, width: 200, height: 200 } } }, programs: { ...NOTEPAD, 41: { exe: 'C:\\Excel.exe' }, 50: { exe: 'C:\\Taskmgr.exe', level: 0x3000 } } });
+
+test('what cannot go up goes up as soon as it can, where the mouse is by then, and until then nobody says that all is up', () => {
+  for (const [name, closed, open] of CLOSED) {
+    const { hands, world } = withOneAbove();
+    hands.press('left', true, { x: 1, y: 1 });
     hands.key('main', true);
-    Object.assign(world, blocked);
+    Object.assign(world, closed);
     for (const up of [() => { hands.press('left', false, { x: 5, y: 6 }); }, () => { hands.key('main', false); }]) try { up(); } catch (err) { assert.match(err.message, /did not take it/); }
     hands.touches();
-    assert.deepEqual([...world.down], [1, 0xa2]);
-    Object.assign(world, { desktop: 'Default', isDeaf: false, pointer: { x: 700, y: 500 } });
+    assert.deepEqual([hands.letGoOfAll(), [...world.down]], [false, [1, 0xa2]], name);
+    Object.assign(world, open, { pointer: { x: 700, y: 500 } });
+    world.log.length = 0;
     hands.touches();
-    assert.deepEqual([...world.down], []);
-    assert.deepEqual(world.pointer, { x: 5, y: 6 }, 'where it was to be let go of, not where the mouse is by now');
-    const { length } = world.log;
+    assert.deepEqual([[...world.down], world.pointer], [[], { x: 700, y: 500 }], name);
+    assert.deepEqual(world.log, ['ctrl up', 'button 1 up'], 'the mouse is not moved, and a click is no drag to give up');
     hands.touches();
-    assert.equal(world.log.length, length, 'and only once');
+    assert.equal(world.log.length, 2, 'and only once');
+    assert.equal(hands.letGoOfAll(), true);
   }
 });
 
+test('what was dragged when the screen was locked is given up before the button goes, but Escape is for its own window only', () => {
+  for (const [front, log] of [[100, ['escape down', 'escape up', 'button 1 up']], [300, ['button 1 up']]]) {
+    const { hands, world } = withOneAbove();
+    hands.press('left', true, { x: 1, y: 1 });
+    hands.moveTo({ x: 90, y: 90 });
+    world.desktop = null;
+    assert.throws(() => { hands.press('left', false, { x: 1, y: 1 }); });
+    Object.assign(world, { desktop: 'Default', front });
+    world.log.length = 0;
+    hands.touches();
+    assert.deepEqual([world.log, [...world.down]], [log, []]);
+    assert.equal(hands.touches(), 0, 'all of it is ours');
+  }
+});
+
+test('a button that the user has let go of since is not let go of again: the right one would open a menu', () => {
+  const { hands, world } = atNotes();
+  hands.press('right', true);
+  world.desktop = null;
+  assert.equal(hands.letGoOfAll(), false);
+  Object.assign(world, { desktop: 'Default', down: new Set() });
+  world.log.length = 0;
+  assert.deepEqual([hands.letGoOfAll(), world.log], [true, []]);
+});
+
+test('where Windows is slow to say that it is up, it is asked again, and what is dragged is given up once', () => {
+  const { hands, world, calls } = atNotes();
+  const { GetAsyncKeyState } = calls;
+  let isSlow = true;
+  calls.GetAsyncKeyState = vk => (isSlow && vk === 1 ? -0x8000 : GetAsyncKeyState(vk));
+  hands.press('left', true, { x: 1, y: 1 });
+  hands.moveTo({ x: 9, y: 9 });
+  assert.deepEqual([hands.letGoOfAll(), hands.letGoOfAll()], [false, false]);
+  isSlow = false;
+  assert.equal(hands.letGoOfAll(), true);
+  assert.equal(world.log.filter(what => what === 'escape down').length, 1);
+});
+
+test('it can be opened again after a first time that failed, and says what is wrong and not that a type is there twice', () => {
+  const { koffi, calls } = fakeWin32();
+  const { RegisterRawInputDevices } = calls;
+  calls.RegisterRawInputDevices = () => false;
+  for (let time = 0; time < 2; time += 1) assert.throws(() => new Win32Hands(koffi), /who touches/);
+  calls.RegisterRawInputDevices = RegisterRawInputDevices;
+  assert.equal(new Win32Hands(koffi).held(), 'nothing');
+});
+
 /** All of an act, with the clock of the test. */
-async function perform(hands, act, { pause = () => {}, ending = new AbortController().signal } = {}) {
+async function perform(hands, act, { pause = () => {}, ending = new AbortController().signal, app = 'notepad' } = {}) {
   const performer = new Performer({ native: hands, pause: async () => { pause(); }, ours: [1], touched: () => {} });
-  performer.allow({ apps: ['notepad'], seconds: 60 });
-  return performer.perform(act, { id: '100', app: 'notepad' }, ending);
+  performer.allow({ apps: [app], seconds: 60 });
+  return performer.perform(act, { id: '100', app }, ending);
 }
 const CLICK = { act: 'click', at: { x: 30, y: 40 }, button: 'left', times: 1 };
 
@@ -246,4 +321,31 @@ test('it ends at the first sign of the user, at a question for the administrator
   world.desktop = null;
   assert.equal((await perform(hands, CLICK)).why, 'other');
   assert.deepEqual(world.log, []);
+});
+
+test('a wheel that would turn in another window is another window in the way, and not hands that failed', async () => {
+  const { hands, world } = atNotes({ windows: { ...NOTES, 101: { pid: 41 } }, programs: { ...NOTEPAD, 41: { exe: 'C:\\Excel.exe' } }, front: 101 });
+  world.routing = 0;
+  const done = await perform(hands, { act: 'scroll', at: { x: 30, y: 40 }, by: 1 });
+  assert.deepEqual([done.why, done.did, world.log], ['other', 0, ['to 30,40']]);
+});
+
+test('in the windows of files a file is dragged and renamed, and nothing is typed in the address', async () => {
+  const windows = {
+    100: { pid: 45, kind: 'CabinetWClass', at: { x: 0, y: 0, width: 800, height: 600 } }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView', at: { x: 200, y: 100, width: 600, height: 500 } }, 102: { in: 101, pid: 45, kind: 'DirectUIHWND', at: { x: 200, y: 100, width: 600, height: 500 } },
+    103: { in: 102, pid: 45, kind: 'Edit' }, 104: { in: 100, pid: 45, kind: 'Address Band Root', at: { x: 0, y: 0, width: 800, height: 40 } },
+  };
+  const { hands, world } = atNotes({ windows, programs: { 45: { exe: 'C:\\Windows\\explorer.exe' } }, threads: { 45: { focus: 103 } } });
+  const done = act => perform(hands, act, { app: 'explorer' });
+  assert.deepEqual(await done({ act: 'type', text: 'conti' }), { done: true });
+  assert.deepEqual(await done({ act: 'drag', from: { x: 300, y: 200 }, to: { x: 500, y: 300 } }), { done: true });
+  world.log.length = 0;
+  for (const act of [{ act: 'keys', keys: { with: ['main'], key: 'l' } }, { ...CLICK, at: { x: 300, y: 20 } }, { act: 'drag', from: { x: 300, y: 200 }, to: { x: 300, y: 20 } }]) {
+    const { why, never } = await done(act);
+    assert.deepEqual([why, never], ['never', 'address'], act.act);
+  }
+  world.threads[45] = { focus: 104 };
+  assert.equal((await done({ act: 'type', text: 'cmd' })).never, 'address');
+  assert.deepEqual([world.typed, [...world.down]], ['conti', []]);
+  assert.ok(!world.log.some(what => /ctrl|button 1 down.*20/.test(what)));
 });

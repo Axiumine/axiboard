@@ -17,8 +17,8 @@ import { tryAll } from './try-all';
 /** The window an act is for, and its program by the name the system had for it when the image was taken. */
 export type On = Pick<Target, 'id' | 'app'>;
 
-/** 'user': somebody else is at the mouse or the keyboard. 'other': another window is there now, or a program that was not allowed. 'stopped': so it was told, or the time is over. */
-export type Why = 'user' | 'other' | 'never' | 'stopped' | 'caps' | 'failed';
+/** 'user': somebody else is at the mouse or the keyboard. 'other': another window is there now, or a program that was not allowed. 'stopped': so it was told, or the time is over. 'composing': an input method would take the letters. */
+export type Why = 'user' | 'other' | 'never' | 'stopped' | 'caps' | 'composing' | 'failed';
 /** `did`: how much of it was done before that, in letters, clicks, notches or keys, a drag being one; null when nobody can say. */
 export type Done = { done: true } | { done: false; why: Why; did: number | null; app?: string; never?: Never };
 
@@ -47,7 +47,8 @@ export const MOST_MS = 30_000;
 
 type Reason = Omit<Exclude<Done, { done: true }>, 'done' | 'did'>;
 
-class Cut extends Error {
+/** An act ends here. The hands of a system throw one too, for what only they can see. */
+export class Cut extends Error {
   readonly reason: Reason;
 
   constructor(reason: Reason) {
@@ -237,7 +238,7 @@ export class Performer {
 
   private async keys(names: readonly string[], on: On): Promise<void> {
     const { native } = this.deps;
-    this.check(native.front(), on);
+    this.check(native.front(), on, names);
     for (const name of names) {
       this.down.push(() => { native.key(name, false); });
       native.key(name, true);
@@ -290,10 +291,11 @@ export class Performer {
     if (now > this.until) throw new Cut({ why: 'failed' });
   }
 
-  private check(target: Target | null, on: On): void {
+  /** `keys`: those about to be pressed there. */
+  private check(target: Target | null, on: On, keys: readonly string[] = []): void {
     this.checkUser();
     if (!target) throw new Cut({ why: 'other' });
-    const never = whyNever({ ...target, isOurs: target.pid !== null && this.deps.ours.includes(target.pid) });
+    const never = whyNever({ ...target, isOurs: target.pid !== null && this.deps.ours.includes(target.pid) }, keys);
     if (never) throw new Cut({ why: 'never', app: target.app, never });
     if (!isMeant(target, on)) throw new Cut({ why: 'other', app: target.app });
   }

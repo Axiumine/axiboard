@@ -17,6 +17,7 @@ const WAITS: Readonly<Record<ControlPause, string>> = {
   sure: 'Paused.',
   user: 'Paused: the mouse or the keyboard was touched.',
   caps: 'Paused: Caps Lock is on. Turn it off, then resume.',
+  composing: 'Paused: an input method is on. Switch to a plain keyboard, then resume.',
   unseen: 'Paused: this frame could not be seen.',
   screen: 'Paused: the screen was locked, or looking at it was stopped.',
 };

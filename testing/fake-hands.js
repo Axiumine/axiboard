@@ -31,6 +31,8 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
     touches: 0,
     /** How many times more it says that something has not come through. */
     late: 0,
+    /** How many times the system does not let all go up. */
+    stuck: 0,
     held: /** @type {ReturnType<NativeHands['held']>} */ ('nothing'),
     /** Called at each wait, and after each thing that is done. */
     onPause: /** @type {(ms: number) => void} */ (() => {}),
@@ -69,7 +71,11 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
       return isNew;
     },
     letter: (letter) => { did(`"${letter}"`); },
-    letGoOfAll: (lent = []) => { did(['let go', ...lent.map(({ code, letter }) => `${code} ${letter}`)].join(' ')); },
+    letGoOfAll: (lent = []) => {
+      did(['let go', ...lent.map(({ code, letter }) => `${code} ${letter}`)].join(' '));
+      world.stuck -= 1;
+      return world.stuck < 0;
+    },
   };
   const pause = (/** @type {number} */ ms) => { world.now += ms; world.onPause(ms); return Promise.resolve(); };
   return { world, native, pause };

@@ -196,8 +196,22 @@ test('a pause that comes during an act stops the hands, and the act counts for n
   assert.deepEqual(world.recorded.at(-1)[1].outcome === 'stopped' || world.recorded.at(-2)[1].outcome === 'stopped', true);
 });
 
+test('what goes to the address of a window of files is not done, and whoever thinks is told: the user is not asked for it, and the step goes on', async () => {
+  const world = controlled({ answers: [next(), next(), DONE] });
+  world.files = 'address';
+  world.onThink = () => { if (world.asked.length === 2) world.files = 'list'; };
+  assert.equal(await world.run(), '');
+  assert.match(JSON.stringify(world.asked[1]), /only the files are used/);
+  assert.equal(world.did.filter(([what]) => what === 'act').length, 1);
+  // Also when only the hands find out, right as they do it.
+  const late = controlled({ answers: [next(), DONE] });
+  late.act = () => ({ done: false, why: 'never', did: 0, app: 'explorer', never: 'address' });
+  assert.equal(await late.run(), '');
+  assert.match(JSON.stringify(late.asked[1]), /only the files are used/);
+});
+
 test('hands that find somebody there, or Caps Lock on, pause it and say why', async () => {
-  for (const why of ['user', 'caps']) {
+  for (const why of ['user', 'caps', 'composing']) {
     const world = controlled({ answers: [next()] });
     world.act = () => ({ done: false, why, did: 0 });
     const ended = world.run();

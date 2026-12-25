@@ -49,6 +49,7 @@ test('each thing it can be at has its words, and a pause says why', () => {
   expect([words({ doing: 'acting' }), words({ doing: 'acting', act: { name: 'type', target: 'the cell B2' } })]).toEqual(['', 'Types in what it reads as “the cell B2”.']);
   expect(words({ doing: 'paused' })).toBe('Paused.');
   expect([words({ doing: 'paused', why: 'user' }), words({ doing: 'paused', why: 'caps' })]).toEqual(['Paused: the mouse or the keyboard was touched.', 'Paused: Caps Lock is on. Turn it off, then resume.']);
+  expect(words({ doing: 'paused', why: 'composing' })).toBe('Paused: an input method is on. Switch to a plain keyboard, then resume.');
   expect([timeOf(900_000), timeOf(59_001), timeOf(1000), timeOf(0)]).toEqual(['15:00', '1:00', '0:01', '0:00']);
 });
 

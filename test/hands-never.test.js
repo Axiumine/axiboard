@@ -137,3 +137,26 @@ test('nor one that runs as an administrator, which is told by what it is where t
   assert.equal(why('', { isAbove: true }), 'unknown');
   assert.match(NEVER.above, /administrator/);
 });
+
+test('nor what on Windows runs commands, opens programs or shows another computer', () => {
+  assert.deepEqual(others('commands', ['idea64', 'studio64', 'clion64', 'goland64', 'rider64', 'pycharm64', 'webstorm64', 'dataspell64', 'writerside64', 'mps64', 'sublime_text', 'pythonw', 'mshta']), []);
+  assert.deepEqual(others('elsewhere', ['vmconnect', 'WindowsSandboxClient', 'WindowsSandboxRemoteSession', 'QuickAssist', 'msra']), []);
+  assert.deepEqual(others('opens', ['ShellHost', 'PowerToys.PowerLauncher', 'Microsoft.CmdPal.UI', 'Flow.Launcher', 'Listary']), []);
+  assert.equal(why('EXCEL', { kind: 'wndclass_desked_gsk' }), 'commands', 'the editor of its macros');
+  assert.equal(why('EXCEL', { kind: 'XLMAIN' }), null);
+});
+
+test('of the windows of files on Windows the address is not, nor the keys that go to it, nor the control panel', () => {
+  const files = (more, keys) => whyNever({ app: 'explorer', title: 'Documents', kind: 'CabinetWClass', isOurs: false, ...more }, keys);
+  assert.equal(files({ files: 'list' }), null);
+  assert.equal(files({ files: 'address' }), 'address');
+  for (const keys of [['main', 'l'], ['alt', 'd'], ['f4']]) {
+    assert.equal(files({ files: 'list' }, keys), 'address', keys.join('+'));
+    assert.equal(files({ app: 'notepad', kind: '#32770', files: 'list' }, keys), 'address');
+    assert.equal(why('notepad', { kind: 'Notepad' }), null);
+    assert.equal(whyNever({ app: 'notepad', title: '', kind: 'Notepad', isOurs: false }, keys), null, 'elsewhere they are any other keys');
+  }
+  assert.equal(files({ files: 'list' }, ['main', 'c']), null);
+  for (const title of ['Tutti gli elementi del Pannello di controllo', 'Programs and Features', 'Programmi e funzionalità', 'Alle Systemsteuerungselemente']) assert.equal(files({ title, files: 'list' }), 'settings', title);
+  assert.match(NEVER.address, /address can run a command/);
+});

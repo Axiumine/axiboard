@@ -17,8 +17,8 @@ import { lastPartOf, lettersOf } from '../screen/names';
 import { isPasswordManager } from '../screen/private-apps';
 import apps from './never-apps.json';
 
-/** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window, and `isAbove` whether it runs as an administrator; `categories`, on Linux, what the program says it is for. */
-export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; categories?: readonly string[]; isOurs: boolean }
+/** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window, `isAbove` whether it runs as an administrator, and `files` where it is in one that shows files; `categories`, on Linux, what the program says it is for. */
+export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; files?: 'list' | 'address'; categories?: readonly string[]; isOurs: boolean }
 
 /** Why it is never touched, for the user. */
 export const NEVER = {
@@ -31,12 +31,16 @@ export const NEVER = {
   elsewhere: 'What is in it is another computer.',
   unknown: 'The system does not say which program it is.',
   above: 'It runs as an administrator, and Windows lets no other program use it.',
+  address: 'Of a window with files only the files may be used: what is written in its address can run a command.',
 } as const;
 export type Never = keyof typeof NEVER;
 
-const CONSOLES = ['ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS', 'PseudoConsoleWindow'];
+/** The consoles of Windows, and the editor of the macros of Office, whichever program they are in. */
+const KINDS_WITH_COMMANDS = ['ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS', 'PseudoConsoleWindow', 'wndclass_desked_gsk'];
 /** The files of Windows are in one of these; its bar, its desktop and "Run" are the same program. */
-const WINDOWS_OF_FILES = ['CabinetWClass', 'ExploreWClass'];
+export const WINDOWS_OF_FILES: readonly string[] = ['CabinetWClass', 'ExploreWClass'];
+/** The keys that go to the address, by their names in keys.ts: what is typed next would be written there. */
+const TO_THE_ADDRESS = ['main+l', 'alt+d', 'f4'];
 /** The words of the menus of a Linux desktop: they tell of a program whose name nobody listed here. */
 const CATEGORIES = new Map<string, Never>([['TerminalEmulator', 'commands'], ['IDE', 'commands'], ['RemoteAccess', 'elsewhere'], ['PackageManager', 'settings'], ['Settings', 'settings']]);
 const FOR_DEVELOPERS = /^(devtools|developer tools)\b/i;
@@ -51,10 +55,17 @@ const isOne = (name: string, { brands, words }: Names): boolean =>
   brands.some(brand => lettersOf(bare(name)).includes(brand)) || words.includes(lettersOf(bare(name))) || words.includes(lastPartOf(bare(name)));
 
 /** What the class of a window tells, on Windows, that the name of its program does not. */
-function whyByKind(app: string, kind: string): Never | null {
-  if (CONSOLES.includes(kind)) return 'commands';
-  return lettersOf(app) === 'explorer' && !WINDOWS_OF_FILES.includes(kind) ? 'opens' : null;
+function whyByKind({ app, title, kind }: Touched): Never | null {
+  if (kind === undefined) return null;
+  if (KINDS_WITH_COMMANDS.includes(kind)) return 'commands';
+  if (lettersOf(app) !== 'explorer') return null;
+  if (!WINDOWS_OF_FILES.includes(kind)) return 'opens';
+  // The control panel is shown as a folder is, and says what it is in its title.
+  return apps.settings.brands.some(brand => lettersOf(bare(title)).includes(lettersOf(bare(brand)))) ? 'settings' : null;
 }
+
+const whyByFiles = (files: Touched['files'], keys: readonly string[]): Never | null =>
+  files === 'address' || (files === 'list' && TO_THE_ADDRESS.includes(keys.join('+'))) ? 'address' : null;
 
 function whyByName({ app, title, program = '' }: Touched): Never | null {
   if (!lettersOf(app) && !lettersOf(program)) return 'unknown';
@@ -64,9 +75,8 @@ function whyByName({ app, title, program = '' }: Touched): Never | null {
 
 const whyByCategory = (categories: readonly string[] = []): Never | null => categories.map(category => CATEGORIES.get(category)).find(why => why !== undefined) ?? null;
 
-/** Why no hand may touch this window; null when it may, if the plan says so. */
-export function whyNever(window: Touched): Never | null {
+/** Why no hand may touch this window, or press these keys in it; null when it may, if the plan says so. */
+export function whyNever(window: Touched, keys: readonly string[] = []): Never | null {
   if (window.isOurs || lettersOf(window.app).startsWith('axiboard')) return 'ours';
-  const byKind = window.kind === undefined ? null : whyByKind(window.app, window.kind);
-  return byKind ?? whyByName(window) ?? (window.isAbove ? 'above' : whyByCategory(window.categories));
+  return whyByKind(window) ?? whyByName(window) ?? (window.isAbove ? 'above' : whyByFiles(window.files, keys)) ?? whyByCategory(window.categories);
 }

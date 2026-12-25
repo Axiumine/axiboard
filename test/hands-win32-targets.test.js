@@ -74,6 +74,8 @@ test('nor a window with a part of one that never is, such as a console; another 
   const windows = pid => ({ 100: { pid: 40, title: 'Tabs' }, 101: { in: 100, pid }, 102: { in: 101, pid, at: BIG } });
   assert.equal(never(targets({ windows: windows(43) }).targets.under(AT)), 'commands');
   assert.equal(never(targets({ windows: windows(99) }).targets.under(AT)), 'unknown');
+  const above = targets({ windows: windows(46), programs: { ...PROGRAMS, 46: { exe: 'C:\\Editor.exe', level: 0x3000 } } }).targets.under(AT);
+  assert.deepEqual([never(above), above.app], ['above', 'Editor'], 'nor one of a program that runs above the others');
   const { app, pid } = targets({ windows: windows(44) }).targets.under(AT);
   assert.deepEqual([app, pid], ['notepad', 40]);
   // A console has the process of what runs in it.
@@ -81,8 +83,54 @@ test('nor a window with a part of one that never is, such as a console; another 
 });
 
 test('of the program that shows files only those windows, not its bar', () => {
-  const kindOf = kind => never(targets({ windows: { 100: { pid: 45, kind, at: BIG } } }).targets.under(AT));
+  const kindOf = kind => never(targets({ windows: { 100: { pid: 45, kind }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView', at: BIG } } }).targets.under(AT));
   assert.deepEqual(['CabinetWClass', 'Shell_TrayWnd', 'Progman'].map(kindOf), [null, 'opens', 'opens']);
+});
+
+/** A window with these parts, each in the one before, the last of them under the mouse and with the keys. */
+const nested = (kind, kinds, { pid = 45, beside = [] } = {}) => {
+  const windows = { 100: { pid, kind, thread: 7 } };
+  for (const [at, each] of kinds.entries()) windows[101 + at] = { in: 100 + at, pid, kind: each, at: BIG };
+  for (const [at, each] of beside.entries()) windows[150 + at] = { in: 100, pid, kind: each };
+  if (!kinds.length) windows[100].at = BIG;
+  return targets({ windows, front: 100, threads: { 7: { focus: 100 + kinds.length } } }).targets;
+};
+const filesOf = (...args) => { const all = nested(...args); return [all.under(AT).files, all.front().files]; };
+
+test('of the windows of files only the list may be used, and where that is not found, nothing', () => {
+  const inList = ['ShellTabWindowClass', 'DUIViewWndClassName', 'DirectUIHWND', 'CtrlNotifySink', 'SHELLDLL_DefView', 'DirectUIHWND'];
+  assert.deepEqual(filesOf('CabinetWClass', inList), ['list', 'list']);
+  assert.deepEqual(filesOf('CabinetWClass', [...inList, 'Edit']), ['list', 'list'], 'the field to rename one');
+  for (const parts of [[], ['WorkerW', 'ReBarWindow32', 'Address Band Root'], ['Microsoft.UI.Content.DesktopChildSiteBridge'], ['ShellTabWindowClass', 'DUIViewWndClassName', 'DirectUIHWND']]) {
+    assert.deepEqual(filesOf('CabinetWClass', parts), ['address', 'address'], parts.join(' > '));
+    assert.equal(never(nested('CabinetWClass', parts).under(AT)), 'address');
+  }
+});
+
+test('in a dialog that opens or saves a file all may be clicked but the address, and only what is known may have the keys', () => {
+  const dialog = parts => filesOf('#32770', parts, { pid: 40, beside: ['DUIViewWndClassName', 'WorkerW'] });
+  const address = ['WorkerW', 'ReBarWindow32', 'Address Band Root', 'msctls_progress32'];
+  assert.deepEqual(dialog([...address, 'ComboBoxEx32', 'ComboBox', 'Edit']), ['address', 'address']);
+  assert.deepEqual(dialog([...address, 'Breadcrumb Parent', 'ToolbarWindow32']), ['address', 'address']);
+  for (const parts of [['ComboBoxEx32', 'ComboBox', 'Edit'], ['Button'], ['DUIViewWndClassName', 'DirectUIHWND', 'FloatNotifySink', 'ComboBox', 'Edit'], ['SHELLDLL_DefView', 'SysListView32']]) assert.deepEqual(dialog(parts), ['list', 'list'], parts.join(' > '));
+  for (const parts of [['WorkerW', 'ReBarWindow32', 'UniversalSearchBand'], ['Something new'], []]) assert.deepEqual(dialog(parts), ['list', 'address'], parts.join(' > '));
+  assert.deepEqual(filesOf('#32770', ['Edit'], { pid: 40 }), [undefined, undefined], 'any other dialog');
+  assert.deepEqual(filesOf('Notepad', ['Address Band Root'], { pid: 40 }), [undefined, undefined]);
+});
+
+test('the menus of a window of files may be used, and not those of the bar or the desktop', () => {
+  for (const kind of ['#32768', 'Microsoft.UI.Content.PopupWindowSiteBridge']) {
+    const of = owner => never(targets({ windows: { 100: { pid: 45, kind: owner }, 101: { in: 100, pid: 45, kind: 'SHELLDLL_DefView' }, 200: { pid: 45, kind, of: 101, at: BIG } }, threads: { 45: { menuOwner: 101 } } }).targets.under(AT));
+    assert.deepEqual(['CabinetWClass', 'Shell_TrayWnd', 'Progman'].map(of), [null, 'opens', 'opens'], kind);
+  }
+  assert.equal(never(targets({ windows: { 200: { pid: 45, kind: '#32768', at: BIG } } }).targets.under(AT)), 'opens', 'nor one that belongs to nobody knows what');
+});
+
+test('what is sent comes through only at the desktop of the user, and with no program in front that runs above the others', () => {
+  const { targets: all, world } = targets({ windows: { 100: { pid: 40 }, 200: { pid: 50 }, 300: { pid: 51 } }, programs: { ...PROGRAMS, 50: { exe: 'C:\\Editor.exe', level: 0x3000 } } });
+  const isOpen = (more) => { Object.assign(world, { desktop: 'Default', front: 100 }, more); return all.isOpen(); };
+  assert.deepEqual([{}, { front: 0 }, { front: 200 }, { front: 300 }, { desktop: null }, { desktop: 'Winlogon' }].map(isOpen), [true, true, false, false, false, false]);
+  assert.equal(world.open, 0);
 });
 
 test('a menu says so, and whose it is, through other menus too', () => {

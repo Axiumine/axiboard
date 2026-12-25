@@ -20,8 +20,11 @@ export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Prom
   return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
 }
 
+/** `isAddress`: the act goes to what runs what is written in it, or may be that. */
+export interface InFront { on: On; isAddress: boolean }
+
 /** The window of the picture, where the act goes: brought to the front when it is not; null when it does not come. */
-export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, act: HandAct, { id, app }: Pick<SeenWindow, 'id' | 'app'>, sleep: (ms: number) => Promise<void>): Promise<On | null> {
+export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, act: HandAct, { id, app }: Pick<SeenWindow, 'id' | 'app'>, sleep: (ms: number) => Promise<void>): Promise<InFront | null> {
   // A menu is a window of its own, over the one it is of.
   const isIts = (target: Target | null): target is Target => target !== null && (target.id === id || (target.isMenu === true && (target.of ? target.of === id : target.app === app)));
   const at = placesOf(act).at(0);
@@ -32,5 +35,5 @@ export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, a
     await sleep(RAISE_MS);
     target = await there();
   }
-  return isIts(target) ? { id, app } : null;
+  return isIts(target) ? { on: { id, app }, isAddress: target.files === 'address' } : null;
 }

@@ -9,11 +9,11 @@ import { isRecord, messageOf } from '../../common/unknown-values';
 import type { Point } from '../screen/coordinates';
 import type { HandAct } from './acts';
 import type { Permit } from './hands';
-import type { Lent, NativeHands, Target } from './native';
+import type { Held, Lent, NativeHands, Target } from './native';
 import { Performer, type Done, type On } from './performer';
 import { tryAll } from './try-all';
 
-/** What the app asks. 'stop' takes the permit back too. 'let-go': of what hands that are gone may have left down, with the key they were pressing and those they had lent. */
+/** What the app asks. 'stop' takes the permit back too. 'let-go': of what hands that are gone may have left down, with the key they were pressing, those they had lent and, where they say it, what they held. */
 export type Asked =
   | { do: 'begin'; permit: Permit }
   | { do: 'under'; at: Point }
@@ -22,18 +22,24 @@ export type Asked =
   | { do: 'raise'; window: string }
   | { do: 'act'; act: HandAct; on: On }
   | { do: 'stop' }
-  | { do: 'let-go'; key: string | null; lent: readonly Lent[] };
+  | { do: 'let-go'; key: string | null; lent: readonly Lent[]; held: readonly Held[] };
 
 export type Answer = { id: number; error: string } | { id: number; target: Target | null } | { id: number; done: Done } | { id: number; copies: number | null } | { id: number };
-export type FromHands = Answer | { event: 'touched' } | { event: 'lends'; lent: readonly Lent[] };
+/** 'waits': it was told to end, and something is down that the system does not let go up yet. */
+export type FromHands = Answer | { event: 'touched' | 'waits' } | { event: 'lends'; lent: readonly Lent[] } | { event: 'holds'; held: readonly Held[] };
 
 export const WATCH_MS = 10;
 /** It says so once in this time, however much the mouse moves. */
 const TELL_MS = 100;
+/** How soon it tries again to let go of what the system keeps down. */
+const AGAIN_MS = 50;
+
+/** What the hands tell before they do it, for the one that would have to let go in their place: the keys they lend, and all they hold. */
+export interface Tells { lends: (lent: readonly Lent[]) => void; holds: (held: readonly Held[]) => void }
 
 interface ServerDeps {
-  /** Opened at the first question, so that what is wrong with the system's library is an answer. `lends` is told of the keys it lends before it does. */
-  open: (lends: (lent: readonly Lent[]) => void) => NativeHands;
+  /** Opened at the first question, so that what is wrong with the system's library is an answer. */
+  open: (tells: Tells) => NativeHands;
   ours: readonly number[];
   say: (message: FromHands) => void;
   pause: (ms: number) => Promise<void>;
@@ -74,13 +80,15 @@ export class HandServer {
     }
   }
 
-  /** The app is gone, or closes: nothing stays down. */
+  /** The app is gone, or closes: nothing stays down. With the screen locked, or a question for the administrator on it, nothing can go up: it waits for as long as that takes. */
   async end(): Promise<void> {
     this.stop();
     await this.turn;
     // After its turn: it may only have been about to begin.
     clearInterval(this.watch);
-    this.hands?.native.letGoOfAll();
+    if (!this.hands || this.hands.native.letGoOfAll()) return;
+    this.deps.say({ event: 'waits' });
+    do await this.deps.pause(AGAIN_MS); while (!this.hands.native.letGoOfAll());
   }
 
   private stop(): void {
@@ -106,14 +114,14 @@ export class HandServer {
       case 'act': return { done: await performer.perform(asked.act, asked.on, ending) };
       case 'stop': return {};
       case 'let-go':
-        tryAll([() => { if (asked.key) native.key(asked.key, false); }, () => { native.letGoOfAll(asked.lent); }]);
+        tryAll([() => { if (asked.key) native.key(asked.key, false); }, () => { native.letGoOfAll(asked.lent, asked.held); }]);
         return {};
     }
   }
 
   private opened(): Opened {
     if (this.hands) return this.hands;
-    const native = this.deps.open((lent) => { this.deps.say({ event: 'lends', lent }); });
+    const native = this.deps.open({ lends: (lent) => { this.deps.say({ event: 'lends', lent }); }, holds: (held) => { this.deps.say({ event: 'holds', held }); } });
     this.hands = { native, performer: new Performer({ native, pause: this.deps.pause, ours: this.deps.ours, touched: () => { this.tell(); } }) };
     return this.hands;
   }

@@ -7,9 +7,10 @@
 import type { KoffiFunc } from 'koffi';
 import type { Point } from '../screen/coordinates';
 import type { NativeCalls } from '../screen/window-reader';
-import { CALL, HANDLE, textOf, Win32Programs, type Handle } from '../screen/win32-programs';
+import { CALL, HANDLE, isYes, textOf, Win32Programs, type Handle } from '../screen/win32-programs';
 import type { Target } from './native';
 import { whyNever } from './never';
+import { filesOf } from './win32-files';
 
 const PARENT = 1;
 const ROOT = 2;
@@ -43,30 +44,30 @@ interface Calls {
   other: KoffiFunc<(window: Handle, which: number) => Handle>;
   style: KoffiFunc<(window: Handle, which: number) => number>;
   threadOf: KoffiFunc<(window: Handle, pid: number[]) => number>;
-  tellOf: KoffiFunc<(thread: number, told: Uint8Array) => boolean>;
+  tellOf: KoffiFunc<(thread: number, told: Uint8Array) => number>;
   thread: KoffiFunc<() => number>;
   desktopOf: KoffiFunc<(thread: number) => Handle>;
-  openDesktop: KoffiFunc<(flags: number, inherit: boolean, access: number) => Handle>;
-  nameOf: KoffiFunc<(...args: [desktop: Handle, what: number, text: Uint16Array, bytes: number, needed: number[]]) => boolean>;
-  closeDesktop: KoffiFunc<(desktop: Handle) => boolean>;
+  openDesktop: KoffiFunc<(flags: number, inherit: number, access: number) => Handle>;
+  nameOf: KoffiFunc<(...args: [desktop: Handle, what: number, text: Uint16Array, bytes: number, needed: number[]]) => number>;
+  closeDesktop: KoffiFunc<(desktop: Handle) => number>;
 }
 
 function callsOf(koffi: NativeCalls): Calls {
   const user = koffi.load('user32.dll');
   const out = (type: string) => koffi.out(koffi.pointer(type));
   return {
-    at: user.func(CALL, 'WindowFromPoint', HANDLE, [koffi.struct('AxiboardPoint', { x: 'int32', y: 'int32' })]),
+    at: user.func(CALL, 'WindowFromPoint', HANDLE, [koffi.struct({ x: 'int32', y: 'int32' })]),
     front: user.func(CALL, 'GetForegroundWindow', HANDLE, []),
     relative: user.func(CALL, 'GetAncestor', HANDLE, [HANDLE, 'uint32']),
     other: user.func(CALL, 'GetWindow', HANDLE, [HANDLE, 'uint32']),
     style: user.func(CALL, 'GetWindowLongW', 'int32', [HANDLE, 'int']),
     threadOf: user.func(CALL, 'GetWindowThreadProcessId', 'uint32', [HANDLE, out('uint32')]),
-    tellOf: user.func(CALL, 'GetGUIThreadInfo', 'bool', ['uint32', koffi.inout(koffi.pointer('uint8'))]),
+    tellOf: user.func(CALL, 'GetGUIThreadInfo', 'int', ['uint32', koffi.inout(koffi.pointer('uint8'))]),
     thread: koffi.load('kernel32.dll').func(CALL, 'GetCurrentThreadId', 'uint32', []),
     desktopOf: user.func(CALL, 'GetThreadDesktop', HANDLE, ['uint32']),
-    openDesktop: user.func(CALL, 'OpenInputDesktop', HANDLE, ['uint32', 'bool', 'uint32']),
-    nameOf: user.func(CALL, 'GetUserObjectInformationW', 'bool', [HANDLE, 'int', out('uint16'), 'uint32', out('uint32')]),
-    closeDesktop: user.func(CALL, 'CloseDesktop', 'bool', [HANDLE]),
+    openDesktop: user.func(CALL, 'OpenInputDesktop', HANDLE, ['uint32', 'int', 'uint32']),
+    nameOf: user.func(CALL, 'GetUserObjectInformationW', 'int', [HANDLE, 'int', out('uint16'), 'uint32', out('uint32')]),
+    closeDesktop: user.func(CALL, 'CloseDesktop', 'int', [HANDLE]),
   };
 }
 
@@ -95,7 +96,7 @@ export class Win32Targets {
   front(): Target | null {
     if (!this.isHere()) return null;
     const { window, isMenu } = this.focused();
-    const target = this.told(window);
+    const target = this.told(window, true);
     return target && isMenu ? { ...target, isMenu, of: target.id } : target;
   }
 
@@ -104,8 +105,15 @@ export class Win32Targets {
     return this.calls.threadOf(this.focused().window, [0]);
   }
 
+  /** Whether what is sent comes through, and what Windows says of the keys is so. Neither is while it asks for the administrator, while the screen is locked, nor with a window in front that runs above the others. */
+  isOpen(): boolean {
+    if (!this.isHere()) return false;
+    const front = this.calls.front();
+    return !front || !this.programs.programOf(this.programs.processOf(front)).isAbove;
+  }
+
   private isHere(): boolean {
-    const input = this.calls.openDesktop(0, false, READ_OBJECTS);
+    const input = this.calls.openDesktop(0, 0, READ_OBJECTS);
     if (!input) return false;
     const name = this.nameOf(input);
     this.calls.closeDesktop(input);
@@ -114,7 +122,7 @@ export class Win32Targets {
 
   private nameOf(desktop: Handle): string {
     const letters = new Uint16Array(MOST_LETTERS);
-    return this.calls.nameOf(desktop, NAME, letters, letters.byteLength, [0]) ? textOf(letters, letters.indexOf(0)) : '';
+    return isYes(this.calls.nameOf(desktop, NAME, letters, letters.byteLength, [0])) ? textOf(letters, letters.indexOf(0)) : '';
   }
 
   /** What has the keys may be a part of the window in front, of another program too. With no window in front nobody has them. */
@@ -135,29 +143,38 @@ export class Win32Targets {
     return { active: windowAt(ACTIVE_AT), focus: windowAt(FOCUS_AT), menuOwner: windowAt(MENU_OWNER_AT) };
   }
 
-  /** Null for none, and for one that is gone by now. */
-  private told(window: Handle): Target | null {
+  /** Null for none, and for one that is gone by now. `hasKeys`: it is what the keys go to. */
+  private told(window: Handle, hasKeys = false): Target | null {
+    const { programs } = this;
     const root = this.calls.relative(window, ROOT);
     if (!root) return null;
-    const whose = this.partNeverTouched(window, root) ?? this.whoseIs(root);
-    return { id: String(root), title: this.programs.titleOf(root), ...whose, ...this.menuOf(root) };
+    const parts = this.partsOf(window, root);
+    const menu = this.menuOf(root);
+    // What a menu may do depends on what it is the menu of.
+    const kind = programs.classOf(menu.of === undefined ? root : BigInt(menu.of));
+    const files = menu.isMenu ? undefined : filesOf(kind, { kinds: parts.map(part => programs.classOf(part)), hasKeys, has: each => programs.hasPart(root, each) });
+    const whose = this.partNeverTouched(parts, root) ?? { ...this.whoseIs(programs.ownerOf(root)), kind };
+    return { id: String(root), title: programs.titleOf(root), ...whose, ...(files && { files }), ...menu };
   }
 
-  private whoseIs(root: Handle): Whose {
-    const { programs } = this;
-    const pid = programs.ownerOf(root);
-    const { app, isAbove } = programs.programOf(pid);
-    return { app, kind: programs.classOf(root), pid, ...(isAbove && { isAbove }) };
-  }
-
-  /** Of the parts of other programs, from the one that is there up to the window. */
-  private partNeverTouched(window: Handle, root: Handle): Whose | undefined {
-    const { calls, programs } = this;
-    const own = [programs.processOf(root), programs.ownerOf(root)];
+  /** From the one that is there up to the window, without it. */
+  private partsOf(window: Handle, root: Handle): Handle[] {
     const parts: Handle[] = [];
-    for (let part = window; part && !isSame(part, root) && parts.length < DEEPEST; part = calls.relative(part, PARENT)) parts.push(part);
+    for (let part = window; part && !isSame(part, root) && parts.length < DEEPEST; part = this.calls.relative(part, PARENT)) parts.push(part);
+    return parts;
+  }
+
+  private whoseIs(pid: number): Whose {
+    const { app, isAbove } = this.programs.programOf(pid);
+    return { app, pid, ...(isAbove && { isAbove }) };
+  }
+
+  /** Of those of other programs. */
+  private partNeverTouched(parts: readonly Handle[], root: Handle): Whose | undefined {
+    const { programs } = this;
+    const own = [programs.processOf(root), programs.ownerOf(root)];
     return parts.map(part => ({ part, pid: programs.processOf(part) })).filter(({ pid }) => !own.includes(pid))
-      .map(({ part, pid }) => ({ app: programs.programOf(pid).app, kind: programs.classOf(part), pid }))
+      .map(({ part, pid }) => ({ ...this.whoseIs(pid), kind: programs.classOf(part) }))
       .find(each => whyNever({ ...each, title: '', isOurs: false }));
   }
 

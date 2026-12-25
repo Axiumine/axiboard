@@ -123,11 +123,12 @@ test('when it ends by itself another lets go of what is down, with the keys that
   await hands.begin(PERMIT);
   const [child] = children;
   child.say({ event: 'lends', lent: [{ code: 103, letter: '€' }] });
+  child.say({ event: 'holds', held: [{ key: 'main' }] });
   const acting = hands.act({ act: 'keys', keys: { with: ['main'], key: 's' } }, ON);
   child.emit('close', null);
   await assert.rejects(acting, /has ended/);
   assert.equal(children.length, 2);
-  assert.deepEqual([children[1].asked, children[1].isEnded], [[{ do: 'let-go', key: 's', lent: [{ code: 103, letter: '€' }] }], true]);
+  assert.deepEqual([children[1].asked, children[1].isEnded], [[{ do: 'let-go', key: 's', lent: [{ code: 103, letter: '€' }], held: [{ key: 'main' }] }], true]);
   // One that cannot be started tells of an error, and of no end or of both.
   children[1].emit('error', new Error('ENOENT'));
   children[1].emit('close', null);
@@ -167,9 +168,25 @@ test('one that does not answer in time is ended, and so is one that does not end
   hands.end();
   t.mock.timers.tick(ANSWER_MS);
   assert.deepEqual([children[2].kills, children.length], [1, 4]);
-  assert.deepEqual(children[3].asked, [{ do: 'let-go', key: null, lent: [] }]);
+  assert.deepEqual(children[3].asked, [{ do: 'let-go', key: null, lent: [], held: [] }]);
   t.mock.timers.tick(ANSWER_MS);
   assert.deepEqual([children[3].kills, children.length], [1, 4], 'nor does that one hang for ever');
+});
+
+test('one that waits for the system to let something go up is not ended, in its own place or in that of another', async (t) => {
+  const { children, hands, told } = handling(t, { begin: {} });
+  await hands.begin(PERMIT);
+  hands.end();
+  children[0].say({ event: 'waits' });
+  t.mock.timers.tick(10 * ANSWER_MS);
+  assert.deepEqual([children[0].kills, children.length, told.touched], [0, 1, 0]);
+  children[0].emit('close', 0);
+  assert.equal(children.length, 1, 'it let go of all');
+  await hands.begin(PERMIT);
+  children[1].emit('close', null);
+  children[2].say({ event: 'waits' });
+  t.mock.timers.tick(10 * ANSWER_MS);
+  assert.deepEqual([children[2].kills, children.length], [0, 3]);
 });
 
 test('what waits for an act that goes on has its time too, and a look has not', async (t) => {

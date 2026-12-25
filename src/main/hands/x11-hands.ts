@@ -81,7 +81,7 @@ function callsOf(koffi: NativeCalls): Calls {
   const [x11, test, input] = [koffi.load('libX11.so.6'), koffi.load('libXtst.so.6'), koffi.load('libXi.so.6')];
   const out = (type: string) => koffi.out(koffi.pointer(type));
   const inout = (type: string) => koffi.inout(koffi.pointer(type));
-  const mask = koffi.struct('XIEventMask', { deviceid: 'int', mask_len: 'int', mask: 'uint8 *' });
+  const mask = koffi.struct({ deviceid: 'int', mask_len: 'int', mask: 'uint8 *' });
   return {
     sync: x11.func('XSync', 'int', [POINTER, 'int']),
     pending: x11.func('XPending', 'int', [POINTER]),
@@ -214,7 +214,7 @@ export class X11Hands implements NativeHands {
     if (shift) this.key('shift', false);
   }
 
-  letGoOfAll(lent: readonly Lent[] = this.keyboard.lent): void {
+  letGoOfAll(lent: readonly Lent[] = this.keyboard.lent): boolean {
     tryAll([
       ...Object.values(BUTTONS).map(button => () => { this.button(button, [false]); }),
       ...[...this.down.keys(), ...MODIFIERS].map(name => () => { this.key(name, false); }),
@@ -222,6 +222,7 @@ export class X11Hands implements NativeHands {
       () => { this.keyboard.takeBack(lent); },
     ]);
     this.calls.sync(this.screen.display, 0);
+    return true;
   }
 
   private told(target: Target | null): Target | null {

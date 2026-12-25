@@ -5,6 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
+const { koffiOver } = require('../testing/fake-win32');
 
 const { win32Windows } = require(srcPaths.file('src/main/screen/win32-windows'));
 
@@ -40,11 +41,10 @@ function fakeWindows(windows) {
     GetClassNameW: (id, buffer) => put(of(id).kind ?? 'Window', buffer),
     FindWindowExW: (id, _after, kind) => (kind === 'Windows.UI.Core.CoreWindow' ? of(id).inside ?? 0 : assert.fail(kind)),
     // How far a program is trusted changes nothing of its name.
-    OpenProcessToken: () => false,
+    OpenProcessToken: () => false, GetTokenInformation: () => false,
     CloseHandle: (handle) => { closed.push(handle); return true; },
   };
-  const koffi = { load: () => ({ func: (_convention, name) => calls[name] }), out: type => type, inout: type => type, pointer: type => type, proto: () => 'callback', struct: () => 'RECT' };
-  return { koffi, closed };
+  return { koffi: koffiOver(calls), closed };
 }
 
 test('the windows come from the front to the back, with their program, title, process and place', () => {
@@ -78,4 +78,9 @@ test('a program that does not let its name be read has none', () => {
   const ending = fakeWindows([{ ...NOTEPAD, isEnding: true }]);
   assert.equal(win32Windows(ending.koffi)()[0].app, '');
   assert.deepEqual(ending.closed, [40]);
+});
+
+test('it can be asked for again, as after a first time that failed', () => {
+  const { koffi } = fakeWindows([NOTEPAD]);
+  for (let time = 0; time < 2; time += 1) assert.equal(win32Windows(koffi)().length, 1);
 });

@@ -38,6 +38,35 @@ const EITHER = { 0x10: [0xa0, 0xa1], 0x11: [0xa2, 0xa3], 0x12: [0xa4, 0xa5] };
 const put = (text, buffer) => { [...text].forEach((letter, at) => { buffer[at] = letter.charCodeAt(0); }); return text.length; };
 const MEDIUM = 0x2000;
 
+/**
+ * koffi over calls that are made up. As the real one it knows each named type once, and a BOOL of Windows is a whole number: read as a `bool` of C, only its first byte would count.
+ * @param {Record<string, (...args: any[]) => unknown>} calls
+ */
+function koffiOver(calls) {
+  /** @type {Set<unknown>} */
+  const named = new Set();
+  /** @param {unknown[]} given */
+  const type = (...given) => {
+    // A type is named first, or in the words of C; how a function is called comes before its name.
+    const name = given.find(each => typeof each === 'string' && each !== '__stdcall' && each !== 'int');
+    if (named.has(name)) throw new Error(`Duplicate type name '${name}'`);
+    if (name) named.add(name);
+    return 'type';
+  };
+  /** @param {unknown} of */
+  const same = of => of;
+  return {
+    load: () => ({
+      func: (/** @type {string} */ _convention, /** @type {string} */ name, /** @type {unknown} */ result, /** @type {unknown[]} */ taken) => {
+        assert.ok(calls[name], `no ${name} in this Windows`);
+        assert.ok(![result, ...taken].includes('bool'), `${name} has a BOOL, which is an int`);
+        return (/** @type {unknown[]} */ ...args) => { const given = calls[name]?.(...args); return typeof given === 'boolean' ? Number(given) : given; };
+      },
+    }),
+    out: same, inout: same, pointer: same, proto: type, struct: type, register: same, decode: same,
+  };
+}
+
 /** @param {FakeWindows} [options] */
 function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasInput = true, layouts = {} } = {}) {
   const world = {
@@ -48,8 +77,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     down: /** @type {Set<number>} */ (new Set()), isSwapped: false,
     /** The desktop that has the mouse and the keyboard: 'Default' is the user's, one that may not be opened is null, and of 'nameless' nothing more is told. */
     desktop: /** @type {string | null} */ ('Default'),
-    /** Nothing gets through, and Windows does not say so. */
-    isDeaf: false, routing: /** @type {number | null} */ (2), copies: 7, awareness: 0,
+    routing: /** @type {number | null} */ (2), copies: 7, awareness: 0,
     /** What has happened and was not read yet. @type {{ type: number, mark: number }[]} */
     queue: [],
     asked: /** @type {{ page: number, usage: number, flags: number, window: number }[]} */ ([]),
@@ -67,6 +95,8 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     if (parent) return rootOf(parent);
     return id in world.windows ? id : 0;
   };
+  /** Whether the window in front is one that runs above the others: nothing gets through to it, and Windows does not say so. */
+  const isDeaf = () => (world.programs[of(world.front).pid ?? 0]?.level ?? 0) > MEDIUM;
   /** @param {Point} at @param {FakeWindow} window */
   const isIn = ({ x, y }, { at }) => at !== undefined && x >= at.x && x < at.x + at.width && y >= at.y && y < at.y + at.height;
   /** @param {DataView} event */
@@ -109,7 +139,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     SendInput: (/** @type {number} */ count, /** @type {Uint8Array} */ bytes, /** @type {number} */ size) => {
       if (size !== INPUT_BYTES || bytes.length !== count * size) throw new Error('not the size of an input');
       if (world.desktop !== 'Default') return 0;
-      if (world.isDeaf) return count;
+      if (isDeaf()) return count;
       for (let at = 0; at < count; at += 1) {
         const event = new DataView(bytes.buffer, bytes.byteOffset + at * size, size);
         (event.getUint32(IN.type, true) === MOUSE ? mouse : key)(event);
@@ -119,7 +149,8 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     GetSystemMetrics: (/** @type {number} */ what) => ({ [VIRTUAL.left]: world.screen.left, [VIRTUAL.top]: world.screen.top, [VIRTUAL.width]: world.screen.width, [VIRTUAL.height]: world.screen.height, [SWAPPED]: world.isSwapped ? 1 : 0 })[what],
     SystemParametersInfoW: (/** @type {number} */ _what, /** @type {number} */ _size, /** @type {Out} */ out) => { out[0] = world.routing ?? 0; return world.routing !== null; },
     GetCursorPos: (/** @type {Int32Array} */ out) => { out.set([world.pointer.x, world.pointer.y]); return true; },
-    GetAsyncKeyState: (/** @type {number} */ vk) => ([vk, ...EITHER[vk] ?? []].some(each => world.down.has(each)) ? -0x8000 : 0),
+    // Of what goes on elsewhere it says that nothing is down.
+    GetAsyncKeyState: (/** @type {number} */ vk) => (world.desktop === 'Default' && !isDeaf() && [vk, ...EITHER[vk] ?? []].some(each => world.down.has(each)) ? -0x8000 : 0),
     GetClipboardSequenceNumber: () => world.copies,
     // The last in the list is the one in front.
     WindowFromPoint: (/** @type {Point} */ at) => Number(Object.keys(world.windows).findLast(id => isIn(at, of(Number(id)))) ?? 0),
@@ -194,13 +225,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     },
     DispatchMessageW: () => { world.dispatched += 1; return 0; },
   };
-  /** @param {unknown} type */
-  const same = type => type;
-  const koffi = {
-    load: () => ({ func: (/** @type {string} */ _convention, /** @type {string} */ name) => { return calls[name] ?? assert.fail(`no ${name} in this Windows`); } }),
-    out: same, inout: same, pointer: same, proto: () => 'callback', struct: () => 'struct', register: same, decode: same,
-  };
-  return { koffi, calls, world, happens };
+  return { koffi: koffiOver(calls), calls, world, happens };
 }
 
-module.exports = { fakeWin32 };
+module.exports = { fakeWin32, koffiOver };

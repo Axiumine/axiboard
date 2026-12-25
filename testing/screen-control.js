@@ -79,6 +79,8 @@ function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScree
     isDeaf: false,
     /** A window in front of the others, which goes behind when another is brought up unless `raises` is false. */
     front: /** @type {OnTheScreen | null} */ (null), raises: true,
+    /** Where the window shows files, what of it is under a point or has the keys. */
+    files: /** @type {Target['files']} */ (undefined),
     /** The window a picture is of, and what the yes is asked for, when it is not what was wanted. */
     gives: /** @type {SeenWindow | null | undefined} */ (undefined), wanted: /** @type {Parameters<Parameters<Deps['sights']['shoot']>[0]['allow']>[0] | null} */ (null),
     /** The act that is being done ends here, with how far it came, as when the hands are told to end. */
@@ -95,7 +97,7 @@ const knowledgeOf = world => ({ whatIs: async (at) => { world.wondered.push(at);
 /** Hands that only write down what they are told. @param {World} world @param {boolean} knows @returns {Hands} */
 function handsOf(world, knows) {
   /** @param {OnTheScreen | undefined} window @returns {Target | null} */
-  const targetOf = window => (window ? { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }), ...(window.of && { of: window.of }) } : null);
+  const targetOf = window => (window ? { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }), ...(window.of && { of: window.of }), ...(world.files && { files: world.files }) } : null);
   const isAt = (/** @type {Point} */ at) => (/** @type {OnTheScreen} */ { area }) => at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height;
   return {
     begin: async (permit) => { world.did.push(['begin', permit]); },

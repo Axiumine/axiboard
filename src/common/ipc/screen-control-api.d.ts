@@ -9,7 +9,7 @@ import type { Unsubscribe } from './types';
  * Why a control waits. 'user': somebody is at the mouse or the keyboard; 'asked': they said so, or clicked; 'screen': it was
  * locked, or everything on it was stopped; 'sure': it asks for a click on what it is about to do.
  */
-export type ControlPause = 'asked' | 'user' | 'caps' | 'unseen' | 'screen' | 'sure';
+export type ControlPause = 'asked' | 'user' | 'caps' | 'composing' | 'unseen' | 'screen' | 'sure';
 export type ControlDoing = 'asking' | 'looking' | 'thinking' | 'waiting' | 'acting';
 export type ControlAct = 'click' | 'double-click' | 'right-click' | 'drag' | 'scroll' | 'type' | 'keys';
 

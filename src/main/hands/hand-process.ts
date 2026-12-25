@@ -10,7 +10,7 @@ import type { Point } from '../screen/coordinates';
 import type { HandAct } from './acts';
 import { linesOf, type Answer, type Asked, type FromHands } from './hand-server';
 import type { Hands, Permit } from './hands';
-import type { Lent, Target } from './native';
+import type { Held, Lent, Target } from './native';
 import { MOST_MS, type Done, type On } from './performer';
 import { CANCELLED, Refusal } from '../session-control-messages';
 
@@ -39,10 +39,12 @@ interface Running {
   asked: Map<number, Question>;
   /** The keys it has lent to letters. */
   lent: readonly Lent[];
+  /** All it holds down, where it says so. */
+  held: readonly Held[];
   /** The one being pressed. */
   key: string | null;
   isGone: boolean;
-  /** Set once it was told to end: it lets go by itself, unless it takes longer than this. */
+  /** Set once it was told to end: it lets go by itself, unless it takes longer than this without a word that it waits for the system. */
   ending?: NodeJS.Timeout;
   /** It is there to let go in the place of another: nobody does in its own. */
   isLast: boolean;
@@ -144,7 +146,7 @@ export class HandProcess implements Hands {
 
   private follow(isLast: boolean): Running {
     const child = this.deps.start();
-    const running: Running = { child, asked: new Map(), lent: [], key: null, isGone: false, isLast };
+    const running: Running = { child, asked: new Map(), lent: [], held: [], key: null, isGone: false, isLast };
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', linesOf((line) => { this.hear(running, JSON.parse(line)); }));
     // Writing to one that is gone is no error of its own: that it is gone is told by its end.
@@ -157,14 +159,22 @@ export class HandProcess implements Hands {
   private hear(running: Running, message: unknown): void {
     if (!isMessage(message)) return;
     if ('event' in message) {
-      if (message.event === 'lends') running.lent = message.lent;
-      else if (running === this.running) this.deps.touched();
+      this.hearOf(running, message);
       return;
     }
     const question = running.asked.get(message.id);
     running.asked.delete(message.id);
     clearTimeout(question?.timer);
     question?.answer(message);
+  }
+
+  private hearOf(running: Running, message: Extract<FromHands, { event: string }>): void {
+    switch (message.event) {
+      case 'lends': running.lent = message.lent; break;
+      case 'holds': running.held = message.held; break;
+      case 'waits': clearTimeout(running.ending); break;
+      case 'touched': if (running === this.running) this.deps.touched();
+    }
   }
 
   /** One that was told to end, and did by itself, let go of all. After any other end what it had down is still down. */
@@ -177,7 +187,7 @@ export class HandProcess implements Hands {
     this.failAll(running, new Error(GONE));
     if (running.isLast || (running.ending && code === 0)) return;
     const last = this.follow(true);
-    last.child.stdin.write(`${JSON.stringify({ id: 0, do: 'let-go', key: running.key, lent: running.lent })}\n`);
+    last.child.stdin.write(`${JSON.stringify({ id: 0, do: 'let-go', key: running.key, lent: running.lent, held: running.held })}\n`);
     last.child.stdin.end();
     last.ending = setTimeout(() => { end(last); }, ANSWER_MS);
   }

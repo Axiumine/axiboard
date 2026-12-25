@@ -85,6 +85,7 @@ export class StepControl implements ScreenWork {
     this.#why = this.#deps.plans.mayGoOn(step) ? null : 'asked';
     running();
     const watch = setInterval(() => { void this.#look(run, minutes); }, WATCH_MS);
+    watch.unref();
     try {
       return await Promise.race([ended, run.carryOut()]);
     } finally {

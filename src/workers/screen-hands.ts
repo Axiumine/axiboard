@@ -12,10 +12,10 @@ import { handsOf } from '../main/hands/hands-of';
 const ours = (process.argv[2] ?? '').split(',').map(Number);
 
 const server = new HandServer({
-  open: (lends) => {
+  open: (tells) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- its native part is loaded at the first question, and an error of it is an answer
     const koffi = require('koffi') as typeof import('koffi');
-    return handsOf(process.platform, koffi, { lends, categoriesOf: categoriesOfPrograms(process.env), ours });
+    return handsOf(process.platform, koffi, { ...tells, categoriesOf: categoriesOfPrograms(process.env), ours });
   },
   ours,
   say: (message) => { process.stdout.write(`${JSON.stringify(message)}\n`); },

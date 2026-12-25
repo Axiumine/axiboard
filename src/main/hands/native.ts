@@ -21,6 +21,8 @@ export interface Target {
   of?: string;
   /** On Windows, one that was started as an administrator, or that nobody may ask about: what is sent to it is lost. */
   isAbove?: true;
+  /** On Windows, of a window that shows files: whether it is their list, or may be the address above it, which runs what is written there. */
+  files?: 'list' | 'address';
   /** On Linux, what the program says it is for, in the words of the menus of the desktop. */
   categories?: readonly string[];
 }
@@ -29,6 +31,9 @@ export type Button = 'left' | 'right';
 
 /** A key of the user's keyboard that means nothing there, and the letter it has for now. */
 export interface Lent { code: number; letter: string }
+
+/** What is down: a key by its name in keys.ts, or a modifier; or a button, with the window it went down in and whether the mouse moved since. */
+export type Held = { key: string } | { button: Button; window: string | null; isDrag: boolean };
 
 export interface NativeHands {
   /** The window that a click at this point goes to; null when the system tells of none. */
@@ -61,6 +66,6 @@ export interface NativeHands {
   ready(letters: ReadonlySet<string>): boolean;
   /** Types one that is ready. */
   letter(letter: string): void;
-  /** Lets go of all that hands like these may have left down, also in a process that is gone, and takes back the keys that they lent to letters. */
-  letGoOfAll(lent?: readonly Lent[]): void;
+  /** Lets go of all that hands like these may have left down, also in a process that is gone, and takes back the keys that they lent to letters. Whether that is done: while the system lets nothing through it is not, and it has to be asked for again. */
+  letGoOfAll(lent?: readonly Lent[], held?: readonly Held[]): boolean;
 }

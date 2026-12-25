@@ -8,7 +8,7 @@
 
 import type { KoffiFunc } from 'koffi';
 import type { NativeCalls } from '../screen/window-reader';
-import { CALL, HANDLE, type Handle } from '../screen/win32-programs';
+import { CALL, HANDLE, isYes, type Handle } from '../screen/win32-programs';
 
 /** Windows only takes messages, and is on no screen. */
 const FOR_MESSAGES = -3;
@@ -34,8 +34,8 @@ const MARK_AT = [44, 36];
 
 interface Calls {
   open: KoffiFunc<(...args: [more: number, kind: string, title: null, style: number, x: number, y: number, width: number, height: number, parent: Handle, menu: Handle, program: Handle, extra: Handle]) => Handle>;
-  ask: KoffiFunc<(devices: Uint8Array, count: number, size: number) => boolean>;
-  next: KoffiFunc<(...args: [message: Uint8Array, window: Handle, first: number, last: number, how: number]) => boolean>;
+  ask: KoffiFunc<(devices: Uint8Array, count: number, size: number) => number>;
+  next: KoffiFunc<(...args: [message: Uint8Array, window: Handle, first: number, last: number, how: number]) => number>;
   read: KoffiFunc<(...args: [input: Handle, what: number, bytes: Uint8Array, size: number[], head: number]) => number>;
   pass: KoffiFunc<(message: Uint8Array) => Handle>;
 }
@@ -45,8 +45,8 @@ function callsOf(koffi: NativeCalls): Calls {
   const [bytes, out, inout] = ['uint8 *', koffi.out(koffi.pointer('uint8')), koffi.inout(koffi.pointer('uint32'))];
   return {
     open: user.func(CALL, 'CreateWindowExW', HANDLE, ['uint32', 'str16', 'str16', 'uint32', 'int', 'int', 'int', 'int', HANDLE, HANDLE, HANDLE, HANDLE]),
-    ask: user.func(CALL, 'RegisterRawInputDevices', 'bool', [bytes, 'uint32', 'uint32']),
-    next: user.func(CALL, 'PeekMessageW', 'bool', [out, HANDLE, 'uint32', 'uint32', 'uint32']),
+    ask: user.func(CALL, 'RegisterRawInputDevices', 'int', [bytes, 'uint32', 'uint32']),
+    next: user.func(CALL, 'PeekMessageW', 'int', [out, HANDLE, 'uint32', 'uint32', 'uint32']),
     read: user.func(CALL, 'GetRawInputData', 'uint32', [HANDLE, 'uint32', out, inout, 'uint32']),
     pass: user.func(CALL, 'DispatchMessageW', HANDLE, [bytes]),
   };
@@ -69,7 +69,7 @@ export class Win32Touches {
     const message = new Uint8Array(MESSAGE_BYTES);
     const fields = new DataView(message.buffer);
     let theirs = 0;
-    while (calls.next(message, 0, 0, 0, REMOVE)) {
+    while (isYes(calls.next(message, 0, 0, 0, REMOVE))) {
       if (fields.getUint32(MESSAGE_AT, true) === RAW_INPUT && !this.isOurs(fields.getBigInt64(INPUT_AT, true))) theirs += 1;
       calls.pass(message);
     }
@@ -98,6 +98,6 @@ export class Win32Touches {
       fields.setUint32(at + 4, ALWAYS, true);
       fields.setBigInt64(at + 8, BigInt(window), true);
     }
-    if (!calls.ask(devices, DEVICES.length, DEVICE_BYTES)) throw new Error('Windows does not tell who touches the mouse');
+    if (!isYes(calls.ask(devices, DEVICES.length, DEVICE_BYTES))) throw new Error('Windows does not tell who touches the mouse');
   }
 }

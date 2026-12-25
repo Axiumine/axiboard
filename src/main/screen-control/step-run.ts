@@ -84,8 +84,9 @@ const IN_THE_WAY = 'not done: another window was in the way';
 const CHANGED = 'not done: the window had changed meanwhile';
 const CHANGED_SINCE = 'not done: the person said yes to it, but the window had changed by then';
 const NOT_OURS = 'not done: only what was copied here right before is pasted, where the system can tell: what the person copied is theirs. Type the text instead';
+const ONLY_FILES = 'not done: of a window with files only the files are used, not what is above or beside them';
 const BEFORE = 'not done: it was stopped before it began';
-const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on' };
+const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on', composing: 'not done: an input method was on' };
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
 
 const named = (target: string): string => target && `: ${quoted(cut(target))}`;
@@ -245,13 +246,13 @@ export class StepRun {
   async #aim({ name, act, target }: Pick<Meant, 'name' | 'act' | 'target'>, window: SeenWindow, now: AbortSignal): Promise<Aimed> {
     const { hands, sleep } = this.#deps;
     const said = whatOf({ name, target });
-    const on = await inFront(hands, act, window, ms => sleep(ms, now));
+    const there = await inFront(hands, act, window, ms => sleep(ms, now));
     this.#check(now);
-    if (!on) return { ends: this.#missed(said, IN_THE_WAY) };
+    if (!there || there.isAddress) return { ends: this.#missed(said, there ? ONLY_FILES : IN_THE_WAY) };
     const meant = { name, act, target, things: await thingsAt(hands, act) };
     if (meant.things.some(thing => thing?.isPassword)) return { ends: PASSWORD };
     if (isPasting(meant) && !await this.#clipboard.isOurs(this.#app)) return { ends: this.#missed(said, NOT_OURS) };
-    return { on, meant };
+    return { on: there.on, meant };
   }
 
   /** It waits for a click on what it is about to do. */
@@ -285,8 +286,8 @@ export class StepRun {
   #cutShort(meant: Meant, done: Exclude<Done, { done: true }> | null): string | null {
     this.#noteCut(meant, done);
     if (!done) return GONE;
-    if (done.why === 'never') return cameInTheWay(done.app ?? this.#app, done.never);
-    if (done.why === 'other' || done.why === 'failed') return this.#missedTooOften();
+    if (done.why === 'never' && done.never !== 'address') return cameInTheWay(done.app ?? this.#app, done.never);
+    if (done.why === 'other' || done.why === 'failed' || done.why === 'never') return this.#missedTooOften();
     // The pause or the stop that ended it otherwise is known already.
     if (done.why !== 'stopped') this.#deps.pause(done.why);
     return null;
@@ -297,7 +298,8 @@ export class StepRun {
     const isBegun = done?.did !== 0;
     this.#forget();
     if (isBegun) this.#caution.cutShort(meant);
-    this.#caution.note(whatOf(meant), isBegun ? MAYBE : NOT_BEGUN[done.why]);
+    const notBegun = done?.never === 'address' ? ONLY_FILES : NOT_BEGUN[done?.why ?? 'failed'];
+    this.#caution.note(whatOf(meant), isBegun ? MAYBE : notBegun);
   }
 
   /** Nothing was done, and whatever kept it from being done may have changed what was true right after the last act. */

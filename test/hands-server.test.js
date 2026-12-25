@@ -21,9 +21,10 @@ function serving(t, { fails = false } = {}) {
   t.mock.method(os, 'uptime', () => world.now / 1000);
   const said = [];
   const server = new HandServer({
-    open: (lends) => {
+    open: ({ lends, holds }) => {
       if (fails) throw new Error('There is no X11 display');
-      const { ready } = native;
+      const { ready, press } = native;
+      native.press = (button, down, at) => { holds(down ? [{ button, window: '7', isDrag: false }] : []); press(button, down, at); };
       native.ready = (letters) => { lends([...letters].map((letter, at) => ({ code: 103 + at, letter }))); return ready(letters); };
       return native;
     },
@@ -170,6 +171,29 @@ test('it lets go of what hands that are gone left down, and of the key they were
   await settled();
   assert.deepEqual(world.log.slice(-2), ['enter up', 'let go'], 'the key is one thing, and all the rest another');
   assert.deepEqual(said.at(-1), { id: 3 });
+});
+
+test('it says what it holds before it does, for the one that would have to let go in its place', async (t) => {
+  const { said, ask, world } = serving(t);
+  const at = [];
+  world.onDo = (what) => { if (what === 'left down') at.push(said.length); };
+  ask({ do: 'begin', permit: PERMIT });
+  ask({ do: 'act', act: { act: 'click', at: { x: 3, y: 4 }, button: 'left', times: 1 }, on: ON });
+  await settled();
+  const down = said.findIndex(({ held }) => held?.length === 1);
+  assert.deepEqual([said[down], at], [{ event: 'holds', held: [{ button: 'left', window: '7', isDrag: false }] }, [down + 1]]);
+  assert.deepEqual(said.at(-2), { event: 'holds', held: [] });
+});
+
+test('while the system lets nothing go up it does not end: it says so once, and tries again until all is up', async (t) => {
+  const { said, server, ask, world } = serving(t);
+  ask({ do: 'front' });
+  await settled();
+  world.stuck = 3;
+  await server.end();
+  assert.deepEqual(said.slice(1), [{ event: 'waits' }]);
+  assert.deepEqual(world.log, ['let go', 'let go', 'let go', 'let go']);
+  assert.ok(world.now >= 100, 'with a breath between one try and the next');
 });
 
 test('what is no question is an error, without what it said', (t) => {

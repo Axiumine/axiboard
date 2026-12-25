@@ -117,8 +117,9 @@ test('a session of the plan that is at something else has the board said again, 
   t.mock.timers.tick(1000);
   assert.equal(shown(), before + 1);
   // Who looks at the screen, and whether anyone may, is on the board too.
+  const looking = t.mock.method(app.voice.board.where, 'settingsChanged');
   tell('global-settings-changed');
-  assert.equal(shown(), before + 2);
+  assert.deepEqual([shown(), looking.mock.callCount()], [before + 2, 1]);
   plans.stop();
 });
 

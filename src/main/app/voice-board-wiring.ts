@@ -82,7 +82,7 @@ export function createPlans(): { plans: PlanProposals; followedBy: (board: Voice
 }
 
 /** The board is drawn again when the sessions of its plan may be at something else, and when who looks at the screen, or whether anyone may, is another. */
-function followTheApp(board: Board, addSink: VoiceBoardDeps['addSink']): void {
+function followTheApp(board: Board, where: ShowWhere, addSink: VoiceBoardDeps['addSink']): void {
   let timer: NodeJS.Timeout | null = null;
   const tell = (): void => {
     timer = null;
@@ -90,7 +90,9 @@ function followTheApp(board: Board, addSink: VoiceBoardDeps['addSink']): void {
   };
   addSink((channel) => {
     if (OF_SESSIONS.has(channel)) timer ??= setTimeout(tell, SOON_MS).unref();
-    if (channel === 'global-settings-changed' && board.view()) board.tell();
+    if (channel !== 'global-settings-changed') return;
+    where.settingsChanged();
+    if (board.view()) board.tell();
   });
 }
 
@@ -120,7 +122,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     projects: (): NamedProject[] => listProjects().filter(({ status }) => status !== 'done').slice(0, MAX_PROJECTS).map(({ id, name }, index) => ({ id, name: sayable(name), ref: `p${index + 1}` })),
     projectInFront, changed: (view) => { send('voice-board-changed', view); }, now: () => Date.now(), log,
   });
-  followTheApp(board, addSink);
+  followTheApp(board, where, addSink);
   const disallow = (provider: string): void => {
     consent.takeBack(provider);
     work.disallowed(provider);

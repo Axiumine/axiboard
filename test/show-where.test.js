@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { settled, step } = require('../testing/reasoning');
-const { CHECKED, CLAUDE, FOUND, NOT_THERE, WRONG, guiding, otherPicture, windowOf } = require('../testing/show-where');
+const { CHECKED, CLAUDE, FOUND, LOCAL, NOT_THERE, WRONG, guiding, otherPicture, windowOf } = require('../testing/show-where');
 const { pictureWith } = require('../testing/screen-fakes');
 
 const MARKED = 'It is marked in the window of "Firefox". The mark goes after 30 seconds.';
@@ -429,4 +429,50 @@ test('said, a picture that leaves the computer takes a click unless who gets it 
   world.isOn = false;
   assert.match(say().whyNot, /^To be shown where/);
   assert.deepEqual([world.screen.looked.length, world.asked.length], [2, 1]);
+});
+
+const ANOTHER = 'Who looks is another one now. Read who gets the picture, then ask again.';
+
+test('once the user chooses another one to think, a look that waits for the window ends at once', async () => {
+  const world = guiding({ who: CLAUDE });
+  world.approve();
+  world.screen.screen.windows = [windowOf({ id: '8', app: 'Mail' }), windowOf()];
+  world.onSleep = () => {
+    if (world.slept < 1000) return;
+    world.who = LOCAL;
+    world.where.settingsChanged();
+    world.screen.screen.windows = [windowOf()];
+  };
+  assert.equal(await world.look(), ANOTHER);
+  assert.deepEqual([world.screen.looked, world.asked, drawings(world), world.recorded], [[], [], [], [[1, 'Firefox', 'stopped']]]);
+  world.where.settingsChanged();
+  assert.equal(world.recorded.length, 1);
+});
+
+test('nothing goes to one the user no longer chooses, also when nobody told that the settings changed', async () => {
+  const waiting = guiding({ who: CLAUDE });
+  waiting.approve();
+  waiting.screen.screen.windows = [windowOf({ id: '8', app: 'Mail' }), windowOf()];
+  waiting.onSleep = () => { waiting.who = LOCAL; waiting.screen.screen.windows = [windowOf()]; };
+  assert.equal(await waiting.look(), ANOTHER);
+  assert.deepEqual([waiting.asked, drawings(waiting)], [[], []]);
+  // The first answer cannot be used: the second question would take a second picture there.
+  const twice = guiding({ who: CLAUDE, answers: ['?', FOUND] });
+  twice.approve();
+  twice.onThink = () => { twice.who = LOCAL; };
+  assert.equal(await twice.look(), `${ANOTHER} 1 picture of the window went to Claude Code.`);
+  assert.deepEqual([twice.asked.length, drawings(twice)], [1, []]);
+});
+
+test('another one chosen while it is thought about ends the look, another model of the same one does not', async () => {
+  const world = guiding({ who: CLAUDE });
+  world.approve();
+  world.onThink = () => { world.who = LOCAL; world.where.settingsChanged(); };
+  assert.equal(await world.look(), `${ANOTHER} 1 picture of the window went to Claude Code.`);
+  await settled();
+  assert.deepEqual([world.asked[0][1].signal.aborted, drawings(world), world.recorded], [true, [], [[1, 'Firefox', 'stopped']]]);
+  const same = guiding({ who: CLAUDE });
+  same.approve();
+  same.onThink = () => { same.who = { ...CLAUDE, model: 'another' }; same.where.settingsChanged(); };
+  assert.equal(await same.look(), `${MARKED} 1 picture of the window went to Claude Code.`);
 });

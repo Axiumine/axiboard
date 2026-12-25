@@ -177,6 +177,11 @@ export class ShowWhere {
     if (this.#look?.who.provider === provider) this.#end(this.#look, 'stopped', takenBack(provider));
   }
 
+  /** Who thinks may be another one now: nothing goes on for the one the user chose no longer. */
+  settingsChanged(): void {
+    if (this.#look && !this.#isTheirs(this.#look)) this.#end(this.#look, 'stopped', ANOTHER);
+  }
+
   // --- Before it looks ---
 
   #appsOf({ step: { apps } }: Guided): string[] {
@@ -248,7 +253,7 @@ export class ShowWhere {
     const window = shot.window ?? refuse(NO_WINDOW);
     // Once more, with its title: a Mac tells it only now.
     checkNever(window);
-    const at = await findPlace(shot, { goal, text, app }, this.#deps.thinker, { who, signal, sent: () => { look.sent += 1; } }) ?? refuse(notFound(app));
+    const at = await findPlace(shot, { goal, text, app }, this.#thinkerFor(look), { who, signal, sent: () => { look.sent += 1; } }) ?? refuse(notFound(app));
     const again = await placeAsShown(shot, at, { first: await front.shoot(toMark(app)), again: () => front.again() });
     if (again?.window?.title !== window.title) return refuse(changedIn(app));
     const sides = sidesOf(at);
@@ -256,6 +261,15 @@ export class ShowWhere {
     const side = sides.find((_, index) => index === first);
     const bare = [at, ...(side ? filledBy(side) : [])];
     return looks.drawOn(looker, { shot: again, marks: marksAt(at, side, step.place), bare, gone: () => { this.#gone(look); } }, signal);
+  }
+
+  /** Right before each question, whoever it goes to has to be the one the user chooses. */
+  #thinkerFor(look: Look): ShowWhereDeps['thinker'] {
+    return { ask: (...question) => (this.#isTheirs(look) ? this.#deps.thinker.ask(...question) : refuse(ANOTHER)) };
+  }
+
+  #isTheirs({ who }: Look): boolean {
+    return this.#deps.who().provider === who.provider;
   }
 
   #waits(look: Look, what: string): void {

@@ -30,6 +30,7 @@ import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './pl
 import type { PlanFile, PlanMigration } from './plan-migration';
 import type { PlanLinkInsert } from './plan-types';
 import { planLineText } from './remote-plan';
+import { copyFromArchive } from './archive-copy';
 import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
 import { withoutOtherCheckouts } from './other-checkouts';
@@ -546,10 +547,9 @@ function templatesRoot() {
 /** Copy the bundled templates in when the folder does not exist yet. Never overwrites. */
 function seedTemplates() {
   const dir = templatesRoot();
-  if (fs.existsSync(dir)) return false;
-  if (!fs.existsSync(BUNDLED_TEMPLATES_DIR)) return false;
+  if (fs.existsSync(dir) || !fs.existsSync(BUNDLED_TEMPLATES_DIR)) return false;
   try {
-    fs.cpSync(BUNDLED_TEMPLATES_DIR, dir, { recursive: true });
+    copyFromArchive(BUNDLED_TEMPLATES_DIR, dir);
     return true;
   } catch (err) {
     log.error?.(`[projects] could not seed templates into ${dir}`, err);

@@ -790,7 +790,7 @@ The voice has tools of its own, over no port and with no token (`src/main/voice`
 | A yes that is clicked, or said with the microphone [opened by you](#always-listening) | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a plan to approve, the control of the screen; and what the row above does at once, when you did not ask for it yourself |
 | A click only | stopping a session, and all of the row above once a text of another session, of a file or of the screen came into the conversation |
 
-A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
+The table is what holds until you allow more in [Settings › Voice › Without asking](#without-asking). A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
 
 **When you ask for it yourself** is read in the words you just said, without a model (`said.ts`), as a model may mishear, make something up or follow a text it read. You are asked first when:
 
@@ -810,6 +810,24 @@ A question too many is the price of it. A draft or a message that begins with `/
 **A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved. Taking a step out stops the one that is being done; the plan is not written again under a step that is being done, unless you pause it first. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only.
 
 **The log** of [what sessions change](#what-a-session-can-change) has what the voice did, as **Voice**: the sessions it started and stopped, the changes of a plan, the notes, drafts, messages and watches, and on the screen the kind of action, the app, the step, how it ended and when. Never what was said, written or seen. "Undo the last thing" is about the last of these and no other: when there is no way back from it, as from a note or a message, it says so and leaves the one before alone. What was done more than ten minutes ago is undone only after a yes.
+
+### Without asking
+
+**Settings › Voice › Without asking** is where you say, once and for all, what the voice does as soon as you say it. All of it is off until you turn it on, only on this computer: a phone shows it and cannot change it. **Allow all** turns everything on, and **Always ask** turns everything off. A change counts from the next thing you say. Reading and finding never ask, so there is no switch for them.
+
+| Switch | What needs no yes any more |
+|---|---|
+| Write | a note, a draft, a message to a session, a change of a plan or of its todos, undoing what was done more than ten minutes ago; and opening or watching what you did not name yourself |
+| Start sessions | a session, empty or with a task, also in a new worktree |
+| Stop sessions | stopping one |
+| Carry out a plan | a plan begins as soon as it is thought through, when all that its steps do is allowed here too and it has no question for you. After a change it goes on by itself; if you had paused it, it waits for **Resume**. A plan you chose to do yourself, with "Guide me", stays yours |
+| Use the mouse and the keyboard | a step that uses the screen, in the apps the plan names, for the usual time. The model you chose for Reasoning gets a picture of the window before each action, also when it is a CLI |
+| Do what cannot be undone | deleting, moving, overwriting, sending and publishing, in a plan and on the screen, where Axiboard no longer waits for a click on each of them |
+| Even when it may not be your wish | all of the above also after a text of others came into the conversation, and when "Axiboard" alone opened the microphone. Without it, those two still ask |
+
+**What it does not change.** Passwords, password managers, terminals and the settings of the system stay out of reach. The first time a CLI would get a task you are asked, as [before](#a-plan-before-anything-is-done). When the Mac itself wants Touch ID or your password for the screen, the question of Axiboard still comes first, as it shows the code by which you recognise the one of the Mac. Pause, Stop and the touch of the mouse work as always, and all that was done is in the log.
+
+**Before you allow all.** A command that was misheard is done as well, and the last switch lets a video that says "Axiboard", or a text that a session wrote, have things done in your name. With [Always listening](#always-listening) on, leave that one off unless you accept it.
 
 ### What a session can read
 
@@ -1161,7 +1179,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 
 ### A plan before anything is done
 
-"Help me think it through: how should I add the tests to the orders service?", "tell me what you would do about…", "aiutami a ragionare su…", "fammi un piano per…", and Axiboard answers with a plan that you read, change and approve. Nothing is done before.
+"Help me think it through: how should I add the tests to the orders service?", "tell me what you would do about…", "aiutami a ragionare su…", "fammi un piano per…", and Axiboard answers with a plan that you read, change and approve. Nothing is done before, unless you let plans begin [without asking](#without-asking).
 
 **Who thinks** is the one you chose for Reasoning in [Who does the work](#who-does-the-work). The board always says who it was and with which model.
 
@@ -1305,7 +1323,7 @@ Off until you turn it on in Settings › Voice. The microphone then stays open w
 - "done", when the step after is one that Axiboard does;
 - anything that changes the plan on the board or has it thought through again. A new one can be asked for when no plan waits for you, is at work or is being thought of.
 
-Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press, or that only a click counts.
+Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press, or that only a click counts. What you allow [without asking](#without-asking) needs none of these: with **Even when it may not be your wish** on, that holds after "Axiboard" too.
 
 These count in any way they are said:
 

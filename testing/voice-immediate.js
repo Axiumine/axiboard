@@ -56,7 +56,7 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
   const noModel = () => { throw new Error('no model here'); };
   const thinking = new Thinking({ model: { isChosen: () => false, note: () => '', step: noModel, warm: noModel }, control: voice.control, now: () => Date.now(), log: { error: (...args) => { errors.push(args); } } });
   const immediate = new Immediate({
-    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations, atOnce: new AtOnce(),
+    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations, atOnce: new AtOnce(), permissions: voice.permissions,
     commands: { run: async (command) => { ran.push(command); return answer(command); } },
     finder: new Finder({
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),

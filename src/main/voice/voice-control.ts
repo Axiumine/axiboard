@@ -17,6 +17,7 @@ import { readArguments } from '../session-control-tools';
 import type { Tool } from '../tool-schema';
 import type { AtOnce } from './at-once';
 import { VoiceConversation } from './conversation';
+import type { Permissions } from './permissions';
 import { Several, type Look, type OnStep, type Prepared, type VoiceTool } from './tools/kit';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
 import type { VoiceSessions } from './voice-sessions';
@@ -51,6 +52,8 @@ export interface VoiceControlDeps {
   plans: Pick<PlanProposals, 'propose' | 'revise'>;
   /** What needs no question, by how it was heard. */
   atOnce: Pick<AtOnce, 'may'>;
+  /** What the user lets it do with no question. */
+  permissions: Pick<Permissions, 'may'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
 
@@ -110,6 +113,12 @@ export class VoiceControl {
     return planContent(args, asked => this.#deps.sessions.resolve({ ...asked, project: conversation.projectNamed(asked.project) }));
   }
 
+  /** Whether what may need a yes is done without: the user allowed it once and for all, or asked for it themselves just now. */
+  #isFree(prepared: Extract<Prepared, { asking: unknown }>, conversation: VoiceConversation): boolean {
+    const { atOnce, permissions } = this.#deps;
+    return permissions.may(prepared.action, conversation.heard) || ('isAskedFor' in prepared && prepared.isAskedFor && atOnce.may(prepared.action, conversation.by));
+  }
+
   async #do(prepared: Prepared, conversation: VoiceConversation, onStep: OnStep): Promise<unknown> {
     // What was got ready took a moment, in which they may have said stop.
     if (conversation.isStopped()) refuse(STOPPED);
@@ -121,7 +130,7 @@ export class VoiceControl {
       onStep({ is: 'done', acted });
       return heard;
     };
-    if (!('asking' in prepared) || ('isAskedFor' in prepared && prepared.isAskedFor && this.#deps.atOnce.may(prepared.action, conversation.by))) return done();
+    if (!('asking' in prepared) || this.#isFree(prepared, conversation)) return done();
     const answers = conversation.answersFor(prepared.action);
     const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: prepared.action, ...prepared.asking, answers }, done);
     conversation.asked(id);

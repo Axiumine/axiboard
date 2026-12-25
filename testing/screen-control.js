@@ -55,7 +55,7 @@ const orAborted = (waited, signal) => (signal ? Promise.race([waited, new Promis
 /** What a test changes as it goes on, and what it reads afterwards. */
 function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScreen[] }} */ { who, windows }) {
   return {
-    who, windows, isOn: true, isSeen: true, now: 1000, wall: 1_000_000, code: /** @type {string | null} */ (null), minutes: 15,
+    who, windows, isOn: true, mayPressAll: false, isSeen: true, now: 1000, wall: 1_000_000, code: /** @type {string | null} */ (null), minutes: 15,
     asked: /** @type {(Asked[0] & { asking: Asked[1] })[]} */ ([]), looked: /** @type {string[]} */ ([]), did: /** @type {Did[]} */ ([]),
     recorded: /** @type {[number, Parameters<Deps['record']>[1]][]} */ ([]), allowed: /** @type {Parameters<Deps['allow']>[0][]} */ ([]),
     told: 0, room: /** @type {(readonly Point[])[]} */ ([]), sleeps: 0, wondered: /** @type {(Point | null)[]} */ ([]), running: /** @type {(string | null)[]} */ ([]),
@@ -156,7 +156,7 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
   const pass = (/** @type {number} */ ms) => { world.now += ms; world.wall += ms; };
   const plans = new PlanProposals({ changed: () => { control.follow(); } });
   const control = new StepControl({
-    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, whyNotTo: () => '', isOn: () => world.isOn, isShortcut: keys => world.shortcuts.includes([...keys.with, keys.key].join('+')), changed: () => { world.told++; },
+    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, whyNotTo: () => '', isOn: () => world.isOn, mayPressAll: () => world.mayPressAll, isShortcut: keys => world.shortcuts.includes([...keys.with, keys.key].join('+')), changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
     thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); asking.sent(question.user); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },

@@ -30,6 +30,8 @@ function agoText(ms: number): string {
 }
 
 export interface VoiceChangesDeps {
+  /** Whether the user lets it be done with no question. */
+  mayUndo: () => boolean;
   log: () => ChangeLog;
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The log in words, and the user's own undo (manage/change-view.ts). */
@@ -93,7 +95,7 @@ export class VoiceChanges {
   /** Why something of a while ago is not to be undone; null when it is, or was done just now. */
   async #whyNot({ at, what }: SessionChangeRow): Promise<string | null> {
     const ago = Date.now() - at;
-    if (ago <= LATELY_MS) return null;
+    if (ago <= LATELY_MS || this.#deps.mayUndo()) return null;
     const details = [{ label: 'What', value: visible(what) }, { label: 'When', value: agoText(ago) }];
     const asked = this.#deps.confirmations().request({
       sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'undo_change', title: 'Undo something of a while ago', details, answers: 'voice-or-click',

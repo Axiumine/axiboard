@@ -98,13 +98,15 @@ test('the modules that ask hear that a session was filed under a project, not th
 });
 
 test('templates that cannot be copied are said in the log, and the list is empty', (t) => {
-  const env = start(t, { ctx: { templatesDir: path.join(os.tmpdir(), 'axiboard-no-templates', String(process.pid)) } });
-  const cp = fs.cpSync;
-  t.mock.method(fs, 'cpSync', () => { throw new Error('EACCES: no way'); });
+  const templatesDir = path.join(os.tmpdir(), `axiboard-no-templates-${process.pid}`);
+  t.after(() => { fs.rmSync(templatesDir, { recursive: true, force: true }); });
+  const env = start(t, { ctx: { templatesDir } });
+  t.mock.method(fs, 'writeFileSync', () => { throw new Error('ENOSPC: no way'); });
   assert.deepEqual(projects.listTemplates().templates, []);
   assert.ok(env.errors.some((line) => line.includes('could not seed templates')));
   t.mock.restoreAll();
-  assert.equal(typeof cp, 'function');
+  t.mock.method(fs, 'cpSync', () => { throw new Error('Electron reads no archive with it'); });
+  assert.equal(projects.listTemplates().templates.length, 3, 'nothing half copied stays in the way of the next time');
 });
 
 test('the brief that cannot be written, a project folder that cannot be made, and a start-up pass that meets every kind of failure', async (t) => {

@@ -22,6 +22,7 @@ import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Spoken, Thinking } from './thinking';
 import { Turns, type Change } from './turns';
+import type { Permissions } from './permissions';
 import { controlIn } from './vocabulary';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
 import { NotStarted, type VoiceSessions } from './voice-sessions';
@@ -33,6 +34,7 @@ export interface ImmediateDeps extends MeaningDeps {
   sessions: Pick<VoiceSessions, 'empty'>;
   /** What needs no question, by how it was heard. */
   atOnce: Pick<AtOnce, 'may'>;
+  permissions: Pick<Permissions, 'may'>;
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The model that is given what no table knows, when there is one. */
   thinking: Pick<Thinking, 'isReady' | 'ask' | 'send'>;
@@ -82,6 +84,9 @@ export class Immediate {
   /** What is waited for after a yes: only a stop ends it, not what is said next. */
   #looking: Looking | null = null;
 
+  /** How the microphone was opened for what was said last. */
+  by: OpenedBy = 'hand';
+
   constructor(deps: ImmediateDeps) {
     this.#deps = deps;
     this.#turns = new Turns(deps.changed);
@@ -94,6 +99,7 @@ export class Immediate {
 
   /** What was said or typed, which began at `startedAt`. Over when it is done, or the user is asked. Never throws. */
   async said(text: string, startedAt: number, by: OpenedBy): Promise<void> {
+    this.by = by;
     const turn = this.#turns.begin(text);
     await this.#guarded(turn, async () => {
       const heard = await this.#deps.spoken.hear(text, startedAt, by);
@@ -294,8 +300,10 @@ export class Immediate {
   /** As many as the user asks for: only a model has a limit, and the app's name alone. One that makes a worktree is asked about, as it changes the repository. */
   async #start(turn: number, asked: Start, by: OpenedBy): Promise<Change> {
     const { start, makesWorktree, ...question } = this.#deps.sessions.empty(asked);
-    if (makesWorktree || !this.#deps.atOnce.may('start_empty_session', by)) {
-      const refused = await this.#refusedBy(turn, question, makesWorktree ? 'start_empty_session_in_worktree' : 'start_more_empty_sessions');
+    const { atOnce, permissions } = this.#deps;
+    const action = makesWorktree ? 'start_empty_session_in_worktree' : 'start_more_empty_sessions';
+    if (!permissions.may(action, { by, hasOthersText: false }) && (makesWorktree || !atOnce.may('start_empty_session', by))) {
+      const refused = await this.#refusedBy(turn, question, action);
       if (refused) return { state: 'failed', outcome: refused };
       // The yes was for this.
       this.#latest = turn;

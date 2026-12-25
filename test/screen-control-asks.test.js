@@ -239,3 +239,14 @@ test('a yes that comes as the step ends is not one: nothing opens for it any mor
   assert.match(await world.run(), /cancelled/);
   assert.ok(!world.running.includes('allowed'));
 });
+
+test('what may not come back is just done when the user lets it, but not in a field for a password', async () => {
+  const world = controlled({ answers: [next({ target: 'Elimina tutto' }), DONE] });
+  world.mayPressAll = true;
+  assert.deepEqual([await world.run(), world.acts().length], ['', 1]);
+  const secret = controlled({ answers: [next({ target: 'the field' }), DONE] });
+  Object.assign(secret, { mayPressAll: true, thing: { name: 'Password', role: 'field', isPassword: true } });
+  const why = await secret.run();
+  assert.match(why, /password/i);
+  assert.deepEqual(secret.acts(), []);
+});

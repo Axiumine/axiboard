@@ -34,9 +34,9 @@ import Foundation
 /// A window of Axiboard's: of the app that asks, or of another of its programs.
 func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commander || letters(of: app).hasPrefix("axiboard") }
 
-/// Whether this program may have the mouse and the keyboard, by its own id. A version for everyone has them only once a person tried them on
-/// a real Mac; until then only a test package does. The app keeps the same rule (src/main/hands/tried.ts): once they were tried, this is true.
-func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".test.screen") ?? false }
+/// Whether this program may have the mouse and the keyboard, by its own id: only as a part of Axiboard, or of a test package of it.
+/// The app keeps the same rule (src/main/hands/tried.ts).
+func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
 
 @MainActor final class Desk {
     static let allowedFor: TimeInterval = 10 * 60

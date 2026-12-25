@@ -108,10 +108,9 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
     await testWhatIsTold()
 }
 
-/// Once they were tried on a real Mac, every one of these has them.
 @MainActor private func testWhoHasHands() async {
-    await test("only a test package has hands, until they were tried on a real Mac") {
-        same(["com.axiumine.axiboard.test.screen", "com.axiumine.axiboard.screen", "com.axiumine.axiboard.contest.screen", "test.screen", "", nil].map(hasHands), [true, false, false, false, false, false])
+    await test("only a part of Axiboard has hands: of the app, or of a test package") {
+        same(["com.axiumine.axiboard.test.screen", "com.axiumine.axiboard.screen", "com.axiumine.axiboard.contest.screen", "screen", "", nil].map(hasHands), [true, true, true, false, false, false])
     }
 
     await test("without hands nothing asks for the permission, opens the question or begins, and the screen is seen as before") {

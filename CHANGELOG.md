@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.0] - 2026-12-25
+
+### Added
+
+- On a Mac with macOS 14 or later, Axiboard can do a step of a plan with the mouse and the keyboard, in the apps the step names, once you turn it on in Settings › Features › Screen and set **Reasoning** to Claude Code in Settings › Agents. macOS asks for **Accessibility** for Axiboard Screen, and for Touch ID or your password.
+
 ## [1.33.0] - 2026-12-25
 
 ### Added

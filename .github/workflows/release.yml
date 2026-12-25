@@ -501,6 +501,8 @@ jobs:
       # it needs no permission, opens no window and has a clock of its own. The program is compiled by the build, below.
       - name: The limits of Axiboard Screen hold
         if: runner.os == 'macOS'
+        # The test ends by itself before: ten minutes to compile it, two to run it.
+        timeout-minutes: 15
         env:
           AXIBOARD_TEST_SCREEN: limits
         run: node testing/run-node-tests.mjs test/screen-mac-limits.test.js

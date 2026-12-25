@@ -46,7 +46,8 @@ const PHRASES: Readonly<Record<Word, readonly string[]>> = {
     'pausa', 'metti in pausa', 'fai una pausa', 'aspetta', 'aspetta un attimo', 'aspetta un momento', 'un attimo', 'un momento',
     'pause', 'pause it', 'wait', 'wait a moment', 'wait a second', 'hold on', 'one moment',
   ],
-  resume: ['riprendi', 'riprendi pure', 'continua', 'continua pure', 'vai avanti', 'resume', 'continue', 'go on', 'carry on', 'keep going'],
+  // The last ones of Italian are how an engine writes the first now and then.
+  resume: ['riprendi', 'riprendi pure', 'continua', 'continua pure', 'vai avanti', 'riprende', 'reprende', 'reprendi', 'resume', 'continue', 'go on', 'carry on', 'keep going'],
   stop: [
     'stop', 'fermati', 'ferma', 'fermo', 'ferma tutto', 'fermati subito', 'fermati adesso', 'basta', 'basta così',
     'stop it', 'stop now', 'stop everything', 'stop right there', 'stop right now',

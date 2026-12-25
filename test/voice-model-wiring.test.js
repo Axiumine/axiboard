@@ -25,7 +25,7 @@ async function talking(t, chats = [], settings = { voiceModel: MODEL }, terminal
   const windows = { createPageWindow: () => { throw new Error('no window here'); }, toolWindowSettings: () => ({}) };
   const app = createVoiceApp({ world, listening: { ...listening, ...terminals, env: { OLLAMA_HOST: ollama.address } }, windows });
   const { immediate } = app.voice;
-  return { ...app, world, ollama, settings, immediate, say: text => immediate.said(text, Date.now()), turn: () => immediate.turns().at(-1), asked: () => ollama.asked('/api/chat') };
+  return { ...app, world, ollama, settings, immediate, say: text => immediate.said(text, Date.now(), 'hand'), turn: () => immediate.turns().at(-1), asked: () => ollama.asked('/api/chat') };
 }
 
 test('what no table knows goes to the model, whose action asks the user as any other', async (t) => {

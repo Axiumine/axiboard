@@ -10,6 +10,7 @@
 import type { AppCommand } from '../../common/shortcuts/app-commands';
 import type { VoiceCardRow, VoiceTurn } from '../../common/ipc/voice-api';
 import type { AppCommandAnswer } from '../app/app-commands';
+import type { OpenedBy } from '../listening/listener';
 import type { Confirmations } from '../manage/confirmations';
 import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
@@ -32,6 +33,8 @@ export interface ImmediateDeps extends MeaningDeps {
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The model that is given what no table knows, when there is one. */
   thinking: Pick<Thinking, 'isReady' | 'ask' | 'send'>;
+  /** How something is said with the microphone opened by hand (common/shortcuts/say-by-hand.ts). */
+  byHand: (what: string) => string;
   /** Brings in front of the user what waits for their answer. */
   showWhatWaits: () => void;
   changed: (turns: VoiceTurn[]) => void;
@@ -84,14 +87,14 @@ export class Immediate {
   }
 
   /** What was said or typed, which began at `startedAt`. Over when it is done, or the user is asked. Never throws. */
-  async said(text: string, startedAt: number): Promise<void> {
+  async said(text: string, startedAt: number, by: OpenedBy): Promise<void> {
     const turn = this.#turns.begin(text);
     await this.#guarded(turn, async () => {
-      const heard = await this.#deps.spoken.hear(text, startedAt);
+      const heard = await this.#deps.spoken.hear(text, startedAt, by);
       if (!heard) return this.#isStop(text) ? this.#stopped(turn) : this.#command(turn, text);
       this.#turns.change(turn, wordsOf(heard.did, heard));
       if (heard.did === 'which-plan') return this.#whichPlan(turn, text);
-      if (heard.did === 'look-first') this.#deps.showWhatWaits();
+      if (heard.did === 'look-first' || heard.did === 'by-hand') this.#deps.showWhatWaits();
       if (ENDS.has(heard.did)) this.#follow(turn);
       return heard.did === 'picked' ? this.#pick(turn, heard.place) : undefined;
     });
@@ -233,10 +236,14 @@ export class Immediate {
     const from = all.slice(0, SHOWN);
     const timer = setTimeout(() => { this.#closeList('There was no answer in time: nothing was chosen.'); }, LIST_MS).unref();
     this.#list = { turn, from, timer };
-    this.#deps.spoken.list.offer(from.length);
+    const isToOpen = from.every(offered => 'opens' in offered);
+    this.#deps.spoken.list.offer(from.length, isToOpen);
+    const isOne = from.length === 1;
+    const what = isOne ? 'yes' : 'its number';
+    const how = isToOpen && !isOne ? `Say ${what}, or click` : this.#deps.byHand(what);
     const more = all.length > SHOWN ? ` The first ${SHOWN} of ${all.length} are here: say more of the name for another.` : '';
     this.#turns.change(turn, {
-      state: 'asks', outcome: `Say ${from.length === 1 ? 'yes' : 'its number'}, or click it.${more}`, card: { title, isChoice: true, rows: rowsOf(from) },
+      state: 'asks', outcome: `${how} it.${more}`, card: { title, isChoice: true, rows: rowsOf(from) },
     });
   }
 
@@ -302,7 +309,7 @@ export class Immediate {
     const tool = 'start_empty_session_in_worktree';
     const asked = this.#deps.confirmations().request({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool, ...question, answers: answersFor(tool, false) }, { timeoutMs: ANSWER_MS });
     if (!asked) return 'Another question of the voice waits for you: answer that one first.';
-    this.#turns.change(turn, { state: 'asks', outcome: 'It makes a new worktree: say yes, or click Allow.' });
+    this.#turns.change(turn, { state: 'asks', outcome: `It makes a new worktree. ${this.#deps.byHand('yes')} Allow.` });
     const answer = await asked.answer;
     if (answer === 'yes') return null;
     return answer === 'no' || answer === 'timeout' ? NO_YES[answer] : 'The question was taken away: nothing was started.';

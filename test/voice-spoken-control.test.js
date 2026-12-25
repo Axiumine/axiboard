@@ -21,7 +21,7 @@ function speaking(t) {
   /** A page that shows something says so again and again. */
   const show = (tell) => { tell(); setInterval(tell, 250); };
   const conversation = app.voice.control.startConversation();
-  const say = (said, ago = 0) => app.voice.spoken.hear(said, Date.now() - ago);
+  const say = (said, ago = 0) => app.voice.spoken.hear(said, Date.now() - ago, 'hand');
   const wait = ms => t.mock.timers.tick(ms);
   const question = () => app.confirmations.list().find(({ sessionId }) => sessionId === 'user:voice');
   const ask = async ({ isSeen = true } = {}) => {
@@ -430,6 +430,6 @@ test('"done" said of a step that failed does not go on: its work may not be ther
   await settled();
   await settled();
   t.mock.timers.tick(5000);
-  assert.deepEqual([await spoken.hear('fatto', Date.now()), plans.current().steps.map(({ state }) => state)], [{ did: 'step-failed' }, ['failed', 'waiting']]);
+  assert.deepEqual([await spoken.hear('fatto', Date.now(), 'hand'), plans.current().steps.map(({ state }) => state)], [{ did: 'step-failed' }, ['failed', 'waiting']]);
   plans.stop();
 });

@@ -4,6 +4,7 @@
 // that main.ts has one call for all of them. What a service needs of main.ts is
 // a field of VoiceDeps.
 import type { WebContents } from 'electron';
+import { sayByHand } from '../../common/shortcuts/say-by-hand';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -123,9 +124,10 @@ export function createVoice(deps: VoiceDeps): Voice {
   });
   followedBy(board);
   registerVoiceBoard(ipcMain, plans, board, isPageInFront);
-  const spoken = new SpokenControl({ confirmations, plans, changes, projects: () => finder.projects().map(({ name }) => name), ...board });
+  const byHand = (what: string): string => sayByHand(what, listening.shortcut(), deps.listening.platform === 'darwin');
+  const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), ...board });
   const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront,
+    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { window.show(); },
   });
@@ -136,7 +138,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   } });
   const { speech, listening } = createHearing(deps);
   // What is said goes the same way as what is typed.
-  listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });
+  listening.onCommand(({ text, startedAt, by }) => { void immediate.said(text, startedAt, by); });
   // While they speak, the model is read: never before they ask for something.
   listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
   offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: watcher => listening.onChange(watcher), addSink });

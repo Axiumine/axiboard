@@ -45,7 +45,7 @@ test('one that makes a worktree waits for a yes, spoken or clicked', async (t) =
   const [question] = app.confirmations.list();
   assert.deepEqual([question.sessionId, question.tool, question.answers, question.projectId, question.expiresAt - question.askedAt], ['user:voice', 'start_empty_session_in_worktree', 'voice-or-click', 'girasole', 60_000]);
   assert.match(question.title, /in a new worktree$/);
-  assert.deepEqual([app.turn().state, app.turn().outcome, app.launches.length], ['asks', 'It makes a new worktree: say yes, or click Allow.', 0]);
+  assert.deepEqual([app.turn().state, app.turn().outcome, app.launches.length], ['asks', 'It makes a new worktree. Press the microphone and say yes, or click Allow.', 0]);
   await app.say('nuova sessione');
   assert.deepEqual([app.turn().state, app.turn().outcome], ['failed', 'Another question of the voice waits for you: answer that one first.']);
   app.confirmations.answer(question.id, true);
@@ -177,7 +177,7 @@ test('a number said before the list was there chooses nothing, and leaves it the
   const app = talkingTo();
   await app.say('vai alla sessione login');
   app.read(t);
-  await app.say('la prima', 999_000);
+  await app.say('la prima', 'hand', 999_000);
   assert.deepEqual([app.ran, app.turn().state, app.immediate.turns()[0].card.rows.length], [[], 'asks', 2]);
   await app.say('la prima');
   assert.equal(app.ran.length, 1);
@@ -216,7 +216,7 @@ test('the only line of a list takes a yes as well, and a no', async (t) => {
   clock(t);
   const app = talkingTo();
   await app.say('apri una nuova sessione?');
-  assert.deepEqual([app.turn().outcome, app.turn().card.title, app.launches.length], ['Say yes, or click it.', 'Is this what you want?', 0]);
+  assert.deepEqual([app.turn().outcome, app.turn().card.title, app.launches.length], ['Press the microphone and say yes, or click it.', 'Is this what you want?', 0]);
   await app.say('guidami');
   assert.deepEqual([app.turn().state, app.launches.length], ['unknown', 0]);
   await app.say('apri una nuova sessione?');
@@ -259,7 +259,7 @@ test('what is said while a command is being looked up takes its place', async ()
 
 test('a session that starts does not take away who asked for something else meanwhile', async () => {
   const window = slowly();
-  const app = talkingTo({ answer: window.answer, voice: { answer: () => { app.immediate.said('vai al piano', Date.now()); return null; } } });
+  const app = talkingTo({ answer: window.answer, voice: { answer: () => { app.immediate.said('vai al piano', Date.now(), 'hand'); return null; } } });
   const first = app.say('nuova sessione');
   await settled();
   await window.go();

@@ -8,6 +8,8 @@
 // a new one that says neither does not compile.
 
 import type { Answers } from '../../common/ipc/confirmations-api';
+import type { OpenedBy } from '../listening/listener';
+import type { Control } from './vocabulary';
 
 export type Level = 'none' | Answers;
 
@@ -56,3 +58,23 @@ export function answersFor(action: AskedAction | FreeChange, hasOthersText: bool
   if (hasOthersText) return 'click';
   return level === 'none' ? 'voice-or-click' : level;
 }
+
+/**
+ * What can be decided with the app's name alone, while always listening is on:
+ * a video or a page that is read aloud can say it too, with nobody there. So it
+ * refuses and stops, and says yes to nothing: what starts, goes on, is taken
+ * back or looks at the screen is said with the microphone opened by hand.
+ */
+export const BY_NAME = {
+  no: true, stop: true, cancel: true, pause: true,
+  explain: true, 'explain-step': true,
+  // The user's own step is behind them, and the rest of the plan has their yes.
+  'step-done': true,
+  // What is left has to be approved again.
+  'remove-step': true,
+  yes: false, 'do-it': false, guide: false, resume: false, again: false, undo: false, 'show-where': false,
+  // But for a list that only leads to what there is (offered-list.ts).
+  pick: false,
+} as const satisfies Readonly<Record<Control['kind'], boolean>>;
+
+export const mayDecide = (kind: Control['kind'], by: OpenedBy): boolean => by === 'hand' || BY_NAME[kind];

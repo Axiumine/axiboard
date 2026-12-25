@@ -61,13 +61,13 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   const made = createScreenControl({
     app: new EventEmitter(), BrowserWindow: Win, display: { getCursorScreenPoint: () => ({ x: 0, y: 0 }), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1600, height: 1000 } }) },
     appPaths: { page: name => name, preload: () => 'preload.js' }, platform, ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler); } },
-    voice: { ...app.voice, listening: { onChange: (listener) => { world.listens = state => listener({ state }); return () => {}; }, during: (hear) => { world.hear = said => hear({ startedAt: 0, isCalled: false, ...said }); return () => { world.hear = null; }; } } },
+    voice: { ...app.voice, listening: { onChange: (listener) => { world.listens = state => listener({ state }); return () => {}; }, during: (hear) => { world.hear = said => hear({ startedAt: 0, ...said }); return () => { world.hear = null; }; } } },
     confirmations: () => app.confirmations, currentId: id => `${id} now`, getSettings: () => saved, log: { error: (...args) => { world.did.push(args); } },
     screen: {
       isOpenTo: id => world.isOpen.has(id), canTellLock: async () => canTellLock, stopKeys: () => keys,
       hands: ({ touched }) => { world.touched = touched; return hasHands ? hands : null; }, onStop: (listener) => { world.stopped = listener; return () => {}; },
       holdKeysWhile: (isUsed) => { users.push(isUsed); return () => { world.keysFor.push(isUsed()); }; }, sees: 'windows',
-      looks: { shoot: async (looker, name, signal) => {
+      looks: { unlock: async () => {}, findInFront: async () => ({ window, why: null }), firstBare: async () => 0, shoot: async (looker, name, signal) => {
         await looker.allow({ kind: 'app', app: name }, { signal, code: null });
         return { id: 's', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window, wanted: { kind: 'app', app: name }, picture };
       }, drawOn: async (_looker, { marks }) => { world.drawn.push(marks); return () => { world.drawn.push('taken away'); }; } },
@@ -138,13 +138,12 @@ test('where nobody can tell that the screen was locked, a yes is a short one', a
   assert.equal(world.question().title, 'Let Axiboard use "Numbers" for 3 minutes?');
 });
 
-test('while it goes on a word stops it or pauses it, and going on takes the name', async (t) => {
+test('while it goes on a word stops it or pauses it, and none has it go on: a sound of the computer could say that too', async (t) => {
   const world = using(t);
   await world.allowed();
-  const say = (text, isCalled = false) => { world.hear({ text, isCalled }); return world.plans.current().state; };
+  const say = (text) => { world.hear({ text }); return world.plans.current().state; };
   assert.deepEqual([say('che bel tempo'), say('sì'), say('pausa')], ['approved', 'approved', 'paused']);
-  assert.deepEqual([say('riprendi'), say('riprende'), say('go on')], ['paused', 'paused', 'paused']);
-  assert.deepEqual([say('riprendi', true), say('pause'), say('riprende', true), say('aspetta'), say('resume', true)], ['approved', 'paused', 'approved', 'paused', 'approved']);
+  assert.deepEqual([say('riprendi'), say('resume'), say('go on'), say('fallo tu')], ['paused', 'paused', 'paused', 'paused']);
   assert.equal(say('stop'), 'stopped');
   await turns();
   assert.deepEqual([world.hear, world.acts()], [null, 0]);
@@ -213,7 +212,7 @@ test('"Show me where" in a plan with "Guide me" looks once and marks the place: 
   const board = () => world.app.handlers.get('get-voice-board')(appPageEvent());
   const show = () => { const { id, revision, hash } = board().plan; return world.app.handlers.get('act-on-voice-plan')(appPageEvent(), { act: 'show-where', plan: { id, revision, hash }, stepId: 'step-1', app: 'Numbers', goesTo: 'Claude Code' }); };
   await world.start('guide');
-  assert.deepEqual(board().plan.steps[0].where, { apps: ['Numbers'], goesTo: 'Claude Code', whyNot: '', looking: null, note: '' });
+  assert.deepEqual(board().plan.steps[0].where, { apps: ['Numbers'], goesTo: 'Claude Code', whyNot: '', looking: null, waits: '', note: '' });
   assert.equal(await show(), '');
   assert.deepEqual([world.isUsed(), world.keysFor], [true, [true]], 'the keys that end it are held');
   await turns();
@@ -229,7 +228,7 @@ test('"Show me where" in a plan with "Guide me" looks once and marks the place: 
   assert.match(board().plan.steps[0].where.note, /^It was stopped/);
   await show();
   world.app.voice.board.thinkers.disallow('claude');
-  assert.match(board().plan.steps[0].where.note, /^You took back the yes to Claude Code/);
+  assert.match(board().plan.steps[0].where.note, /^You no longer allow Claude Code/);
   assert.equal(world.acts(), 0);
 });
 

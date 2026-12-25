@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import type { VoicePlan, VoicePlanMode } from '../../../../common/ipc/voice-plan-api';
 import { useTimeLeft } from '../../confirmations/answer-guards';
+import { useByHand } from '../../listening/use-listening';
 import { once } from './once';
 import type { Doing } from './useBoard';
 
@@ -27,10 +28,11 @@ const usesScreen = ({ steps }: VoicePlan): boolean => steps.some(({ apps }) => a
 /** How it is approved, and until when. */
 function How({ plan, unread }: Readonly<{ plan: VoicePlan; unread: boolean }>): ReactElement {
   const left = Math.ceil(useTimeLeft(plan.expiresAt) / 60_000);
+  const byHand = useByHand('“do it”, “guide me” or “no”');
   if (unread) return <p className="confirm-note">There is more below: scroll to the end to approve.</p>;
   return (
     <p className="confirm-note">
-      {plan.answers === 'click' ? 'A step may not come back: only a click approves this one.' : 'Say “do it”, “guide me” or “no”, or click.'}
+      {plan.answers === 'click' ? 'A step may not come back: only a click approves this one.' : `${byHand}.`}
       {usesScreen(plan) && plan.whyNoScreen ? ` The steps that use the screen are yours. ${plan.whyNoScreen}` : ''}
       <span role="timer">{` It waits ${left} min more.`}</span>
     </p>

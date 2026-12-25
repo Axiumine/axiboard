@@ -221,7 +221,7 @@ test('how it is approved: with a click alone when a step may not come back, and 
   await show(board({ plan: plan({ answers: 'click', steps: [step(1, { apps: ['Figma'] })] }) }));
   expect(texts('.confirm-note')[0]).toMatch(/^A step may not come back: only a click approves this one\. The steps that use the screen are yours\. It is turned off\./);
   await tell(board({ plan: plan({ whyNoScreen: '', steps: [step(1, { apps: ['Figma'] })] }) }));
-  expect(texts('.confirm-note')).toEqual(['Say “do it”, “guide me” or “no”, or click. It waits 30 min more.']);
+  expect(texts('.confirm-note')).toEqual(['Press the microphone and say “do it”, “guide me” or “no”, or click. It waits 30 min more.']);
   await tell(board({ thinking: { by: LOCAL, at: 'change', since: Date.now(), asks: false } }));
   await pass(1000);
   expect([button('Do it').disabled, button('Change…').disabled, texts('[role="status"]')]).toEqual([true, true, ['Local model is writing the plan again…']]);

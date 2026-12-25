@@ -6,6 +6,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Session } from 'electron';
+import type { VoiceShortcutState } from '../../common/ipc/listening-api';
 import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import { usualVoiceKeys, voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import { emit } from '../broadcast';
@@ -63,6 +64,8 @@ const ALWAYS_IS_OFF: SentNotification = {
 export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'during' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
   /** Once Electron is ready. */
   start(): void;
+  /** The keys that open the microphone from any app, as they are now. */
+  shortcut(): VoiceShortcutState;
   /** The engines, or a download, changed. */
   enginesChanged(): void;
   dispose(): void;
@@ -159,6 +162,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
       emit('speech-changed', null);
       service.settingsChanged([]).catch(report);
     },
+    shortcut: () => service.now.shortcut,
     onCommand: (carryOut) => { service.onCommand(carryOut); },
     onChange: (watcher) => service.onChange(watcher),
     during: (hear) => service.during(hear),

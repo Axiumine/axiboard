@@ -12,7 +12,10 @@ import { NameWatch, type HeardMeanwhile } from './name-watch';
 import { Take } from './take';
 import type { OpenEngine, TakeHandlers, TakeMode } from './take';
 
-export interface VoiceCommand { text: string; startedAt: number }
+/** How the microphone was opened for what was said. 'hand': the user pressed the keys, or the button. 'name': it was open already, and a sound of the computer can say the app's name too. */
+export type OpenedBy = 'hand' | 'name';
+
+export interface VoiceCommand { text: string; startedAt: number; by: OpenedBy }
 
 export interface ListenerDeps {
   /** The page that has the computer's microphone, and shows that it is open. */
@@ -61,7 +64,7 @@ export class Listener {
   constructor(deps: ListenerDeps) {
     this.deps = deps;
     this.now = deps.now ?? Date.now;
-    this.watch = new NameWatch({ open: deps.open, onCommand: deps.onCommand, onChange: () => { this.update(); } });
+    this.watch = new NameWatch({ open: deps.open, onCommand: (said) => { deps.onCommand({ ...said, by: 'name' }); }, onChange: () => { this.update(); } });
   }
 
   get state(): ListeningState {
@@ -91,7 +94,7 @@ export class Listener {
     this.begin('command', {
       onEnd: ({ text, startedAt, problem }) => {
         this.problem = problem ?? (text === '' ? HEARD_NOTHING : null);
-        if (text !== '') this.deps.onCommand({ text, startedAt });
+        if (text !== '') this.deps.onCommand({ text, startedAt, by: 'hand' });
       },
     });
   }

@@ -14,15 +14,20 @@ export type Picked = 'picked' | 'none' | 'too-soon' | 'not-in-sight';
 
 export class OfferedList {
   readonly #now: () => number;
-  #open: { count: number; since: number; sight: Sight } | null = null;
+  #open: { count: number; since: number; sight: Sight; isToOpen: boolean } | null = null;
 
   constructor(now: () => number) {
     this.#now = now;
   }
 
-  /** So many lines, from now; none takes the list away. */
-  offer(count: number): void {
-    this.#open = count > 0 ? { count, since: this.#now(), sight: new Sight() } : null;
+  /** So many lines, from now; none takes the list away. `isToOpen`: each only leads to what there is, and starts nothing. */
+  offer(count: number, isToOpen = false): void {
+    this.#open = count > 0 ? { count, since: this.#now(), sight: new Sight(), isToOpen } : null;
+  }
+
+  /** Whoever says a number does no harm: it may come from a sound of the computer (levels.ts). */
+  get isToOpen(): boolean {
+    return this.#open?.isToOpen ?? false;
   }
 
   /** How many lines there are to pick from now. */

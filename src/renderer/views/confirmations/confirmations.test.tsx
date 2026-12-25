@@ -165,12 +165,23 @@ test('a question of the voice is in its own window alone, and says what is left 
   await installVoiceQuestions();
   expect([texts('.voice-questions .confirm-from'), texts('.confirm-stack .confirm-from')]).toEqual([['Voice asks', 'Voice asks'], ['Session s1 asks']]);
   const notes = () => texts('.voice-questions .confirm-note');
-  expect(notes()).toEqual(['No answer in 60 s counts as a no. Say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
+  expect(notes()).toEqual(['No answer in 60 s counts as a no. Press the microphone and say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
   await settle(() => { vi.advanceTimersByTime(18_000); });
-  expect(notes()[0]).toBe('No answer in 42 s counts as a no. Say yes or no, or click.');
+  expect(notes()[0]).toBe('No answer in 42 s counts as a no. Press the microphone and say yes or no, or click.');
   await settle(() => { vi.advanceTimersByTime(60_000); });
   expect(notes()[0]).toMatch(/^No answer in 0 s/);
   expect(document.querySelector('.voice-questions [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
+});
+
+test('a question of the voice names the keys that open the microphone, once the system gave them to the app', async () => {
+  layOut();
+  first = [byVoice('two')];
+  const shortcut = { keys: 'Ctrl+Alt+KeyV', isOn: true, problem: null };
+  const listening = vi.fn(() => Promise.resolve({ shortcut }));
+  Object.assign(api, { getListening: listening });
+  await installVoiceQuestions();
+  expect(texts('.voice-questions .confirm-note')).toEqual(['No answer in 60 s counts as a no. Press Ctrl+Alt+V and say yes or no, or click.']);
+  Object.assign(api, { getListening: undefined });
 });
 
 test('while a question of the voice is in sight the main process is told so, again and again, and once when it goes', async () => {

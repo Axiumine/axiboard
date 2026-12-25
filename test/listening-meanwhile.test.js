@@ -33,7 +33,7 @@ function setUp(t) {
   };
 }
 
-test('every sentence goes to who asked for it and to nobody else, and says whether the name came first', (t) => {
+test('every sentence goes to who asked for it and to nobody else, with the name before it or not', (t) => {
   const { listener, streams, commands, states, heard, engine, state, during } = setUp(t);
   listener.setAlways(true);
   assert.deepEqual([engine().mode, state().isForStop], ['calls', false]);
@@ -42,29 +42,28 @@ test('every sentence goes to who asked for it and to nobody else, and says wheth
   engine().tell({ type: 'opened' });
   engine().tell({ type: 'text', text: 'Pausa.', startedAt: 10 });
   engine().tell({ type: 'called', text: 'riprendi', startedAt: 20 });
-  assert.deepEqual(heard, [{ text: 'Pausa.', startedAt: 10, isCalled: false }, { text: 'riprendi', startedAt: 20, isCalled: true }]);
+  assert.deepEqual(heard, [{ text: 'Pausa.', startedAt: 10 }, { text: 'riprendi', startedAt: 20 }]);
   streams[0].tell({ type: 'called', text: 'apri il terminale', startedAt: 5 });
   end();
   assert.deepEqual([streams[1].isCancelled, engine().mode, state().isForStop], [true, 'calls', false]);
   streams[1].tell({ type: 'text', text: 'Stop.', startedAt: 30 });
   assert.equal(heard.length, 2, 'what was said to the one before is thrown away with it');
   engine().tell({ type: 'called', text: 'apri il terminale', startedAt: 40 });
-  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 40 }]);
+  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 40, by: 'name' }]);
   assert.doesNotMatch(JSON.stringify(states), /Pausa|riprendi|terminale/);
 });
 
-test('the name alone counts for what is said soon after, and is no invitation to say a command', (t) => {
+test('the name alone is no invitation to say a command, and what is said after it is heard as the rest', (t) => {
   const { listener, heard, engine, state, during, wait } = setUp(t);
   listener.setAlways(true);
   during();
   engine().tell({ type: 'called', text: '', startedAt: 10 });
   assert.equal(state().isCalled, false);
-  engine().tell({ type: 'text', text: 'Riprendi.', startedAt: 20 });
-  engine().tell({ type: 'text', text: 'Continua.', startedAt: 30 });
+  engine().tell({ type: 'text', text: 'Pausa.', startedAt: 20 });
   engine().tell({ type: 'called', text: '', startedAt: 40 });
   wait(8000);
-  engine().tell({ type: 'text', text: 'Vai avanti.', startedAt: 9000 });
-  assert.deepEqual(heard.map(({ text, isCalled }) => [text, isCalled]), [['Riprendi.', true], ['Continua.', false], ['Vai avanti.', false]]);
+  engine().tell({ type: 'text', text: 'Stop.', startedAt: 9000 });
+  assert.deepEqual(heard.map(({ text }) => text), ['Pausa.', 'Stop.']);
 });
 
 test('it never opens the microphone: only always listening does, before or after it begins', (t) => {
@@ -94,7 +93,7 @@ test('the shortcut still opens a command, and after it all is heard again', asyn
   assert.deepEqual([engine().mode, state().isForStop], ['all', true]);
   command.write('Stop.');
   for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
-  assert.deepEqual([commands, heard], [[{ text: 'Stop.', startedAt: 7 }], []]);
+  assert.deepEqual([commands, heard], [[{ text: 'Stop.', startedAt: 7, by: 'hand' }], []]);
 });
 
 test('the end of one is not the end of the next', (t) => {

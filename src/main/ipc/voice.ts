@@ -20,7 +20,8 @@ export function registerVoice(ipcMain: Pick<IpcMainLike, 'handle'>, immediate: P
   ipcMain.handle('say-to-voice', async (event: PageEvent | null, text: unknown, startedAt: unknown) => {
     const said = typeof text === 'string' ? text.trim().slice(0, MAX_CHARS) : '';
     // With no time it began before everything, and answers nothing that is open.
-    if (isAppPage(event) && said) await immediate.said(said, typeof startedAt === 'number' ? startedAt : 0);
+    // It is typed: what always listening hears never comes through a page, and none can say how the microphone was opened.
+    if (isAppPage(event) && said) await immediate.said(said, typeof startedAt === 'number' ? startedAt : 0, 'hand');
   });
   ipcMain.handle('pick-for-voice', async (event: PageEvent | null, turn: unknown, place: unknown) => {
     if (isAppPage(event)) await immediate.pick(Number(turn), Number(place));

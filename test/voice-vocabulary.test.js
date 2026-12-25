@@ -25,7 +25,7 @@ const SAID = {
   ],
   guide: ['guidami', 'Guidami tu.', 'ok, guidami', 'sì, guidami passo passo', 'sono d\'accordo, guidami', 'guide me', 'yes, guide me', 'walk me through it please'],
   pause: ['pausa', 'Pausa!', 'metti in pausa', 'aspetta', 'Aspetta un attimo.', 'aspetta, aspetta', 'aspetta…', 'no, aspetta…', 'pause', 'wait', 'Wait, wait!', 'no, wait?', 'hold on', 'one moment please'],
-  resume: ['riprendi', 'ok, riprendi', 'continua', 'sì, continua', 'vai avanti', 'riprendi pure, grazie', 'resume', 'ok, continue', 'yes, go on', 'keep going'],
+  resume: ['riprendi', 'ok, riprendi', 'continua', 'sì, continua', 'vai avanti', 'riprendi pure, grazie', 'resume', 'ok, continue', 'yes, go on', 'keep going', 'Riprende.', 'reprende', 'reprendi'],
   stop: [
     'stop', 'Stop!', 'STOP STOP STOP', 'fermati', 'fermati subito!', 'no, fermati', 'no, no, stop', 'basta', 'ferma tutto', 'fermati, aspetta', 'stop, annulla', 'stop?', 'stop...',
     'stop it', 'Stop now!', 'no, stop', 'ok, stop', 'stop everything',

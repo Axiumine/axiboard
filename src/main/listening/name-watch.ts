@@ -16,8 +16,8 @@ export interface NameWatchDeps {
   onChange: () => void;
 }
 
-/** `isCalled`: after the app's name, which is not in the text. */
-export interface HeardMeanwhile { text: string; startedAt: number; isCalled: boolean }
+/** With the app's name before it or not: the name is not in the text. */
+export interface HeardMeanwhile { text: string; startedAt: number }
 
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
@@ -139,14 +139,13 @@ export class NameWatch {
     this.deps.onChange();
   }
 
-  private hearWords({ type, text, startedAt }: { type: 'text' | 'called'; text: string; startedAt: number }): void {
+  private hearWords({ text, startedAt }: { text: string; startedAt: number }): void {
     clearTimeout(this.called);
-    const isCalled = type === 'called' || this.isNamed;
     this.isNamed = text === '';
     if (text !== '') {
       if (this.meanwhile) {
         this.problem = null;
-        this.meanwhile.hear({ text, startedAt, isCalled });
+        this.meanwhile.hear({ text, startedAt });
       } else this.deps.onCommand({ text, startedAt });
       return;
     }

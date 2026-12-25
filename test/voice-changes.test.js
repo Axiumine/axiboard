@@ -31,7 +31,7 @@ function drawing() {
 }
 /** What an undo says, with its words as the user reads them. */
 const read = ({ did, what, why }) => ({ did, ...(what && { what: what.value }), ...(why && { why: why.value }) });
-const undoLast = async app => read(await app.voice.spoken.hear('annulla l\'ultima cosa', Date.now()));
+const undoLast = async app => read(await app.voice.spoken.hear('annulla l\'ultima cosa', Date.now(), 'hand'));
 const renamed = (app, sessionId, after) => app.changes.record({
   sessionId, projectId: null, tool: 'update_sessions', op: 'rename', targetType: 'session', targetId: 'child', targetProjectId: 'app', before: { name: null }, after: { name: after },
 });

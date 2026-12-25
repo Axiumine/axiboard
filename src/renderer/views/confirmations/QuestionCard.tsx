@@ -10,6 +10,7 @@ import { originOf } from '../../../../shared/src/session-origin';
 import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import { useByHand } from '../listening/use-listening';
 import { useInSight, useTimeLeft, useUnread } from './answer-guards';
 
 /** The open questions, as main says them; its first answer is old once a change was heard. */
@@ -49,7 +50,8 @@ function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement 
   const { expiresAt, answers } = question;
   const left = useTimeLeft(expiresAt);
   const until = left < SHORT_MS ? `in ${Math.ceil(left / 1000)} s` : `by ${new Date(expiresAt).toLocaleTimeString()} (${Math.floor(left / 60_000)} min left)`;
-  const bySpeaking = answers === 'voice-or-click' ? 'Say yes or no, or click.' : 'Only a click answers this one.';
+  const byHand = useByHand('yes or no');
+  const bySpeaking = answers === 'voice-or-click' ? `${byHand}.` : 'Only a click answers this one.';
   return (
     <>
       {/* A timer is not read out at every change, as the rest of the stack is. */}

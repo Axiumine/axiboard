@@ -12,10 +12,12 @@ import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-pro
 import type { Board, Began } from '../reasoning/board';
 import type { PlanWork, SaidDone } from '../reasoning/plan-work';
 import type { SaidWhere, ShowWhere } from '../show-where/show-where';
+import type { OpenedBy } from '../listening/listener';
+import { mayDecide } from './levels';
 import { OfferedList } from './offered-list';
 import { planWordsIn, type OnBoard, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
-import { controlIn, type Word } from './vocabulary';
+import { controlIn, type Control, type Word } from './vocabulary';
 import { VOICE_ID } from './voice-id';
 
 /** What was decided, for the voice to say. Of 'answered', what follows is the request's (voice-control.ts). */
@@ -24,6 +26,8 @@ export type Heard =
   | { did: 'approved'; mode: Mode }
   /** It counted for nothing: only a click answers, or it was said before what it answers could be read. */
   | { did: 'click-only' | 'too-soon' }
+  /** Always listening heard it, and it is a yes: a sound of the computer can say it too. `how`: what the user does instead. */
+  | { did: 'by-hand'; how: string }
   /** No window in front of the user shows what it answers: it is to be shown, and answered then. */
   | { did: 'look-first' }
   /** A question and a plan both wait: a yes would be for one of the two. */
@@ -64,6 +68,8 @@ export interface SpokenControlDeps {
   where: Pick<ShowWhere, 'showByVoice'>;
   /** The names of the projects. */
   projects: () => readonly string[];
+  /** How something is said with the microphone opened by hand (common/shortcuts/say-by-hand.ts). */
+  byHand: (what: string) => string;
   now?: () => number;
 }
 
@@ -72,6 +78,9 @@ type Open =
   | { what: 'question'; id: string; since: number; isClickOnly: boolean }
   | { what: 'plan'; plan: PlanView; since: number }
   | { what: 'both' };
+
+/** The words that answer what is open; the other yeses begin something by themselves. */
+const APPROVES: ReadonlySet<Control['kind']> = new Set(['yes', 'do-it', 'guide']);
 
 /** Why a yes counted for nothing. A plan that changed meanwhile has to be read again. */
 const notCounted = (why: Exclude<Approval | SpokenAnswer, 'approved' | 'taken'>): Heard => {
@@ -99,10 +108,11 @@ export class SpokenControl {
     this.list = new OfferedList(deps.now ?? Date.now);
   }
 
-  /** What was said, which began at `startedAt`; null when it decides nothing, and is for the model. */
-  async hear(said: string, startedAt: number): Promise<Heard | null> {
+  /** What was said, which began at `startedAt`, with the microphone opened so; null when it decides nothing, and is for the model. */
+  async hear(said: string, startedAt: number, by: OpenedBy): Promise<Heard | null> {
     const control = controlIn(said);
     if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()));
+    if (!mayDecide(control.kind, by) && !(control.kind === 'pick' && this.list.isToOpen)) return this.#byHandOnly(control);
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
@@ -124,6 +134,22 @@ export class SpokenControl {
     'show-where': at => heardOf(this.#deps.where.showByVoice(at)),
     again: () => this.#again(),
   };
+
+  /** A yes that always listening heard counts for nothing. With nothing to say it to, it is no yes. */
+  #byHandOnly(control: Control): Heard | null {
+    return this.#isYesToSomething(control) ? { did: 'by-hand', how: this.#deps.byHand('it') } : this.#expired(control);
+  }
+
+  #isYesToSomething(control: Control): boolean {
+    if (control.kind === 'pick') return control.place <= this.list.count();
+    if (control.kind === 'resume') return this.#deps.plans.current()?.state === 'paused';
+    return !APPROVES.has(control.kind) || this.#open() !== null || this.list.count() > 0;
+  }
+
+  /** The plan that a yes is for waited too long. */
+  #expired({ kind }: Pick<Control, 'kind'>): Heard | null {
+    return APPROVES.has(kind) && this.#deps.board.view()?.plan?.state === 'expired' ? { did: 'expired' } : null;
+  }
 
   #open(): Open | null {
     const asked = this.#deps.confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID);
@@ -152,7 +178,7 @@ export class SpokenControl {
   /** No question and no plan waits: it is for the only line of a list, or for a plan that no longer does. */
   #yesToNothing(mode: Mode | null, at: number): Heard | null {
     if (mode !== 'guide' && this.list.count() === 1) return this.#pick(1, at);
-    return this.#deps.board.view()?.plan?.state === 'expired' ? { did: 'expired' } : null;
+    return this.#expired({ kind: 'yes' });
   }
 
   #approve(plan: PlanView, mode: Mode | null, at: number): Heard {

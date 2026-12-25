@@ -17,7 +17,7 @@ async function heard(sentences) {
       confirmations: () => ({ list: () => [] }), plans: { current: () => null, isOpen: () => false }, projects: () => ['Vela'],
       board: { view: () => null, think: (task) => { thought.push(task); return 'thinking'; } },
     });
-    const { did } = await spoken.hear(said, Date.now()) ?? { did: null };
+    const { did } = await spoken.hear(said, Date.now(), 'hand') ?? { did: null };
     if (did === 'thinking') assert.deepEqual(thought, [said], 'whoever thinks has the whole sentence');
     came.push([said, did === 'thinking' ? 'thinks' : did]);
   }

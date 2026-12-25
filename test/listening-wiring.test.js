@@ -48,7 +48,7 @@ test('the shortcut opens the microphone, and what is said is a command', async (
   assert.equal(wanted().isWanted, false);
   stream.write('apri il terminale');
   await settled();
-  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 7 }]);
+  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 7, by: 'hand' }]);
   assert.equal(indicator().isShown, false);
   assert.ok(told('listening-changed').length > 2);
 });
@@ -64,7 +64,7 @@ test('while something is to be stopped with a word, who does it hears all, and n
   assert.deepEqual([speech.streams.at(-1).mode, now().state.isForStop], ['all', true]);
   speech.streams.at(-1).tell({ type: 'text', text: 'Stop.', startedAt: 7 });
   end();
-  assert.deepEqual([heard, commands, speech.streams.at(-1).mode], [[{ text: 'Stop.', startedAt: 7, isCalled: false }], [], 'calls']);
+  assert.deepEqual([heard, commands, speech.streams.at(-1).mode], [[{ text: 'Stop.', startedAt: 7 }], [], 'calls']);
 });
 
 test('the settings are followed as they change', async (t) => {

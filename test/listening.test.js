@@ -70,7 +70,7 @@ test('a command: the microphone opens, closes after the voice, and what was said
   assert.equal(engine().heard, 160, 'what comes after the end is not heard');
   engine().write('Apri il terminale del progetto');
   await settled();
-  assert.deepEqual(commands, [{ text: 'Apri il terminale del progetto', startedAt: 700 }]);
+  assert.deepEqual(commands, [{ text: 'Apri il terminale del progetto', startedAt: 700, by: 'hand' }]);
   assert.deepEqual([state().mode, state().isWriting, state().problem], ['off', false, null]);
 });
 
@@ -119,7 +119,7 @@ test('the shortcut again ends the command there and then, and a click throws it 
   assert.deepEqual([hardware.isOpen, engine().isClosed], [false, true]);
   engine().write('Sì');
   await settled();
-  assert.deepEqual(commands, [{ text: 'Sì', startedAt: 5 }]);
+  assert.deepEqual(commands, [{ text: 'Sì', startedAt: 5, by: 'hand' }]);
   listener.openCommand();
   listener.close();
   assert.deepEqual([hardware.isOpen, engine().isCancelled, state().mode, state().problem], [false, true, 'off', null]);
@@ -255,7 +255,7 @@ test('always listening: only what follows the name goes on, and nothing else lea
   assert.equal(state().isCalled, true, 'the name alone: it waits for the rest');
   engine().tell({ type: 'text', text: 'chiudi la scheda', startedAt: 60 });
   assert.equal(state().isCalled, false);
-  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 42 }, { text: 'chiudi la scheda', startedAt: 60 }]);
+  assert.deepEqual(commands, [{ text: 'apri il terminale', startedAt: 42, by: 'name' }, { text: 'chiudi la scheda', startedAt: 60, by: 'name' }]);
   assert.doesNotMatch(JSON.stringify(states), /terminale|scheda/);
   listener.setAlways(true);
   assert.equal(hardware.opened, 1);

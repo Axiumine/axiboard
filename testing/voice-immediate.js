@@ -62,12 +62,13 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
     }),
     thinking: { isReady: () => ask !== undefined, ask: async (said) => { await ask?.(said); }, send: (...args) => thinking.send(...args) },
     projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
-    changed: (turns) => { told.push(turns); },
+    changed: (turns) => { told.push(turns); }, byHand: what => `Press the microphone and say ${what}, or click`,
     log: { error: (...args) => { errors.push(args); } },
   });
   return {
     ...app, world, immediate, ran, told, errors, shown,
-    say: (/** @type {string} */ said, at = Date.now()) => immediate.said(said, at),
+    /** @type {(said: string, by?: 'hand' | 'name', at?: number) => Promise<void>} */
+    say: (said, by = 'hand', at = Date.now()) => immediate.said(said, at, by),
     /** The list of the last turn is on the screen, for as long as it takes to read it: the clock is the test's. */
     read: (/** @type {import('node:test').TestContext} */ t) => {
       for (let time = 0; time < 5; time++) {

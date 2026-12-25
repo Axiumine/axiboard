@@ -19,7 +19,6 @@ import { FrameWindow, type FrameWindowDeps } from '../screen-control/frame-windo
 import { CONTROL_MINUTES } from '../screen-control/limits';
 import { allowControl, type Stops } from '../screen-control/question';
 import { controlIn } from '../voice/vocabulary';
-import { plain } from '../voice/words';
 import type { ScreenOfApp } from './screen-wiring';
 import type { Voice } from './voice-wiring';
 
@@ -43,15 +42,11 @@ export interface ScreenControlOfApp {
   isOpenTo: (sessionId: string) => boolean;
 }
 
-/** "Riprendi", as an engine writes it now and then. Only after the name, which nobody says by chance. */
-const RESUMES = new Set(['riprende', 'reprende', 'reprendi']);
-
-/** What is said while it uses the screen: anyone's stop and pause count, and to go on takes the name. */
-function decisionIn({ text, isCalled }: HeardMeanwhile): 'stop' | 'pause' | 'resume' | null {
+/** What is said while it uses the screen: anyone's stop and pause count, and nobody's word has it go on, as a sound of the computer can say that too (voice/levels.ts). */
+function decisionIn({ text }: HeardMeanwhile): 'stop' | 'pause' | null {
   const kind = controlIn(text)?.kind;
   if (kind === 'stop' || kind === 'cancel') return 'stop';
-  if (kind === 'pause') return kind;
-  return isCalled && (kind === 'resume' || RESUMES.has(plain(text))) ? 'resume' : null;
+  return kind === 'pause' ? kind : null;
 }
 
 /** What the microphone is open for while the user lets it use the screen: those words, and nothing else. */

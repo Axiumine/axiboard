@@ -95,6 +95,43 @@ test('what is said after the global shortcut is done as what is typed', async (t
   assert.equal(voice.immediate.turns()[0].said, 'nuova sessione');
 });
 
+test('a yes that always listening hears starts nothing, whatever a page says of it; after the global shortcut it does', async (t) => {
+  const { voice, put, keys, child, opened, drawWindow, confirmations, handlers } = dictating(t, { voiceAlwaysListening: true });
+  put(ENGINES[0]);
+  voice.listening.start();
+  drawWindow();
+  await waitFor(() => opened().length === 1);
+  const asked = confirmations.request({ sessionId: 'user:voice', from: 'Voice', tool: 'start_session', title: 'Start?', details: [], answers: 'voice-or-click' });
+  t.after(() => { confirmations.closeAll(); });
+  const realNow = Date.now;
+  let ahead = 0;
+  t.mock.method(Date, 'now', () => realNow() + ahead);
+  /** A page shows it, and says so again and again. */
+  const read = () => { for (let time = 0; time < 8; time += 1) { ahead += 250; confirmations.inSight(asked.id, 1, true); } };
+  read();
+  const [{ stream }] = opened();
+  assert.equal(opened()[0].mode, 'calls');
+  child.answer({ type: 'called', stream, text: 'sì', from: 0 });
+  await waitFor(() => voice.immediate.turns().length === 1);
+  assert.deepEqual([voice.immediate.turns()[0].outcome, confirmations.list().length], ['A sound of the computer can say this too, so it does not count. Press Ctrl+Alt+V and say it, or click.', 1]);
+  // A page says what is typed, and nothing else: there is no word of how the microphone was opened that it could give.
+  const said = t.mock.method(voice.immediate, 'said', async () => {});
+  await handlers.get('say-to-voice')(appPageEvent(), 'no', 1, 'name');
+  assert.deepEqual(said.mock.calls.map(call => call.arguments), [['no', 1, 'hand']]);
+  said.mock.restore();
+  keys.get('Control+Alt+V')();
+  read();
+  await waitFor(() => opened().length === 2);
+  const { stream: own } = opened()[1];
+  read();
+  child.answer({ type: 'text', stream: own, text: 'sì', from: 16_000 * 3 });
+  keys.get('Control+Alt+V')();
+  await waitFor(() => child.types().includes('close'));
+  child.answer({ type: 'closed', stream: own, text: 'sì' });
+  await waitFor(() => voice.immediate.turns().length === 2);
+  assert.deepEqual(voice.immediate.turns().map(({ outcome }) => outcome).at(-1), 'The question has your yes.');
+});
+
 /** The voice as a page of the app calls it, with the window's answers to what it is asked. */
 function typing(place) {
   const world = Object.assign(createWorld({ permissionMode: null }), { place });
@@ -132,13 +169,13 @@ test('a list is in sight when a page of the app says so, in a window in front of
   for (const [event, win, picks] of [[appPageEvent(), seen, true], [appPageEvent(), { ...seen, isFocused: () => false }, false], [appPageEvent(), null, false], [null, seen, false]]) {
     const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
     const app = createVoiceApp({ world, windowOf: () => win });
-    await app.voice.immediate.said('nuova sessione?', Date.now());
+    await app.voice.immediate.said('nuova sessione?', Date.now(), 'hand');
     const [{ id }] = app.voice.immediate.turns();
     for (let time = 0; time < 5; time++) {
       await app.handlers.get('voice-list-in-sight')(event && { ...event, sender: { ...event.sender, id: 3 } }, id, true);
       t.mock.timers.tick(250);
     }
-    await app.voice.immediate.said('sì', Date.now());
+    await app.voice.immediate.said('sì', Date.now(), 'hand');
     assert.equal(app.launches.length, picks ? 1 : 0);
   }
 });
@@ -174,7 +211,7 @@ test('a yes to a question the user has not before them brings the voice\'s windo
   const app = createVoiceApp({ windows });
   app.confirmations.request({ sessionId: 'user:voice', from: 'Voice', tool: 'start_session', title: 'Start?', details: [], answers: 'voice-or-click' });
   t.mock.timers.tick(5000);
-  await app.voice.immediate.said('sì', Date.now());
+  await app.voice.immediate.said('sì', Date.now(), 'hand');
   assert.deepEqual([made, app.confirmations.list().length], [[['voice', true]], 1]);
   app.confirmations.closeAll();
 });

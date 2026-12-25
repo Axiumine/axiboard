@@ -99,6 +99,27 @@ test('with no action the user reads that nothing was done, whatever the model sa
   assert.equal((await app.say('dimmi')).turn.outcome, 'A long… Nothing was done.');
 });
 
+test('a plan written now takes a click alone in a conversation where a text of others came in, and for two minutes after it', async (t) => {
+  const app = setUp(t, says('Ciao.'));
+  const how = () => app.thinking.answersForPlan();
+  assert.equal(how(), 'voice-or-click');
+  await app.say('ciao');
+  assert.equal(how(), 'voice-or-click');
+  let meanwhile = '';
+  app.answers.push(calls(['search_messages', { query: 'oak' }]), () => { app.clock.now += 10 * 60_000; meanwhile = how(); return says(''); });
+  await app.say('chi parla di oak?');
+  assert.deepEqual([meanwhile, how()], ['click', 'click']);
+  app.clock.now += 2 * 60_000 - 1;
+  assert.equal(how(), 'click');
+  app.clock.now += 1;
+  assert.equal(how(), 'voice-or-click');
+  // A message that was said word by word is no conversation, and does not end the one there is.
+  app.answers.push(calls(['search_messages', { query: 'oak' }]), says(''));
+  await app.say('chi parla di oak?');
+  await app.thinking.send({ session: 'Menu', text: 'Go on' }, 'di a Menu di andare avanti', app.audience());
+  assert.equal(how(), 'click');
+});
+
 test('the next command goes on from words of the model, for two minutes, and from nothing else', async (t) => {
   const app = setUp(t, says('Which one?'), calls(['put_draft', { text: 'x', session: 'Menu' }]), says('Yes?'), says('No.'));
   await app.say('write x');

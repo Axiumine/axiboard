@@ -4,6 +4,7 @@
 // the plan it becomes and what carries it out (src/main/reasoning).
 
 import type { WebContents } from 'electron';
+import type { Answers } from '../../common/ipc/confirmations-api';
 import { fieldsOf } from '../../common/unknown-values';
 import { voiceChoices } from '../../common/voice-choices';
 import { workChoice, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
@@ -39,6 +40,8 @@ export interface VoiceBoardDeps {
   confirmations: () => Pick<Confirmations, 'request'>;
   listProjects: () => { id: string; name: string; status?: string }[];
   projectInFront: () => Promise<string | null>;
+  /** How the conversation there is now lets the user say yes. */
+  answers: () => Answers;
   /** The saved settings of the app. */
   getSettings: () => unknown;
   send: (channel: string, ...args: unknown[]) => void;
@@ -79,10 +82,10 @@ function followSessions(board: Board, addSink: VoiceBoardDeps['addSink']): void 
 }
 
 export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): VoiceBoardOfApp {
-  const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, getSettings, send, addSink, log } = deps;
+  const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, answers, getSettings, send, addSink, log } = deps;
   const { getSetting, setSetting, isCliEnabled } = reasoning;
   const work = new PlanWork({ plans, sessions, live, changed: () => { board.tell(); }, log });
-  const consent = new Consent({ confirmations, getSetting, setSetting, changed: (allowed) => { send('voice-thinkers-changed', allowed); } });
+  const consent = new Consent({ confirmations, answers, getSetting, setSetting, changed: (allowed) => { send('voice-thinkers-changed', allowed); } });
   const localModel = (): string => voiceChoices(getSettings()).model;
   const chosen = (): WorkChoice => {
     const choice = workChoice('workReasoning', fieldsOf(getSettings()));
@@ -90,7 +93,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   };
   const thinker = new Thinker({ local: model, cli: new CliQuestions({ ...reasoning, log }), resolve: sessions.resolve });
   const board = new Board({
-    thinker, plans, chosen, localModel, isCliEnabled,
+    thinker, plans, answers, chosen, localModel, isCliEnabled,
     steps: {
       isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), whyNoScreen: () => work.whyNoScreen(),
       startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),

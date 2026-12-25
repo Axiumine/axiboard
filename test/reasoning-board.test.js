@@ -20,7 +20,7 @@ const TWO = [step({ text: 'Scrivi le prove', sessions: [{ project: 'p1', prompt:
 
 /** A board whose thinker answers when the test says so: `thinks[n].give(answer)`, or `.fail(err)`. */
 function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = async () => true } = {}) {
-  const world = { thinks: [], shown: [], asked: [], errors: [], chosen, isLetOut: false };
+  const world = { thinks: [], shown: [], asked: [], errors: [], chosen, isLetOut: false, answers: 'voice-or-click' };
   const thinking = (question, { who, signal, sent }) => new Promise((give, fail) => {
     sent('what it was told');
     world.thinks.push({ question, who, signal, give, fail });
@@ -29,7 +29,7 @@ function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = a
   const board = new Board({
     thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, localModel: () => 'small', isCliEnabled: cli => enabled.includes(cli),
     steps: { isYours: () => false, noteOf: () => '', whyNoScreen: () => 'It is turned off.', startedFor: () => [], stateOf: () => 'working' },
-    mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
+    answers: () => world.answers, mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
     projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }], projectInFront: async () => 'site',
     changed: view => world.shown.push(view), now: () => 7, log: { error: (...args) => world.errors.push(args) },
   });
@@ -53,6 +53,39 @@ test('a task: who thinks of it, and then the plan, with who else could', async (
   await world.answer({ content: contentOf(), isInOtherLanguage: true });
   const { thinking, by: wrote, sent, isInOtherLanguage, plan } = world.board.view();
   assert.deepEqual([thinking, wrote, sent, isInOtherLanguage, plan.state, plan.steps.length, world.asked], [null, by, [], true, 'proposed', 1, []]);
+});
+
+test('a plan is approved as the conversation says, as it was asked for and as it comes: a text of others makes it a click', async () => {
+  const how = ({ plans }) => plans.current().answers;
+  const world = boardWith();
+  await world.planned();
+  assert.equal(how(world), 'voice-or-click');
+  // It came in while somebody thought.
+  world.board.think('Aiutami ancora');
+  await settled();
+  world.answers = 'click';
+  await world.answer({ content: contentOf(), isInOtherLanguage: false });
+  assert.equal(how(world), 'click');
+  // It was there as the task was given, and that conversation ended before the plan came.
+  world.board.think('Aiutami di nuovo');
+  await settled();
+  world.answers = 'voice-or-click';
+  await world.answer({ content: contentOf(), isInOtherLanguage: false });
+  assert.equal(how(world), 'click');
+  // Another thinker has the same task.
+  world.board.thinkWith('codex');
+  await settled();
+  await world.answer({ content: contentOf(), isInOtherLanguage: false });
+  assert.equal(how(world), 'click');
+  // A task of its own starts again, and a change that comes from such a conversation raises it.
+  await world.planned();
+  assert.equal(how(world), 'voice-or-click');
+  world.answers = 'click';
+  world.board.change('Togli la pagina');
+  await settled();
+  world.answers = 'voice-or-click';
+  await world.answer({ content: contentOf({ goal: 'Altro' }), isInOtherLanguage: false });
+  assert.equal(how(world), 'click');
 });
 
 test('a CLI: the user is asked first, and what went out is there to read, to the letter', async () => {

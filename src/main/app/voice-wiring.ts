@@ -109,7 +109,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
   const { getSettings, addSink, screen } = deps.listening;
   const board = createVoiceBoard(plans, {
-    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, getSettings, addSink, log,
+    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, answers: () => thinking.answersForPlan(), getSettings, addSink, log,
     listProjects: () => host.projects.listProjects(), send: (channel, ...args) => { host.app.screen.send(channel, ...args); },
   });
   followedBy(board);

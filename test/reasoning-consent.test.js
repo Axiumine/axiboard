@@ -20,7 +20,7 @@ function asking(saved) {
   made.push(confirmations);
   const settings = new Map([[CONSENT_KEY, saved]]);
   const told = [];
-  const consent = new Consent({ confirmations: () => confirmations, getSetting: key => settings.get(key), setSetting: (key, value) => settings.set(key, value), changed: (allowed) => { told.push(allowed.map(({ label }) => label)); } });
+  const consent = new Consent({ confirmations: () => confirmations, answers: () => 'voice-or-click', getSetting: key => settings.get(key), setSetting: (key, value) => settings.set(key, value), changed: (allowed) => { told.push(allowed.map(({ label }) => label)); } });
   return { confirmations, settings, consent, told, ask: (by = CODEX, signal = new AbortController().signal) => consent.mayGoOut(by, signal), kept: () => settings.get(CONSENT_KEY) };
 }
 

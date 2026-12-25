@@ -6,6 +6,7 @@
 // no action the user reads that nothing was done. A few steps, each with its
 // limit, and all of it ends when the user says something else.
 
+import type { Answers } from '../../common/ipc/confirmations-api';
 import type { VoiceCard, VoiceCardRow } from '../../common/ipc/voice-api';
 import { messageOf } from '../../common/unknown-values';
 import type { ChatMessage, ToolCall } from '../local-model/chat';
@@ -16,6 +17,7 @@ import { cut } from './tools/for-model';
 import type { Acted, Candidate, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
+import { answersFor } from './levels';
 import type { Message } from './message-words';
 import { SYSTEM, withoutExamples } from './model-words';
 import type { Change } from './turns';
@@ -97,6 +99,8 @@ export class Thinking {
   readonly #deps: ThinkingDeps;
   /** The last command, while the next may be about it. */
   #last: Talk | null = null;
+  /** The talk that was begun last, and until when what was read in it counts. */
+  #talk: { conversation: VoiceConversation; until: number } | null = null;
 
   constructor(deps: ThinkingDeps) {
     this.#deps = deps;
@@ -114,8 +118,17 @@ export class Thinking {
   /** Over when it is done, or the user is asked. Never throws. */
   async ask(said: string, audience: Audience): Promise<void> {
     const talk = this.#talkNow(said);
+    const kept = { conversation: talk.conversation, until: Infinity };
+    this.#talk = kept;
     audience.show({ state: 'working', outcome: `Thinking… ${this.#deps.model.note()}`.trim() });
     await this.#guarded(audience, () => this.#think(talk, audience));
+    kept.until = this.#deps.now() + GOES_ON_MS;
+  }
+
+  /** How the user may say yes to a plan that is written now, by whomever: as in the talk there is, or was until a moment ago. */
+  answersForPlan(): Answers {
+    if (!this.#talk || this.#deps.now() >= this.#talk.until) return answersFor('approve_plan', false);
+    return this.#talk.conversation.answersFor('approve_plan');
   }
 
   /** A message that was said word by word (message-words.ts). Nothing others wrote is in it, and the user is asked as for any other. Never throws. */

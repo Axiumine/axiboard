@@ -9,6 +9,7 @@ const { appPageEvent } = require('../testing/app-page-event');
 const paths = require('../testing/paths');
 const { addSession, createWorld } = require('../testing/manage-app');
 const { MODEL, said, startOllama } = require('../testing/ollama-fake');
+const { planSaid } = require('../testing/reasoning');
 const { createVoiceApp, fakeListening } = require('../testing/voice-app');
 
 const { createRemoteApi } = require(paths.file('remote-api'));
@@ -36,6 +37,19 @@ test('what no table knows goes to the model, whose action asks the user as any o
   await waitFor(() => app.launches.length > 0 && app.turn().state === 'done');
   assert.deepEqual([app.launches.map(({ spec }) => spec.initialPrompt), app.turn().state], [['Task:\nFix the login'], 'done']);
   assert.deepEqual(app.asked()[0].messages.map(({ role }) => role), ['system', 'user']);
+});
+
+test('after it read what others wrote, a task goes to the board for a plan that only a click approves', async (t) => {
+  const plan = JSON.stringify(planSaid());
+  for (const [reads, how] of [[true, 'click'], [false, 'voice-or-click']]) {
+    const app = await talking(t, [...(reads ? [said({ calls: [['search_messages', { query: 'oak' }]] })] : []), said({ texts: ['Nessuno.'] }), said({ texts: [plan] })]);
+    await app.say('chi parla di oak?');
+    await waitFor(() => app.turn().state === 'done');
+    await app.say('Aiutami a ragionare su come aggiungere i test');
+    await waitFor(() => app.voice.plans.current() !== null);
+    assert.equal(app.voice.plans.current()?.answers, how);
+    app.voice.plans.stop();
+  }
 });
 
 test('what a table knows never reaches it, and with no model chosen nothing does', async (t) => {

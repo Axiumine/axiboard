@@ -8,6 +8,7 @@
 // What it does with the plan goes through PlanProposals, which says what counts
 // as a yes; thinking changes nothing but the text of a plan nobody approved.
 
+import type { Answers } from '../../common/ipc/confirmations-api';
 import type { VoiceBoard, VoiceThinker } from '../../common/ipc/voice-plan-api';
 import { isWorkCli, providerLabel, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
 import type { PlanContent } from '../manage/plan-content';
@@ -29,6 +30,8 @@ export interface BoardDeps {
   /** The model of this computer, by its name. */
   localModel: () => string;
   isCliEnabled: (cli: WorkCli) => boolean;
+  /** How the conversation there is now lets a plan be approved: a text others wrote raises it (voice/levels.ts). */
+  answers: () => Answers;
   /** Asks the user before anything of theirs goes to this one the first time. False: not sent. */
   mayGoOut: (by: VoiceThinker, signal: AbortSignal) => Promise<boolean>;
   /** Whether it is let already, and nothing is asked. */
@@ -67,6 +70,8 @@ export class Board {
   #over: string | null = null;
   #asked: () => Began = () => 'no-plan';
   #ending = new AbortController();
+  /** How the plan of this task may be approved. It only goes up, until another task. */
+  #level: Answers = 'voice-or-click';
 
   constructor(deps: BoardDeps) {
     this.#deps = deps;
@@ -113,6 +118,7 @@ export class Board {
     // The one that waits is for something else: a yes must not be for it while this one is thought of.
     this.#deps.plans.stop();
     this.#notes = { ...NOTHING, request };
+    this.#level = this.#deps.answers();
     return this.#plan(this.#deps.chosen());
   }
 
@@ -139,12 +145,13 @@ export class Board {
     if (!plan || !IS_OPEN.has(plan.state)) return 'no-plan';
     if (plan.steps.some(({ state }) => state === 'running') && plan.state === 'approved') return 'at-work';
     const who = this.#who();
+    this.#levelNow();
     this.#asked = () => this.change(wanted);
     void this.#thinking('change', who, async (asking) => {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: this.#notes.request || plan.content.goal, change: { plan: plan.content, wanted }, ...await this.#places() }, asking);
       return () => {
         this.#checkStill(plan);
-        this.#setPlan(this.#deps.plans.revise(content, 'voice-or-click'), who, isInOtherLanguage);
+        this.#setPlan(this.#deps.plans.revise(content, this.#levelNow()), who, isInOtherLanguage);
       };
     });
     return 'thinking';
@@ -180,13 +187,19 @@ export class Board {
 
   // --- Inside ---
 
+  /** As the conversation said when something was asked, or says when it comes: whichever asks more of the user. */
+  #levelNow(): Answers {
+    if (this.#deps.answers() === 'click') this.#level = 'click';
+    return this.#level;
+  }
+
   #plan(who: WorkChoice): Began {
     if (this.#isAtWork()) return 'at-work';
     const { request } = this.#notes;
     this.#asked = () => this.#plan(who);
     void this.#thinking('plan', who, async (asking) => {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: request, change: null, ...await this.#places() }, asking);
-      return () => { this.#setPlan(this.#deps.plans.propose(content, 'voice-or-click'), who, isInOtherLanguage); };
+      return () => { this.#setPlan(this.#deps.plans.propose(content, this.#levelNow()), who, isInOtherLanguage); };
     });
     return 'thinking';
   }

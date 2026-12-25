@@ -6,6 +6,7 @@
 // the CLI, with any model and account of it, and the question says so.
 
 import { isWorkCli, providerLabel } from '../../../shared/src/settings-work';
+import type { Answers } from '../../common/ipc/confirmations-api';
 import type { AllowedThinker, VoiceThinker } from '../../common/ipc/voice-plan-api';
 import { isList } from '../../common/unknown-values';
 import { ANSWER_MS, type Confirmations } from '../manage/confirmations';
@@ -14,6 +15,8 @@ import { stopHere } from './problem';
 
 export interface ConsentDeps {
   confirmations: () => Pick<Confirmations, 'request'>;
+  /** How the conversation there is now lets the user say yes. */
+  answers: () => Answers;
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: string[]) => unknown;
   /** Another CLI got the yes, or one no longer has it. */
@@ -57,7 +60,7 @@ export class Consent {
     if (this.isLetOut({ provider })) return true;
     const where = model ? `${label} (${model})` : label;
     const asked = this.#deps.confirmations().request({
-      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click',
+      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: this.#deps.answers(),
       details: [
         { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}` },
         { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },

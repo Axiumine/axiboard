@@ -38,6 +38,8 @@ test('so is the page where a browser itself keeps them, in the language of the u
     ['firefox', 'Contraseñas — Mozilla Firefox'], ['firefox', 'Senhas — Mozilla Firefox'], ['firefox', 'Пароли — Mozilla Firefox'], ['firefox', 'パスワード — Mozilla Firefox'],
     ['chrome', 'Gestore delle password di Google - Google Chrome'], ['chrome', 'Google Passwortmanager - Google Chrome'], ['chrome', 'Gestionnaire de mots de passe Google - Google Chrome'],
     ['chrome', 'Gestor de contraseñas de Google - Google Chrome'], ['chrome', 'Google パスワード マネージャー - Google Chrome'], ['chrome', 'Google 비밀번호 관리자 - Chrome'],
+    ['chrome', 'Administrador de contraseñas de Google - Google Chrome'], ['chrome', 'Gestor de Palavras-passe da Google - Google Chrome'], ['chrome', 'Google Adgangs\u00adko\u00adde\u00adadministrator – Google Chrome'],
+    ['chrome', 'Google Şifre Yöneticisi - Google Chrome'], ['chrome', '\u200fمدير كلمات المرور في Google - Google Chrome'], ['chrome', 'เครื่องมือจัดการรหัสผ่านบน Google - Google Chrome'],
     ['chromium', 'Password Manager - Chromium'], ['msedge', 'Microsoft Password Manager - Microsoft\u200b Edge'],
   ]) assert.equal(isPrivate(app, title), true, title);
   for (const title of ['Reset your password — Mozilla Firefox', 'Passwords and other stories — Mozilla Firefox', 'La mia password — Blog']) assert.equal(isPrivate('firefox', title), false, title);

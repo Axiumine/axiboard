@@ -8,8 +8,8 @@
 //   brands     the letters of a name that nothing else has: they may be anywhere in it (org.keepassxc.KeePassXC, bitwarden-desktop)
 //   words      those that are an everyday word: only as the whole name, or the last part of an id (org.gnome.World.Secrets)
 //   browsers   where a manager may be a page
-//   inBrowser  in the title of such a page, beside the brands: what browsers call theirs, in the languages they are most used in
-//   pages      the whole title of the page of Firefox that has them, in the same languages
+//   inBrowser  in the title of such a page, beside the brands: what browsers call theirs, in each language of Chrome
+//   pages      the whole title of the page of Firefox that has them, in the languages it is most used in
 //
 // A window whose program the system does not name is known by its title alone.
 // The small window of a browser's extension has no name of its own, on any

@@ -6,8 +6,14 @@
   "words": ["authy", "keeper", "passwords", "secrets", "strongbox"],
   "browsers": ["arc", "brave", "chrome", "chromium", "edge", "firefox", "librewolf", "opera", "safari", "vivaldi", "zen"],
   "inBrowser": [
-    "keepersecurity", "passwordmanager", "gerenciadordesenhas", "gestionnairedemotsdepasse", "gestordecontraseñas", "gestoredellepassword", "menedżerhaseł",
-    "passwortmanager", "wachtwoordmanager", "менеджерпаролей", "パスワードマネージャー", "密码管理工具", "비밀번호관리자"
+    "adgangskodeadministrator", "administradordecontraseñas", "gerenciadordesenhas", "gestionnairedemotsdepasse", "gestordecontrasenyes",
+    "gestordecontraseñas", "gestordepalavraspasse", "gestoredellepassword", "googleменаџерулозинки", "jelszókezelő", "keepersecurity",
+    "kidhibitichamanenosiri", "lösenordshantering", "managerdeparole", "menedżerhaseł", "paroolihaldur", "paroļupārvaldnieks", "passordlagring",
+    "passwordmanager", "passwortmanager", "pengelolasandi", "penguruskatalaluan", "salasanojenylläpito", "slaptažodžiųtvarkytuvė", "správcahesiel",
+    "správcehesel", "trìnhquảnlýmậtkhẩu", "upraviteljgesel", "upraviteljzaporki", "wachtwoordmanager", "wagwoordbestuurder", "şifreyöneticisi",
+    "διαχείρισηκωδικώνπρόσβασης", "менаџерлозинки", "менеджерпаролей", "менеджерпаролів", "мениджърнапаролите", "מנהלהסיסמאות", "مديركلماتالمرور",
+    "مدیرگذرواژه", "پاسورڈمینیجر", "पसवरडवयवसथपक", "পসওয়রডমযনজর", "પસવરડમનજર", "கடவசசலநரவக", "పసవరడమనజర", "ಪಸವರಡನರವಹಕ", "പസവഡമനജർ",
+    "เครองมอจดการรหสผาน", "የይለፍቃልአስተዳዳሪ", "パスワードマネージャー", "密码管理工具", "密碼管理工具", "비밀번호관리자"
   ],
   "pages": [
     "passwords", "loginspasswords", "contraseñas", "hasła", "lösenord", "motsdepasse", "palavraspasse", "parolalar", "password", "passwörter", "senhas", "wachtwoorden",

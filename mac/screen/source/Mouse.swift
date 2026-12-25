@@ -81,7 +81,7 @@ import Carbon
         guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid else { return nil }
         focused = program.other(kAXFocusedUIElementAttribute)
         guard let number = focused?.window ?? program.other(kAXFocusedWindowAttribute)?.window, let window = all.first(where: { $0.id == number && $0.pid == pid }) else { return nil }
-        if all.contains(where: { $0.pid == pid && !$0.isPlain }), program.maySystemMenuBeOpen { return Self.systemMenu(window) }
+        if all.contains(where: { $0.pid == pid && $0.isMenu }), program.maySystemMenuBeOpen { return Self.systemMenu(window) }
         let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2), among: all)
         return over.flatMap { $0.isPlain || $0.pid == pid ? nil : $0 } ?? window
     }

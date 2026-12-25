@@ -99,6 +99,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
     await testWhoMayBegin()
     await testActs()
     await testKeysOfOneProgram()
+    await testTheDesktop()
     await testWhatEndsAnAct()
     await testLettingGo()
     await testWhatIsNeverTouched()
@@ -295,6 +296,37 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         let keys = try JSONDecoder().decode(AllowedKeys.self, from: Data(lists.utf8))
         same(keys.has("v", with: [.main, .alt], in: "com.apple.finder"), false)
         same(keys.has("c", with: [.main], in: nil), true)
+    }
+}
+
+@MainActor private func testTheDesktop() async {
+    /// Where the icons are: the Finder has it behind every window.
+    let desktop = ScreenWindow(id: "9", app: "Finder", bundle: "com.apple.finder", title: nil, pid: 50, area: place, isPlain: false, isBehind: true)
+
+    await test("the desktop of the Finder is no menu of its windows: only who looked at it itself may use it") {
+        let world = World()
+        world.touch.at = { _ in desktop }
+        world.touch.inFront = desktop
+        await world.begin(#"["Finder"]"#)
+        for act in [click, drag, typing("a"), pressing("enter")] { same(await world.act(act, app: "Finder"), ended(.other, app: "Finder")) }
+        same(world.touch.log, [])
+        same(await world.act(click, id: "9", app: "Finder"), Outcome())
+    }
+
+    await test("what is dragged out of a window of the Finder is not dropped on its desktop") {
+        let world = World()
+        world.touch.at = { $0.x < 70 ? finder() : desktop }
+        world.touch.inFront = finder()
+        await world.begin(#"["Finder"]"#)
+        same(await world.act(drag, app: "Finder")?.why, .other)
+        same(world.touch.log.last { $0.contains("up") }, "left up 0,0")
+    }
+
+    await test("the app is told that it is no menu") {
+        let world = World()
+        world.touch.at = { _ in desktop }
+        await world.begin(#"["Finder"]"#)
+        same(String(decoding: await world.ask(#"{"id":2,"do":"under","at":{"x":1,"y":2}}"#).head, as: UTF8.self), #"{"id":2,"ok":true,"target":{"app":"Finder","bundle":"com.apple.finder","id":"9","isMenu":false,"pid":50}}"#)
     }
 }
 

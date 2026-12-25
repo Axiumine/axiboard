@@ -98,8 +98,13 @@ struct ScreenWindow: Equatable {
     let area: Area
     /// Not a bar, a menu or a part of the desktop.
     let isPlain: Bool
+    /// Behind the plain ones, as the desktop of the Finder is, with its icons.
+    var isBehind = false
     /// What is dragged, which goes along under the mouse.
     var isDragged = false
+
+    /// A menu, a list that opens and the like, over the window it belongs to.
+    var isMenu: Bool { !isPlain && !isBehind }
 }
 
 /// A window as the app is told of it.

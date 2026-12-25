@@ -326,7 +326,9 @@ struct Limits {
         letGo(at: to)
     }
 
-    /// Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place that is still that window's. With none, what is dragged is first given up with Escape, when it is that window that would hear it: in a question of the system it would be an answer. The mouse then is again where they have it.
+    /// Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place
+    /// that is still that window's. With none, what is dragged is first given up with Escape, when it is that window that would hear it:
+    /// in a question of the system it would be an answer. The mouse then is again where they have it.
     private func dropBack() {
         guard down != nil else { return }
         let theirs = deps.touch.pointer
@@ -438,8 +440,8 @@ struct Limits {
         return window
     }
 
-    /// The window itself, or a menu, a list that opens and the like, which are windows of their own: of those the program counts.
-    private func isMeant(_ window: ScreenWindow) -> Bool { window.app == act.on.app && (window.id == act.on.id || !window.isPlain) }
+    /// The window itself, or a menu of it, which is a window of its own: of those the program counts.
+    private func isMeant(_ window: ScreenWindow) -> Bool { window.app == act.on.app && (window.id == act.on.id || window.isMenu) }
 
     private func pause(_ seconds: TimeInterval) async throws {
         await deps.pause(seconds)

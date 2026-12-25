@@ -51,7 +51,7 @@ struct ToldTarget: Encodable, Equatable {
     /// A menu and the like, which is a window of its own.
     let isMenu: Bool
 
-    init(_ window: ScreenWindow) { (id, app, bundle, pid, isMenu) = (window.id, window.app, window.bundle, window.pid, !window.isPlain) }
+    init(_ window: ScreenWindow) { (id, app, bundle, pid, isMenu) = (window.id, window.app, window.bundle, window.pid, window.isMenu) }
 }
 
 extension Hands {

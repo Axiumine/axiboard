@@ -35,9 +35,10 @@ import ScreenCaptureKit
             guard let id = about[kCGWindowNumber] as? Int, let pid = about[kCGWindowOwnerPID] as? Int32, about[kCGWindowAlpha] as? Double != 0,
                   let bounds = about[kCGWindowBounds] as? NSDictionary, let place = CGRect(dictionaryRepresentation: bounds) else { return nil }
             let layer = about[kCGWindowLayer] as? Int
+            // One that does not say where it is counts as behind, which is no menu.
             return ScreenWindow(
                 id: String(id), app: about[kCGWindowOwnerName] as? String ?? "", bundle: bundle(of: pid), title: about[kCGWindowName] as? String, pid: pid, area: Area(place), isPlain: layer == 0,
-                isDragged: layer == Int(CGWindowLevelForKey(.draggingWindow)))
+                isBehind: (layer ?? -1) < 0, isDragged: layer == Int(CGWindowLevelForKey(.draggingWindow)))
         }
     }
 

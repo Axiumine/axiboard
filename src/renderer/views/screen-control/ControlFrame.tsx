@@ -41,22 +41,33 @@ function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: C
   return <>{about}<Name>{isCalled}</Name>{isCalled === target ? null : <>, which it reads as <Name>{target}</Name></>}.</>;
 }
 
-/** The picture itself, with a ring around the place: what the user says yes to is there, whatever the words above say. */
-const Seen = ({ image, width, at }: Readonly<ControlQuestion['seen'][number]>): React.ReactElement => (
+interface PictureProps { readonly image: string; readonly width: number; readonly alt: string; readonly places: readonly Readonly<{ x: number; y: number }>[] }
+
+/** The picture itself, with a ring around each place: what the user says yes to is there, whatever the words above say. */
+const Picture = ({ image, width, alt, places }: PictureProps): React.ReactElement => (
   <span className="screen-control-picture" style={{ width }}>
-    <img src={image} alt={at ? 'The window, where it goes' : 'The window it goes to'} />
-    {at ? <span className="screen-control-place" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }} /> : null}
+    <img src={image} alt={alt} />
+    {places.map(({ x, y }, index) => <span key={index} className="screen-control-place" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />)}
   </span>
 );
 
+/** Which window it is, and where in it: a part of an empty field looks like any other. */
+const Where = ({ where: { app, title, whole } }: { readonly where: ControlQuestion['where'] }): React.ReactElement => (
+  <div className="screen-control-where">
+    {whole ? <Picture {...whole} alt="All of the window" /> : null}
+    <p>In <Name>{app}</Name>{title ? <>, the window <Name>{title}</Name></> : null}.</p>
+  </div>
+);
+
 function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement {
-  const { text, may, seen } = asks;
+  const { text, may, seen, where } = asks;
   return (
     <div className="screen-control-asks" role="alert">
       <div className="screen-control-question">
         <p><Question asks={asks} /></p>
         {may.length ? <p className="screen-control-may">It may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
-        <div className="screen-control-seen">{seen.map((part, index) => <Seen key={index} {...part} />)}</div>
+        <div className="screen-control-seen">{seen.map(({ image, width, at }, index) => <Picture key={index} image={image} width={width} alt={at ? 'The window, where it goes' : 'The window it goes to'} places={at ? [at] : []} />)}</div>
+        <Where where={where} />
         {text ? <p className="screen-control-text" aria-label="The text">{text}</p> : null}
       </div>
       <button type="button" onClick={ask('do-it')}>Do it</button>

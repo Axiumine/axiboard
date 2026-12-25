@@ -26,6 +26,8 @@ export interface ControlQuestion {
   may: ('deletes' | 'moves' | 'overwrites' | 'publishes')[];
   /** The picture where it goes, or of the whole window: as wide as `width`, with the place as a part of its sides, from 0 to 1. */
   seen: { image: string; width: number; at: { x: number; y: number } | null }[];
+  /** Where that is: the program and the title of the window and, when `seen` is only a part of it, all of it in small with the same places. */
+  where: { app: string; title: string; whole: { image: string; width: number; places: { x: number; y: number }[] } | null };
 }
 
 /** A control as the user sees it. */

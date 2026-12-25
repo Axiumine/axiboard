@@ -9,10 +9,11 @@ import { present } from '../../common/present';
 import type { ControlNow } from '../../common/ipc/screen-control-api';
 import { inQuotes, visible } from '../manage/confirm-text';
 import type { Lasting } from '../manage/risk-words';
+import type { Area, Size } from '../screen/coordinates';
 import type { Shot } from '../screen/shots';
 import { mimeTypeOf } from '../tool-image';
 import type { Meant } from './caution';
-import { scaleOf, shownParts, type Part } from './same-place';
+import { placesInWindow, scaleOf, shownParts, type Part } from './same-place';
 
 type Asks = NonNullable<ControlNow['asks']>;
 /** An act, and the picture it was shown on. */
@@ -20,25 +21,39 @@ export interface Asked { meant: Meant; shot: Shot }
 
 /** A click this soon after the question was on its way to something else. */
 const READ_MS = 600;
-/** A whole window is shown no larger than this, in points of the screen. */
-const WINDOW = { width: 320, height: 120 };
+/** All of a window is shown no larger than this, in points of the screen: by itself, or beside a part of it. */
+const WINDOW: Size = { width: 320, height: 160 };
+const SMALL: Size = { width: 150, height: 100 };
 
-function imageOf(shot: Shot, { part, at }: Part): Asks['seen'][number] {
+/** `within`: as large as there is room for, or as it is. */
+function imageOf(shot: Shot, part: Area, within: Size | null): { image: string; width: number } {
   const scale = scaleOf(shot);
-  const by = at ? 1 : Math.min(1, (WINDOW.width * scale) / part.width, (WINDOW.height * scale) / part.height);
+  const by = within ? Math.min(1, (within.width * scale) / part.width, (within.height * scale) / part.height) : 1;
   const size = { width: Math.max(1, Math.round(part.width * by)), height: Math.max(1, Math.round(part.height * by)) };
   const bytes = shot.picture.encode(part, size);
   return {
     image: `data:${present(mimeTypeOf(bytes), 'the kind of a picture')};base64,${bytes.toString('base64')}`,
-    width: Math.round(size.width / scale), at: at && { x: at.x / part.width, y: at.y / part.height },
+    width: Math.round(size.width / scale),
   };
 }
 
-const shownOf = ({ meant: { name, act, target, things }, shot }: Asked, may: readonly Lasting[]): Asks => ({
-  name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
-  keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '', text: act.act === 'type' ? visible(act.text) : '',
-  may: [...may], seen: shownParts(shot, act).map(part => imageOf(shot, part)),
-});
+const seenOf = (shot: Shot, { part, at }: Part): Asks['seen'][number] => ({ ...imageOf(shot, part, at ? null : WINDOW), at: at && { x: at.x / part.width, y: at.y / part.height } });
+
+/** The title is as others wrote it. */
+function whereOf({ meant: { act }, shot }: Asked): Asks['where'] {
+  const { app, title } = present(shot.window, 'the window of a picture');
+  const places = placesInWindow(shot, act);
+  return { app: inQuotes(app), title: inQuotes(title), whole: places.length ? { ...imageOf(shot, shot.part, SMALL), places } : null };
+}
+
+const shownOf = (asked: Asked, may: readonly Lasting[]): Asks => {
+  const { meant: { name, act, target, things }, shot } = asked;
+  return {
+    name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
+    keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '', text: act.act === 'type' ? visible(act.text) : '',
+    may: [...may], seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
+  };
+};
 
 export class Pending {
   #asked: (Asked & { shown: Asks; since: number; isYes: boolean }) | null = null;

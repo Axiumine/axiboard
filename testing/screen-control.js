@@ -71,6 +71,8 @@ function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScree
     onSleep: () => {}, onThink: /** @type {(time: number) => unknown} */ (() => {}), onAct: /** @type {(act: HandAct) => unknown} */ (() => {}),
     /** What the picture shows: another letter is another picture. */
     shows: /** @type {string | ((of: Parameters<ReturnType<typeof pictureOf>['encode']>[0]) => string)} */ ('a'),
+    /** All of the window looks the same, but for what `shows` says of a part. */
+    isBlank: false,
     /** No picture comes any more. */
     isStuck: false,
     /** Whoever thinks does not hear that it was cancelled. */
@@ -130,7 +132,7 @@ function sightsOf(world) {
       const part = { x: 0, y: 0, width: 1600, height: 1200 };
       return {
         id: 'shot', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window: world.gives === undefined ? window : world.gives, wanted: { kind: 'app', app: window.app },
-        picture: { size: picture.size, encode: (of, size) => Buffer.concat([picture.encode(of, size), Buffer.from(typeof shows === 'function' ? shows(of) : shows)]) },
+        picture: { size: picture.size, encode: (of, size) => Buffer.concat([picture.encode(world.isBlank ? { ...of, x: 0, y: 0 } : of, size), Buffer.from(typeof shows === 'function' ? shows(of) : shows)]) },
       };
     },
   };

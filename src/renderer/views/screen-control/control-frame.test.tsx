@@ -69,23 +69,23 @@ test('the three buttons keep their places, so that reaching for Pause never land
   expect(api.ask.mock.calls).toEqual([['pause'], ['resume'], ['stop']]);
 });
 
-const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }] };
+const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }], where: { app: 'Mail', title: '', whole: null } };
 
 test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
   await afterwards(() => { render(<ControlFrame />); });
   const asked = () => screen.getByRole('alert').textContent;
   const asks = (more: Partial<ControlQuestion>) => afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, ...more } }); });
-  expect(asked()).toBe('About to click “Invia”.It may send something.Do it');
+  expect(asked()).toBe('About to click “Invia”.It may send something.In “Mail”.Do it');
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.click(button('Do it'));
   // Going on is a no to it, and the button says so.
   fireEvent.click(button('Skip it'));
   expect(api.ask.mock.calls).toEqual([['do-it'], ['resume']]);
   await asks({ target: 'OK', isCalled: 'Elimina tutto', may: ['deletes', 'moves', 'publishes'] });
-  expect(asked()).toBe('About to click “Elimina tutto”, which it reads as “OK”.It may delete, move, or send something.Do it');
+  expect(asked()).toBe('About to click “Elimina tutto”, which it reads as “OK”.It may delete, move, or send something.In “Mail”.Do it');
   await asks({ name: 'keys', target: 'the field', isCalled: '', keys: 'enter', may: [] });
-  expect(asked()).toBe('About to press enter in what it reads as “the field”. This system does not say what it is: look at the picture.Do it');
+  expect(asked()).toBe('About to press enter in what it reads as “the field”. This system does not say what it is: look at the picture.In “Mail”.Do it');
   // Whatever direction a name is written in, the words around it stay in their places.
   expect(document.querySelector('.screen-control-asks bdi')?.textContent).toBe('the field');
 });
@@ -100,6 +100,18 @@ test('the user sees the picture itself, with the place in it, and all of the tex
   expect(screen.getByLabelText('The text').textContent).toBe('Dear all, 42');
   expect(screen.getByRole('img', { name: 'The window it goes to' })).toBeTruthy();
   expect(document.querySelector('.screen-control-place')).toBeNull();
+});
+
+test('beside it is all of the window, with the same places, and its names', async () => {
+  const whole = { image: 'data:image/png;base64,CCCC', width: 146, places: [{ x: 0.1, y: 0.2 }, { x: 0.3, y: 0.4 }] };
+  api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, where: { app: 'Mail', title: 'Drafts (3)', whole } } });
+  await afterwards(() => { render(<ControlFrame />); });
+  const image = screen.getByRole<HTMLImageElement>('img', { name: 'All of the window' });
+  expect([image.src, image.parentElement?.style.width]).toEqual(['data:image/png;base64,CCCC', '146px']);
+  const places = [...document.querySelectorAll<HTMLElement>('.screen-control-where .screen-control-place')];
+  expect(places.map(({ style }) => [style.left, style.top])).toEqual([['10%', '20%'], ['30%', '40%']]);
+  expect(document.querySelector('.screen-control-where p')?.textContent).toBe('In “Mail”, the window “Drafts (3)”.');
+  expect([...document.querySelectorAll('.screen-control-where bdi')].map(({ textContent }) => textContent)).toEqual(['Mail', 'Drafts (3)']);
 });
 
 test('before the user\'s yes it does not say that it is using anything', async () => {

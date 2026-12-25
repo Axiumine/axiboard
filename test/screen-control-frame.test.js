@@ -147,7 +147,7 @@ test('while it asks it is larger, in the corner it is in, and no taller than its
   const asks = { ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', text: '' } };
   world.frame.show(NOW);
   world.frame.show(asks);
-  assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 420 - 16, width: 360, height: 420 });
+  assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 530 - 16, width: 360, height: 530 });
   world.last().bounds = null;
   world.frame.show(asks);
   assert.equal(world.last().bounds, null, 'it is put there once');
@@ -156,9 +156,9 @@ test('while it asks it is larger, in the corner it is in, and no taller than its
   // It went to the top for a click, and grows down from there.
   world.frame.makeRoom([{ x: 1300, y: 850 }, { x: 30, y: 850 }]);
   world.frame.show(asks);
-  assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 420]);
+  assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 530]);
   world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101) } });
-  assert.equal(world.last().bounds.height, 580);
+  assert.equal(world.last().bounds.height, 660);
   const small = framed({ workArea: { x: 0, y: 0, width: 800, height: 400 } });
   small.frame.show(NOW);
   small.frame.show(asks);

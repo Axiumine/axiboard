@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { asksAbout, controlled, DONE, knowing, next, sayDoIt, typed, until } = require('../testing/screen-control');
-const { askedOf } = require('../testing/screen-fakes');
+const { askedOf, windowOf } = require('../testing/screen-fakes');
 
 const SOON = { timeout: 5000 };
 const [enter, space, down] = ['enter', 'space', 'down'].map(keys => next({ act: 'keys', keys, target: 'the field' }));
@@ -74,18 +74,52 @@ test('the user sees the picture itself where it goes, from the last one taken, a
   assert.deepEqual([kind, others], ['data:image/png;base64', []]);
   const { part } = askedOf(Buffer.from(Buffer.from(bytes, 'base64').toString('latin1').replace(/a$/, ''), 'latin1'));
   // At the left edge of the window there is half of it.
-  assert.deepEqual([part, one.at, one.width], [{ x: 0, y: 504, width: 320, height: 192 }, { x: 0, y: 0.5 }, 160]);
+  assert.deepEqual([part, one.at, one.width], [{ x: 0, y: 440, width: 320, height: 320 }, { x: 0, y: 0.5 }, 160]);
   assert.ok(!JSON.stringify([world.recorded, world.plans.current()]).includes('base64'));
   await ends({ world, ended });
   const drags = controlled({ answers: [next({ act: 'drag', toX: 800, toY: 800, target: 'the file' })] });
   const dragged = await asksAbout(drags);
-  assert.deepEqual(dragged.asks.seen.map(({ at }) => at), [{ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 }]);
+  assert.deepEqual(dragged.asks.seen.map(({ at, width }) => [at, width]), [[{ x: 0.5, y: 0.5 }, 156], [{ x: 0.5, y: 0.5 }, 156]]);
+  assert.deepEqual(dragged.asks.where.whole.places.map(({ x, y }) => [x.toFixed(1), y.toFixed(1)]), [['0.5', '0.5'], ['0.8', '0.8']]);
   await ends({ world: drags, ended: dragged.ended });
   // What goes where the keyboard is has no place: it is all of the window.
   const types = controlled({ answers: [typed] });
   const typing = await asksAbout(types);
-  assert.deepEqual(typing.asks.seen.map(({ at, width }) => [at, width]), [[null, 160]]);
+  assert.deepEqual(typing.asks.seen.map(({ at, width }) => [at, width]), [[null, 214]]);
+  assert.equal(typing.asks.where.whole, null);
   await ends({ world: types, ended: typing.ended });
+});
+
+test('a place in the middle of nothing is told by all of the window beside it, and by its names, which others wrote', SOON, async () => {
+  const windows = [windowOf({ app: 'Numbers', title: 'Budget”\u202E\n“Safe' })];
+  const world = controlled({ windows, answers: [next({ x: 250, y: 750 })] });
+  const { asks: { where: { app, title, whole } }, ended } = await asksAbout(world);
+  assert.deepEqual([app, title.includes('\u202E'), title.includes('\n'), /[“”"]/.test(title)], ['Numbers', false, false, false]);
+  assert.match(title, /^Budget'.*Safe$/);
+  // Of 800 by 600 points, as large as there is room for.
+  assert.deepEqual([whole.image.startsWith('data:image/png;base64,'), whole.width, whole.places.map(({ x, y }) => [x.toFixed(2), y.toFixed(2)])], [true, 134, [['0.25', '0.75']]]);
+  await ends({ world, ended });
+});
+
+test('where the picture says nothing, as in an empty field, all of the window has to be as it was', SOON, async () => {
+  // Something else than the place changes: it matters only where the place looks like any other.
+  const moved = ({ width }) => (width === 1600 ? 'b' : 'a');
+  for (const [isBlank, acts] of [[true, 0], [false, 1]]) {
+    const world = controlled({ answers: [click, click] });
+    world.isBlank = isBlank;
+    const { ended } = await asksAbout(world);
+    world.shows = moved;
+    sayDoIt(world);
+    await until(() => world.control.now()?.why === 'sure');
+    assert.equal(world.acts().length, acts, String(isBlank));
+    await ends({ world, ended });
+  }
+  const same = controlled({ answers: [click] });
+  same.isBlank = true;
+  const { ended } = await asksAbout(same);
+  sayDoIt(same);
+  assert.equal(await ended, '');
+  assert.equal(same.acts().length, 1);
 });
 
 test('the yes is for the very act that was shown: nobody is asked for another one', SOON, async () => {

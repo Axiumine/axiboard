@@ -122,6 +122,29 @@ html,
   gap: 8px;
 }
 
+/* Which window it is, beside all of it in small. */
+.screen-control-where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.screen-control-where p {
+  flex: 1;
+  min-width: 0;
+}
+
+.screen-control-where .screen-control-picture {
+  flex: none;
+}
+
+.screen-control-where .screen-control-place {
+  width: 10px;
+  height: 10px;
+  margin: -7px 0 0 -7px;
+}
+
 .screen-control-picture {
   position: relative;
   max-width: 100%;

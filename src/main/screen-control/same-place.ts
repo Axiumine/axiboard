@@ -12,8 +12,8 @@ import { isSameWindow, type Shot } from '../screen/shots';
 /** Around the place of an act, in points of the screen: what is there must not have changed since the picture. */
 const AROUND: Size = { width: 48, height: 48 };
 /** What the user sees of it, as wide as the frame is; of a drag, both ends side by side. */
-const SHOWN: Size = { width: 320, height: 96 };
-const HALF: Size = { width: 156, height: 96 };
+const SHOWN: Size = { width: 320, height: 160 };
+const HALF: Size = { width: 156, height: 160 };
 
 export const placesOf = (act: HandAct): Point[] => {
   if (act.act === 'drag') return [act.from, act.to];
@@ -26,10 +26,12 @@ export interface Part { part: Area; at: Point | null }
 /** How many pixels of the picture a point of the screen is. */
 export const scaleOf = ({ picture: { size }, place }: Shot): number => size.width / present(place, 'the place of a picture').width;
 
+const inPicture = ({ picture: { size }, place }: Shot, at: Point): Point => present(new ShotMap(size, present(place, 'the place of a picture')).toImage(at), 'a place in the picture');
+
 /** So much of a picture around a point of the screen, or what there is of it. */
 function partAround(shot: Shot, at: Point, by: Size): Part {
-  const { picture: { size }, place } = shot;
-  const middle = present(new ShotMap(size, present(place, 'the place of a picture')).toImage(at), 'a place in the picture');
+  const { size } = shot.picture;
+  const middle = inPicture(shot, at);
   const halfOf = (side: number): number => Math.ceil((side / 2) * scaleOf(shot));
   const [halfX, halfY] = [halfOf(by.width), halfOf(by.height)];
   const [x, y] = [Math.max(0, middle.x - halfX), Math.max(0, middle.y - halfY)];
@@ -43,6 +45,25 @@ export function shownParts(shot: Shot, act: HandAct): Part[] {
   return places.length ? places.map(at => partAround(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
 }
 
+/** Where an act goes in all of the window, as parts of its sides, from 0 to 1. */
+export const placesInWindow = (shot: Shot, act: HandAct): Point[] => placesOf(act).map((at) => {
+  const { x, y } = inPicture(shot, at);
+  return { x: (x - shot.part.x) / shot.part.width, y: (y - shot.part.y) / shot.part.height };
+});
+
+/** A part is looked at in so many pieces, across and down. With fewer than some that differ it says nothing of where it is, as in an empty field with its cursor. */
+const PIECES = 4;
+const DIFFERENT = 3;
+
+function saysNothing({ picture }: Shot, { part }: Part): boolean {
+  const size = { width: Math.max(1, Math.floor(part.width / PIECES)), height: Math.max(1, Math.floor(part.height / PIECES)) };
+  const pieces = Array.from({ length: PIECES * PIECES }, (_, index) => {
+    const [across, down] = [index % PIECES, Math.floor(index / PIECES)];
+    return picture.encode({ x: part.x + across * size.width, y: part.y + down * size.height, ...size }, size).toString('latin1');
+  });
+  return new Set(pieces).size < DIFFERENT;
+}
+
 function isAlike(before: Shot, now: Shot, parts: readonly Part[]): boolean {
   const { size } = before.picture;
   const isSame = before.window !== null && now.window !== null && isSameWindow(now.window, before.window) && size.width === now.picture.size.width && size.height === now.picture.size.height;
@@ -54,9 +75,10 @@ export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isAli
 /** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
 const LOOKS = 8;
 
-/** The picture in which all that the user was shown of an act is there as they saw it; null when none comes. `again` takes another one, a moment later. */
+/** The picture in which the place of an act is as the user saw it, or all of the window where that place looks like any other; null when none comes. `again` takes another one, a moment later. */
 export async function asShown<Taken extends Shot>(shown: Shot, act: HandAct, { first, again }: { first: Taken; again: () => Promise<Taken> }): Promise<Taken | null> {
-  const parts = shownParts(shown, act);
+  const places = shownParts(shown, act);
+  const parts = places.some(part => saysNothing(shown, part)) ? [...places, { part: shown.part, at: null }] : places;
   let taken = first;
   for (let look = 0; look < LOOKS && !isAlike(shown, taken, parts); look += 1) taken = await again();
   return isAlike(shown, taken, parts) ? taken : null;

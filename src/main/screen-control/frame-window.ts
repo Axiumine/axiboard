@@ -34,10 +34,10 @@ export interface FrameWindowDeps {
 const TYPES: Readonly<Record<string, string>> = { darwin: 'panel', win32: 'toolbar' };
 const SIZE = { width: 360, height: 190 };
 /** While it asks about an act, it shows the picture where that goes. */
-const ASKING = { width: 360, height: 420 };
+const ASKING = { width: 360, height: 530 };
 /** With a text this long, all of it is to be read as well. */
 const LONG_TEXT = 100;
-const ASKING_LONG = { width: 360, height: 580 };
+const ASKING_LONG = { width: 360, height: 660 };
 
 function sizeFor({ asks }: ControlNow): Size {
   if (!asks) return SIZE;

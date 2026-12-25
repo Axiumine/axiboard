@@ -88,7 +88,7 @@ test('when the user changes keyboard what was lent is lent again, and a key that
 
 test('at the end all is let go of, and each key that was lent is free again; so are those of hands that are gone', () => {
   const { koffi, world } = fakeX11Hands();
-  const hands = new X11Hands(koffi, [9]);
+  const hands = new X11Hands(koffi, { lent: [9] });
   assert.deepEqual(world.log.splice(0), ['key 9 free']);
   assert.ok(hands.lends.includes(9));
   typing(hands, 'α');
@@ -165,6 +165,26 @@ test('a menu is of its program: by its own name, or by its process', () => {
     { id: '30', app: 'Numbers', title: '', pid: 40, isMenu: true }, { id: '31', app: 'Numbers', title: '', pid: 40, isMenu: true },
     { id: '32', app: '', title: '', pid: 99, isMenu: true }, { id: '33', app: '', title: '', pid: null, isMenu: true },
   ]);
+});
+
+test('a menu says which window it is of, through the menus between them', () => {
+  const windows = {
+    7: program('Numbers', 40, BIG), 8: program('Numbers', 40, { x: 700, y: 500, width: 9, height: 9 }), 30: program('Numbers', 40, { x: 0, y: 0, width: 10, height: 10 }), 31: program('Numbers', 40, { x: 20, y: 0, width: 10, height: 10 }),
+    32: program('Numbers', 40, { x: 40, y: 0, width: 10, height: 10 }),
+  };
+  windows[30].properties.WM_TRANSIENT_FOR = [8];
+  windows[31].properties.WM_TRANSIENT_FOR = [30];
+  windows[32].properties.WM_TRANSIENT_FOR = [32];
+  const { koffi } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7, 8] }, windows });
+  const hands = new X11Hands(koffi);
+  assert.deepEqual([5, 25, 45].map(x => hands.under({ x, y: 5 }).of), ['8', '8', undefined]);
+});
+
+test('what the entry of a program says it is for comes with its window', () => {
+  const windows = { 7: program('Numbers', 40, BIG) };
+  const { koffi } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7], _NET_ACTIVE_WINDOW: [7] }, windows });
+  const hands = new X11Hands(koffi, { categoriesOf: app => (app === 'Numbers' ? ['Office'] : []) });
+  assert.deepEqual([hands.under({ x: 5, y: 5 }).categories, hands.front().categories, hands.under({ x: 900, y: 900 })], [['Office'], ['Office'], null]);
 });
 
 test('the keys go to the window in front, unless something that is no window of the desktop lies over it', () => {

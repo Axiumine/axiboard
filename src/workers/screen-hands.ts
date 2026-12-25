@@ -5,6 +5,7 @@
 // what is down: a key that a dead program pressed stays pressed. Its arguments
 // are the processes of the app, and the keys that hands before it had lent.
 import { setTimeout as pause } from 'node:timers/promises';
+import { categoriesOfPrograms } from '../main/hands/desktop-entries';
 import { HandServer, linesOf } from '../main/hands/hand-server';
 import { X11Hands } from '../main/hands/x11-hands';
 
@@ -15,14 +16,15 @@ const server = new HandServer({
   open: () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- its native part is loaded at the first question, and an error of it is an answer
     const koffi = require('koffi') as typeof import('koffi');
-    return new X11Hands(koffi, numbers(lent));
+    return new X11Hands(koffi, { lent: numbers(lent), categoriesOf: categoriesOfPrograms(process.env) });
   },
   ours: numbers(ours),
   say: (message) => { process.stdout.write(`${JSON.stringify(message)}\n`); },
   pause: async (ms) => { await pause(ms); },
 });
 
-const end = (): void => { void server.end().finally(() => { process.exit(0); }); };
+/** It exits once the app was told the last of it, such as how far an act came. */
+const end = (): void => { void server.end().finally(() => { process.stdout.write('', () => { process.exit(0); }); }); };
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', linesOf((line) => { server.hear(line); }));
 process.stdin.on('end', end);

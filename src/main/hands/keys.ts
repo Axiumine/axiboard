@@ -52,10 +52,15 @@ export function readKeys(said: string): Keys {
 }
 
 const NOT_LETTERS = /[\p{Cc}\p{Cs}\u2028\u2029]/u;
+/** What turns a text around, or hides in it: the user would say yes to another text than the one they read. */
+const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
+/** One that is made of several has some of those in it. By its name, as the compiler does not know "v" yet. */
+const EMOJI = new RegExp('\\p{RGI_Emoji}', 'gv');
 
 export function readText(text: string): string {
   if (!text) refuse('There is no text to type.');
   if (text.length > MOST_LETTERS) refuse(`Up to ${MOST_LETTERS} letters at a time.`);
   if (NOT_LETTERS.test(text)) refuse('A line end, a tab and the like are not letters: use "keys" for them.');
+  if (UNSEEN.test(text.replace(EMOJI, ' '))) refuse('There is a character in it that nobody sees, such as one that turns the text around: leave it out.');
   return text;
 }

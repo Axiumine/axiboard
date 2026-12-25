@@ -17,6 +17,10 @@ export interface Target {
   kind?: string;
   /** A menu, a list that opens and the like: a window of its own, which is not among those that can be seen. */
   isMenu?: true;
+  /** Of a menu, the window it belongs to, where the system says it. */
+  of?: string;
+  /** On Linux, what the program says it is for, in the words of the menus of the desktop. */
+  categories?: readonly string[];
 }
 
 export type Button = 'left' | 'right';

@@ -45,6 +45,13 @@ const MODIFIERS = ['Shift_L', 'Control_L', 'Alt_L'];
 
 const READY_MS = 120;
 
+interface X11HandsOptions {
+  /** The keys that hands which are gone had lent to letters. */
+  lent?: readonly number[];
+  /** What a program says it is for (desktop-entries.ts). */
+  categoriesOf?: (app: string) => readonly string[];
+}
+
 type Out = number[];
 interface Calls {
   sync: KoffiFunc<(display: Pointer, discard: number) => number>;
@@ -93,11 +100,12 @@ export class X11Hands implements NativeHands {
   private readonly screen: X11Screen;
   private readonly calls: Calls;
   private readonly inputOpcode: number;
+  private readonly categoriesOf: (app: string) => readonly string[];
   /** What was made here and has not come back yet, with until when it may. */
   private made: { type: number; until: number }[] = [];
 
-  /** `lent`: the keys that hands which are gone had lent to letters. */
-  constructor(koffi: NativeCalls, lent: readonly number[] = []) {
+  constructor(koffi: NativeCalls, { lent = [], categoriesOf = () => [] }: X11HandsOptions = {}) {
+    this.categoriesOf = categoriesOf;
     this.screen = new X11Screen(koffi);
     this.calls = callsOf(koffi);
     this.inputOpcode = this.listen();
@@ -110,11 +118,11 @@ export class X11Hands implements NativeHands {
   }
 
   under(at: Point): Target | null {
-    return this.screen.under(at);
+    return this.told(this.screen.under(at));
   }
 
   front(): Target | null {
-    return this.screen.front();
+    return this.told(this.screen.front());
   }
 
   raise(id: string): void {
@@ -189,6 +197,12 @@ export class X11Hands implements NativeHands {
     for (const name of MODIFIERS) this.tap(this.keycodeOf(name), false);
     this.keyboard.giveBack();
     this.calls.sync(this.screen.display, 0);
+  }
+
+  private told(target: Target | null): Target | null {
+    if (!target) return null;
+    const categories = this.categoriesOf(target.app);
+    return categories.length ? { ...target, categories } : target;
   }
 
   private mask(): number {

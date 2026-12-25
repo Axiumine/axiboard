@@ -10,7 +10,7 @@ const { fakeHands, NUMBERS } = require('../testing/fake-hands');
 const { HandServer, linesOf, WATCH_MS } = require(srcPaths.file('src/main/hands/hand-server'));
 
 const PERMIT = { apps: ['Numbers'], seconds: 900 };
-const ON = { app: 'Numbers' };
+const ON = { id: '7', app: 'Numbers' };
 const settled = async () => { for (let turn = 0; turn < 40; turn += 1) await Promise.resolve(); };
 
 function serving(t, { fails = false } = {}) {
@@ -48,7 +48,7 @@ test('nothing is done before it is allowed to', async (t) => {
   const { said, ask, world } = serving(t);
   ask({ do: 'act', act: { act: 'type', text: 'a' }, on: ON });
   await settled();
-  assert.deepEqual(said.at(-1), { id: 1, done: { done: false, why: 'stopped' } });
+  assert.deepEqual(said.at(-1), { id: 1, done: { done: false, why: 'stopped', did: 0 } });
   assert.deepEqual(world.log, []);
 });
 
@@ -60,7 +60,7 @@ test('a stop that comes right after an act, before it began, ends that act, and 
   ask({ do: 'stop' });
   ask({ do: 'act', act: { act: 'type', text: 'd' }, on: ON });
   await settled();
-  assert.deepEqual(said.slice(-3), [{ id: 3, done: { done: false, why: 'stopped' } }, { id: 4 }, { id: 5, done: { done: true } }]);
+  assert.deepEqual(said.slice(-3), [{ id: 3, done: { done: false, why: 'stopped', did: 0 } }, { id: 4 }, { id: 5, done: { done: true } }]);
   assert.deepEqual(world.log, ['ready d', '"d"']);
 });
 
@@ -70,7 +70,7 @@ test('a stop ends what is being done too', async (t) => {
   ask({ do: 'begin', permit: PERMIT });
   ask({ do: 'act', act: { act: 'type', text: 'abc' }, on: ON });
   await settled();
-  assert.deepEqual(said.find(({ id }) => id === 2), { id: 2, done: { done: false, why: 'stopped' } });
+  assert.deepEqual(said.find(({ id }) => id === 2), { id: 2, done: { done: false, why: 'stopped', did: 2 } });
 });
 
 test('when the system has no hands to give, each question is answered with why', async (t) => {
@@ -108,7 +108,7 @@ test('while an act goes on the act itself looks for that, and its answer says it
   world.onDo = (what) => { if (what === '"a"') { world.touches = 1; watch(50); } };
   ask({ do: 'act', act: { act: 'type', text: 'ab' }, on: ON });
   await settled();
-  assert.deepEqual([said.at(-1), touches()], [{ id: 2, done: { done: false, why: 'user' } }, 0]);
+  assert.deepEqual([said.at(-1), touches()], [{ id: 2, done: { done: false, why: 'user', did: 1 } }, 0]);
   world.onDo = (what) => { if (what === '"b"') { world.late = 1; world.touches = 0; } };
   world.onPause = (ms) => { if (ms === 5) world.touches = 1; };
   ask({ do: 'act', act: { act: 'type', text: 'b' }, on: ON });
@@ -121,7 +121,7 @@ test('at the end of the app what goes on ends, all is let go of, and nobody is w
   ask({ do: 'begin', permit: PERMIT });
   ask({ do: 'act', act: { act: 'type', text: 'abc' }, on: ON });
   await server.end();
-  assert.deepEqual(said.at(-1), { id: 2, done: { done: false, why: 'stopped' } });
+  assert.deepEqual(said.at(-1), { id: 2, done: { done: false, why: 'stopped', did: 0 } });
   assert.deepEqual(world.log, ['let go']);
   world.touches = 1;
   watch(100);

@@ -12,7 +12,7 @@ const { ANSWER_MS, HandProcess } = require(srcPaths.file('src/main/hands/hand-pr
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 const PERMIT = { apps: ['Numbers'], seconds: 900 };
-const ON = { app: 'Numbers' };
+const ON = { id: '7', app: 'Numbers' };
 const CLICK = { act: 'click', at: { x: 10, y: 20 }, button: 'left', times: 1 };
 const NUMBERS = { id: '7', app: 'Numbers', title: 'Budget', pid: 40 };
 
@@ -34,7 +34,7 @@ function handling(t, answers = {}) {
       },
       end: () => { child.isEnded = true; },
     });
-    child.kill = () => { child.kills += 1; child.emit('exit', null); };
+    child.kill = () => { child.kills += 1; child.emit('close', null); };
     children.push(child);
     return child;
   };
@@ -65,7 +65,7 @@ test('an answer that is an error is one, and one of another kind is no window an
   const { hands } = handling(t, { front: { error: 'There is no X11 display' }, under: {}, act: {} });
   await assert.rejects(hands.front(), /There is no X11 display/);
   assert.equal(await hands.under({ x: 1, y: 1 }), null);
-  assert.deepEqual(await hands.act(CLICK, ON), { done: false, why: 'failed' });
+  assert.deepEqual(await hands.act(CLICK, ON), { done: false, why: 'failed', did: null });
 });
 
 test('it tells of somebody at the mouse until it ends, and what it says that is no message is nothing', async (t) => {
@@ -91,19 +91,29 @@ test('a stop is told to one that is there, and starts none', async (t) => {
   assert.deepEqual(children[0].asked.at(-1), { do: 'stop' });
 });
 
-test('at the end its input ends, an act that goes on was stopped, and what else was asked is cancelled', async (t) => {
+test('at the end its input ends, an act that goes on is answered with how far it came, and what else was asked is cancelled', async (t) => {
   const { children, hands } = handling(t, { begin: {} });
   await hands.begin(PERMIT);
   const acting = hands.act(CLICK, ON);
   const looking = hands.front();
   hands.end();
   assert.equal(children[0].isEnded, true);
-  assert.deepEqual(await acting, { done: false, why: 'stopped' });
   await assert.rejects(looking, cancelled);
-  children[0].emit('exit', 0);
+  children[0].say({ id: 2, done: { done: false, why: 'stopped', did: 3 } });
+  assert.deepEqual(await acting, { done: false, why: 'stopped', did: 3 });
+  children[0].emit('close', 0);
   assert.equal(children.length, 1, 'it let go by itself');
   void hands.begin(PERMIT);
   assert.equal(children.length, 2, 'the next beginning has another');
+});
+
+test('an act that one which was told to end says nothing of was stopped, nobody knows how far on', async (t) => {
+  const { children, hands } = handling(t, { begin: {} });
+  await hands.begin(PERMIT);
+  const acting = hands.act(CLICK, ON);
+  hands.end();
+  children[0].emit('close', 1);
+  assert.deepEqual(await acting, { done: false, why: 'stopped', did: null });
 });
 
 test('when it ends by itself another lets go of what is down, with the keys that were lent and the one that was pressed', async (t) => {
@@ -112,14 +122,14 @@ test('when it ends by itself another lets go of what is down, with the keys that
   const [child] = children;
   child.say({ event: 'ready', lends: [103, 104] });
   const acting = hands.act({ act: 'keys', keys: { with: ['main'], key: 's' } }, ON);
-  child.emit('exit', null);
+  child.emit('close', null);
   await assert.rejects(acting, /has ended/);
   assert.equal(children.length, 2);
   assert.deepEqual([children[1].lent, children[1].asked, children[1].isEnded], [[103, 104], [{ do: 'let-go', key: 's' }], true]);
   // One that cannot be started tells of an error, and of no end or of both.
   children[1].emit('error', new Error('ENOENT'));
-  children[1].emit('exit', null);
-  child.emit('exit', null);
+  children[1].emit('close', null);
+  child.emit('close', null);
   assert.equal(children.length, 2, 'nobody lets go in the place of that one');
 });
 

@@ -18,7 +18,8 @@ import { CANCELLED, Refusal } from '../session-control-messages';
 export interface HandChild {
   stdin: { write: (text: string) => unknown; end: () => unknown; on: (event: 'error', listener: () => void) => unknown };
   stdout: { setEncoding: (encoding: 'utf8') => unknown; on: (event: 'data', listener: (chunk: string) => void) => unknown };
-  on: { (event: 'exit', listener: (code: number | null) => void): unknown; (event: 'error', listener: () => void): unknown };
+  /** 'close' comes after the last of what it said. */
+  on: { (event: 'close', listener: (code: number | null) => void): unknown; (event: 'error', listener: () => void): unknown };
   kill: () => unknown;
 }
 
@@ -32,6 +33,7 @@ interface HandProcessDeps {
 }
 
 interface Question { answer: (answer: Answer) => void; fail: (err: Error) => void; timer: NodeJS.Timeout; isAct: boolean }
+type IsOne = (question: Question) => boolean;
 interface Running {
   child: HandChild;
   asked: Map<number, Question>;
@@ -71,8 +73,8 @@ export class HandProcess implements Hands {
     this.running = null;
     running.child.stdin.end();
     running.ending = setTimeout(() => { running.child.kill(); }, ANSWER_MS);
-    for (const { answer, isAct } of running.asked.values()) if (isAct) answer({ id: 0, done: { done: false, why: 'stopped' } });
-    this.failAll(running, new Refusal(CANCELLED));
+    // An act ends too, and it still says how far it came.
+    this.failAll(running, new Refusal(CANCELLED), ({ isAct }) => !isAct);
   }
 
   async under(at: Point): Promise<Target | null> {
@@ -92,7 +94,7 @@ export class HandProcess implements Hands {
     running.key = act.act === 'keys' ? act.keys.key : null;
     const answer = await this.ask({ do: 'act', act: this.inPixels(act), on }, MOST_MS + AFTER_ACT_MS);
     running.key = null;
-    return 'done' in answer ? answer.done : { done: false, why: 'failed' };
+    return 'done' in answer ? answer.done : { done: false, why: 'failed', did: null };
   }
 
   stop(): void {
@@ -136,7 +138,7 @@ export class HandProcess implements Hands {
     // Writing to one that is gone is no error of its own: that it is gone is told by its end.
     child.stdin.on('error', () => {});
     child.on('error', () => { this.gone(running, null); });
-    child.on('exit', (code) => { this.gone(running, code); });
+    child.on('close', (code) => { this.gone(running, code); });
     return running;
   }
 
@@ -159,6 +161,7 @@ export class HandProcess implements Hands {
     running.isGone = true;
     clearTimeout(running.ending);
     if (this.running === running) this.running = null;
+    if (running.ending) for (const { answer, isAct } of running.asked.values()) if (isAct) answer({ id: 0, done: { done: false, why: 'stopped', did: null } });
     this.failAll(running, new Error(GONE));
     if (running.isLast || (running.ending && code === 0)) return;
     const { child: { stdin } } = this.follow(running.lends, true);
@@ -166,11 +169,12 @@ export class HandProcess implements Hands {
     stdin.end();
   }
 
-  private failAll(running: Running, why: Error): void {
-    for (const { fail, timer } of running.asked.values()) {
-      clearTimeout(timer);
-      fail(why);
+  private failAll(running: Running, why: Error, which: IsOne = () => true): void {
+    for (const [id, question] of running.asked) {
+      if (!which(question)) continue;
+      running.asked.delete(id);
+      clearTimeout(question.timer);
+      question.fail(why);
     }
-    running.asked.clear();
   }
 }

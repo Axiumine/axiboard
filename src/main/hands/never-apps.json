@@ -10,14 +10,14 @@
   "commands": {
     "brands": [
       "termin", "konsole", "iterm", "xterm", "rxvt", "wezterm", "eterm", "mlterm", "retroterm", "alacritty", "kitty", "ghostty", "tilix", "guake", "yakuake", "ptyxis", "powershell", "conhost", "openconsole",
-      "mintty", "conemu", "cmder", "putty", "mobaxterm", "xshell", "securecrt", "termius", "termux", "sakura", "visualstudio", "vscod", "windsurf", "jetbrains", "intellij", "pycharm", "webstorm", "phpstorm",
-      "rubymine", "datagrip", "rustrover", "androidstudio", "netbeans", "emacs", "neovide", "kdevelop", "rstudio", "positron", "antigravity", "claudefordesktop", "opencode", "scripteditor", "dockerdesktop",
+      "mintty", "conemu", "cmder", "putty", "mobaxterm", "xshell", "securecrt", "termius", "termux", "termite", "gtkterm", "lilyterm", "extraterm", "roxterm", "zutty", "sakura", "visualstudio", "vscod", "windsurf", "jetbrains", "intellij", "pycharm", "webstorm", "phpstorm",
+      "rubymine", "datagrip", "rustrover", "androidstudio", "netbeans", "emacs", "neovide", "kdevelop", "qtcreator", "gnomebuilder", "thonny", "krusader", "doublecmd", "doublecommander", "rstudio", "positron", "antigravity", "claudefordesktop", "opencode", "scripteditor", "dockerdesktop",
       "commandprompt", "promptdeicomandi", "eingabeaufforderung", "invitedecommandes", "símbolodelsistema", "promptdecomando", "linhadecomandos", "opdrachtprompt", "wierszpolece", "команднаястрока", "命令提示符",
       "命令提示字元", "コマンドプロンプト", "명령프롬프트", "терминал", "终端", "終端機", "ターミナル", "터미널", "editorscript", "editordiscript", "skripteditor", "éditeurdescript", "editordescripts", "edytorskryptów", "редакторскриптов",
       "脚本编辑器", "工序指令編寫程式", "スクリプトエディタ", "스크립트편집기", "hammerspoon", "keyboardmaestro", "bettertouchtool", "karabiner", "autohotkey", "powerautomate", "padconsolehost", "streamdeck"
     ],
     "words": [
-      "console", "kgx", "warp", "warpstable", "warppreview", "hyper", "tabby", "tilda", "rio", "foot", "footclient", "st", "st256color", "contour", "blackbox", "wave", "waveterm", "cmd", "pwsh", "wsl", "bash",
+      "console", "kgx", "kterm", "builder", "dolphin", "warp", "warpstable", "warppreview", "hyper", "tabby", "tilda", "rio", "foot", "footclient", "st", "st256color", "contour", "blackbox", "wave", "waveterm", "cmd", "pwsh", "wsl", "bash",
       "zsh", "fish", "sh", "ubuntu", "code", "codeoss", "codeinsiders", "cursor", "zed", "zedpreview", "devenv", "xcode", "goland", "clion", "rider", "fleet", "nova", "atom", "lapce", "helix", "vim", "gvim",
       "macvim", "kate", "geany", "eclipse", "theia", "spyder", "trae", "kiro", "claude", "codex", "automator", "shortcuts", "comandi", "comandirapidi", "kurzbefehle", "raccourcis", "atajos", "atalhos",
       "opdrachten", "skróty", "быстрыекоманды", "快捷指令", "捷徑", "ショートカット", "단축어", "skhd", "espanso", "autokey", "quicksilver"

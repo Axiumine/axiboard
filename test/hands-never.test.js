@@ -15,7 +15,7 @@ test('nothing that runs commands: terminals, on each system', () => {
   assert.deepEqual(others('commands', [
     'Terminal', 'com.apple.Terminal', 'Terminale', 'iTerm2', 'com.googlecode.iterm2', 'Gnome-terminal', 'org.gnome.Console', 'kgx', 'konsole', 'XTerm', 'URxvt', 'Alacritty', 'kitty',
     'com.mitchellh.ghostty', 'org.wezfurlong.wezterm', 'dev.warp.Warp-Stable', 'Tilix', 'Terminator', 'foot', 'st-256color', 'WindowsTerminal', 'cmd', 'powershell', 'pwsh', 'conhost',
-    'mintty', 'putty', 'Xfce4-terminal', 'Hyper', 'Tabby', 'Yakuake', 'cool-retro-term',
+    'mintty', 'putty', 'Xfce4-terminal', 'Hyper', 'Tabby', 'Yakuake', 'cool-retro-term', 'Termite', 'Gtkterm', 'Lilyterm', 'Extraterm', 'Roxterm', 'kterm', 'QTerminal', 'Zutty',
   ]), []);
 });
 
@@ -23,6 +23,7 @@ test('nor an editor with a terminal in it, nor an app of a coding agent', () => 
   assert.deepEqual(others('commands', [
     'Code', 'com.microsoft.VSCode', 'VSCodium', 'Cursor', 'com.todesktop.230313mzl4w4u92.Cursor', 'jetbrains-idea', 'com.jetbrains.intellij', 'com.jetbrains.pycharm', 'dev.zed.Zed', 'Windsurf',
     'devenv', 'Xcode', 'com.apple.dt.Xcode', 'Emacs', 'Gvim', 'neovide', 'com.anthropic.claudefordesktop', 'com.apple.ScriptEditor2', 'com.apple.Automator', 'com.apple.shortcuts', 'Docker Desktop',
+    'Thonny', 'org.gnome.Builder', 'gnome-builder', 'QtCreator', 'org.qt-project.qtcreator', 'dolphin', 'org.kde.dolphin', 'krusader', 'Double Commander',
   ]), []);
 });
 
@@ -51,6 +52,13 @@ test('nor what asks for a permission or a password', () => {
 test('nor what opens other programs, nor another computer in a window', () => {
   assert.deepEqual(others('opens', ['com.apple.Spotlight', 'com.apple.dock', 'com.raycast.macos', 'Rofi', 'krunner', 'StartMenuExperienceHost', 'SearchHost', 'ShellExperienceHost']), []);
   assert.deepEqual(others('elsewhere', ['mstsc', 'com.apple.ScreenSharing', 'TeamViewer', 'Remmina', 'VirtualBox Machine', 'org.gnome.Boxes', 'com.vmware.fusion', 'com.utmapp.UTM', 'qemu-system-x86_64', 'scrcpy', 'AnyDesk']), []);
+});
+
+test('nor one that its own entry in the menus says is of such a kind, whatever its name', () => {
+  for (const [category, kind] of [['TerminalEmulator', 'commands'], ['IDE', 'commands'], ['RemoteAccess', 'elsewhere'], ['PackageManager', 'settings'], ['Settings', 'settings'], ['Spreadsheet', null]]) {
+    assert.equal(why('Zed Nought', { categories: ['GTK', category] }), kind, category);
+  }
+  assert.equal(why('Zed Nought', { categories: [] }), null);
 });
 
 test('nor Axiboard, nor a program that has no name', () => {

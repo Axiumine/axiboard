@@ -62,7 +62,7 @@ function xlibOf(koffi: NativeCalls): Xlib {
 }
 
 /** A window, and whose it is. */
-type Owned = Omit<RawWindow, 'area'> & { isMenu?: true };
+type Owned = Omit<RawWindow, 'area'> & { isMenu?: true; of?: string };
 
 export class X11Screen {
   readonly display: Pointer;
@@ -137,7 +137,18 @@ export class X11Screen {
     const app = path.map(id => this.appOf(id)).find(Boolean);
     const pid = path.map(id => this.pidOf(id)).find(own => own !== null) ?? null;
     const relative = pid === null ? undefined : clients.find(id => this.pidOf(id) === pid);
-    return { id: String(top), app: app ?? (relative === undefined ? '' : this.appOf(relative)), title: '', pid, isMenu: true };
+    const of = this.ownerOf(top, clients);
+    return { id: String(top), app: app ?? (relative === undefined ? '' : this.appOf(relative)), title: '', pid, isMenu: true, ...(of === undefined ? {} : { of: String(of) }) };
+  }
+
+  /** The window a menu says it lies over, through the menus between them. */
+  private ownerOf(menu: number, clients: readonly number[]): number | undefined {
+    let at: number | undefined = menu;
+    for (let deep = 0; deep < MOST_DEEP && at !== undefined; deep += 1) {
+      at = this.numbers(at, 'WM_TRANSIENT_FOR')?.at(0);
+      if (at !== undefined && clients.includes(at)) return at;
+    }
+    return undefined;
   }
 
   private pidOf(id: number): number | null {

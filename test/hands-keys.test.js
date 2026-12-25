@@ -47,6 +47,13 @@ test('text is typed as it is, accents and all', () => {
   for (const text of ['Perché è così: àèìòù € «ciao»', '日本語 العربية', '👩‍💻 ok']) assert.equal(readText(text), text);
 });
 
+test('nothing that nobody sees is typed, but in an emoji that is made of several', () => {
+  for (const code of [0x202e, 0x202a, 0x2066, 0x200f, 0x061c, 0x200b, 0x200c, 0x200d, 0x2060, 0xfeff, 0x00ad, 0x3164, 0xfe0f, 0xe0041, 0xe0100]) {
+    assert.throws(() => readText(`pay${String.fromCodePoint(code)}ed`), /nobody sees/, code.toString(16));
+  }
+  for (const text of ['\u2764\ufe0f', '\ud83c\uddee\ud83c\uddf9 \ud83d\udc4d\ud83c\udffd']) assert.equal(readText(text), text);
+});
+
 test('no key hides in a text, and no text is endless', () => {
   for (const text of ['a\nb', 'a\tb', 'a\u001bb', 'a\u0008', '\u0085', 'half \ud83d']) assert.throws(() => readText(text), /"keys"/, JSON.stringify(text));
   assert.throws(() => readText(''), /no text/);

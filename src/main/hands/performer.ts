@@ -12,12 +12,13 @@ import type { Permit } from './hands';
 import type { Button, NativeHands, Target } from './native';
 import { whyNever, type Never } from './never';
 
-/** The program an act is for, by the name the system had for it when the image was taken. */
-export type On = Pick<Target, 'app'>;
+/** The window an act is for, and its program by the name the system had for it when the image was taken. */
+export type On = Pick<Target, 'id' | 'app'>;
 
-/** 'user': somebody else is at the mouse or the keyboard. 'other': another program is there now, or one that was not allowed. 'stopped': so it was told, or the time is over. */
+/** 'user': somebody else is at the mouse or the keyboard. 'other': another window is there now, or a program that was not allowed. 'stopped': so it was told, or the time is over. */
 export type Why = 'user' | 'other' | 'never' | 'stopped' | 'caps' | 'failed';
-export type Done = { done: true } | { done: false; why: Why; app?: string; never?: Never };
+/** `did`: how much of it was done before that, in letters, clicks, notches or keys, a drag being one; null when nobody can say. */
+export type Done = { done: true } | { done: false; why: Why; did: number | null; app?: string; never?: Never };
 
 interface PerformerDeps {
   native: NativeHands;
@@ -42,14 +43,20 @@ const HELD_AGAIN_MS = 20;
 /** Longer than this no act takes, whatever holds it up. */
 export const MOST_MS = 30_000;
 
-class Cut extends Error {
-  readonly done: Exclude<Done, { done: true }>;
+type Reason = Omit<Exclude<Done, { done: true }>, 'done' | 'did'>;
 
-  constructor(done: Omit<Exclude<Done, { done: true }>, 'done'>) {
-    super(done.why);
-    this.done = { done: false, ...done };
+class Cut extends Error {
+  readonly reason: Reason;
+
+  constructor(reason: Reason) {
+    super(reason.why);
+    this.reason = reason;
   }
 }
+
+/** Whether it is the window an act is for, or a menu of it: of one that does not say whose it is, the program counts. */
+const isMeant = (target: Target, on: On): boolean =>
+  target.app === on.app && (target.id === on.id || (target.isMenu === true && (target.of === undefined || target.of === on.id)));
 
 const between = (from: Point, to: Point, part: number): Point => ({ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part });
 
@@ -74,6 +81,8 @@ export class Performer {
   private permitEnds = 0;
   private ending: AbortSignal = AbortSignal.abort();
   private until = 0;
+  /** How much of the act is done. */
+  private did = 0;
 
   constructor(deps: PerformerDeps) {
     this.deps = deps;
@@ -89,6 +98,7 @@ export class Performer {
   async perform(act: HandAct, on: On, ending: AbortSignal): Promise<Done> {
     this.ending = ending;
     this.until = performance.now() + MOST_MS;
+    this.did = 0;
     const done = await this.tried(act, on);
     this.letGo();
     await this.settle();
@@ -101,8 +111,7 @@ export class Performer {
       await this.go(act, on);
       return { done: true };
     } catch (err) {
-      if (err instanceof Cut) return err.done;
-      return { done: false, why: 'failed' };
+      return { done: false, did: this.did, ...(err instanceof Cut ? err.reason : { why: 'failed' }) };
     }
   }
 
@@ -155,7 +164,7 @@ export class Performer {
       this.check(this.deps.native.under(to), on);
     } catch (err) {
       // Where it is now nothing may be dropped: it goes back to where it was, unless the mouse is somebody else's now.
-      if (err instanceof Cut && err.done.why !== 'user') this.deps.native.moveTo(from);
+      if (err instanceof Cut && err.reason.why !== 'user') this.deps.native.moveTo(from);
       throw err;
     }
   }
@@ -165,6 +174,7 @@ export class Performer {
     for (let notch = 0; notch < Math.abs(by); notch += 1) {
       this.check(this.deps.native.under(at), on);
       this.deps.native.turn(by > 0);
+      this.did += 1;
       await this.pause(DOWN_MS);
     }
   }
@@ -179,6 +189,7 @@ export class Performer {
       for (const letter of part) {
         this.check(native.front(), on);
         native.letter(letter);
+        this.did += 1;
         await this.pause(LETTER_MS);
       }
     }
@@ -191,6 +202,7 @@ export class Performer {
       this.down.push(() => { native.key(name, false); });
       native.key(name, true);
     }
+    this.did += 1;
     await this.pause(DOWN_MS);
   }
 
@@ -205,6 +217,7 @@ export class Performer {
     const { native } = this.deps;
     this.down.push(() => { native.press(button, false); });
     native.press(button, true);
+    this.did += 1;
   }
 
   /** What the user holds down would change what this does. */
@@ -237,6 +250,6 @@ export class Performer {
     if (!target) throw new Cut({ why: 'other' });
     const never = whyNever({ ...target, isOurs: target.pid !== null && this.deps.ours.includes(target.pid) });
     if (never) throw new Cut({ why: 'never', app: target.app, never });
-    if (target.app !== on.app) throw new Cut({ why: 'other', app: target.app });
+    if (!isMeant(target, on)) throw new Cut({ why: 'other', app: target.app });
   }
 }

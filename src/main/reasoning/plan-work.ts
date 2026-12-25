@@ -106,7 +106,8 @@ export class PlanWork {
     if (!step || step.state === 'running') return 'none';
     if (step.state === 'failed') return 'failed';
     if (spokenAt < this.#front.since + SPOKEN_WAIT_MS) return 'too-soon';
-    return this.stepDone(plan, step.id) ? 'done' : 'none';
+    this.stepDone(plan, step.id);
+    return 'done';
   }
 
   /** The step that failed is begun again: only what did not start, or was closed, is started. */

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a session may draw on the user's screen (src/main/screen/marks.ts):
 // where it goes, and what is refused, so that no drawing passes for a window.
+// Some of the phrases that ask for a secret are Freefall's (tests/test_draw.py,
+// MIT); its licence is in scripts/third-party-extra.js.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');

@@ -51,9 +51,9 @@ module.exports = {
   texts: {
     // From its README.md.
     'isarray@1.0.0': mit('Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>'),
-    // The native part of koffi for each computer the app is built on or for: the text is the one koffi itself ships.
+    // The native part of koffi for each computer the app is built on or for: koffi's own text, which these leave out.
     ...Object.fromEntries(['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'].map(system =>
-      [`@koromix/koffi-${system}@3.5.1`, mit('Copyright (C) 2026 Niels Martignène <niels.martignene@protonmail.com>')])),
+      [`@koromix/koffi-${system}@3.5.1`, read('..', 'node_modules', 'koffi', 'LICENSE.txt')])),
     // Neither the package nor its repository has a licence file: the licence
     // and the author are the ones its package.json names.
     'lazy-val@1.0.5': mit('Copyright (c) Vladimir Krivosheev'),

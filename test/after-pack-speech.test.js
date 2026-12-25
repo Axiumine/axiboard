@@ -202,8 +202,10 @@ test('a build for another system keeps that system\'s library: electron-builder\
   }
 });
 
-test('the licence text of koffi\'s native part is there for every computer the app is built on or for', () => {
+test('the licence text of koffi\'s native part is koffi\'s own, and is there for every computer the app is built on or for', () => {
   const { texts } = require('../scripts/third-party-extra');
   const { version } = require('../package-lock.json').packages['node_modules/koffi'];
-  for (const system of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64']) assert.match(texts[`@koromix/koffi-${system}@${version}`], /Niels Martign/);
+  const own = fs.readFileSync(path.join(__dirname, '..', 'node_modules', 'koffi', 'LICENSE.txt'), 'utf8');
+  assert.match(own, /^MIT License[\s\S]*Niels Martign/);
+  for (const system of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64']) assert.equal(texts[`@koromix/koffi-${system}@${version}`], own);
 });

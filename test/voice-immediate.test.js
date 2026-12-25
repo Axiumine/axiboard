@@ -365,7 +365,7 @@ test('what is told to a session, or was, is no wish to think: the plan on the bo
   }
   assert.deepEqual([app.thought, app.voice.plans.current().state], [[], 'proposed']);
   assert.deepEqual(asked, ['ragioniamo domani', 'let\'s think about it tomorrow', 'aiutami a ragionare sui test']);
-  await app.say('devo avvisare il cliente che siamo in ritardo: aiutami a ragionare');
+  await app.say('devo dire al cliente che siamo in ritardo: aiutami a ragionare');
   assert.equal(app.thought.length, 1);
 });
 

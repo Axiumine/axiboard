@@ -788,11 +788,11 @@ The voice has tools of its own, over no port and with no token (`src/main/voice`
 
 A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
 
-**The question** is a card as those of the sessions, in every window, for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. A question that is only for the computer never reaches a phone, and an answer to it from one is refused.
+**The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. A question that is only for the computer never reaches a phone, and an answer to it from one is refused.
 
-**What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing.
+**What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing. With a question and a plan both open, a yes or a no is for neither: you click the one you mean.
 
-**A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved, and stops the step that was running. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only, and phones do not see them.
+**A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved. Taking a step out stops the one that is being done; the plan is not written again under a step that is being done, unless you pause it first. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only.
 
 **The log** of [what sessions change](#what-a-session-can-change) has what the voice did, as **Voice**: the sessions it started, and on the screen the kind of action, the app, the step, how it ended and when. Never what was said, written or seen. "Undo the last thing" is about the voice's own changes only.
 
@@ -1114,6 +1114,41 @@ So a text you dictate starts nothing, even when it begins with "Axiboard".
 
 While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone.
 
+### The voice's window
+
+`Cmd+Shift+Y` / `Ctrl+Shift+Y`, or **Voice** in the command palette, opens a small window that stays above the other apps. It needs no microphone: type what to do, in Italian or in English, or press its microphone. It shows what you said, what it was taken for and what came of it, the questions of the voice with the time they have left, the plan of a task, and the last things the voice did, with **Undo** where there is a way back. `Escape` closes it.
+
+When you speak from another app it comes by itself, for what you must read: a question, a list to choose from, something that was not done, a plan. It then takes no keyboard: what you are typing goes where it went. It goes by itself 4 seconds after something was done and 10 after something was not, or later for a long answer, unless you went into it or something still waits for you.
+
+**Done at once**, without a model (`grammar.ts`, `find.ts`, `immediate.ts`): a new session, also with the CLI and the project you name ("nuova sessione Codex in Acme"), going to a project, a session, a file, a phase, a todo or a tab ("vai al piano"), Settings, Notifications and the other pages of the app, and undoing the last thing. A command counts only when it is all you said. One thing by that name is opened; when there are more you choose from a list, by its number or with a click; when there is only a name near to it you are asked, and when there is none, nothing is done. A list is over after a minute, or as soon as you say something else. The last five things you said are kept in memory only.
+
+### A plan before anything is done
+
+"Help me think it through: how should I add the tests to the orders service?", or "aiutami a ragionare su…", "fammi un piano per…", and Axiboard answers with a plan that you read, change and approve. Nothing is done before.
+
+**Who thinks** is the one you chose for Reasoning in [Who does the work](#who-does-the-work). The board always says who it was and with which model.
+
+- **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
+- **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a file or a recording. They run with your own login, in an empty folder, with no tool: they can only answer. The first time for each, you are asked before anything leaves this computer. The board says how many texts left this computer, and shows each to the letter.
+
+**The board** has the goal, the steps, what may go wrong, what it changes, the other ways and what only you can say. For each session that a step starts you read its project, folder, CLI, model, effort, permissions and the whole prompt. The sessions of one step start together, and the next step waits until all of them have finished.
+
+| Say, or click | What happens |
+|---|---|
+| "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is |
+| "Guide me", "guidami" | Every step is yours, one at a time |
+| "Take out step 2", "togli il passo 2" | The rest of the plan is to be approved again |
+| "Explain step 2", "spiega meglio il passo 2" | More words, in a part of their own where nothing can be pressed |
+| "Change…", "cambia…" and what you want | The whole plan is written again and is to be approved again, with what is new marked and what went listed |
+| "Think again with Codex", "rifallo con Codex" | The same task, by another one |
+| "Pause", "resume", "stop" | Stop ends the plan. The sessions it started stay at work, and you can open each from its step |
+
+**A step that may not come back** is marked by Axiboard, not by the model: one that deletes, moves, overwrites or publishes, from what the model said it does and from its words, and one nobody could tell. A plan with such a step is approved with a click only. The marks go by words, so one may be there for nothing; read the step in any case.
+
+**A step that uses the screen** says which app. Such a step is yours for now: Axiboard cannot do it yet. For some apps it always will be, such as a password manager or a terminal, and the board says why before you approve.
+
+A step fails when one of its sessions does not start, or is closed before it has finished: it says why. **Try again** starts only what did not start or was closed, and **Done** goes on when the work is done after all.
+
 ### Engines
 
 | Engine | Download | Made for |
@@ -1137,14 +1172,15 @@ Off until you turn it on in Settings › Voice. The microphone then stays open w
 
 ### What is kept
 
-Nothing: the sound and the words of a dictation are in memory only, never in a file or in the log. The command you say is shown in the voice's panel with its outcome, until Axiboard quits. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
+Nothing: the sound and the words of a dictation are in memory only, never in a file or in the log. The command you say is shown in the voice's window with its outcome, until Axiboard quits. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
 
 ### Where it differs
 
 - **macOS** asks for the microphone the first time it opens. If you said no, allow Axiboard in System Settings › Privacy & Security › Microphone.
 - **Windows** may need the Microsoft Visual C++ Redistributable: Axiboard says so, with its address, when the engine does not start. Windows on Arm has no engine.
 - **Linux with Wayland**: the desktop decides on the keys that work from any app, and may ask you or say nothing. If they do nothing, look for Axiboard in its settings for global shortcuts. It also decides where the sign goes, and whether it stays above the other windows.
-- **Linux**: Axiboard is not told that the screen is locked. Always listening stops when the computer sleeps, not when you lock it.
+- **Linux**: the desktop tells the system's login service (systemd-logind) that the screen is locked, and Axiboard asks it every few seconds: always listening stops a moment after. A program that locks the screen and tells nobody is not known: turn always listening off before you leave.
+- **Linux** again: the voice's window does not come above an app that fills the whole screen. Leave the full screen to read a question or a plan there.
 
 ## Keyboard shortcuts
 
@@ -1162,6 +1198,7 @@ They work in every window of Axiboard, also while you type in a terminal, and Se
 | `Cmd+Shift+,`, `Cmd+Shift+.` / `Ctrl+Shift+,`, `Ctrl+Shift+.` | In the Chat, previous and next prompt |
 | `Cmd+Shift+K` / `Ctrl+Shift+K` | Commands |
 | `Cmd+Shift+P` / `Ctrl+Shift+P` | The command palette |
+| `Cmd+Shift+Y` / `Ctrl+Shift+Y` | [The voice's window](#the-voices-window) |
 | `Cmd+Shift+B` / `Ctrl+Shift+B` | Improve prompt |
 | `Cmd+Shift+D` / `Ctrl+Shift+D`, held | [Dictate](#dictation) where the cursor is |
 

@@ -41,7 +41,7 @@ const ASKING_LONG = { width: 360, height: 660 };
 
 function sizeFor({ asks }: ControlNow): Size {
   if (!asks) return SIZE;
-  return asks.text.length > LONG_TEXT || asks.again || asks.opens ? ASKING_LONG : ASKING;
+  return asks.text.length > LONG_TEXT || asks.warns.length ? ASKING_LONG : ASKING;
 }
 const FROM_THE_EDGE = 16;
 /** A place this near is under it as well. */

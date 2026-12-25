@@ -3,49 +3,43 @@
 // Text goes where the keyboard is, and whoever thinks says where that should
 // be. Unless it was just put there, that is two acts: a click in that place, and
 // then the text, each with its own checks, its own question and its own place in
-// the count. The window is looked at again in between, and nothing is written
-// where the system says that the keyboard is in no field.
+// the count. The window is looked at again in between.
 
 import type { HandAct } from '../hands/acts';
-import { plain } from '../voice/words';
 import type { Meant } from './caution';
 import type { Next } from './next-act';
-import { asTyped, FIELDS } from './presses';
-import { placesOf } from './same-place';
+import { isSamePlace, placesOf } from './same-place';
 
-export type Proposed = Extract<Next, { is: 'act' }>;
+/** `after`: the last click before a text that nobody says the place of. */
+export type Proposed = Extract<Next, { is: 'act' }> & Pick<Meant, 'after'>;
 
-/** Whoever thinks never says a place twice to the point. In points of the screen. */
-const NEAR = 48;
+/** What leaves the keyboard in the field it is in, with ⌘ or Ctrl and without. Any other key may take it elsewhere: Tab and Enter to the next one, an arrow to the next cell. */
+const STAYS = new Set(['backspace', 'delete', 'space']);
+const STAYS_WITH_MAIN = new Set(['a', 'b', 'c', 'i', 'u', 'v', 'x', 'y', 'z']);
 
-/** The same place under the same name. */
-function isThere(one: Pick<Meant, 'act' | 'target'>, other: Pick<Meant, 'act' | 'target'>): boolean {
-  const [at, to] = [one, other].map(({ act }) => placesOf(act).at(0));
-  return at !== undefined && to !== undefined && plain(one.target) === plain(other.target) && Math.max(Math.abs(at.x - to.x), Math.abs(at.y - to.y)) <= NEAR;
+function isStaying(act: HandAct): boolean {
+  if (act.act === 'keys') return (act.keys.with.includes('main') ? STAYS_WITH_MAIN : STAYS).has(act.keys.key);
+  return act.act === 'type';
 }
 
-interface Typed { text: string; target: string }
+function isThere(click: HandAct, into: HandAct): boolean {
+  const [at, to] = [click, into].map(act => placesOf(act).at(0));
+  return at !== undefined && to !== undefined && isSamePlace(at, to);
+}
 
 export class Writing {
   /** The text that waits for its click to be done. */
   #waits: { click: HandAct; text: Proposed } | null = null;
   #next: Proposed | null = null;
-  /** The text whose click was done. */
-  #after: HandAct | null = null;
   /** The click that put the keyboard where it is. */
-  #click: Meant | null = null;
-  /** The text that was typed last, with nothing done since that may have taken it away. */
-  #typed: Typed | null = null;
-
-  /** The text is in that place already, and would be there twice: whoever thinks may take what underlines it for a mistake in it. */
-  isAgain({ act, target }: Proposed): boolean {
-    return act.act === 'type' && this.#typed?.text === asTyped(act.text) && this.#typed.target === plain(target);
-  }
+  #click: HandAct | null = null;
 
   /** What comes first of a proposal: all of it, or the click before its text. */
   first(proposed: Proposed): Proposed {
-    const { into, target } = proposed;
-    if (!into || (this.#click && isThere(this.#click, { act: into, target }))) return proposed;
+    const { act, into, target } = proposed;
+    if (act.act !== 'type') return proposed;
+    if (!into) return this.#click ? { ...proposed, after: this.#click } : proposed;
+    if (this.#click && isThere(this.#click, into)) return proposed;
     this.#waits = { click: into, text: proposed };
     return { is: 'act', name: 'click', act: into, target };
   }
@@ -54,30 +48,18 @@ export class Writing {
   take(): Proposed | null {
     const text = this.#next;
     this.#next = null;
-    this.#after = text?.act ?? this.#after;
     return text;
   }
 
-  done(meant: Meant): void {
-    if (this.#waits?.click === meant.act) this.#next = this.#waits.text;
-    this.#typed = this.#typedBy(meant);
-    if (meant.name === 'click') this.#click = meant;
-    else if (meant.act.act !== 'type' && meant.act.act !== 'keys') this.#click = null;
-  }
-
-  #typedBy({ act, target }: Meant): Typed | null {
-    if (act.act === 'type') return { text: asTyped(act.text), target: plain(target) };
-    return act.act === 'click' && this.#typed?.target === plain(target) ? this.#typed : null;
+  done({ name, act }: Pick<Meant, 'name' | 'act'>): void {
+    if (this.#waits?.click === act) this.#next = this.#waits.text;
+    if (name === 'click' || name === 'double-click') this.#click = act;
+    else if (!isStaying(act)) this.#click = null;
   }
 
   /** Something came in between, and the keyboard may be anywhere. */
   forget(): void {
     this.#next = null;
     this.#click = null;
-  }
-
-  /** Its click was done, and the system says that the keyboard is in no field. */
-  isAstray({ act, things }: Meant): boolean {
-    return act === this.#after && things.some(thing => thing !== null && !FIELDS.has(thing.role));
   }
 }

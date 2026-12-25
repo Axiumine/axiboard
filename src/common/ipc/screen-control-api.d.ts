@@ -7,11 +7,19 @@ import type { Unsubscribe } from './types';
 
 /**
  * Why a control waits. 'user': somebody is at the mouse or the keyboard; 'asked': they said so, or clicked; 'screen': it was
- * locked, or everything on it was stopped; 'sure': it asks for a click on what it is about to do.
+ * locked, or everything on it was stopped; 'sure': it asks for a click on what it is about to do; 'still': it waited, and
+ * nothing changed in the window.
  */
-export type ControlPause = 'asked' | 'user' | 'caps' | 'composing' | 'unseen' | 'screen' | 'sure';
+export type ControlPause = 'asked' | 'user' | 'caps' | 'composing' | 'unseen' | 'screen' | 'sure' | 'still';
 export type ControlDoing = 'asking' | 'looking' | 'thinking' | 'waiting' | 'acting';
 export type ControlAct = 'click' | 'double-click' | 'right-click' | 'drag' | 'scroll' | 'type' | 'keys';
+
+/**
+ * What there is to know before a yes. 'opens': it may open a file, and so start a program; 'again': it was pressed, or
+ * typed there, before in this step; 'same': it was done three times in a row, and nothing changed; 'still': it was scrolled
+ * three times, and nothing moved; 'twice': one click is enough for it; 'no-field': the system says that nothing is written there.
+ */
+export type ControlWarning = 'opens' | 'again' | 'same' | 'still' | 'twice' | 'no-field';
 
 /** What it does once the user clicks on it. The names are to be put between quotes: they have none. */
 export interface ControlQuestion {
@@ -24,10 +32,7 @@ export interface ControlQuestion {
   text: string;
   /** What it may lead to, as far as its names say. */
   may: ('deletes' | 'moves' | 'overwrites' | 'publishes')[];
-  /** It may open a file, and so start a program. */
-  opens: boolean;
-  /** It was pressed before in this step, and may have done all it had to. */
-  again: boolean;
+  warns: ControlWarning[];
   /** The picture where it goes, or of the whole window: as wide as `width`, with the place as a part of its sides, from 0 to 1. */
   seen: { image: string; width: number; at: { x: number; y: number } | null }[];
   /** Where that is: the program and the title of the window and, when `seen` is only a part of it, all of it in small with the same places. */

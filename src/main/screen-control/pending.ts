@@ -7,6 +7,7 @@
 
 import { present } from '../../common/present';
 import type { ControlNow } from '../../common/ipc/screen-control-api';
+import type { Keys, Modifier } from '../hands/keys';
 import { inQuotes, visible } from '../manage/confirm-text';
 import type { Area, Size } from '../screen/coordinates';
 import type { Shot } from '../screen/shots';
@@ -23,6 +24,14 @@ const READ_MS = 600;
 /** All of a window is shown no larger than this, in points of the screen: by itself, or beside a part of it. */
 const WINDOW: Size = { width: 320, height: 160 };
 const SMALL: Size = { width: 150, height: 100 };
+
+/** As the user's own keyboard has them. */
+const ON_A_MAC: Readonly<Record<Modifier, string>> = { main: 'Cmd', shift: 'Shift', alt: 'Option' };
+const ELSEWHERE: Readonly<Record<Modifier, string>> = { main: 'Ctrl', shift: 'Shift', alt: 'Alt' };
+export function saysKeys({ with: held, key }: Keys, platform: string): string {
+  const names = platform === 'darwin' ? ON_A_MAC : ELSEWHERE;
+  return [...held.map(each => names[each]), key.length === 1 ? key.toUpperCase() : key].join('+');
+}
 
 /** `within`: as large as there is room for, or as it is. */
 function imageOf(shot: Shot, part: Area, within: Size | null): { image: string; width: number } {
@@ -45,12 +54,12 @@ function whereOf({ meant: { act }, shot }: Asked): Asks['where'] {
   return { app: inQuotes(app), title: inQuotes(title), whole: places.length ? { ...imageOf(shot, shot.part, SMALL), places } : null };
 }
 
-const shownOf = (asked: Asked, { may, opens, again }: Doubt): Asks => {
+const shownOf = (asked: Asked, { may, warns }: Doubt): Asks => {
   const { meant: { name, act, target, things }, shot } = asked;
   return {
     name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
-    keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '', text: act.act === 'type' ? visible(act.text) : '',
-    may: [...may], opens, again, seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
+    keys: act.act === 'keys' ? saysKeys(act.keys, process.platform) : '', text: act.act === 'type' ? visible(act.text) : '',
+    may: [...may], warns: [...warns], seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
   };
 };
 
@@ -74,10 +83,10 @@ export class Pending {
   }
 
   /** The plan was paused, or goes on: the question goes with its pause, and a yes with the next one. Answers what the user went on without. */
-  follow(mayGoOn: boolean): Meant | null {
+  follow(mayGoOn: boolean): { meant: Meant; shown: Asks } | null {
     const asked = this.#asked;
     if (asked?.isYes !== mayGoOn) this.#asked = null;
-    return asked && mayGoOn && !asked.isYes ? asked.meant : null;
+    return asked && mayGoOn && !asked.isYes ? asked : null;
   }
 
   /** What has the user's yes, once. */

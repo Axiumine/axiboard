@@ -144,7 +144,7 @@ test('it makes room for a click under it or beside it, in another corner of the 
 
 test('while it asks it is larger, in the corner it is in, and no taller than its display', () => {
   const world = framed();
-  const asks = { ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', text: '' } };
+  const asks = { ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', text: '', warns: [] } };
   world.frame.show(NOW);
   world.frame.show(asks);
   assert.deepEqual(world.last().bounds, { x: 1440 - 360 - 16, y: 25 + 875 - 530 - 16, width: 360, height: 530 });
@@ -157,13 +157,11 @@ test('while it asks it is larger, in the corner it is in, and no taller than its
   world.frame.makeRoom([{ x: 1300, y: 850 }, { x: 30, y: 850 }]);
   world.frame.show(asks);
   assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 530]);
-  world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101) } });
+  world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101), warns: [] } });
   assert.equal(world.last().bounds.height, 660);
-  for (const warns of ['again', 'opens']) {
-    world.frame.show(asks);
-    world.frame.show({ ...asks, asks: { name: 'click', text: '', [warns]: true } });
-    assert.equal(world.last().bounds.height, 660, warns);
-  }
+  world.frame.show(asks);
+  world.frame.show({ ...asks, asks: { name: 'click', text: '', warns: ['again'] } });
+  assert.equal(world.last().bounds.height, 660, 'a warning is to be in sight');
   const small = framed({ workArea: { x: 0, y: 0, width: 800, height: 400 } });
   small.frame.show(NOW);
   small.frame.show(asks);

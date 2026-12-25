@@ -13,15 +13,13 @@ import { whyNoPictures } from '../reasoning/pictures';
 import type { ScreenWork } from '../reasoning/plan-work';
 import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import { Caution } from './caution';
-import { LOOKING_OFF, overAfter, TURNED_OFF } from './limits';
+import { LOOKING_OFF, notTheirs, overAfter, TURNED_OFF } from './limits';
 import { StepRun, type RunDeps } from './step-run';
 
 export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'pause'> {
   plans: RunDeps['plans'] & Pick<PlanProposals, 'pause' | 'resume'>;
   /** Null where nothing can move the mouse. */
   hands: Hands | null;
-  /** Who thinks, as the user chose. */
-  who: () => WorkChoice;
   /** Why the screen is not left to them, for the user; '' when it is. */
   whyNotTo: (who: WorkChoice) => string;
   /** How long a yes holds here. */
@@ -72,7 +70,7 @@ export class StepControl implements ScreenWork {
     const why = this.#run ? BUSY : this.whyNot();
     if (why || !hands) return why;
     const over = new AbortController();
-    const run = new StepRun({ ...this.#deps, hands, pause: (paused) => { this.pause(paused); } }, { step, who: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes });
+    const run = new StepRun({ ...this.#deps, hands, pause: (paused) => { this.pause(paused); } }, { step, by: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes });
     this.#run = run;
     const ended = new Promise<string>((end, fail) => {
       this.#finish = (why) => { end(why); over.abort(); };
@@ -167,10 +165,11 @@ export class StepControl implements ScreenWork {
     return this.#done.caution;
   }
 
-  /** The switch, the time, and whether the user still sees the frame: as long as the hands are at the mouse, and not in the middle of an act, which they end first. */
+  /** The switch, the time, who thinks, and whether the user still sees the frame: as long as the hands are at the mouse, and not in the middle of an act, which they end first. */
   async #look(run: StepRun, minutes: number): Promise<void> {
     if (!this.#deps.isOn()) this.#finish(TURNED_OFF);
     else if (run.leftMs === 0) this.#finish(overAfter(minutes));
+    else if (this.#deps.who().provider !== run.who.provider) this.#finish(notTheirs(run.who.provider));
     this.#deps.changed();
     if (this.#isLooking || !run.isHolding || run.doing === 'acting') return;
     this.#isLooking = true;

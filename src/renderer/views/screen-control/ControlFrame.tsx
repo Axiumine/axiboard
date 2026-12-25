@@ -5,7 +5,7 @@
 // pauses it, and what is then under the pointer must not be Resume. The yes to
 // something it asks about is away from them, beside its question.
 import * as React from 'react';
-import type { ControlAct, ControlAsk, ControlNow, ControlPause, ControlQuestion } from '../../../common/ipc/screen-control-api';
+import type { ControlAct, ControlAsk, ControlNow, ControlPause, ControlQuestion, ControlWarning } from '../../../common/ipc/screen-control-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 
 const DOES: Readonly<Record<ControlAct, string>> = {
@@ -19,7 +19,8 @@ const WAITS: Readonly<Record<ControlPause, string>> = {
   caps: 'Paused: Caps Lock is on. Turn it off, then click Resume.',
   composing: 'Paused: the keyboard is set to write a language such as Chinese or Japanese. Switch to a plain keyboard, then click Resume.',
   unseen: 'Paused: this window was hidden. Click Resume to go on.',
-  screen: 'Paused: the screen was locked, or you pressed the keys that stop everything. Click Resume to go on.',
+  screen: 'Paused: the screen was locked, or you pressed the keys that pause everything. Click Resume to go on.',
+  still: 'Paused: Axiboard waited three times and nothing changed in the window. Click Resume to wait longer.',
 };
 
 const PRESSES: Readonly<Record<ControlAct, string>> = {
@@ -42,10 +43,19 @@ function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: C
   return <>{about}<Name>{isCalled}</Name>{isCalled === target ? '.' : <>, which it took for <Name>{target}</Name>. Check the picture.</>}</>;
 }
 
-/** What the model may not have seen that it did already. */
-const Again = ({ asks: { target, isCalled, keys } }: { readonly asks: ControlQuestion }): React.ReactElement => (
-  <p className="screen-control-may">Axiboard already pressed {keys ? `${keys} in ` : ''}<Name>{isCalled || target}</Name> in this step. Press it again?</p>
-);
+/** What the user is to know before they say yes. Nothing is said to have changed nothing unless it was looked at. */
+function Warning({ warning, asks: { target, isCalled, keys, text } }: { readonly warning: ControlWarning; readonly asks: ControlQuestion }): React.ReactElement {
+  switch (warning) {
+    case 'opens': return <>This may open a file, and a file can start a program.</>;
+    case 'twice': return <>One click is enough here: a double-click may do it twice.</>;
+    case 'no-field': return <>This does not look like a place to write in. Typing here may do something else, such as press a button.</>;
+    case 'still': return <>Axiboard scrolled three times and nothing moved. Scroll again?</>;
+    case 'same': return <>Axiboard did this three times in a row and nothing changed. Do it again?</>;
+    case 'again': return text
+      ? <>Axiboard already typed this text there in this step. Type it again?</>
+      : <>Axiboard already pressed {keys ? `${keys} in ` : ''}<Name>{isCalled || target}</Name> in this step. Press it again?</>;
+  }
+}
 
 interface PictureProps { readonly image: string; readonly width: number; readonly alt: string; readonly places: readonly Readonly<{ x: number; y: number }>[] }
 
@@ -66,14 +76,13 @@ const Where = ({ where: { app, title, whole } }: { readonly where: ControlQuesti
 );
 
 function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement {
-  const { text, may, opens, again, seen, where } = asks;
+  const { text, may, warns, seen, where } = asks;
   return (
     <div className="screen-control-asks" role="alert">
       <div className="screen-control-question">
         <p><Question asks={asks} /></p>
-        {again ? <Again asks={asks} /> : null}
+        {warns.map(warning => <p key={warning} className="screen-control-may"><Warning warning={warning} asks={asks} /></p>)}
         {may.length ? <p className="screen-control-may">This may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
-        {opens ? <p className="screen-control-may">This may open a file, and a file can start a program.</p> : null}
         <div className="screen-control-seen">{seen.map(({ image, width, at }, index) => <Picture key={index} image={image} width={width} alt={at ? 'The window, where it goes' : 'The window it goes to'} places={at ? [at] : []} />)}</div>
         <Where where={where} />
         {text ? <div><p>Axiboard will type:</p><p className="screen-control-text" aria-label="The text">{text}</p></div> : null}

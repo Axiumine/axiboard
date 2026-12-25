@@ -9,8 +9,11 @@
 // may call it anything, and the user judges the picture. A mark is no yes to
 // another kind of act, so only a step marked with all of them goes without. But
 // what may open a file always waits, as it may start a program nobody approved,
-// and so does what was pressed before in the same step (presses.ts).
+// and so does what was pressed or typed before in the same step (presses.ts,
+// typings.ts), what one click too many presses twice, and a text where the system
+// says that nothing is written: a space there presses what has the keyboard.
 
+import type { ControlWarning } from '../../common/ipc/screen-control-api';
 import { present } from '../../common/present';
 import type { ActName } from '../hands/acts';
 import { isCopy, isPaste, type Keys } from '../hands/keys';
@@ -20,16 +23,21 @@ import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
 import { mayOpen } from './file-managers';
 import type { Before } from './next-act';
-import { Presses, type Press } from './presses';
+import { FIELDS, Presses, PRESSES, type Press } from './presses';
+import { Typings } from './typings';
 
 /** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
 export type Meant = Press;
-/** Why it waits for the user's click: what it may lead to as far as its names say, whether it may open a file, and whether it was pressed before. */
-export interface Doubt { may: Lasting[]; opens: boolean; again: boolean }
+/** Why it waits for the user's click: what it may lead to as far as its names say, and what else there is to know of it. */
+export interface Doubt { may: Lasting[]; warns: ControlWarning[] }
+/** `isStill`: what was done last changed nothing in the window. `warns`: what is known of it besides, from what was done so far. */
+export interface Seen { isStill: boolean; warns: ControlWarning[] }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
-/** What presses what has the keyboard. */
-const PRESSES = new Set(['enter', 'space']);
+/** What does what it says at the first click, as a Mac calls it. */
+const AT_ONCE = new Set(['button', 'menuitem', 'menubaritem', 'menubutton', 'popupbutton']);
+/** What text is written in. A cell takes it as a field does. */
+const WRITTEN_IN = new Set([...FIELDS, 'cell']);
 const PASTES = /\b(?:paste|incolla)\b/;
 
 const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map(thing => thing?.name ?? '')];
@@ -54,6 +62,7 @@ export class Caution {
   /** The kinds of what was cut short, and may have been done. */
   readonly #cut = new Set<Lasting>();
   readonly #presses = new Presses();
+  readonly #typings = new Typings();
   #last: ActName | null = null;
   /** What was copied last was cut. */
   #hasCut = false;
@@ -71,6 +80,7 @@ export class Caution {
   forget(): void {
     this.#last = null;
     this.#presses.forget();
+    this.#typings.forget();
   }
 
   done(meant: Meant): void {
@@ -81,9 +91,10 @@ export class Caution {
   }
 
   #pressed(meant: Meant): void {
+    this.#typings.done(meant);
     if (meant.act.act === 'type') this.#presses.typed(meant.act.text);
-    else if (isPress(meant) && !isNaming(meant)) this.#presses.done(meant);
-    else this.#presses.forget();
+    else if (isNaming(meant)) this.#presses.forget();
+    else this.#presses.done(meant);
   }
 
   /** It was begun, and nobody knows how far it came. */
@@ -94,12 +105,23 @@ export class Caution {
   }
 
   /** Null when it does not wait. */
-  asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {
+  asks(meant: Meant, marks: readonly StepRisk[], seen: Seen): Doubt | null {
     const may = [...new Set(this.#mayDo(meant))];
-    const opens = mayOpen(meant);
-    const again = isPress(meant) && !isNaming(meant) && this.#presses.isAgain(meant, this.#kindsOf(meant).length > 0);
-    const isAsked = opens || again || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
-    return isAsked ? { may, opens, again } : null;
+    const warns = this.#warnsOf(meant, seen);
+    const isAsked = warns.length > 0 || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
+    return isAsked ? { may, warns } : null;
+  }
+
+  #warnsOf(meant: Meant, { isStill, warns }: Seen): ControlWarning[] {
+    const isIn = (roles: ReadonlySet<string>): boolean => meant.things.some(thing => thing !== null && roles.has(thing.role));
+    const isAgain = !isNaming(meant) && this.#presses.isAgain(meant, { mayNotComeBack: this.#kindsOf(meant).length > 0, isStill });
+    return [
+      ...(mayOpen(meant) ? ['opens' as const] : []),
+      ...(meant.name === 'double-click' && isIn(AT_ONCE) ? ['twice' as const] : []),
+      ...(meant.act.act === 'type' && meant.things.some(thing => thing !== null && !WRITTEN_IN.has(thing.role)) ? ['no-field' as const] : []),
+      // One of the two says it.
+      ...(isAgain || this.#typings.isAgain(meant) ? ['again' as const] : warns),
+    ];
   }
 
   /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. */

@@ -20,6 +20,16 @@ export const placesOf = (act: HandAct): Point[] => {
   return 'at' in act ? [act.at] : [];
 };
 
+/** Whoever thinks never says a place twice to the point; but no two rows are nearer to each other than this, in points of the screen. */
+const NEAR: Size = { width: 48, height: 12 };
+export const isSamePlace = (one: Point, other: Point): boolean => Math.abs(one.x - other.x) <= NEAR.width && Math.abs(one.y - other.y) <= NEAR.height;
+
+/** The place of an act in its window, which may be moved before the next one; null for one that goes where the keyboard is. */
+export function placeIn({ x, y }: Point, act: HandAct | undefined): Point | null {
+  const at = act && placesOf(act).at(0);
+  return at ? { x: at.x - x, y: at.y - y } : null;
+}
+
 /** A part of a picture, and where in it the act goes; null for one that goes where the keyboard is. */
 export interface Part { part: Area; at: Point | null }
 
@@ -84,6 +94,22 @@ export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isSti
 const telling = (shown: Shot, parts: Part[]): Part[] => (parts.some(part => saysNothing(shown, part)) ? [...parts, { part: shown.part, at: null }] : parts);
 
 export const isUnchanged = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, telling(before, shownParts(before, act)));
+
+/** All of the window but for what is right around the place of an act: a button may look pressed, and nothing come of it. */
+function besides(shot: Shot, act: HandAct | null): Part[] {
+  const { part: all } = shot;
+  const at = act && placesOf(act).at(0);
+  if (!at) return [{ part: all, at: null }];
+  const { part: { x, y, width, height } } = partOnScreen(shot, at, AROUND);
+  const [right, bottom] = [x + width, y + height];
+  return [
+    { ...all, height: y - all.y }, { ...all, y: bottom, height: all.y + all.height - bottom },
+    { x: all.x, y, width: x - all.x, height }, { x: right, y, width: all.x + all.width - right, height },
+  ].filter(part => part.width > 0 && part.height > 0).map(part => ({ part, at: null }));
+}
+
+/** `act`: null for a wait. */
+export const isUnchangedBeside = (before: Shot, now: Shot, act: HandAct | null): boolean => isAlike(before, now, besides(before, act));
 
 /** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
 const LOOKS = 8;

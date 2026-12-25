@@ -73,12 +73,12 @@ const inFinder = (answer, more = {}) => {
 test('it waits for a click also in a step that is marked with everything, and is done after it', async () => {
   const world = inFinder(next({ act: 'double-click', target: 'the file' }));
   const { asks, ended } = await asksAbout(world);
-  assert.deepEqual([asks?.opens, asks?.may, asks?.isCalled, world.acts()], [true, [], 'Bilancio.xlsx', []]);
+  assert.deepEqual([asks?.warns, asks?.may, asks?.isCalled, world.acts()], [['opens'], [], 'Bilancio.xlsx', []]);
   sayDoIt(world);
   assert.equal(await ended, '');
   assert.equal(world.acts().length, 1);
   const enter = await asksAbout(inFinder(next({ act: 'keys', keys: 'enter', target: 'the file' })));
-  assert.deepEqual([enter.asks?.opens, enter.asks?.may], [true, []], 'it sends nothing to anybody');
+  assert.deepEqual([enter.asks?.warns, enter.asks?.may], [['opens'], []], 'it sends nothing to anybody');
 });
 
 test('a step that may move files asks about a drag in a program for files, and not about one to a folder', async () => {
@@ -87,7 +87,7 @@ test('a step that may move files asks about a drag in a program for files, and n
   let ends = { x: Number.NaN };
   const world = inFinder(drag);
   const { asks, ended } = await asksAbout(world);
-  assert.deepEqual([asks?.opens, asks?.may, asks?.seen.length], [true, ['moves'], 2]);
+  assert.deepEqual([asks?.warns, asks?.may, asks?.seen.length], [['opens'], ['moves'], 2]);
   sayDoIt(world);
   assert.equal(await ended, '');
   ends = world.acts()[0].to;
@@ -164,11 +164,11 @@ test('Enter gives a file its new name with no click where the system is sure of 
   assert.equal(names.acts().length, 1);
   const lists = controlled({ ...options, answers: [enter] });
   lists.files = 'list';
-  assert.equal((await asksAbout(lists)).asks?.opens, true);
+  assert.deepEqual((await asksAbout(lists)).asks?.warns, ['opens']);
   // What is typed there is looked at as in any field.
   const writes = controlled({ ...options, answers: [next({ act: 'type', text: 'Bilancio', target: 'the new name' })] });
   writes.files = 'name';
-  assert.deepEqual((await asksAbout(writes)).asks?.opens, false);
+  assert.deepEqual((await asksAbout(writes)).asks?.warns, []);
 });
 
 test('a yes for the field of a name is none for the list that has the keys by then', async () => {

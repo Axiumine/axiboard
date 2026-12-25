@@ -65,7 +65,7 @@ ${JSON.stringify(schema)}
   - click, double-click, right-click: at x, y.
   - drag: from x, y to toX, toY.
   - scroll: at x, y; by is how many notches, from 1 to 10 down, or below zero up.
-  - type: text goes where the keyboard is, as letters, 500 at most and with no line end. Click the field first.
+  - type: text goes in the field at x, y, as letters, 500 at most and with no line end. The field is clicked first, unless the keyboard was just put there. x and y are 0 only right after a key that put the cursor where the text goes on, such as "end", or "enter" in a long text.
   - keys: one key, with those held under it: "enter", "tab", "escape", "down", "ctrl+a". To replace what a field holds, press "ctrl+a" and then type. "ctrl+v" only right after "ctrl+c" or "ctrl+x" in the same app.
   - wait: the window is still at work.
   - go-to: another of the apps you may use, by its name, in app.

@@ -70,7 +70,7 @@ test('the three buttons keep their places, so that reaching for Pause never land
   expect(api.ask.mock.calls).toEqual([['pause'], ['resume'], ['stop']]);
 });
 
-const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], opens: false, again: false, seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }], where: { app: 'Mail', title: '', whole: null } };
+const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], warns: [], seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }], where: { app: 'Mail', title: '', whole: null } };
 
 test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
@@ -89,11 +89,20 @@ test('it asks about what may not come back, by the name the system gives it, or 
   expect(asked()).toBe('Axiboard wants to press enter in what looks like “the field”. Check the picture: is it the right place?App: “Mail”.Do it');
   // Whatever direction a name is written in, the words around it stay in their places.
   expect(document.querySelector('.screen-control-asks bdi')?.textContent).toBe('the field');
-  await asks({ target: 'Export', isCalled: 'Esporta…', may: [], again: true });
+  await asks({ target: 'Export', isCalled: 'Esporta…', may: [], warns: ['again'] });
   expect(asked()).toContain('Axiboard already pressed “Esporta…” in this step. Press it again?');
-  await asks({ name: 'keys', target: 'the message', isCalled: '', keys: 'enter', may: [], again: true });
+  await asks({ name: 'keys', target: 'the message', isCalled: '', keys: 'enter', may: [], warns: ['again'] });
   expect(asked()).toContain('Axiboard already pressed enter in “the message” in this step. Press it again?');
-  await asks({ name: 'double-click', target: 'the file', isCalled: '', may: [], opens: true });
+  await asks({ name: 'type', target: 'the message', text: 'Dear all', may: [], warns: ['no-field', 'again'] });
+  expect(asked()).toContain('This does not look like a place to write in. Typing here may do something else, such as press a button.Axiboard already typed this text there in this step. Type it again?');
+  for (const [warning, says] of [
+    ['twice', 'One click is enough here: a double-click may do it twice.'], ['still', 'Axiboard scrolled three times and nothing moved. Scroll again?'],
+    ['same', 'Axiboard did this three times in a row and nothing changed. Do it again?'],
+  ] as const) {
+    await asks({ may: [], warns: [warning] });
+    expect(asked()).toContain(says);
+  }
+  await asks({ name: 'double-click', target: 'the file', isCalled: '', may: [], warns: ['opens'] });
   expect(asked()).toBe('Axiboard wants to double-click what looks like “the file”. Check the picture: is it the right place?This may open a file, and a file can start a program.App: “Mail”.Do it');
 });
 

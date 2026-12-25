@@ -86,7 +86,7 @@ test('a key is asked about by its words, as there is no place to compare', async
   const { ended, asks } = await asksAbout(world);
   const { seen, where, ...words } = asks;
   assert.deepEqual([where.app, where.title], ['Numbers', 'Budget']);
-  assert.deepEqual([words, seen.length], [{ name: 'keys', target: 'Send the message', isCalled: 'B2', keys: 'enter', text: '', may: ['publishes'], opens: false, again: false }, 1]);
+  assert.deepEqual([words, seen.length], [{ name: 'keys', target: 'Send the message', isCalled: 'B2', keys: 'enter', text: '', may: ['publishes'], warns: [] }, 1]);
   sayDoIt(world);
   assert.equal(await ended, '');
   assert.equal(world.acts().length, 1);

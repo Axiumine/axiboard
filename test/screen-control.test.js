@@ -6,7 +6,7 @@
 // while it is paused.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { asksAbout, CLAUDE, knowing: controlled, sayDoIt, DONE, next, typed, until } = require('../testing/screen-control');
+const { asksAbout, CLAUDE, LOCAL, knowing: controlled, sayDoIt, DONE, next, typed, until } = require('../testing/screen-control');
 const { settled } = require('../testing/reasoning');
 const { windowOf } = require('../testing/screen-fakes');
 const srcPaths = require('../testing/paths');
@@ -146,15 +146,35 @@ test('a window that is behind comes to the front first; one that does not come i
   assert.match(await stays.run(), /another one is in the way/);
   assert.deepEqual(stays.acts(), []);
 });
-test('the same thing over and over, or too many things, end it', async () => {
-  const same = controlled({ answers: Array.from({ length: 9 }, () => next()) });
-  assert.match(await same.run(), /same thing three times/);
-  assert.equal(same.acts().length, 3);
+test('forty things are the most, and after three waits that change nothing the user says whether it waits longer', async () => {
   const many = controlled({ answers: Array.from({ length: 60 }, (_, at) => next({ target: `Cell ${at}`, x: at })) });
   assert.match(await many.run(), /not done after 40 actions/);
   assert.equal(many.acts().length, 40);
   const waits = controlled({ answers: Array.from({ length: 9 }, () => next({ act: 'wait' })) });
-  assert.match(await waits.run(), /same thing three times/);
+  const ended = waits.run();
+  for (const asked of [4, 8]) {
+    await until(() => waits.control.now()?.why === 'still');
+    assert.equal(waits.asked.length, asked);
+    waits.plans.resume();
+  }
+  assert.equal(await ended, '');
+  const works = controlled({ answers: Array.from({ length: 9 }, () => next({ act: 'wait' })) });
+  works.onSleep = () => { works.shows = `${works.sleeps}%`; };
+  assert.equal(await works.run(), '', 'the window is at work');
+});
+
+test('once the user has somebody else think, the step is over, and who thought gets no more pictures', async () => {
+  const world = controlled({ who: CLAUDE, answers: [next(), next({ target: 'A' })] });
+  world.onAct = () => { world.who = LOCAL; };
+  assert.match(await world.run(), /Who thinks was changed in Settings › Agents, so this step stopped and Claude Code gets no more pictures\. Try again goes on with your new choice\./);
+  assert.deepEqual([world.asked.length, world.acts().length], [1, 1]);
+  const thinking = controlled({ who: CLAUDE, answers: [next()] });
+  thinking.isDeaf = true;
+  thinking.onThink = () => { thinking.who = LOCAL; return new Promise(() => {}); };
+  assert.match(await thinking.run(), /^Who thinks was changed/, 'also while they think');
+  const model = controlled({ who: CLAUDE, answers: [next()] });
+  model.onAct = () => { model.who = { ...CLAUDE, model: 'another' }; };
+  assert.equal(await model.run(), '', 'the pictures go where they went');
 });
 
 test('after fifteen minutes nothing more is done, by either clock, also when a pause took them', async () => {

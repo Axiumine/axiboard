@@ -1118,10 +1118,6 @@
           "args": []
         },
         {
-          "method": "getLocalModel",
-          "args": []
-        },
-        {
           "method": "onLocalModelChanged",
           "args": [
             "[fn]"
@@ -1150,18 +1146,10 @@
           ]
         },
         {
-          "method": "getSpeech",
-          "args": []
-        },
-        {
           "method": "onLocalModelChanged",
           "args": [
             "[fn]"
           ]
-        },
-        {
-          "method": "getLocalModel",
-          "args": []
         },
         {
           "method": "onGlobalSettingsChanged",

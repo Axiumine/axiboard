@@ -8,7 +8,10 @@ const { createToolsApp, worldOnDisk } = require('../testing/voice-tools');
 
 function setUp(t, given = {}) {
   const { world } = worldOnDisk(t);
-  return createToolsApp({ world, ...given });
+  const app = createToolsApp({ world, ...given });
+  // A question left open waits a minute for its answer, and node with it.
+  t.after(() => { app.host.app.confirmations().closeAll(); });
+  return app;
 }
 const details = app => Object.fromEntries(app.question().details.map(({ label, value }) => [label, value]));
 const launched = app => app.did.filter(([what]) => what === 'launch').map(([, spec]) => [spec.projectId, spec.runtime, spec.initialPrompt]);

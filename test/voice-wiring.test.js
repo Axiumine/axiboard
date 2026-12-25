@@ -180,6 +180,28 @@ test('a list is in sight when a page of the app says so, in a window in front of
   }
 });
 
+test('the window a list is in is the one Electron says its page has', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
+  const at = require.resolve('electron');
+  const saved = require.cache[at];
+  t.after(() => { if (saved) require.cache[at] = saved; else delete require.cache[at]; });
+  const [front, behind] = [true, false].map(isFocused => ({ isVisible: () => true, isMinimized: () => false, isFocused: () => isFocused, isAlwaysOnTop: () => false }));
+  require.cache[at] = { id: at, filename: at, loaded: true, exports: { BrowserWindow: { fromWebContents: page => (page.id === 3 ? front : behind) } } };
+  for (const [page, picks] of [[3, 1], [4, 0]]) {
+    const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
+    const app = createVoiceApp({ world, windowOf: null });
+    await app.voice.immediate.said('nuova sessione?', Date.now(), 'hand');
+    const [{ id }] = app.voice.immediate.turns();
+    const event = appPageEvent();
+    for (let time = 0; time < 5; time++) {
+      await app.handlers.get('voice-list-in-sight')({ ...event, sender: { ...event.sender, id: page } }, id, true);
+      t.mock.timers.tick(250);
+    }
+    await app.voice.immediate.said('sì', Date.now(), 'hand');
+    assert.equal(app.launches.length, picks, `page ${page}`);
+  }
+});
+
 test('no phone, no frame in a page and no empty text says anything', async () => {
   const app = typing({ view: 'project', projectId: 'app' });
   const frame = { ...appPageEvent(), senderFrame: { ...appPageEvent().senderFrame, parent: {} } };

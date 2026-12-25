@@ -36,6 +36,9 @@ test('words are beside their mark, as wide as their letters may be, and in what 
   assert.ok(short.width < 100);
   assert.ok(label(at, 'x'.repeat(60)).width <= 472);
   for (const place of [{ x: 890, y: 640 }, { x: -50, y: -9 }]) assert.ok(holds(ABOUT, label(place, 'Far away')), JSON.stringify(place));
+  // A mark with no words of its own keeps the room of its sides alone, in the same place.
+  const none = wordsArea({ kind: 'pointer', at, text: null }, ABOUT);
+  assert.deepEqual([none.x - at.x, none.y - at.y, none.width < short.width], [16, 8, true]);
   // Below the shape, not on it.
   assert.deepEqual([
     { kind: 'circle', at, radius: { width: 30, height: 20 } }, { kind: 'box', area: { ...at, width: 50, height: 40 } }, { kind: 'arrow', from: at, to: { x: 250, y: 100 } }, { kind: 'pointer', at }, { kind: 'step', at, number: 3 },

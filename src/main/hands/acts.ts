@@ -22,7 +22,7 @@ export type HandAct =
   | { act: 'type'; text: string }
   | { act: 'keys'; keys: Keys };
 
-export const MOST_NOTCHES = 10;
+const MOST_NOTCHES = 10;
 
 function placeOf(map: ShotMap, x: number | undefined, y: number | undefined, names: string): Point {
   if (x === undefined || y === undefined) return refuse(`This needs ${names}, in the image.`);

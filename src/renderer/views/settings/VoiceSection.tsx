@@ -33,14 +33,17 @@ interface PartProps {
   fields: FieldState;
 }
 
-/** A setting of the catalog; `problem` is what keeps it from working. */
-function VoiceField({ name, fields, problem, wide = false, children }: Readonly<{ name: string; fields: FieldState; problem?: string | null; wide?: boolean; children: React.ReactNode }>): React.ReactElement {
+interface VoiceFieldProps { name: string; fields: FieldState; note?: string | null; problem?: string | null; wide?: boolean; children: React.ReactNode }
+
+/** A setting of the catalog; `note` is what there is to know on this computer, and `problem` what keeps it from working. */
+function VoiceField({ name, fields, note, problem, wide = false, children }: Readonly<VoiceFieldProps>): React.ReactElement {
   const { label, help } = fieldOf(name);
   return (
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
       <div className="settings-field-info">
         <span className="settings-label">{label}</span><FieldNote fields={fields} slot={name} />
         <div className="settings-description">{help}</div>
+        {note ? <div className="settings-description">{note}</div> : null}
         {problem ? <div className="settings-notice">{problem}</div> : null}
       </div>
       <div className="settings-field-control">{children}</div>
@@ -128,10 +131,13 @@ function useMicrophones(): string[] {
   return names;
 }
 
+/** macOS gives the permission to the app, and any program of the user can start the app to run a script of its own. */
+const ON_A_MAC = 'Once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard. macOS shows an orange dot in the menu bar while any program does.';
+
 function Microphone({ choices: { microphone }, save, fields }: Readonly<PartProps>): React.ReactElement {
   const names = useMicrophones();
   return (
-    <VoiceField name="voiceMicrophone" fields={fields}>
+    <VoiceField name="voiceMicrophone" fields={fields} note={platformIsMac() ? ON_A_MAC : null}>
       <select className="settings-select" aria-label={fieldOf('voiceMicrophone').label} value={microphone} onChange={(event) => { save('voiceMicrophone', event.target.value); }}>
         <option value="">The system’s</option>
         {names.map(name => <option key={name} value={name}>{name}</option>)}

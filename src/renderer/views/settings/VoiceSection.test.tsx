@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Voice: the engines and their downloads, the language, the keys, the microphone, always listening and the try.
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { engine, fakeVoiceApi, OFF } from '../../../../testing/voice-api';
 import { partly } from '../../../../testing/stand-in';
+import { present } from '../../../common/present';
 import { FieldState } from './field-state';
 import { VoiceSection } from './VoiceSection';
 
@@ -170,6 +171,18 @@ describe('the global shortcut', () => {
 });
 
 describe('the microphone', () => {
+  test('on a Mac, says who else can use it before the system asks, with no engine yet; elsewhere there is no such permission', async () => {
+    voice.now.hasEngine = false;
+    for (const [platform, isSaid] of [['darwin', true], ['linux', false], ['win32', false]] as const) {
+      window.api = partly<typeof window.api>({ ...voice.api, platform });
+      await open();
+      const field = present(screen.getByRole('combobox', { name: 'Microphone' }).closest<HTMLElement>('.settings-field'), 'its field');
+      expect(field.textContent.includes('a program that a session starts can use it too')).toBe(isSaid);
+      expect(field.textContent.includes('orange dot')).toBe(isSaid);
+      cleanup();
+    }
+  });
+
   test('is one of those that are connected, by its name, and the one that was chosen stays in the list', async () => {
     await open({ voiceMicrophone: 'USB' });
     const microphone = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Microphone' });

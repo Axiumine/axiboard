@@ -25,13 +25,14 @@ function setUp(names = ['Built-in', 'USB']) {
       return Promise.resolve(partly<MediaStream>({ getTracks: () => [partly<MediaStreamTrack>(track)] }));
     }),
   });
-  const reading: { count: number; onSamples: (samples: Float32Array) => void } = { count: 0, onSamples: () => {} };
+  const reading: { count: number; why: Error | null; onSamples: (samples: Float32Array) => void } = { count: 0, why: null, onSamples: () => {} };
   const heard: Float32Array[] = [];
   const lost: string[] = [];
   let changes = 0;
   const capture = new Capture({
     media: partly<MediaDevices>(media),
     read: (_stream, onSamples) => {
+      if (reading.why) throw reading.why;
       reading.count += 1;
       reading.onSamples = onSamples;
       return () => { reading.count -= 1; };
@@ -113,6 +114,16 @@ describe('the microphone', () => {
       await capture.set(open());
       expect([lost, reading.count]).toEqual([[why], 0]);
     }
+  });
+
+  test('one whose audio cannot be read is let go, and told: nothing would show that it is open', async () => {
+    const { capture, tracks, reading, lost, asked } = setUp();
+    reading.why = new Error('The stream has no audio.');
+    await capture.set(open());
+    expect([tracks[0]?.isStopped, lost]).toEqual([true, ['failed']]);
+    tracks[0]?.dispatchEvent(new Event('ended'));
+    await settled();
+    expect(asked).toHaveLength(1);
   });
 
   test('one that opens after nobody wants it any more is let go at once', async () => {

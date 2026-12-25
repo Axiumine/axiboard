@@ -81,8 +81,15 @@ export class Capture {
   }
 
   private listenTo(stream: MediaStream): () => void {
-    const stopReading = this.deps.read(stream, this.deps.onSamples);
     const tracks = stream.getTracks();
+    let stopReading: () => void;
+    try {
+      stopReading = this.deps.read(stream, this.deps.onSamples);
+    } catch (err) {
+      // Nobody hears it: left open, nothing would show it.
+      for (const track of tracks) track.stop();
+      throw err;
+    }
     const unplugged = (): void => { void this.take(() => 'unplugged'); };
     for (const track of tracks) track.addEventListener('ended', unplugged);
     return () => {

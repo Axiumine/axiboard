@@ -37,6 +37,10 @@ function fakeWindows(windows) {
       length[0] = put(exe, buffer);
       return !isEnding;
     },
+    GetClassNameW: (id, buffer) => put(of(id).kind ?? 'Window', buffer),
+    FindWindowExW: (id, _after, kind) => (kind === 'Windows.UI.Core.CoreWindow' ? of(id).inside ?? 0 : assert.fail(kind)),
+    // How far a program is trusted changes nothing of its name.
+    OpenProcessToken: () => false,
     CloseHandle: (handle) => { closed.push(handle); return true; },
   };
   const koffi = { load: () => ({ func: (_convention, name) => calls[name] }), out: type => type, inout: type => type, pointer: type => type, proto: () => 'callback', struct: () => 'RECT' };
@@ -59,6 +63,14 @@ test('a window that is hidden, minimised, on another desktop, or has no place is
 
 test('a window without a title is told all the same: it may be a password manager\'s', () => {
   assert.equal(win32Windows(fakeWindows([{ ...NOTEPAD, title: '' }]).koffi)()[0].title, '');
+});
+
+test('an app of the Store has its own name, and none while Windows does not say which it is', () => {
+  const frame = { title: 'Calcolatrice', kind: 'ApplicationFrameWindow', pid: 42, exe: 'C:\\Windows\\System32\\ApplicationFrameHost.exe', rect: { left: 0, top: 0, right: 8, bottom: 6 } };
+  const app = { pid: 43, exe: 'C:\\Apps\\CalculatorApp.exe', hidden: true };
+  const [window] = win32Windows(fakeWindows([{ ...frame, inside: 2 }, app]).koffi)();
+  assert.deepEqual([window.id, window.app, window.title, window.pid], ['1', 'CalculatorApp', 'Calcolatrice', 43]);
+  assert.equal(win32Windows(fakeWindows([frame]).koffi)()[0].app, 'ApplicationFrameHost');
 });
 
 test('a program that does not let its name be read has none', () => {

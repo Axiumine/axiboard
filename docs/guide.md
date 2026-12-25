@@ -782,19 +782,29 @@ The voice has tools of its own, over no port and with no token (`src/main/voice`
 
 | Level | Actions |
 |---|---|
-| No question | reading, finding, opening and going to something, an empty session, watching a session, a note, a draft put in a session without sending it |
-| A yes that is said or clicked | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a better draft, a plan to approve, the control of the screen |
+| No question | reading and finding; and, when you ask for it yourself, opening and going to something, an empty session, watching a session, a note, a draft put in a session without sending it |
+| A yes that is said or clicked | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a plan to approve, the control of the screen; and what the row above does at once, when you did not ask for it yourself |
 | A click only | stopping a session, and all of the row above once a text of another session, of a file or of the screen came into the conversation |
 
 A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
 
-**The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. A question that is only for the computer never reaches a phone, and an answer to it from one is refused.
+**When you ask for it yourself** is read in the words you just said, without a model (`said.ts`), as a model may mishear, make something up or follow a text it read. You are asked first when:
+
+- the sentence denies something ("don't open it", "non aprire…") or is a question;
+- it does not name the action, or the project, session, CLI or model that the model gives;
+- the model gives no name, and the sentence has a word that may be one: "a note in Bosco" never lands in the project in front of you;
+- what is to be written is not, to the letter and with its signs, a stretch of what you said. After a text of others came into the conversation, a note or a draft is always asked about, and nothing else is done at once right after one;
+- three empty sessions were opened in the last ten minutes.
+
+A question too many is the price of it. A draft or a message that begins with `/`, `!`, `#`, `@` or `$` is refused, as a CLI may take it for a command: type it in the session. So is a message to a session that works, waits for you, has a draft or shows a menu.
+
+**The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. No question of the voice reaches a phone, and an answer to it from one is refused.
 
 **What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing. With a question and a plan both open, a yes or a no is for neither: you click the one you mean.
 
 **A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved. Taking a step out stops the one that is being done; the plan is not written again under a step that is being done, unless you pause it first. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only.
 
-**The log** of [what sessions change](#what-a-session-can-change) has what the voice did, as **Voice**: the sessions it started, and on the screen the kind of action, the app, the step, how it ended and when. Never what was said, written or seen. "Undo the last thing" is about the voice's own changes only.
+**The log** of [what sessions change](#what-a-session-can-change) has what the voice did, as **Voice**: the sessions it started and stopped, the changes of a plan, the notes, drafts, messages and watches, and on the screen the kind of action, the app, the step, how it ended and when. Never what was said, written or seen. "Undo the last thing" is about the last of these and no other: when there is no way back from it, as from a note or a message, it says so and leaves the one before alone. What was done more than ten minutes ago is undone only after a yes.
 
 ### What a session can read
 
@@ -1129,6 +1139,14 @@ While the microphone is open, a small sign at the bottom of the screen says so, 
 When you speak from another app it comes by itself, for what you must read: a question, a list to choose from, something that was not done, a plan. It then takes no keyboard: what you are typing goes where it went. It goes by itself 4 seconds after something was done and 10 after something was not, or later for a long answer, unless you went into it or something still waits for you.
 
 **Done at once**, without a model (`grammar.ts`, `find.ts`, `immediate.ts`): a new session, also with the CLI and the project you name ("nuova sessione Codex in Acme"), going to a project, a session, a file, a phase, a todo or a tab ("vai al piano"), Settings, Notifications and the other pages of the app, and undoing the last thing. A command counts only when it is all you said. One thing by that name is opened; when there are more you choose from a list, by its number or with a click; when there is only a name near to it you are asked, and when there is none, nothing is done. A list is over after a minute, or as soon as you say something else. The last five things you said are kept in memory only.
+
+### Commands in your own words
+
+What is not one of the commands [done at once](#the-voices-window) goes to a model that runs on this computer, when you chose one in **Settings › Voice › Commands**. It reads you a session, a plan or a file, finds things, writes a note or a draft, tells you when a session is done and opens the window that improves your draft; after your yes it changes the plan, starts a session with a task or sends a message. [What the voice may do](#what-the-voice-may-do) says what is asked and when. Name things as they are called: a session with an Italian title, said in English, gives you a list to choose from.
+
+The model runs in [Ollama](https://ollama.com/download), which you install yourself. Axiboard speaks to it only at an address of this computer, and refuses the models that Ollama passes on to its cloud before anything is sent. The page lists the models that are here, downloads the suggested one, and **Try the model** has it understand a sentence, with nothing done of it. The suggested model takes 4 to 8 GB of memory while it is in use, and gives it back some minutes after the last command. Without Ollama, or without a model, dictation and the commands done at once work as before.
+
+**Stop**, said or clicked, ends what it is doing: what is done already stays done, and is said. When what it tells you comes from a session, a file or a plan, the card says which one: those are the words of others, not Axiboard's. It never reads a file that may hold secrets, such as `.env`, `local.sh` or a key, nor one outside the folders of the project.
 
 ### A plan before anything is done
 

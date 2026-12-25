@@ -26,6 +26,16 @@ it('says once why the computer does not take the keys, and again after some were
   expect(mockRequest.mock.calls[0]).toEqual(['terminal-input', ['s1', 'a']]);
 });
 
+it('says nothing of a program that is scrolled or touched, where nobody types', async () => {
+  mockRequest.mockRejectedValue(new Error('This session may use the screen'));
+  const wheel = '\x1b[<64;10;5M';
+  for (const report of [wheel, wheel.repeat(3), '\x1b[<0;10;5m', '\x1b[M`+%', '\x1b[M`+\n']) await typeIn('s4', report);
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockRequest).toHaveBeenCalledTimes(5);
+  await typeIn('s4', `${wheel}a`);
+  expect(alert).toHaveBeenCalledTimes(1);
+});
+
 it('says nothing of a connection that is lost, which shows by itself', async () => {
   mockRequest.mockRejectedValue(new ConnectionError('The connection was lost'));
   await typeIn('s3', 'a');

@@ -16,7 +16,7 @@ export function voiceText({ isListening, doing }: VoiceNowDto): string {
 export const PLAN_TEXT: Readonly<Record<VoicePlanDto['state'], string>> = {
   proposed: 'It waits for your yes, at the computer.',
   approved: 'It is being carried out. Stop ends the plan: the sessions it started stay at work.',
-  paused: 'It is paused, and goes on from the computer. What had begun goes on to its end.',
+  paused: 'It is paused, and goes on from the computer. The sessions that have started go on to their end, and nothing else begins.',
   done: 'The plan is done.',
   stopped: 'The plan was stopped. The sessions it started are as they were.',
   withdrawn: 'The plan was taken away.',

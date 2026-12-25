@@ -41,7 +41,7 @@ async function isLink(file: string): Promise<boolean> {
 }
 
 /** A line of its own, whatever the last one ends with. */
-export async function appendLine(file: string, line: string): Promise<void> {
+async function appendLine(file: string, line: string): Promise<void> {
   if (await isLink(file)) refuse(NOT_A_FILE);
   const handle = await fs.open(file, constants.O_RDWR | constants.O_CREAT | constants.O_APPEND, 0o644);
   try {

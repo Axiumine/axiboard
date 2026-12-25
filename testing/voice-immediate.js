@@ -44,7 +44,7 @@ function worldOf(/** @type {World['projects']} */ projects) {
 
 /**
  * `answer`: what the window says to a command it is asked for. `lookedUp`: over when it is known where the user is. `ask`: the model, when there is one.
- * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer | Promise<AppCommandAnswer>; lookedUp?: () => Promise<void>; ask?: (said: string, by: string) => Promise<void>; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
+ * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer | Promise<AppCommandAnswer>; lookedUp?: () => Promise<void>; ask?: (said: string, by: string, audience: import('../src/main/voice/thinking').Audience) => Promise<void>; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
  */
 function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = () => ({ outcome: 'done' }), lookedUp = async () => {}, ask, voice: options = {} } = {}) {
   const app = createVoiceApp({ world, ...options });
@@ -62,7 +62,7 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
       fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
-    thinking: { isReady: () => ask !== undefined, ask: async ({ text, by }) => { await ask?.(text, by); }, send: (...args) => thinking.send(...args) },
+    thinking: { isReady: () => ask !== undefined, ask: async ({ text, by }, audience) => { await ask?.(text, by, audience); }, send: (...args) => thinking.send(...args) },
     projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
     changed: (turns) => { told.push(turns); }, byHand: what => `Press the microphone and say ${what}, or click`,
     log: { error: (...args) => { errors.push(args); } },

@@ -7,7 +7,7 @@
 // was closed, reloaded or is stuck, shows it no more.
 
 /** How long what a window said holds: it says it every quarter of a second. */
-export const FRESH_MS = 1500;
+const FRESH_MS = 1500;
 
 export class Sight {
   readonly #pages = new Map<number, { since: number; last: number }>();

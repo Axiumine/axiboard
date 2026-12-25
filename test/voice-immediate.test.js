@@ -158,6 +158,29 @@ test('several by a name: a numbered list, and the one that is said or clicked', 
   assert.deepEqual([app.ran.length, app.turn().state], [2, 'unknown'], 'it is chosen from once');
 });
 
+test('what the model finds by a name is a list as any other: the one that is chosen is opened, or it goes on with that', async (t) => {
+  clock(t);
+  const thingOf = (id, name, where) => ({ id, kind: 'session', name, where, opens: { kind: 'session', sessionId: id } });
+  const found = [thingOf('page', 'Login page', 'Session of Girasole'), thingOf('login', 'Login test', 'Session of Acme API')];
+  const wentOn = [];
+  const app = talkingTo({ ask: async (said, by, { offer, choose }) => {
+    if (said.startsWith('dove')) offer(found);
+    else choose({ action: 'Read', name: '' }, found.map(({ name, where }) => ({ name, where, goesOn: async ({ show }) => { wentOn.push(name); show({ state: 'done', outcome: 'It is green.' }); } })));
+  } });
+  await app.say('dove eravamo con il login');
+  const { state, isThinking, card } = app.turn();
+  assert.deepEqual([state, isThinking, app.ran], ['asks', false, []]);
+  assert.deepEqual(card, { title: 'This is what there is by that name. Which one do you want to open?', isChoice: true, rows: [{ text: 'Go to', name: 'Login page', detail: 'Session of Girasole' }, { text: 'Go to', name: 'Login test', detail: 'Session of Acme API' }] });
+  app.read(t);
+  await app.say('la seconda');
+  assert.deepEqual([app.ran, told(app.turn())], [[{ kind: 'session', sessionId: 'login' }], ['la seconda', 'Go to Login test', 'Done.', 'done']]);
+
+  await app.say('come vanno i test del login');
+  assert.deepEqual([app.turn().card.title, app.turn().card.rows.map(({ text, name }) => words(text, name))], ['Which one?', ['Read Login page', 'Read Login test']]);
+  await app.immediate.pick(app.turn().id, 1);
+  assert.deepEqual([wentOn, app.turn().outcome, app.ran.length], [['Login page'], 'It is green.', 1]);
+});
+
 test('a list goes with a no, a stop, or anything else that is said', async () => {
   const app = talkingTo();
   for (const [said, state] of [['no', 'done'], ['annulla', 'done'], ['bel tempo oggi', 'unknown'], ['apri le impostazioni', 'done']]) {

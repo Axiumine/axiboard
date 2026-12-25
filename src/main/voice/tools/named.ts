@@ -61,7 +61,7 @@ export function theOne<T extends Thing>({ same, part, near }: Record<keyof Found
 }
 
 /** What a reference stands for, when it is one of this kind. */
-export function idOf(conversation: VoiceConversation, kind: Known['kind'], given: string): string | null {
+function idOf(conversation: VoiceConversation, kind: Known['kind'], given: string): string | null {
   const found = conversation.resolve(given);
   return found?.kind === kind ? found.id : null;
 }

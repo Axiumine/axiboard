@@ -269,6 +269,16 @@ describe('the try', () => {
     expect(saved()).toEqual([]);
   });
 
+  test('shows no voice until the app says how loud it is', async () => {
+    voice.api.getListening.mockReturnValue(new Promise(() => {}));
+    await open();
+    await afterwards(() => { fireEvent.click(button('Try it')); });
+    expect(screen.getByRole('meter')).toHaveAttribute('value', '0');
+    voice.now.state = { ...OFF, mode: 'test', isHearing: true, isSpeaking: true, level: 0.5 };
+    await afterwards(() => { voice.listening.tell(structuredClone(voice.now)); });
+    expect(screen.getByRole('meter')).toHaveAttribute('value', '0.5');
+  });
+
   test('says when nothing was heard, and what went wrong', async () => {
     await open();
     await afterwards(() => { fireEvent.click(button('Try it')); });

@@ -1098,6 +1098,16 @@
           ]
         },
         {
+          "method": "onVoiceThinkersChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getVoiceThinkers",
+          "args": []
+        },
+        {
           "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
@@ -1106,6 +1116,16 @@
         {
           "method": "getCodexModels",
           "args": []
+        },
+        {
+          "method": "getLocalModel",
+          "args": []
+        },
+        {
+          "method": "onLocalModelChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "getExternalApps",

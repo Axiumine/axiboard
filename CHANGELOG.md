@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.33.0] - 2026-12-25
+
 ### Added
 
 - Settings › Voice › **Without asking**: choose what the voice does as soon as you say it, with no yes of yours: write, start sessions, stop sessions, carry out a plan, use the mouse and the keyboard, and do what cannot be undone. **Allow all** turns them on together. All of them are off until you choose.

@@ -82,7 +82,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Crashed windows** — A window whose page crashes loads again by itself, and its sessions keep running; after three crashes in five minutes it asks you first.
 - **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password. Axiboard Mobile and Axiboard Remote can check, download and restart to install the computer's update too (Settings › Application).
 - **Activity stats** — Heatmap of your coding activity across all projects.
-- **Check of the installation** — Settings › Application › **Installation** says whether what Axiboard works with on the computer is in order: Claude Code, Codex and OpenCode, gh and glab with their sign-in, codebase-memory-mcp, herdr-core, git-mq, the access from the phone and the data folder. Each row has a version, where the program comes from (Axiboard or the computer), what is wrong in plain words and, where one helps, a command to copy: Axiboard never runs it. A CLI turned off under CLI Agents is not a problem, and what you can do without is marked Optional. What cannot be told from there (a program that does not answer, a sign-in whose site is out of reach, sessions that start inside WSL) is marked Not known, and is not counted as a problem. The checks start when you reach the section, or with **Check again**, never at the app's start: three at a time, each with a time limit, and one that does not answer holds none of the others. Of the agents' CLIs only `--version` is run, by the name and from the shell a session starts with, so an alias or a function of yours counts. No account name, address, token or personal path is shown. **Show the log** opens the folder of the app's log. A paired phone and Axiboard Remote have the same list, to read, in Settings › Application. A new row goes in one place, `src/main/installation/parts.ts`.
+- **Check of the installation** — Settings › Application › **Installation** says whether what Axiboard works with on the computer is in order: Claude Code, Codex and OpenCode, gh and glab with their sign-in, codebase-memory-mcp, herdr-core, git-mq, the dictation engine, the microphone, Ollama with the model for spoken commands, Axiboard Screen on a Mac, the access from the phone and the data folder. Each row has a version, where the program comes from (Axiboard or the computer), what is wrong in plain words and, where one helps, a command to copy: Axiboard never runs it. A CLI turned off under CLI Agents is not a problem, and what you can do without is marked Optional, as is all that belongs to the voice while you do not use it. The check opens no microphone, asks the system for no permission, starts no dictation engine and loads no model. What cannot be told from there (a program that does not answer, a sign-in whose site is out of reach, sessions that start inside WSL, whether macOS lets Axiboard Screen see the screen) is marked Not known, and is not counted as a problem. The checks start when you reach the section, or with **Check again**, never at the app's start: three at a time, each with a time limit, and one that does not answer holds none of the others. Of the agents' CLIs only `--version` is run, by the name and from the shell a session starts with, so an alias or a function of yours counts. No account name, address, token or personal path is shown. **Show the log** opens the folder of the app's log. A paired phone and Axiboard Remote have the same list, to read, in Settings › Application. A new row goes in one place, `src/main/installation/parts.ts`.
 - **The database's space** — Settings › Application › **Database** says how much Axiboard's own database (`axiboard.db` in the data folder) takes on the disk, how much of it is empty and what fills the rest. What is deleted leaves empty room in the file, for new data: **Compact now** gives it back to the disk, in a few seconds. When Axiboard quits it does it by itself, if a fifth of the file and at least 50 MB are empty, unless it would take more than about ten seconds, or the app quits for an update or because the computer goes off. It needs free room on the disk for about twice the file. A paired phone and Axiboard Remote have the same section, in Settings › Application.
 
 ## Sessions
@@ -1113,12 +1113,14 @@ Axiboard writes what you say with a speech model that runs on this computer. It 
 | You open it with | Your words are |
 |---|---|
 | The microphone's button of a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
-| `Ctrl+Alt+V`, from any app | A command: the microphone closes when you stop speaking |
+| `Ctrl+Alt+V` (on Windows `Win+Alt+V`), from any app | A command: the microphone closes when you stop speaking |
 | "Axiboard" and what to do, with **Always listening** on | A command |
 
 So a text you dictate starts nothing, even when it begins with "Axiboard".
 
-While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone.
+While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone, and turns always listening off when it is on.
+
+**No sign, no microphone.** When the sign goes out of sight, as when `Cmd+H` hides Axiboard on a Mac, the microphone closes: a dictation or a command ends there, and what a dictation has written stays. The keys for a command bring Axiboard back, and its sign with it.
 
 ### The voice's window
 
@@ -1174,15 +1176,18 @@ They are always on one line and never sent: `Enter` is yours to press. A passwor
 
 ### Always listening
 
-Off until you turn it on in Settings › Voice. The microphone then stays open while Axiboard runs, and each sentence is checked for the name. One that does not begin with "Axiboard" is thrown away at once. Say the name alone, and what you say in the next eight seconds is the command. It stops while the screen is locked or the computer sleeps, and starts again after. When the microphone is unplugged or the engine changes, it opens again by itself, or its sign says why it cannot. A click on the sign turns it off for good.
+Off until you turn it on in Settings › Voice. The microphone then stays open while Axiboard runs, and each sentence is checked for the name. One that does not begin with "Axiboard" is thrown away at once. Say the name alone, and what you say in the next eight seconds is the command. It stops while its sign is out of sight, the screen is locked or the computer sleeps, and starts again after. When the microphone is unplugged, or you choose another engine that is ready, it opens again by itself, or its sign says why it cannot. When its engine is missing, it turns off and a notification says so: it stays off when the engine comes back, until you turn it on again on this computer. A click on the sign turns it off for good.
 
 ### What is kept
 
 Nothing: the sound and the words of a dictation are in memory only, never in a file or in the log. The command you say is shown in the voice's window with its outcome, until Axiboard quits. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
 
+On a Mac this holds back no other program: once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard, and Axiboard does not know of it. macOS shows an orange dot in the menu bar while any program uses the microphone.
+
 ### Where it differs
 
 - **macOS** asks for the microphone the first time it opens. If you said no, allow Axiboard in System Settings › Privacy & Security › Microphone.
+- **Windows** has `Win+Alt+V` for a command, as `Ctrl+Alt` is `AltGr` on many keyboards and writes characters such as @. Settings › Voice says so when you choose keys with `Ctrl+Alt`.
 - **Windows** may need the Microsoft Visual C++ Redistributable: Axiboard says so, with its address, when the engine does not start. Windows on Arm has no engine.
 - **Linux with Wayland**: the desktop decides on the keys that work from any app, and may ask you or say nothing. If they do nothing, look for Axiboard in its settings for global shortcuts. It also decides where the sign goes, and whether it stays above the other windows.
 - **Linux**: the desktop tells the system's login service (systemd-logind) that the screen is locked, and Axiboard asks it every few seconds: always listening stops a moment after. A program that locks the screen and tells nobody is not known: turn always listening off before you leave.

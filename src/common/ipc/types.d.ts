@@ -112,7 +112,13 @@ export type LspOpenAnswer =
   | ({ unavailable: string } & { [K in 'label' | 'message' | 'error' | 'install' | 'command' | 'projectId']?: string | undefined });
 
 /** What the code graph answers to editor-find-definition. */
-export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; name?: string; label?: string }[] }
+export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; column?: number; name?: string; label?: string }[] }
+
+/** What the code graph answers to editor-find-usages and editor-find-relatives: 1-based lines and columns; `more` when there are others. */
+export interface PlacesAnswer { error?: string; message?: string; more?: boolean; locations?: { file: string; line: number; column: number; name: string; label: string; text: string }[] }
+
+/** What it answers to editor-usage-counts: how many symbols use, and implement, each symbol of the file. */
+export interface UsageCountsAnswer { error?: string; message?: string; symbols?: { name: string; line: number; users: number; implementers: number }[] }
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
@@ -395,6 +401,9 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   onLanguageServersChanged(callback: (on: unknown) => void): Unsubscribe;
   lspApplyEdits(fileEdits?: unknown, options?: unknown): Promise<{ error?: string } | null | undefined>;
   editorFindDefinition(filePath?: unknown, word?: unknown): Promise<DefinitionAnswer | null>;
+  editorFindUsages(filePath?: unknown, at?: unknown): Promise<PlacesAnswer | null>;
+  editorFindRelatives(filePath?: unknown, at?: unknown, relation?: unknown): Promise<PlacesAnswer | null>;
+  editorUsageCounts(filePath?: unknown): Promise<UsageCountsAnswer | null>;
   editorFormat(request?: unknown): Promise<{ formatted?: string; unsupported?: boolean; ignored?: boolean; error?: string; message?: string } | null>;
   openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   shareFile(filePath?: unknown): Promise<unknown>;

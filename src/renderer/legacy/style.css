@@ -2079,6 +2079,11 @@ button.cm-status-item:disabled { cursor: default; }
 .cm-symbol-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cm-symbol-container { margin-left: auto; padding-left: 12px; color: var(--axc-plain-6a6a80); font-size: 11px; }
 .cm-symbol-empty { padding: 6px 8px; color: var(--axc-plain-7a7a90); font-size: 12px; }
+/* The usages and implementations of a symbol (editor/place-list.ts): Go to Symbol's list, wider, with each line's text. */
+.cm-place-list { width: min(760px, calc(100% - 24px)); }
+.cm-place-list .cm-symbol-row { padding-left: 8px; }
+.cm-place-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono-font, 'SF Mono', Menlo, monospace); }
+.cm-place-list .cm-symbol-container { flex-shrink: 0; }
 
 /* ========== SESSION GRID ========== */
 .message-search-bar { top: 44px; max-width: calc(100% - 24px); right: 12px; }

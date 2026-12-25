@@ -162,6 +162,7 @@
         "changeMarks": true,
         "hooks": [
           "back",
+          "edits",
           "forward",
           "openLocation",
           "remember"
@@ -699,6 +700,7 @@
         "changeMarks": true,
         "hooks": [
           "back",
+          "edits",
           "forward",
           "openLocation",
           "remember"

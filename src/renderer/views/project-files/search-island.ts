@@ -6,12 +6,17 @@
 import * as search from './search';
 import { goToFile } from './go-to-file';
 import { onQuickOpenShortcut, openQuickOpen } from './quick-open';
+import { closeSwitcher, onSwitcherKeydown, onSwitcherKeyup } from './switcher';
 import { registerKeys } from '../../app/keymap/keymap';
+import { listenOnThisWindow } from '../sidebar/owner-document';
 
 /** Calling it again changes nothing: a listener is added once. */
 export function installProjectFilesSearch(): void {
   // Installed before the sidebar bridge: this window only, as before (one function, so a second call adds nothing).
   registerKeys({ id: 'files-search', target: 'document', phase: 'capture', windows: 'this', handler: search.onFilesSearchShortcut as (event: KeyboardEvent) => void });
   registerKeys({ id: 'files-quick-open', target: 'document', phase: 'capture', windows: 'this', handler: onQuickOpenShortcut });
+  registerKeys({ id: 'files-switcher', target: 'document', phase: 'capture', windows: 'this', handler: onSwitcherKeydown });
+  registerKeys({ id: 'files-switcher-pick', type: 'keyup', target: 'document', phase: 'capture', windows: 'this', handler: onSwitcherKeyup });
+  listenOnThisWindow('window', 'blur', closeSwitcher);
   goToFile.run = openQuickOpen;
 }

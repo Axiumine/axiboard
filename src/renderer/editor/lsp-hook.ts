@@ -12,24 +12,25 @@
 //
 // Go to Definition (F12, Cmd/Ctrl+click): the server's answer when it has
 // one, else the code graph's (codebase-memory-mcp). One place opens at once,
-// several are listed. Go Back and Go Forward return (Ctrl+- and
+// several are listed; on the definition itself, its usages (go-to.ts). Go Back and Go Forward return (Ctrl+- and
 // Ctrl+Shift+- on macOS, Alt+Left and Alt+Right elsewhere) through the
 // editor's host (hooks.back / hooks.forward). Rename Symbol: F2.
 import { StateField, StateEffect, Compartment } from '@codemirror/state';
-import { EditorView, ViewPlugin, keymap, showDialog } from '@codemirror/view';
+import { EditorView, ViewPlugin, keymap } from '@codemirror/view';
+import type { Optional } from '../../common/maybe';
 import { present } from '../../common/present';
 import { messageIn } from '../../common/unknown-values';
 import type { LspOpenAnswer } from '../../common/ipc/types';
 import { loadAddon } from './addons';
 import { effectsOf } from './effects';
 import { editorContext, readPref, onPrefChange } from './prefs';
-import type { EditorContext, EditorHooks } from './prefs';
+import type { EditorContext } from './prefs';
 import { showEditorMenu } from './menu';
+import { flash, isAtCursor, openPlace } from './places';
+import type { Place } from './places';
+import { goToRelated } from './go-to';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
 import type { connect, LspState, LspPlace, LspConnection } from './addons/lsp';
-
-/** The members of T, each one optional and, where an answer lacks it, undefined (exactOptionalPropertyTypes). */
-type Optional<T> = { [K in keyof T]?: T[K] | undefined };
 
 /** What the status bar shows of the editor's server. */
 type LspStatus = Optional<{
@@ -42,9 +43,6 @@ type LspStatus = Optional<{
   projectId: string;
   sessionId: string;
 }>;
-
-/** A place to go to: a file and a 0-based line, with what the menu says of it. */
-type Place = { file: string; line: number; character?: number } & Optional<{ name: string; label: string }>
 
 /** An answer that refuses says why in `unavailable`; an empty one refuses nothing. */
 const isRefused = (answer: LspOpenAnswer): answer is Extract<LspOpenAnswer, { unavailable: string }> => !!answer.unavailable;
@@ -186,32 +184,7 @@ function linkOf(view: EditorView | null | undefined): LanguageServerLink | null 
   return view && typeof view.plugin === 'function' ? view.plugin(languageServerLink) : null;
 }
 
-// ── Messages ────────────────────────────────────────────────────────
-
-/** A short message at the top of the editor, gone after a few seconds. */
-function flash(view: EditorView, message: string) {
-  const { close } = showDialog(view, { label: message, top: true, class: 'cm-ax-flash' });
-  setTimeout(() => { try { view.dispatch({ effects: close }); } catch {} }, 3500);
-}
-
 // ── Go to Definition ────────────────────────────────────────────────
-
-/** Open a place: in this editor when it is its file, else through the host. */
-async function openPlace(view: EditorView, place: Place): Promise<void> {
-  const context = view.state.facet(editorContext);
-  const hooks: EditorHooks = context.hooks || {};
-  if (hooks.remember) hooks.remember();
-  if (place.file === context.file) {
-    const doc = view.state.doc;
-    const line = doc.line(Math.min(doc.lines, Math.max(1, place.line + 1)));
-    const pos = Math.min(line.to, line.from + (place.character || 0));
-    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }), userEvent: 'select.definition' });
-    view.focus();
-    return;
-  }
-  if (hooks.openLocation) await hooks.openLocation(place.file, { line: place.line + 1, column: (place.character || 0) + 1 });
-  else if (window.api && window.api.openFileWindow) window.api.openFileWindow(place.file);
-}
 
 /** Several places: a menu at the cursor. */
 function choosePlace(view: EditorView, places: Place[]) {
@@ -225,18 +198,25 @@ function choosePlace(view: EditorView, places: Place[]) {
   })), { x: coords.left, y: coords.bottom + 2 }, { onClose: () => view.focus() });
 }
 
-/** F12: the server's definition, else the code graph's. */
+/** Go to the definitions found; from a definition itself, to its usages. */
+function goToPlaces(view: EditorView, places: Place[], connection: LspConnection | null | undefined): Promise<void> | void {
+  const [first] = places;
+  if (first && places.every(place => isAtCursor(view, place))) return goToRelated(view, 'usages', connection);
+  return first && places.length === 1 ? openPlace(view, first) : choosePlace(view, places);
+}
+
+/** F12: the server's definition, else the code graph's; on the definition itself, its usages. */
 function goToDefinition(view: EditorView): boolean {
   const context = view.state.facet(editorContext);
   const { file: here } = context;
   if (!here) return false;
   void (async () => {
     const connection = linkOf(view)?.connection;
-    let places: Place[] | null = connection ? await connection.definitionAt(view) : null;
+    const places: Place[] | null = connection ? await connection.definitionAt(view) : null;
     if (places && places.length) {
       const openLocation = context.hooks?.openLocation?.bind(context.hooks);
       if (connection?.setOpener && openLocation) connection.setOpener(file => openLocation(file, {}));
-      return places.length === 1 ? openPlace(view, places[0]) : choosePlace(view, places);
+      return goToPlaces(view, places, connection);
     }
     const word = view.state.wordAt(view.state.selection.main.head);
     if (!word) return flash(view, 'No name under the cursor');
@@ -248,8 +228,7 @@ function goToDefinition(view: EditorView): boolean {
         : (result && result.message) || 'No definition found';
       return flash(view, places ? 'No definition found' : why);
     }
-    places = result.locations.map(l => ({ file: l.file, line: Math.max(0, l.line - 1), character: 0, name: l.name, label: l.label }));
-    return places.length === 1 ? openPlace(view, places[0]) : choosePlace(view, places);
+    return goToPlaces(view, result.locations.map(l => ({ file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label })), connection);
   })();
   return true;
 }

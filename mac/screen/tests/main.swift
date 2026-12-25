@@ -56,16 +56,23 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     var cancelled = 0
     var meanwhile: () -> Void = {}
     var codes: [String] = []
-    func unlock(code: String) async -> Bool { asked += 1; codes.append(code); meanwhile(); return says }
+    var forHands: [Bool] = []
+    func unlock(code: String, hands: Bool) async -> Bool { asked += 1; codes.append(code); forHands.append(hands); meanwhile(); return says }
     func cancel() { cancelled += 1 }
 }
 
 @MainActor final class World {
     let sight = FakeSight()
     let key = FakeKey()
+    let touch = FakeTouch()
+    var used: [[String]] = []
+    var touched = 0
     var now: TimeInterval = 1000
     var shown: [[String]] = []
-    lazy var desk = Desk(sight: sight, key: key, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
+    lazy var hands = Hands(Hands.Deps(
+        touch: touch, limits: limits, commander: 7, isAway: { [unowned self] in sight.isScreenLocked }, now: { [unowned self] in now },
+        pause: { [unowned self] seconds in now += seconds; touch.waits(seconds) }, changed: { [unowned self] in used.append($0) }, touched: { [unowned self] in touched += 1 }))
+    lazy var desk = Desk(sight: sight, key: key, hands: hands, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
 
     func ask(_ json: String) async -> Answer { await desk.answer(try! command(json)) }
     func why(_ json: String) async -> Refusal? { await ask(json).why }
@@ -102,8 +109,9 @@ await test("a command says what it asks, and one that is not known is still answ
     same(try command(#"{"id":2,"do":"allow","app":"Firefox"}"#).ask, .allow(.app("Firefox")))
     same(try command(#"{"id":2,"do":"allow","display":true}"#).ask, .allow(.display))
     same(try command(#"{"id":3,"do":"look","window":"12"}"#).ask, .look(window: "12"))
-    same(try command(#"{"id":3,"do":"unlock","code":"041"}"#).ask, .unlock(code: "041"))
-    for unknown in [#"{"id":4,"do":"unlock"}"#, #"{"id":4,"do":"unlock","code":"41"}"#, #"{"id":4,"do":"unlock","code":"4177"}"#, #"{"id":4,"do":"unlock","code":"4 \u2028"}"#, #"{"id":4,"do":"unlock","code":"٤١٧"}"#, #"{"id":4,"do":"press","key":"a"}"#, #"{"id":4,"do":"allow"}"#, #"{"id":4,"do":"look"}"#, #"{"id":4}"#] { same(try command(unknown).ask, .unknown) }
+    same(try command(#"{"id":3,"do":"unlock","code":"041"}"#).ask, .unlock(code: "041", hands: false))
+    same(try command(#"{"id":3,"do":"unlock-hands","code":"041"}"#).ask, .unlock(code: "041", hands: true))
+    for unknown in [#"{"id":4,"do":"unlock"}"#, #"{"id":4,"do":"unlock","code":"41"}"#, #"{"id":4,"do":"unlock","code":"4177"}"#, #"{"id":4,"do":"unlock","code":"4 \u2028"}"#, #"{"id":4,"do":"unlock","code":"٤١٧"}"#, #"{"id":4,"do":"press","key":"a"}"#, #"{"id":4,"do":"allow"}"#, #"{"id":4,"do":"look"}"#, #"{"id":4,"do":"begin"}"#, #"{"id":4,"do":"unlock-hands"}"#, #"{"id":4}"#] { same(try command(unknown).ask, .unknown) }
     same(try? command(#"{"do":"windows"}"#).id, nil)
 }
 
@@ -118,7 +126,7 @@ await test("nothing is answered before the two agree on a version") {
     same(await world.why(#"{"id":1,"do":"hello","version":2}"#), .version)
     let hello = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     same(hello.version, 1)
-    same(hello.can, ["see"])
+    same(hello.can, ["see", "act"])
     same(await world.why(#"{"id":1,"do":"press"}"#), .unknown)
 }
 
@@ -315,6 +323,8 @@ await test("the letters of a name are those the app keeps of it, which the list 
     same(letters(of: "เครื่องมือจัดการรหัสผ่าน"), "เครองมอจดการรหสผาน")
     same(letters(of: "Şifre Yöneticisi"), "şifreyöneticisi")
 }
+
+await testHands()
 
 print(failed == 0 ? "all passed" : "\(failed) failed")
 exit(failed == 0 ? 0 : 1)

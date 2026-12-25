@@ -11,16 +11,19 @@ final class Channel: @unchecked Sendable {
     private static let input: Int32 = 0
     private let output: Int32
     private let writing = DispatchQueue(label: "answers")
+    /// The app is gone.
+    private let ended: @Sendable () -> Void
 
     /// Takes the output for the answers: whatever a library prints goes nowhere.
-    init() {
+    init(ended: @escaping @Sendable () -> Void) {
+        self.ended = ended
         signal(SIGPIPE, SIG_IGN)
         output = dup(1)
         dup2(open("/dev/null", O_WRONLY), 1)
     }
 
     func send(_ answer: Answer) {
-        writing.async { [output] in
+        writing.async { [output, ended] in
             let frame = Frames.write(head: answer.head, body: answer.body)
             let isSent = frame.withUnsafeBytes { bytes in
                 var sent = 0
@@ -31,18 +34,18 @@ final class Channel: @unchecked Sendable {
                 }
                 return true
             }
-            if !isSent { exit(0) }
+            if !isSent { ended() }
         }
     }
 
     /// Reads for as long as the app is there, away from the main thread.
     func read(_ hear: @escaping @Sendable (Command) -> Void) {
-        Thread.detachNewThread {
+        Thread.detachNewThread { [ended] in
             var reader = CommandReader()
             var bytes = [UInt8](repeating: 0, count: Frames.mostHead)
             while true {
                 let count = Darwin.read(Self.input, &bytes, bytes.count)
-                guard count > 0, let commands = try? reader.read(Data(bytes[0..<count])).map({ try JSONDecoder().decode(Command.self, from: $0) }) else { exit(0) }
+                guard count > 0, let commands = try? reader.read(Data(bytes[0..<count])).map({ try JSONDecoder().decode(Command.self, from: $0) }) else { return ended() }
                 commands.forEach(hear)
             }
         }

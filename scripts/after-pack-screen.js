@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // @ts-check
-// after-pack-screen.js — builds the program that sees the screen of a Mac
-// (mac/screen, in Swift) into the packed app, as
+// after-pack-screen.js — builds the program that sees the screen of a Mac, and
+// uses its mouse and keyboard (mac/screen, in Swift), into the packed app, as
 // Contents/Helpers/<app> Screen.app: an app of its own, with an id of its own,
-// so that the permission to record the screen is given to it and not to
-// Axiboard, and to what Axiboard starts. scripts/sign-mac.mjs signs it, with no
-// entitlement at all.
+// so that the permissions for that are given to it and not to Axiboard, and to
+// what Axiboard starts. scripts/sign-mac.mjs signs it, with no entitlement at
+// all.
 //
 // It needs Xcode, or its command line tools. A build that cannot make it stops,
 // as for git-mq: an app without it could not look at the screen, and nobody
@@ -36,7 +36,9 @@ const { ARCH_NAMES, messageOf } = require('./after-pack-common');
 
 const ROOT = path.join(__dirname, '..');
 const SOURCE = path.join(ROOT, 'mac', 'screen', 'source');
-const PRIVATE_APPS = path.join(ROOT, 'src', 'main', 'screen', 'private-apps.json');
+const MAIN = path.join(ROOT, 'src', 'main');
+/** What the app and the program both go by. */
+const LISTS = [path.join(MAIN, 'screen', 'private-apps.json'), path.join(MAIN, 'hands', 'never-apps.json'), path.join(MAIN, 'hands', 'allowed-keys.json')];
 /** The oldest macOS with the calls it uses (SCScreenshotManager); the app runs on older ones, without it. */
 const OLDEST = '14.0';
 /** What src/main/screen/mac-program.ts starts. */
@@ -91,7 +93,7 @@ function buildScreenProgram(folder, app, run = execFileSync) {
   fs.rmSync(program, { recursive: true, force: true });
   for (const dir of ['MacOS', 'Resources']) fs.mkdirSync(path.join(contents, dir), { recursive: true });
   fs.writeFileSync(path.join(contents, 'Info.plist'), infoPlist(app));
-  fs.copyFileSync(PRIVATE_APPS, path.join(resources, path.basename(PRIVATE_APPS)));
+  for (const list of LISTS) fs.copyFileSync(list, path.join(resources, path.basename(list)));
   const icon = app.resources && path.join(app.resources, ICON);
   if (icon && fs.existsSync(icon)) fs.copyFileSync(icon, path.join(resources, ICON));
   const files = fs.readdirSync(SOURCE).filter(name => name.endsWith('.swift')).sort().map(name => path.join(SOURCE, name));

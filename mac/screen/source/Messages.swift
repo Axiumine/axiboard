@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the app asks and what it is answered. A new thing to ask (the mouse, the
-// keys) is a new "do" and a new word in "can": what is here stays as it is. A
-// change to what is here raises `version`, and the two then refuse each other.
+// What the app asks and what it is answered. A new thing to ask is a new "do",
+// and what a whole new kind of them needs a new word in "can": what is here
+// stays as it is. A change to what is here raises `version`, and the two then
+// refuse each other. What is asked of the hands is in HandsMessages.swift.
 
 import Foundation
 
 enum Protocol {
     static let version = 1
-    static let can = ["see"]
+    static let can = ["see", "act"]
 }
 
 /// What the user said yes to.
@@ -22,12 +23,13 @@ enum Ask: Equatable {
     case windows
     /// Has the system ask for the permission to record the screen.
     case askPermission
-    /// With what its question must show, so that the user knows it from another program's.
-    case unlock(code: String)
+    /// With what its question must show, so that the user knows it from another program's. `hands`: also the mouse and the keyboard.
+    case unlock(code: String, hands: Bool)
     case allow(Allowed)
     case look(window: String)
     case lookAtDisplay
     case stop
+    case hands(HandsAsk)
     case unknown
 }
 
@@ -40,7 +42,8 @@ struct Command: Decodable {
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: Keys.self)
         id = try fields.decode(Int.self, forKey: .id)
-        ask = Self.ask(in: fields)
+        let hands = try? HandsAsk(from: decoder)
+        ask = hands.map(Ask.hands) ?? Self.ask(in: fields)
     }
 
     /// Three digits and nothing else: it is shown to the user, in a question of the system's.
@@ -52,7 +55,7 @@ struct Command: Decodable {
         case "hello": return (try? fields.decode(Int.self, forKey: .version)).map(Ask.hello) ?? .unknown
         case "windows": return .windows
         case "ask-permission": return .askPermission
-        case "unlock": return text(.code).flatMap { isCode($0) ? .unlock(code: $0) : nil } ?? .unknown
+        case "unlock", "unlock-hands": return text(.code).flatMap { isCode($0) ? .unlock(code: $0, hands: text(.do) == "unlock-hands") : nil } ?? .unknown
         case "allow":
             if let app = text(.app) { return .allow(.app(app)) }
             return (try? fields.decode(Bool.self, forKey: .display)) == true ? .allow(.display) : .unknown
@@ -70,6 +73,7 @@ enum Refusal: String, Error, Encodable {
     case unknown
     case screenLocked = "screen-locked"
     case noPermission = "no-permission"
+    case noAccessibility = "no-accessibility"
     case notUnlocked = "not-unlocked"
     case notAllowed = "not-allowed"
     case isPrivate = "private"
@@ -129,9 +133,13 @@ struct Answer: Encodable {
     var width: Int?
     var height: Int?
     var area: Area?
+    var target: ToldTarget?
+    var act: Outcome?
+    var thing: Thing?
+    var copies: Int?
     var body = Data()
 
-    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area }
+    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area, target, act, thing, copies }
 
     init(id: Int) { self.id = id }
     init(id: Int, why: Refusal) { self.id = id; self.why = why; ok = false }

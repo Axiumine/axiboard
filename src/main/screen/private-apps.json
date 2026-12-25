@@ -1,6 +1,6 @@
 {
   "brands": [
-    "1password", "bitwarden", "buttercup", "dashlane", "enpass", "keepass", "keeperpassword", "keychainaccess", "kwalletmanager", "lastpass", "macpass",
+    "1password", "onepassword", "bitwarden", "buttercup", "dashlane", "enpass", "keepass", "keeperpassword", "keychainaccess", "kwalletmanager", "lastpass", "macpass",
     "nordpass", "padloc", "passbolt", "passwordsafe", "protonpass", "psono", "qtpass", "roboform", "seahorse", "securityagent", "stickypassword", "zohovault"
   ],
   "words": ["authy", "keeper", "passwords", "secrets", "strongbox"],

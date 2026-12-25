@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The limits of the program that sees the screen of a Mac (mac/screen/source),
-// tried by its own tests (mac/screen/tests) on a screen that is made up: no
+// The limits of the program that sees the screen of a Mac, and uses its mouse
+// and keyboard (mac/screen/source), tried by its own tests (mac/screen/tests) on
+// a screen, a mouse and a keyboard that are made up: no
 // permission, no window, no question to anyone, and a clock of their own. They
 // take a Mac with Xcode's tools and a few seconds, so only when asked:
 //
@@ -23,9 +24,9 @@ test('its limits hold', { skip }, () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'screen-limits-'));
   try {
     const tests = path.join(folder, 'tests');
-    const files = ['Frames', 'Messages', 'PrivateApps', 'Desk'].map(name => path.join(SCREEN, 'source', `${name}.swift`));
-    execFileSync('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-j4', '-module-name', 'AxiboardScreen', '-target', 'arm64-apple-macos14.0', ...files, path.join(SCREEN, 'tests', 'main.swift'), '-o', tests], { stdio: 'inherit' });
-    const { status, stdout } = spawnSync(tests, { encoding: 'utf8' });
+    const files = ['Frames', 'Messages', 'HandsMessages', 'PrivateApps', 'NeverApps', 'Acts', 'Hands', 'Desk'].map(name => path.join(SCREEN, 'source', `${name}.swift`));
+    execFileSync('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-j4', '-module-name', 'AxiboardScreen', '-target', 'arm64-apple-macos14.0', ...files, ...['main', 'HandsTests'].map(name => path.join(SCREEN, 'tests', `${name}.swift`)), '-o', tests], { stdio: 'inherit' });
+    const { status, stdout } = spawnSync(tests, [path.join(__dirname, '..', 'src', 'main', 'hands')], { encoding: 'utf8' });
     assert.equal(status, 0, stdout);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });

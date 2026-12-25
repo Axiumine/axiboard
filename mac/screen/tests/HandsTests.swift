@@ -1,0 +1,453 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The limits of the hands, tried with a mouse and a keyboard that are made up:
+// nothing here moves anything.
+
+import Foundation
+
+/// The lists of the app itself: src/main/hands, whose place the test is started with.
+func list<List: Decodable>(_ name: String) -> List {
+    try! JSONDecoder().decode(List.self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent(name)))
+}
+@MainActor let limits = Limits(never: list("never-apps.json"), privateApps: list("../screen/private-apps.json"), keys: list("allowed-keys.json"))
+
+func part(_ id: String, _ app: String, title: String? = nil, bundle: String? = nil, pid: Int32 = 50, isPlain: Bool = true) -> ScreenWindow {
+    ScreenWindow(id: id, app: app, bundle: bundle, title: title, pid: pid, area: place, isPlain: isPlain)
+}
+let numbers = part("1", "Numbers")
+let mail = part("2", "Mail")
+
+@MainActor final class FakeTouch: Touch {
+    var mayAct = true
+    var asked = 0
+    /// All that was done, in words.
+    var log: [String] = []
+    var at: (Place) -> ScreenWindow? = { _ in numbers }
+    var inFront: ScreenWindow? = numbers
+    var developers: Set<String> = []
+    var pointer = Place(x: 0, y: 0)
+    var mayWatch = true
+    var isWatching = false
+    var theirs = 0
+    var isHeld = false
+    var isSecret = false
+    var isComposing = false
+    var codes: [String: UInt16] = ["c": 8, "enter": 36, "escape": 53]
+    var found: Thing? = Thing(name: "Send", role: "button", isPassword: false)
+    var copies = 5
+    /// What happens after something was done, and as time goes by.
+    var onDo: (String) -> Void = { _ in }
+    var waits: (TimeInterval) -> Void = { _ in }
+
+    private func did(_ what: String) { log.append(what); onDo(what) }
+    private func text(_ at: Place) -> String { "\(Int(at.x)),\(Int(at.y))" }
+
+    func askToAct() { asked += 1 }
+    func under(_ at: Place) -> ScreenWindow? { self.at(at) }
+    func front() -> ScreenWindow? { inFront }
+    func canRunCommands(_ window: ScreenWindow) -> Bool { developers.contains(window.app) }
+    func raise(_ window: ScreenWindow) { did("raise \(window.id)") }
+    func isOnDisplay(_ at: Place) -> Bool { (0..<2000).contains(at.x) && (0..<1000).contains(at.y) }
+    func watch() -> Bool { isWatching = mayWatch; return mayWatch }
+    func unwatch() { isWatching = false }
+    func touches() -> Int { defer { theirs = 0 }; return theirs }
+    func move(to at: Place, holding button: Button?) { pointer = at; did("\(button == nil ? "to" : "drag to") \(text(at))") }
+    func press(_ button: Button, _ isDown: Bool, at: Place, time: Int) { pointer = at; did("\(button.rawValue) \(isDown ? "down" : "up") \(text(at))\(time > 1 ? " again" : "")") }
+    func turn(down: Bool, at: Place) { did("wheel \(down ? "down" : "up") \(text(at))") }
+    func code(of key: String, with held: [Modifier]) -> UInt16? { codes[key] }
+    func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier]) { did("\((held.map(\.rawValue) + [String(code)]).joined(separator: "+")) \(isDown ? "down" : "up")") }
+    func letter(_ letter: Character) { did("\"\(letter)\"") }
+    func thing(at place: Place?) async -> Thing? { did("look"); return found }
+    func letGoOfAll() { did("let go") }
+}
+
+extension World {
+    /// Unlocked for the hands, which may use Numbers.
+    func begin(_ apps: String = #"["Numbers"]"#, seconds: Int = 60) async {
+        _ = await ask(#"{"id":1,"do":"hello","version":1}"#)
+        _ = await ask(#"{"id":2,"do":"unlock-hands","code":"417"}"#)
+        same(await why(#"{"id":3,"do":"begin","apps":\#(apps),"seconds":\#(seconds)}"#), nil)
+    }
+    func act(_ act: String, id: String = "1", app: String = "Numbers") async -> Outcome? {
+        await ask(#"{"id":4,"do":"act","act":\#(act),"on":{"id":"\#(id)","app":"\#(app)"}}"#).act
+    }
+}
+
+func ended(_ why: Why, _ did: Int = 0, app: String? = nil, never: WhyNever? = nil) -> Outcome { Outcome(done: false, why: why, did: did, app: app, never: never) }
+
+let click = #"{"act":"click","at":{"x":10,"y":20},"button":"left","times":1}"#
+let drag = #"{"act":"drag","from":{"x":0,"y":0},"to":{"x":140,"y":0}}"#
+func typing(_ text: String) -> String { #"{"act":"type","text":"\#(text)"}"# }
+func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","keys":{"with":[\#(held)],"key":"\#(key)"}}"# }
+
+@MainActor func testHands() async {
+    await testWhoMayBegin()
+    await testActs()
+    await testWhatEndsAnAct()
+    await testLettingGo()
+    await testWhatIsNeverTouched()
+    await testWhatIsTold()
+}
+
+@MainActor private func testWhoMayBegin() async {
+    await test("to see the screen is no yes to use it: the hands are unlocked by a question that says so") {
+        let world = World()
+        await world.open()
+        let begin = #"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#
+        same(await world.why(begin), .notUnlocked)
+        same(await world.why(#"{"id":2,"do":"unlock-hands","code":"418"}"#), nil)
+        same(await world.why(#"{"id":2,"do":"unlock-hands","code":"419"}"#), nil)
+        same(world.key.forHands, [false, true])
+        same(await world.why(begin), nil)
+        // And the one of the hands is enough to see.
+        let other = World()
+        await other.begin()
+        same(await other.why(#"{"id":2,"do":"unlock","code":"418"}"#), nil)
+        same(other.key.asked, 1)
+    }
+
+    await test("a no, a stop meanwhile, or a Mac that does not let it, unlock nothing") {
+        for spoil in [{ $0.key.says = false }, { world in world.key.meanwhile = { world.desk.stop() } }, { $0.touch.mayAct = false }] as [(World) -> Void] {
+            let world = World()
+            _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
+            spoil(world)
+            same(await world.ask(#"{"id":2,"do":"unlock-hands","code":"417"}"#).ok, false)
+            world.touch.mayAct = true
+            same(await world.why(#"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#), .notUnlocked)
+        }
+    }
+
+    await test("the system is asked for the permission only when it is not there, and never by itself") {
+        let world = World()
+        world.touch.mayAct = false
+        _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
+        same(await world.why(#"{"id":2,"do":"unlock-hands","code":"417"}"#), .noAccessibility)
+        same(world.touch.asked, 0)
+        same(await world.why(#"{"id":2,"do":"ask-to-act"}"#), nil)
+        world.touch.mayAct = true
+        _ = await world.ask(#"{"id":2,"do":"ask-to-act"}"#)
+        same(world.touch.asked, 1)
+    }
+
+    await test("a permit is for programs that have a name and may be used, and is of no use without one who watches") {
+        let world = World()
+        await world.begin()
+        for (apps, why) in [("[]", .unknown), (#"["Numbers",""]"#, .unknown), (#"["Numbers","Terminal"]"#, .notAllowed), (#"["Axiboard"]"#, .notAllowed), (#"["1Password"]"#, .notAllowed)] as [(String, Refusal)] {
+            same(await world.why(#"{"id":3,"do":"begin","apps":\#(apps),"seconds":60}"#), why)
+        }
+        same(await world.why(#"{"id":3,"do":"begin","apps":["Numbers"],"seconds":0}"#), .unknown)
+        world.touch.mayWatch = false
+        same(await world.why(#"{"id":3,"do":"begin","apps":["Mail"],"seconds":60}"#), .failed)
+        world.sight.isScreenLocked = true
+        same(await world.why(#"{"id":3,"do":"begin","apps":["Mail"],"seconds":60}"#), .screenLocked)
+        same(await World().why(#"{"id":3,"do":"begin","apps":["Mail"],"seconds":60}"#), .version)
+    }
+
+    await test("a permit lasts as long as it says, and never longer than fifteen minutes; the sign says so") {
+        for (seconds, most) in [(60, 60.0), (100_000, 900.0)] {
+            let world = World()
+            await world.begin(seconds: seconds)
+            same(world.used, [["Numbers"]])
+            world.now += most - 1
+            same(await world.act(click), Outcome())
+            world.now += 1
+            same(await world.act(click), ended(.stopped))
+            world.hands.look()
+            same(world.used, [["Numbers"], []])
+            same(world.touch.isWatching, false)
+        }
+    }
+
+    await test("an end takes the permit back, and the lock the yes of the user too") {
+        let world = World()
+        await world.begin()
+        _ = await world.ask(#"{"id":5,"do":"end"}"#)
+        same(await world.act(click), ended(.stopped))
+        same(world.touch.isWatching, false)
+        same(await world.why(#"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#), nil)
+        // A stop that waits for its turn is not for a permit that came after it.
+        _ = await world.ask(#"{"id":5,"do":"stop"}"#)
+        same(await world.act(click), Outcome())
+        world.desk.lock()
+        same(await world.why(#"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#), .notUnlocked)
+        same(world.touch.log.count, 3)
+    }
+
+    await test("while the hands have a permit more pictures may be taken") {
+        let world = World()
+        await world.open()
+        await world.begin()
+        for _ in 0..<Desk.mostPicturesForHands { same(await world.why(look), nil) }
+        same(await world.why(look), .often)
+        world.now += 61
+        world.hands.end()
+        for _ in 0..<Desk.mostPictures { same(await world.why(look), nil) }
+        same(await world.why(look), .often)
+    }
+}
+
+@MainActor private func testActs() async {
+    await test("a click goes to its place, and a double one says that it is") {
+        let world = World()
+        await world.begin()
+        same(await world.act(click), Outcome())
+        same(world.touch.log, ["to 10,20", "left down 10,20", "left up 10,20"])
+        world.touch.log = []
+        same(await world.act(#"{"act":"click","at":{"x":1,"y":2},"button":"right","times":2}"#), Outcome())
+        same(world.touch.log, ["to 1,2", "right down 1,2", "right up 1,2", "right down 1,2 again", "right up 1,2 again"])
+    }
+
+    await test("a drag goes there step by step, and the wheel turns a notch at a time") {
+        let world = World()
+        await world.begin()
+        same(await world.act(drag), Outcome())
+        same(world.touch.log.count, 17)
+        same(Array(world.touch.log.prefix(3)), ["to 0,0", "left down 0,0", "drag to 10,0"])
+        same(Array(world.touch.log.suffix(2)), ["drag to 140,0", "left up 140,0"])
+        world.touch.log = []
+        same(await world.act(#"{"act":"scroll","at":{"x":5,"y":5},"by":-2}"#), Outcome())
+        same(world.touch.log, ["to 5,5", "wheel up 5,5", "wheel up 5,5"])
+    }
+
+    await test("a text goes letter by letter, and a key with what is held under it") {
+        let world = World()
+        await world.begin()
+        same(await world.act(typing("Perché 👩‍👧")), Outcome())
+        same(world.touch.log, ["\"P\"", "\"e\"", "\"r\"", "\"c\"", "\"h\"", "\"é\"", "\" \"", "\"👩‍👧\""])
+        world.touch.log = []
+        same(await world.act(pressing("c", #""main""#)), Outcome())
+        same(await world.act(pressing("enter")), Outcome())
+        same(world.touch.log, ["main+8 down", "main+8 up", "36 down", "36 up"])
+        same(await world.act(pressing("v", #""main""#)), ended(.failed))
+    }
+
+    await test("what may not be pressed or typed is refused here too, whoever asks") {
+        let world = World()
+        await world.begin()
+        let acts = [
+            pressing("space", #""main""#), pressing("tab", #""main""#), pressing("q", #""main""#), pressing("c"), pressing("c", #""main","main""#), pressing("escape", #""main","alt""#),
+            typing(""), typing(#"a\n"#), typing(#"a\u001b"#), typing(#"a\u202eb"#), typing(#"a\u2028"#), typing(String(repeating: "a", count: 501)),
+            #"{"act":"scroll","at":{"x":5,"y":5},"by":0}"#, #"{"act":"scroll","at":{"x":5,"y":5},"by":11}"#, #"{"act":"click","at":{"x":5,"y":5},"button":"left","times":3}"#,
+        ]
+        for act in acts { same(await world.act(act), ended(.failed)) }
+        for act in [#"{"act":"run"}"#, #"{"act":"click"}"#, pressing("c", #""ctrl""#)] { same(await world.act(act), nil) }
+        same(world.touch.log, [])
+    }
+}
+
+@MainActor private func testWhatEndsAnAct() async {
+    await test("whose the window is is asked before each thing") {
+        for (act, did) in [(click, 0), (drag, 0), (#"{"act":"scroll","at":{"x":5,"y":5},"by":2}"#, 0), (typing("ab"), 0), (pressing("enter"), 0)] {
+            let world = World()
+            await world.begin()
+            (world.touch.at, world.touch.inFront) = ({ _ in mail }, mail)
+            same(await world.act(act), ended(.other, did, app: "Mail"))
+            (world.touch.at, world.touch.inFront) = ({ _ in nil }, nil)
+            same(await world.act(act), ended(.other, did))
+            (world.touch.at, world.touch.inFront) = ({ _ in part("9", "Numbers") }, part("9", "Numbers"))
+            same(await world.act(act), ended(.other, did, app: "Numbers"))
+            same(world.touch.log, [])
+            let menu = part("9", "Numbers", isPlain: false)
+            (world.touch.at, world.touch.inFront) = ({ _ in menu }, menu)
+            same(await world.act(act), Outcome())
+        }
+    }
+
+    await test("a window that comes in the way in the middle of it ends it there") {
+        let world = World()
+        await world.begin()
+        world.touch.onDo = { if $0 == "\"b\"" { world.touch.inFront = mail } }
+        same(await world.act(typing("abc")), ended(.other, 2, app: "Mail"))
+        world.touch.onDo = { if $0.hasPrefix("to") { world.touch.at = { _ in mail } } }
+        same(await world.act(click), ended(.other, 0, app: "Mail"))
+        same(await world.act(click, id: "2", app: "Mail"), ended(.other, 0, app: "Mail"))
+    }
+
+    await test("a place outside every display is refused, and not moved to an edge") {
+        let world = World()
+        await world.begin()
+        same(await world.act(#"{"act":"click","at":{"x":-1,"y":20},"button":"left","times":1}"#), ended(.other))
+        same(world.touch.log, [])
+    }
+
+    await test("nothing is typed or pressed while a password is, nor typed through an input method") {
+        let world = World()
+        await world.begin()
+        world.touch.isSecret = true
+        same(await world.act(typing("a")), ended(.never, app: "Numbers", never: .asks))
+        same(await world.act(pressing("enter")), ended(.never, app: "Numbers", never: .asks))
+        same(world.touch.log, [])
+        world.touch.isSecret = false
+        world.touch.isComposing = true
+        same(await world.act(typing("a")), ended(.composing))
+        same(await world.act(pressing("enter")), Outcome())
+    }
+
+    await test("somebody at the mouse, a stop, the lock, the time: each ends it, and says how far it came") {
+        let ends: [((World) -> Void, Why)] = [
+            ({ $0.touch.theirs = 1 }, .user), ({ $0.hands.end() }, .stopped), ({ $0.sight.isScreenLocked = true }, .stopped), ({ $0.now += 61 }, .stopped), ({ $0.now += 31 }, .failed),
+        ]
+        for (end, why) in ends {
+            let world = World()
+            await world.begin()
+            world.touch.onDo = { if $0 == "\"b\"" { end(world) } }
+            same(await world.act(typing("abcd")), ended(why, 2))
+        }
+    }
+
+    await test("an act that is asked for before an end does not begin after it, also when a new permit is there by then") {
+        let world = World()
+        await world.begin()
+        let going = world.hands.start(.type("abc"), on: On(id: "1", app: "Numbers"))
+        world.hands.end()
+        try world.hands.begin(apps: ["Numbers"], seconds: 60)
+        same(await going.value, ended(.stopped))
+        let first = world.hands.start(.type("abc"), on: On(id: "1", app: "Numbers"))
+        same(await world.act(click), ended(.failed))
+        same(await first.value, Outcome())
+    }
+
+    await test("what the user holds down is waited for, and then it is theirs") {
+        let world = World()
+        await world.begin()
+        world.touch.isHeld = true
+        same(await world.act(click), ended(.user))
+        world.touch.waits = { _ in world.touch.isHeld = false }
+        world.touch.isHeld = true
+        same(await world.act(click), Outcome())
+    }
+}
+
+@MainActor private func testLettingGo() async {
+    await test("however it ends nothing stays down, and nothing is dropped where the user took the mouse") {
+        let ends: [((World) -> Void, Why)] = [
+            ({ $0.touch.theirs = 1 }, .user), ({ $0.hands.end() }, .stopped), ({ $0.desk.lock() }, .stopped), ({ $0.touch.isWatching = false; $0.now += 31 }, .failed),
+        ]
+        for (end, why) in ends {
+            let world = World()
+            await world.begin()
+            let take = { (what: String) in
+                guard what == "drag to 50,0" else { return }
+                world.touch.pointer = Place(x: 900, y: 900)
+                end(world)
+            }
+            world.touch.onDo = take
+            same(await world.act(drag), ended(why, 1))
+            same(Array(world.touch.log.suffix(3)), ["drag to 50,0", "left up 0,0", "to 900,900"])
+        }
+    }
+
+    await test("where it was taken another window may be now: then it is the last place that is still that window's, or where the mouse is, given up with Escape first") {
+        for (isIts, last) in [({ $0 == 40 }, ["left up 40,0", "to 900,900"]), ({ _ in false }, ["53 down", "53 up", "left up 900,900"])] as [((Double) -> Bool, [String])] {
+            let world = World()
+            await world.begin()
+            world.touch.onDo = { what in
+                guard what == "drag to 40,0" else { return }
+                world.touch.pointer = Place(x: 900, y: 900)
+                world.touch.at = { isIts($0.x) ? numbers : mail }
+            }
+            same(await world.act(drag), ended(.other, 1, app: "Mail"))
+            same(Array(world.touch.log.suffix(last.count)), last)
+        }
+    }
+
+    await test("a click and a key that are cut short go up too, once") {
+        let world = World()
+        await world.begin()
+        world.touch.onDo = { if $0 == "left down 10,20" || $0 == "36 down" { world.touch.theirs = 1 } }
+        same(await world.act(click), ended(.user, 1))
+        same(await world.act(pressing("enter")), ended(.user, 1))
+        same(world.touch.log, ["to 10,20", "left down 10,20", "left up 10,20", "36 down", "36 up"])
+    }
+
+    await test("what a program that died left down is let go of without a permit") {
+        let world = World()
+        _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
+        same(await world.why(#"{"id":2,"do":"let-go"}"#), nil)
+        world.touch.mayAct = false
+        same(await world.why(#"{"id":2,"do":"let-go"}"#), nil)
+        same(world.touch.log, ["let go"])
+    }
+}
+
+@MainActor private func testWhatIsNeverTouched() async {
+    await test("no permit is enough for what is never touched") {
+        let windows: [(ScreenWindow, WhyNever)] = [
+            (part("1", "Numbers", pid: 7), .ours), (part("1", "Numbers", bundle: "com.apple.Terminal"), .commands), (part("1", "Numbers", bundle: "com.agilebits.onepassword7"), .passwords),
+            (part("1", "Numbers", title: "DevTools - example.com"), .commands), (part("1", "Numbers", bundle: "com.apple.systempreferences"), .settings),
+        ]
+        for (window, why) in windows {
+            let world = World()
+            await world.begin()
+            (world.touch.at, world.touch.inFront) = ({ _ in window }, window)
+            for act in [click, typing("a")] { same(await world.act(act), ended(.never, app: "Numbers", never: why)) }
+            same(world.touch.log, [])
+        }
+        let world = World()
+        await world.begin()
+        world.touch.developers = ["Numbers"]
+        same(await world.act(click), ended(.never, app: "Numbers", never: .commands))
+    }
+
+    await test("a program is known by its name in any of the languages, with the accents written either way, or by its id") {
+        let why = { (app: String, bundle: String?) in limits.never.why(part("1", app, bundle: bundle)) }
+        for (app, wanted) in [
+            ("Terminal", .commands), ("Terminale", .commands), ("iTerm2", .commands), ("Impostazioni di Sistema", .settings), ("Réglages Système", .settings), ("Re\u{301}glages Syste\u{300}me", .settings),
+            ("Accesso Portachiavi", .passwords), ("Passwords", .passwords), ("SecurityAgent", .asks), ("Spotlight", .opens), ("Dock", .opens), ("TeamViewer", .elsewhere), ("", .unknown), ("…", .unknown),
+        ] as [(String, WhyNever)] { same(why(app, nil), wanted) }
+        same(why("Qualcosa", "com.googlecode.iterm2"), .commands)
+        same(why("Qualcosa", "com.apple.dock"), .opens)
+        for app in ["Numbers", "Mail", "Safari", "Promemoria", "Cinema"] { same(why(app, "com.example.app"), nil) }
+    }
+
+    await test("a program that is for developers, or that opens files to run them, can run commands") {
+        same(canRunCommands(["LSApplicationCategoryType": "public.app-category.developer-tools"]), true)
+        same(canRunCommands(["CFBundleDocumentTypes": [["CFBundleTypeRole": "Editor"], ["CFBundleTypeRole": "Shell"]]]), true)
+        same(canRunCommands(["LSApplicationCategoryType": "public.app-category.productivity", "CFBundleDocumentTypes": [["CFBundleTypeRole": "Editor"]]]), false)
+    }
+}
+
+@MainActor private func testWhatIsTold() async {
+    await test("whose a window is is told without its title, and what is there only of what may be used") {
+        let world = World()
+        _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
+        world.touch.at = { _ in part("4", "Numbers", title: "Salaries", bundle: "com.apple.Numbers", isPlain: false) }
+        let head = String(decoding: await world.ask(#"{"id":2,"do":"under","at":{"x":1,"y":2}}"#).head, as: UTF8.self)
+        same(head, #"{"id":2,"ok":true,"target":{"app":"Numbers","bundle":"com.apple.Numbers","id":"4","isMenu":true,"pid":50}}"#)
+        same(await world.ask(#"{"id":2,"do":"front"}"#).target, ToldTarget(numbers))
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
+        await world.begin()
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, world.touch.found)
+        same(await world.ask(#"{"id":2,"do":"what-is"}"#).thing, world.touch.found)
+        world.touch.inFront = mail
+        same(await world.ask(#"{"id":2,"do":"what-is"}"#).thing, nil)
+        world.touch.onDo = { if $0 == "look" { world.hands.end() } }
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
+        same(await world.ask(#"{"id":2,"do":"copies"}"#).copies, 5)
+    }
+
+    await test("only a window it may use is brought to the front") {
+        let world = World()
+        world.sight.shown = [numbers, mail]
+        await world.begin()
+        same(await world.why(#"{"id":2,"do":"raise","window":"1"}"#), nil)
+        same(await world.why(#"{"id":2,"do":"raise","window":"2"}"#), .notAllowed)
+        same(await world.why(#"{"id":2,"do":"raise","window":"3"}"#), .gone)
+        same(world.touch.log, ["raise 1"])
+    }
+
+    await test("somebody at the mouse between two acts is told of, once in a while, and what came before the permit is not") {
+        let world = World()
+        world.touch.theirs = 1
+        await world.begin()
+        world.hands.look()
+        same(world.touched, 0)
+        for _ in 0..<5 { world.touch.theirs = 1; world.hands.look(); world.now += 0.03 }
+        same(world.touched, 2)
+        world.hands.end()
+        world.touch.theirs = 1
+        world.now += 1
+        world.hands.look()
+        same(world.touched, 2)
+    }
+}

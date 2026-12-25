@@ -41,7 +41,9 @@ test('the program is an app in the app, with its name, its id and its version', 
   assert.match(about, /<key>LSUIElement<\/key>\n {2}<true\/>/);
   assert.equal(fs.readFileSync(inProgram('MacOS', 'axiboard-screen'), 'utf8'), 'the program');
   assert.equal(fs.readFileSync(inProgram('Resources', 'icon.icns'), 'utf8'), 'the icon');
-  assert.deepEqual(JSON.parse(fs.readFileSync(inProgram('Resources', 'private-apps.json'), 'utf8')), require('../src/main/screen/private-apps.json'));
+  for (const list of ['screen/private-apps.json', 'hands/never-apps.json', 'hands/allowed-keys.json']) {
+    assert.deepEqual(JSON.parse(fs.readFileSync(inProgram('Resources', path.basename(list)), 'utf8')), require(`../src/main/${list}`));
+  }
   const [[file, args]] = ran;
   assert.deepEqual([file, args[0]], ['/usr/bin/xcrun', 'swiftc']);
   assert.ok(args.includes('arm64-apple-macos14.0'));
@@ -56,7 +58,7 @@ test('the one of a test package is another app to macOS, and what was there befo
   fs.writeFileSync(inProgram('Resources', 'old'), '');
   await pack();
   assert.match(fs.readFileSync(inProgram('Info.plist'), 'utf8'), /com\.axiumine\.axiboard\.test\.screen/);
-  assert.deepEqual(fs.readdirSync(inProgram('Resources')), ['private-apps.json']);
+  assert.deepEqual(fs.readdirSync(inProgram('Resources')).sort(), ['allowed-keys.json', 'never-apps.json', 'private-apps.json']);
 });
 
 test('only an app for a Mac with an Apple processor has it, or none when it is left out on purpose', async (t) => {

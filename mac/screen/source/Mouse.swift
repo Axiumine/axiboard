@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The mouse and the keyboard of this Mac. Each click says where it is, and each
+// key what is held under it, so that nothing the user moves or holds at that
+// moment goes with it. A text goes as letters, never as keys. What may be done,
+// and when, is decided before (Hands.swift).
+
+import AppKit
+import Carbon
+
+@MainActor final class Mouse: Touch {
+    /// Keys that a real keyboard sends with these marks: programs look for them.
+    private static let marks: [Int: CGEventFlags] = Dictionary(uniqueKeysWithValues:
+        [kVK_UpArrow, kVK_DownArrow, kVK_LeftArrow, kVK_RightArrow].map { ($0, [.maskNumericPad, .maskSecondaryFn]) }
+            + [kVK_Home, kVK_End, kVK_PageUp, kVK_PageDown, kVK_ForwardDelete].map { ($0, .maskSecondaryFn) })
+    private static let held: [Modifier: CGEventFlags] = [.main: .maskCommand, .shift: .maskShift, .alt: .maskAlternate]
+    private static let holding: CGEventFlags = [.maskCommand, .maskShift, .maskAlternate, .maskControl]
+
+    private let windows: () -> [ScreenWindow]
+    private let watcher = Watch()
+    private let source: CGEventSource?
+    private var runCommands: [Int32: Bool] = [:]
+    /// Those that were asked to tell what their windows hold.
+    private var told: Set<Int32> = []
+    /// What one of them needs to have it ready, in seconds.
+    private static let telling = 0.3
+
+    init(windows: @escaping () -> [ScreenWindow]) {
+        self.windows = windows
+        source = CGEventSource(stateID: .privateState)
+        source?.userData = Watch.mark
+        // Without it the system would not hear the user for a moment after each thing done here.
+        source?.localEventsSuppressionInterval = 0
+    }
+
+    var mayAct: Bool { AXIsProcessTrusted() }
+
+    func askToAct() { AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary) }
+
+    // --- What is where ---
+
+    func under(_ at: Place) -> ScreenWindow? {
+        // AppKit counts from the bottom of the first display.
+        let place = NSPoint(x: at.x, y: CGDisplayBounds(CGMainDisplayID()).height - at.y)
+        let number = String(NSWindow.windowNumber(at: place, belowWindowWithWindowNumber: 0))
+        return windows().first { $0.id == number }
+    }
+
+    /// What lies over the middle of it and is no window of a program, such as what opens programs, may take the keys first.
+    func front() -> ScreenWindow? {
+        guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid,
+              let number = program.other(kAXFocusedUIElementAttribute)?.window ?? program.other(kAXFocusedWindowAttribute)?.window,
+              let window = windows().first(where: { $0.id == number && $0.pid == pid }) else { return nil }
+        let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2))
+        return over.flatMap { $0.isPlain || $0.pid == pid ? nil : $0 } ?? window
+    }
+
+    func canRunCommands(_ window: ScreenWindow) -> Bool {
+        if let known = runCommands[window.pid] { return known }
+        let info = NSRunningApplication(processIdentifier: window.pid)?.bundleURL.flatMap(Bundle.init)?.infoDictionary ?? [:]
+        let can = AxiboardScreen.canRunCommands(info)
+        runCommands[window.pid] = can
+        return can
+    }
+
+    func raise(_ window: ScreenWindow) {
+        let program = Element.program(window.pid)
+        program.others(kAXWindowsAttribute).first { $0.window == window.id }?.press(kAXRaiseAction)
+        program.turnOn(kAXFrontmostAttribute)
+    }
+
+    func isOnDisplay(_ at: Place) -> Bool {
+        var count: UInt32 = 0
+        return CGGetDisplaysWithPoint(CGPoint(at), 0, nil, &count) == .success && count > 0
+    }
+
+    var pointer: Place {
+        let at = CGEvent(source: nil)?.location ?? .zero
+        return Place(x: at.x, y: at.y)
+    }
+
+    /// A password that is being typed is one, whatever the program says of its field.
+    func thing(at place: Place?) async -> Thing? {
+        guard let pid = (place.map(under) ?? front())?.pid else { return nil }
+        // One made with Electron says what is in its windows only when it is asked to.
+        if told.insert(pid).inserted, Element.program(pid).turnOn("AXManualAccessibility") { try? await Task.sleep(for: .seconds(Self.telling)) }
+        // Away from the main thread: a program that is slow to answer holds no stop up.
+        let thing = await Task.detached {
+            let found = place.map { Element.system.at($0) } ?? Element.system.other(kAXFocusedUIElementAttribute)
+            return found.flatMap(Things.thing)
+        }.value
+        return place == nil && isSecret ? Thing(name: thing?.name ?? "", role: thing?.role ?? "", isPassword: true) : thing
+    }
+
+    var copies: Int { NSPasteboard.general.changeCount }
+
+    // --- Whoever else is there ---
+
+    func watch() -> Bool {
+        // A number a program had may be another's by now.
+        (runCommands, told) = ([:], [])
+        return source != nil && watcher.start()
+    }
+
+    func unwatch() { watcher.stop() }
+    func touches() -> Int { watcher.take() }
+
+    var isHeld: Bool {
+        let isButtonDown = [CGMouseButton.left, .right, .center].contains { CGEventSource.buttonState(.hidSystemState, button: $0) }
+        return isButtonDown || !CGEventSource.flagsState(.hidSystemState).isDisjoint(with: Self.holding)
+    }
+
+    var isSecret: Bool { IsSecureEventInputEnabled() }
+    var isComposing: Bool { Keyboard.isComposing }
+
+    // --- What it does ---
+
+    func move(to at: Place, holding button: Button?) {
+        let kind: CGEventType = switch button {
+        case .left: .leftMouseDragged
+        case .right: .rightMouseDragged
+        case nil: .mouseMoved
+        }
+        post(CGEvent(mouseEventSource: source, mouseType: kind, mouseCursorPosition: CGPoint(at), mouseButton: button == .right ? .right : .left))
+    }
+
+    func press(_ button: Button, _ isDown: Bool, at: Place, time: Int) {
+        let kind: CGEventType = button == .left ? (isDown ? .leftMouseDown : .leftMouseUp) : (isDown ? .rightMouseDown : .rightMouseUp)
+        let event = CGEvent(mouseEventSource: source, mouseType: kind, mouseCursorPosition: CGPoint(at), mouseButton: button == .right ? .right : .left)
+        event?.setIntegerValueField(.mouseEventClickState, value: Int64(time))
+        post(event)
+    }
+
+    func turn(down: Bool, at: Place) {
+        let event = CGEvent(scrollWheelEvent2Source: source, units: .line, wheelCount: 1, wheel1: down ? -1 : 1, wheel2: 0, wheel3: 0)
+        event?.location = CGPoint(at)
+        post(event)
+    }
+
+    func code(of key: String, with held: [Modifier]) -> UInt16? { Keyboard.code(of: key, with: held) }
+
+    func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier]) {
+        post(CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: isDown), held.reduce(Self.marks[Int(code)] ?? []) { $0.union(Self.held[$1] ?? []) })
+    }
+
+    func letter(_ letter: Character) {
+        let units = Array(String(letter).utf16)
+        for isDown in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: isDown)
+            event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+            post(event)
+        }
+    }
+
+    /// What is down for the programs and not on the user's own mouse and keyboard.
+    func letGoOfAll() {
+        for (button, native) in [(Button.left, CGMouseButton.left), (.right, .right)] where isLeft({ CGEventSource.buttonState($0, button: native) }) { press(button, false, at: pointer, time: 1) }
+        for code in UInt16(0)...127 where isLeft({ CGEventSource.keyState($0, key: code) }) { key(code, false, with: []) }
+    }
+
+    private func isLeft(_ isDown: (CGEventSourceStateID) -> Bool) -> Bool { isDown(.combinedSessionState) && !isDown(.hidSystemState) }
+
+    /// Nothing is under it but what it says, whatever the user holds.
+    private func post(_ event: CGEvent?, _ flags: CGEventFlags = []) {
+        event?.flags = flags
+        event?.post(tap: .cghidEventTap)
+    }
+}
+
+private extension CGPoint {
+    init(_ at: Place) { self.init(x: at.x, y: at.y) }
+}

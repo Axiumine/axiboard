@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The program that sees the screen of a Mac (mac/screen), built and started for
-// real: the channel, whose permission it asks for, and whom it obeys. Its limits
+// The program that sees the screen of a Mac, and uses its mouse and keyboard
+// (mac/screen), built and started for real: the channel, whose permission it asks for, and whom it obeys. Its limits
 // are in screen-mac-limits.test.js. It takes a Mac with Xcode's tools and half a
 // minute, so only when asked:
 //
 //   AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js
 //
-// Nothing is looked at and nothing is asked of the user: the program is signed
+// Nothing is looked at, moved or typed, and nothing is asked of the user: the program is signed
 // here with an id that has no permission, and stops before it asks for one.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -84,12 +84,27 @@ test('it answers the app, for as long as the app is there, and looks at nothing 
   // It was started again as responsible for itself, in the same process.
   assert.match(line, /--responsible-for-itself$/);
   const [hello, windows, ...others] = answers;
-  assert.deepEqual(hello, { id: 1, ok: true, version: 1, can: ['see'] });
+  assert.deepEqual(hello, { id: 1, ok: true, version: 1, can: ['see', 'act'] });
   assert.ok(windows.windows.length > 0);
   assert.ok(windows.windows.every(({ title }) => title === undefined), 'no titles before it is unlocked');
   // The screen may be locked while this runs, and that is said first.
   const isShut = why => ['not-unlocked', 'screen-locked'].includes(why);
   assert.deepEqual(others.map(({ id, ok, why }) => [id, ok, isShut(why) || why]), [[3, false, true], [4, false, true], [5, false, true], [6, false, 'unknown'], [7, true, undefined]]);
+});
+
+test('it moves and types nothing without the permission of macOS and the yes of the user, and tells whose window is where', { skip }, () => {
+  const at = { x: 300, y: 300 };
+  const { answers } = talk(app, frames(
+    { id: 1, do: 'hello', version: 1 }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 3, do: 'act', act: { act: 'click', at, button: 'left', times: 1 }, on: { id: '1', app: 'Numbers' } },
+    { id: 4, do: 'what-is', at }, { id: 5, do: 'let-go' }, { id: 6, do: 'copies' }, { id: 7, do: 'front' }, { id: 8, do: 'under', at }, { id: 9, do: 'end' }));
+  const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
+  assert.deepEqual(by.get(2), { ok: false, why: 'no-accessibility' });
+  assert.deepEqual(by.get(3), { ok: true, act: { done: false, why: 'stopped', did: 0 } });
+  for (const id of [4, 5, 7, 9]) assert.deepEqual(by.get(id), { ok: true }, String(id));
+  assert.equal(typeof by.get(6).copies, 'number');
+  const { target } = by.get(8);
+  assert.match(target.id, /^\d+$/);
+  assert.equal(target.title, undefined);
 });
 
 test('the permission of whoever starts it is not its own', { skip }, () => {

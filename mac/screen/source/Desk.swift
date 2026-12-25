@@ -26,7 +26,8 @@ import Foundation
 
 /// What only the user of this Mac can do.
 @MainActor protocol Key: AnyObject {
-    func unlock(code: String) async -> Bool
+    /// `hands`: also for the mouse and the keyboard.
+    func unlock(code: String, hands: Bool) async -> Bool
     func cancel()
 }
 
@@ -36,12 +37,15 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
 @MainActor final class Desk {
     static let allowedFor: TimeInterval = 10 * 60
     static let mostPictures = 30
+    /// While the hands have a permit: there is one before each act, and more while the window comes to look as the user saw it.
+    static let mostPicturesForHands = 120
     static let picturesIn: TimeInterval = 60
     /// After a no, before the password may be asked again.
     static let restAfterNo: TimeInterval = 30
 
     private let sight: Sight
     private let key: Key
+    private let hands: Hands
     private let privateApps: PrivateApps
     private let commander: Int32
     /// In seconds, by a clock that nobody can set back, and that goes on while the Mac sleeps.
@@ -57,9 +61,10 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     /// Raised by each stop: what was going on then no longer counts.
     private var stops = 0
 
-    init(sight: Sight, key: Key, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }, changed: @escaping ([String]) -> Void) {
+    init(sight: Sight, key: Key, hands: Hands, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval, changed: @escaping ([String]) -> Void) {
         self.sight = sight
         self.key = key
+        self.hands = hands
         self.privateApps = privateApps
         self.commander = commander
         self.now = now
@@ -70,7 +75,13 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         do { return try await done(command) } catch { return Answer(id: command.id, why: error as? Refusal ?? .failed) }
     }
 
-    /// Nothing may be looked at any more without a new yes.
+    /// What the hands are asked does not wait for a picture, nor for the question of the password. It begins here, and what it answers comes later.
+    func use(_ id: Int, _ ask: HandsAsk) -> Task<Answer, Never> {
+        guard isGreeted else { return Task { Answer(id: id, why: .version) } }
+        return hands.answer(id, ask, among: sight.windows)
+    }
+
+    /// Nothing may be looked at any more without a new yes. The hands end by themselves, as it is asked for: by its turn they may have a new permit.
     func stop() {
         stops += 1
         key.cancel()
@@ -82,6 +93,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     /// The same, and the password is asked again.
     func lock() {
         stop()
+        hands.lock()
         isUnlocked = false
     }
 
@@ -113,11 +125,12 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         switch command.ask {
         case .windows: answer.windows = sight.windows().map(told)
         case .askPermission: sight.askToRecord()
-        case .unlock(let code): try await unlock(code)
+        case .unlock(let code, let hands): try await unlock(code, forHands: hands)
         case .allow(let what): try allow(what)
         case .look(let id): show(try await look(at: id), in: &answer)
         case .lookAtDisplay: show(try await lookAtDisplay(), in: &answer)
         case .stop: stop()
+        case .hands(let ask): return await use(command.id, ask).value
         case .hello, .unknown: throw Refusal.unknown
         }
         return answer
@@ -132,17 +145,19 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
             isOurs: isOurs(window), isPrivate: isPrivate ? true : nil)
     }
 
-    private func unlock(_ code: String) async throws {
-        if isUnlocked { return }
+    private func unlock(_ code: String, forHands: Bool) async throws {
+        if isUnlocked, hands.isUnlocked || !forHands { return }
         guard sight.mayRecord else { throw Refusal.noPermission }
+        guard hands.mayAct || !forHands else { throw Refusal.noAccessibility }
         if let refusedAt, now() - refusedAt < Self.restAfterNo { throw Refusal.often }
         let before = stops
-        let isTheirs = await key.unlock(code: code)
+        let isTheirs = await key.unlock(code: code, hands: forHands)
         guard isTheirs, stops == before, !sight.isScreenLocked else {
             refusedAt = now()
             throw Refusal.notUnlocked
         }
         isUnlocked = true
+        if forHands { hands.unlock() }
     }
 
     private func allow(_ what: Allowed) throws {
@@ -180,7 +195,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private func picture(by take: () async -> Picture?, check: () throws -> Void) async throws -> Picture {
         try check()
         pictures = pictures.filter { now() - $0 < Self.picturesIn }
-        guard pictures.count < Self.mostPictures else { throw Refusal.often }
+        guard pictures.count < (hands.hasPermit ? Self.mostPicturesForHands : Self.mostPictures) else { throw Refusal.often }
         pictures.append(now())
         guard let picture = await take() else { throw Refusal.failed }
         try check()

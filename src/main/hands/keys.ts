@@ -7,6 +7,7 @@
 // know. Text goes as letters, never as keys: a line end in it would press Enter.
 
 import { refuse } from '../session-control-messages';
+import allowed from './allowed-keys.json';
 
 /** 'main' is ⌘ on a Mac and Ctrl elsewhere: what each has for the same thing. */
 export type Modifier = 'main' | 'shift' | 'alt';
@@ -19,15 +20,8 @@ const SAME = new Map(Object.entries({
   return: 'enter', esc: 'escape', del: 'delete', pgup: 'pageup', pgdn: 'pagedown', spacebar: 'space', arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right',
 }));
 
-const MOVES = ['up', 'down', 'left', 'right', 'home', 'end', 'pageup', 'pagedown'];
-/** What each set of modifiers may be held with, by their names in this order. */
-const ALLOWED = new Map<string, readonly string[]>(Object.entries({
-  '': [...MOVES, 'enter', 'tab', 'escape', 'backspace', 'delete', 'space'],
-  shift: [...MOVES, 'enter', 'tab'],
-  main: ['a', 'b', 'c', 'f', 'i', 'l', 'n', 'o', 'r', 's', 't', 'u', 'v', 'x', 'y', 'z', 'up', 'down', 'left', 'right', 'home', 'end', 'backspace'],
-  'main+shift': ['z', 'up', 'down', 'left', 'right', 'home', 'end'],
-  alt: ['left', 'right'],
-}));
+/** What each set of modifiers may be held with, by their names in this order. The program of the Mac goes by the same list (mac/screen). */
+const ALLOWED = new Map<string, readonly string[]>(Object.entries(allowed));
 const ORDER: readonly Modifier[] = ['main', 'shift', 'alt'];
 
 /** What a program does with "paste" is what the user had copied, unless this was pressed before. */

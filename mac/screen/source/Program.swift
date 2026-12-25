@@ -5,6 +5,9 @@
 // and Stop in the menu bar end what the user unlocked. The system may keep the
 // news of the lock from a program that is not in front, so this one asks for it
 // at once, and also looks by itself every second while it is unlocked.
+//
+// What is asked of the hands waits for nothing but what was asked of them
+// before. However this program ends, but by force, it lets go of what is down.
 
 import AppKit
 
@@ -12,17 +15,41 @@ import AppKit
     /// What waits its turn: only who asks without end has more.
     private static let mostWaiting = 64
     private static let lookEvery: TimeInterval = 1
+    /// While the hands have a permit.
+    private static let feelEvery: TimeInterval = 0.02
+    /// It ends by then, whatever holds it up.
+    private nonisolated static let endWithin: TimeInterval = 1
 
-    private let channel = Channel()
+    private let channel: Channel
     private let sign = Sign()
+    private let hands: Hands
     private let desk: Desk
     private var looking: Timer?
+    private var feeling: Timer?
+    private var signals: [DispatchSourceSignal] = []
 
-    init(commander: Int32, privateApps: PrivateApps) {
-        desk = Desk(sight: Screen(commander: commander), key: Password(), privateApps: privateApps, commander: commander, changed: { [sign] in sign.show($0) })
+    init(commander: Int32, limits: Limits) {
+        let ending = Ending()
+        let channel = Channel(ended: { ending.now() })
+        let screen = Screen(commander: commander)
+        /// In seconds, by a clock that nobody can set back, and that goes on while the Mac sleeps.
+        let now = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }
+        let hands = Hands(Hands.Deps(
+            touch: Mouse(windows: { screen.windows() }), limits: limits, commander: commander, isAway: { screen.isScreenLocked }, now: now,
+            pause: { try? await Task.sleep(for: .seconds($0)) }, changed: { [sign] in sign.used = $0 }, touched: { channel.tell("touched") }))
+        desk = Desk(sight: screen, key: Password(), hands: hands, privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
+        (self.channel, self.hands) = (channel, hands)
         super.init()
+        ending.letGo = { hands.end() }
         sign.stop = { [weak self] in self?.end() }
         sign.check = { [desk] in desk.forgetOld() }
+        for name in [SIGTERM, SIGINT, SIGHUP] {
+            signal(name, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: name, queue: .global())
+            source.setEventHandler { ending.now() }
+            source.resume()
+            signals.append(source)
+        }
     }
 
     func start() {
@@ -37,10 +64,18 @@ import AppKit
 
     private func answerCommands() {
         let (waiting, line) = AsyncStream.makeStream(of: Command.self, bufferingPolicy: .bufferingOldest(Self.mostWaiting))
-        channel.read { [desk, channel] command in
+        let (prompt, now) = AsyncStream.makeStream(of: Command.self, bufferingPolicy: .bufferingOldest(Self.mostWaiting))
+        channel.read { [channel] command in
+            var isKept = true
             // A stop does not wait: it also ends the question for the password. At its turn it ends what came before it.
-            if command.ask == .stop { Task { @MainActor in desk.stop() } }
-            if case .dropped = line.yield(command) { channel.send(Answer(id: command.id, why: .often)) }
+            switch command.ask {
+            case .hands: if case .dropped = now.yield(command) { isKept = false }
+            case .stop:
+                now.yield(command)
+                fallthrough
+            default: if case .dropped = line.yield(command) { isKept = false }
+            }
+            if !isKept { channel.send(Answer(id: command.id, why: .often)) }
         }
         Task { [self] in
             for await command in waiting {
@@ -48,31 +83,66 @@ import AppKit
                 lookIfUnlocked()
             }
         }
+        Task { [self] in for await command in prompt { useHands(command) } }
     }
 
-    private func lookIfUnlocked() {
-        guard desk.isUnlocked else {
-            looking?.invalidate()
-            looking = nil
-            return
+    private func useHands(_ command: Command) {
+        guard case .hands(let ask) = command.ask else {
+            desk.stop()
+            hands.end()
+            return feelIfAllowed()
         }
-        looking = looking ?? Timer.scheduledTimer(withTimeInterval: Self.lookEvery, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.look() } }
+        let answer = desk.use(command.id, ask)
+        Task { [channel] in channel.send(await answer.value) }
+        feelIfAllowed()
+    }
+
+    private func lookIfUnlocked() { looking = timer(looking, every: Self.lookEvery, while: desk.isUnlocked) { [weak self] in self?.look() } }
+    private func feelIfAllowed() { feeling = timer(feeling, every: Self.feelEvery, while: hands.hasPermit) { [weak self] in self?.feel() } }
+
+    private func timer(_ now: Timer?, every seconds: TimeInterval, while isNeeded: Bool, _ look: @escaping @MainActor () -> Void) -> Timer? {
+        guard isNeeded else {
+            now?.invalidate()
+            return nil
+        }
+        return now ?? Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { _ in MainActor.assumeIsolated(look) }
     }
 
     private func look() {
-        if desk.lockIfAway() { tellEnd() }
+        if desk.lockIfAway() { channel.tell("stopped") }
         lookIfUnlocked()
     }
 
-    @objc private func end() {
-        desk.lock()
-        tellEnd()
+    private func feel() {
+        hands.look()
+        feelIfAllowed()
     }
 
     /// It was not the app that ended it, so the app is told.
-    private func tellEnd() {
-        var stopped = Answer(id: 0)
-        stopped.event = "stopped"
-        channel.send(stopped)
+    @objc private func end() {
+        desk.lock()
+        channel.tell("stopped")
+    }
+
+    /// The end of the program, wherever it comes from: first what is down is let go of.
+    private final class Ending: @unchecked Sendable {
+        var letGo: @MainActor () -> Void = {}
+
+        func now() {
+            DispatchQueue.main.async { [self] in
+                MainActor.assumeIsolated(letGo)
+                exit(0)
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + Program.endWithin) { exit(0) }
+        }
+    }
+}
+
+private extension Channel {
+    /// What nobody asked for.
+    func tell(_ event: String) {
+        var told = Answer(id: 0)
+        told.event = event
+        send(told)
     }
 }

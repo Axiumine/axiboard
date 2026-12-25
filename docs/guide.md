@@ -1155,25 +1155,33 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 **Who thinks** is the one you chose for Reasoning in [Who does the work](#who-does-the-work). The board always says who it was and with which model.
 
 - **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
-- **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a file or a recording. They run with your own login, in an empty folder, with no tool: they can only answer. The first time for each, you are asked before anything leaves this computer. The board says how many texts left this computer, and shows each to the letter.
+- **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
+
+**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › Agents › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again.
+
+**What a CLI has while it thinks.** Nothing you added to it is loaded, since a plugin, a hook or an MCP server is code that would see your task.
+
+- **Claude Code** gets no tool, and none of your instructions, plugins, hooks, MCP servers and connectors. What your organisation manages stays on.
+- **Codex** works closed: no network, no shell, none of your files and none of the apps connected to your account. Your own instructions for it, `AGENTS.md` in its folder, go with the task: it has no option to leave them out.
+- **OpenCode** may do nothing but answer, and does not read your configuration, except for the model it names when you chose none here. A provider you wrote in that configuration is therefore not there: choose a model of one you signed in to with `opencode auth login`.
 
 **The board** has the goal, the steps, what may go wrong, what it changes, the other ways and what only you can say. For each session that a step starts you read its project, folder, CLI, model, effort, permissions and the whole prompt. The sessions of one step start together, and the next step waits until all of them have finished.
 
 | Say, or click | What happens |
 |---|---|
-| "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is |
+| "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is. Said, it counts for the step that was in front of you as you spoke, and never for one that failed |
 | "Guide me", "guidami" | Every step is yours, one at a time |
 | "Take out step 2", "togli il passo 2" | The rest of the plan is to be approved again |
 | "Explain step 2", "spiega meglio il passo 2" | More words, in a part of their own where nothing can be pressed |
 | "Change…", "cambia…" and what you want | The whole plan is written again and is to be approved again, with what is new marked and what went listed |
 | "Think again with Codex", "rifallo con Codex" | The same task, by another one |
-| "Pause", "resume", "stop" | Stop ends the plan. The sessions it started stay at work, and you can open each from its step |
+| "Pause", "resume", "stop" | A pause lets the sessions that have started go on to their end, and begins nothing else; going on starts only what is missing. Stop ends the plan. The sessions it started stay at work, and you can open each from its step |
 
 **A step that may not come back** is marked by Axiboard, not by the model: one that deletes, moves, overwrites or publishes, from what the model said it does and from its words, and one nobody could tell. A plan with such a step is approved with a click only. The marks go by words, so one may be there for nothing; read the step in any case.
 
 **A step that uses the screen** says which app. Such a step is yours for now: Axiboard cannot do it yet. For some apps it always will be, such as a password manager or a terminal, and the board says why before you approve.
 
-A step fails when one of its sessions does not start, or is closed before it has finished: it says why. **Try again** starts only what did not start or was closed, and **Done** goes on when the work is done after all.
+A step fails when one of its sessions does not start, or is closed before it has finished: it says why. **Try again** starts only what did not start or was closed, and **Done**, with a click, goes on when the work is done after all.
 
 ### Engines
 

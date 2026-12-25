@@ -224,14 +224,14 @@ class ScreenAccess {
   }
 
   private hands({ touched }: { touched: () => void }): Hands | null {
-    const { platform, env, electron: { screen }, spawn = spawnProcess } = this.deps;
+    const { env, electron: { screen }, spawn = spawnProcess } = this.deps;
     if (whyNotTried(hereOf(this.deps))) return null;
     if (this.mac) {
       this.touched = touched;
       return this.mac.hands;
     }
-    // Those of Windows are not there yet, and what tells of no windows cannot say whose is the one under the mouse.
-    return platform !== 'linux' || this.eyes.sees !== 'windows' ? null : processHands({ env, screen, spawn, touched });
+    // What tells of no windows cannot say whose is the one under the mouse.
+    return this.eyes.sees === 'windows' ? processHands({ env, screen, spawn, touched }) : null;
   }
 
   /** On Linux nobody tells when the screen is locked, so it is asked for as long as the screen is in use, also when nobody looks. */

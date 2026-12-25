@@ -102,9 +102,9 @@ test('of the voice and the screen it takes the settings, the engines, the librar
   assert.equal(made().microphoneAccess(), 'granted');
   assert.ok(made().freeSpeechBytes() > 0);
   assert.equal(typeof made().hasSpeechLibrary(), 'boolean');
-  const turnedOn = (global, execPath = 'axiboard-test') => made(global, { here: { platform: 'darwin', execPath } }).screen.turnedOn();
+  const turnedOn = (global, execPath = 'axiboard-test') => made(global, { here: { platform: 'freebsd', execPath } }).screen.turnedOn();
   assert.deepEqual([turnedOn(), turnedOn({ agentsSeeScreen: true }), turnedOn({ axiboardUsesScreen: true })], [{ looks: false, acts: false }, { looks: true, acts: false }, { looks: false, acts: true }]);
-  assert.deepEqual(turnedOn({ axiboardUsesScreen: true }, 'Axiboard'), { looks: false, acts: false }, 'a Mac has no mouse and keyboard of Axiboard\'s yet, so it needs nothing for them');
+  assert.deepEqual(turnedOn({ axiboardUsesScreen: true }, 'axiboard'), { looks: false, acts: false }, 'where nobody tried them it needs nothing for them');
   assert.deepEqual([made().screen.isThere(), made().screen.isForThisMac()], [false, false], 'no program is beside Node');
   const asked = [];
   const run = answer => async (...args) => { asked.push(args); return answer(); };

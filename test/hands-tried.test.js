@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // On which systems a version for everyone has the mouse and the keyboard
 // (src/main/hands/tried.ts): where somebody tried them for real. Once one
-// more was tried, its name goes in the first test too.
+// more was tried, its name goes in the first test too: the others speak of a
+// system where nobody will.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
@@ -11,6 +12,7 @@ const { isActingOn, notHere, whyNotTried } = require(srcPaths.file('src/main/han
 const { register } = require(srcPaths.file('src/main/ipc/settings'));
 
 const SYSTEMS = ['linux', 'darwin', 'win32'];
+const NOBODY_TRIED = 'freebsd';
 const on = (execPath) => SYSTEMS.filter(platform => whyNotTried({ platform, execPath }) === '');
 
 test('a version for everyone has them only where they were tried', () => {
@@ -24,7 +26,7 @@ test('what a person tries has them everywhere: a test package, and the source', 
 });
 
 test('the switch counts as off where they are not there yet, and the settings say why', () => {
-  const [everyone, tried] = [{ platform: 'darwin', execPath: 'Axiboard' }, { platform: 'darwin', execPath: 'Axiboard-Test' }];
+  const [everyone, tried] = [{ platform: NOBODY_TRIED, execPath: 'axiboard' }, { platform: NOBODY_TRIED, execPath: 'axiboard-test' }];
   const saved = [{ axiboardUsesScreen: true }, { axiboardUsesScreen: 'yes' }, {}, null];
   assert.deepEqual(saved.map(settings => isActingOn(settings, tried)), [true, false, false, false]);
   assert.deepEqual(saved.map(settings => isActingOn(settings, everyone)), [false, false, false, false]);
@@ -44,12 +46,12 @@ test('it stays off whoever writes it, and the settings page is told why', () => 
     disabledHarnessIds: () => new Set(), effectiveSettings: () => ({ theme: 'light' }), opencodeTools: { settingsChanged: () => {} },
     setSetting: (key, value) => { saved[key] = value; },
   });
-  runAs('win32', 'Axiboard.exe');
+  runAs(NOBODY_TRIED, 'axiboard');
   assert.deepEqual(handlers['set-setting']('global', { theme: 'light', axiboardUsesScreen: true }), { ok: true });
   assert.deepEqual(saved.global, { theme: 'light', axiboardUsesScreen: false });
   handlers['set-setting']('other', { axiboardUsesScreen: true });
   assert.deepEqual(saved.other, { axiboardUsesScreen: true }, 'only the global settings have that switch');
-  assert.deepEqual(handlers['get-effective-settings'](null), { theme: 'light', notHere: notHere({ platform: 'win32', execPath: 'Axiboard.exe' }) });
+  assert.deepEqual(handlers['get-effective-settings'](null), { theme: 'light', notHere: notHere({ platform: NOBODY_TRIED, execPath: 'axiboard' }) });
   assert.deepEqual(handlers['get-effective-settings']('/work'), { theme: 'light' }, 'a folder has no such switch');
   runAs('linux', 'axiboard');
   handlers['set-setting']('global', { axiboardUsesScreen: true });

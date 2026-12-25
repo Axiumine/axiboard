@@ -260,7 +260,7 @@ test('a model or an effort that its provider cannot have is refused, against wha
 });
 
 test('nobody turns on what is not on this computer yet, and the answer says why; off is always taken', async () => {
-  const { patcher, store, events } = setup({ global: {} }, { here: { platform: 'darwin', execPath: 'Axiboard' } });
+  const { patcher, store, events } = setup({ global: {} }, { here: { platform: 'freebsd', execPath: 'axiboard' } });
   const refused = await patcher.patch('global', { axiboardUsesScreen: true, visibleSessionCount: 8 });
   assert.equal(refused.ok, false);
   assert.match(refused.error, /only on Linux with X11/);

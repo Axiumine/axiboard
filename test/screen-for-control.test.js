@@ -253,14 +253,19 @@ test('on a Mac a version for everyone has none yet: whoever writes that it is on
 test('who had it on where a version for everyone has none finds it off, and it does not come back by itself', () => {
   const settings = { agentsSeeScreen: true, axiboardUsesScreen: true };
   const saved = of => screenApp({ settings, ...of }).state.settings;
-  assert.deepEqual(saved({ platform: 'darwin', execPath: 'Axiboard' }), { agentsSeeScreen: true, axiboardUsesScreen: false });
-  assert.deepEqual(saved({ platform: 'win32', execPath: 'Axiboard.exe' }), { agentsSeeScreen: true, axiboardUsesScreen: false });
-  assert.equal(saved({ platform: 'darwin' }), settings, 'a test package keeps it');
+  assert.deepEqual(saved({ platform: 'freebsd', execPath: 'axiboard' }), { agentsSeeScreen: true, axiboardUsesScreen: false });
+  assert.equal(saved({ platform: 'freebsd' }), settings, 'a test package keeps it');
   assert.equal(saved({ execPath: 'axiboard' }), settings, 'and so does Linux');
 });
 
-test('there are none on Wayland, on a Mac app without that program, and not yet on Windows', () => {
-  for (const of of [{ env: { XDG_SESSION_TYPE: 'wayland' } }, { platform: 'win32' }, { platform: 'darwin' }]) {
+test('on Windows only what a person tries has them, and they are a process of their own as on X11', () => {
+  const hands = of => screenApp({ platform: 'win32', ...of }).screen.hands({ touched: () => {} });
+  assert.equal(typeof hands({}).begin, 'function');
+  assert.equal(hands({ execPath: 'Axiboard.exe' }), null);
+});
+
+test('there are none on Wayland, on Windows on Arm, and on a Mac app without that program', () => {
+  for (const of of [{ env: { XDG_SESSION_TYPE: 'wayland' } }, { platform: 'win32', arch: 'arm64' }, { platform: 'darwin' }]) {
     assert.equal(screenApp(of).screen.hands({ touched: () => {} }), null);
   }
 });

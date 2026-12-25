@@ -50,6 +50,9 @@ export type VoicePlanMode = 'do-it' | 'guide';
 
 export interface VoiceThinker { provider: string; label: string; model: string; effort: string }
 
+/** A CLI that the user let think about their tasks, with any model and account of it. */
+export type AllowedThinker = Pick<VoiceThinker, 'provider' | 'label'>;
+
 /** The board: a task thought through, by whom, and the plan that came of it. */
 export interface VoiceBoard {
   /** The task, in the user's words; '' for a plan made while talking. */
@@ -87,4 +90,9 @@ export interface VoicePlanApi {
   approveVoicePlan(exact: Pick<VoicePlan, 'id' | 'revision' | 'hash'>, mode: VoicePlanMode): Promise<string>;
   /** Anything else the user does with it. The answer says why it was not done, or ''. */
   actOnVoicePlan(act: VoicePlanAct): Promise<string>;
+  /** The CLIs that got the user's yes; nothing was sent to any other. */
+  getVoiceThinkers(): Promise<AllowedThinker[]>;
+  onVoiceThinkersChanged: (callback: (allowed: AllowedThinker[]) => void) => () => void;
+  /** The yes taken back: what it thinks of ends, and before the next time the user is asked again. */
+  disallowVoiceThinker(provider: string): Promise<void>;
 }

@@ -244,7 +244,7 @@ export class Immediate {
   /** Why it is not to be done, or null after a yes. */
   async #refusedBy(turn: number, question: Omit<ReturnType<VoiceSessions['empty']>, 'start' | 'makesWorktree'>): Promise<string | null> {
     const tool = 'start_empty_session_in_worktree';
-    const asked = this.#deps.confirmations().request({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool, ...question, answers: answersFor(tool, false) }, { timeoutMs: ANSWER_MS });
+    const asked = this.#deps.confirmations().request({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool, ...question, answers: answersFor(tool, false), where: 'computer' }, { timeoutMs: ANSWER_MS });
     if (!asked) return 'Another question of the voice waits for you: answer that one first.';
     this.#turns.change(turn, { state: 'asks', outcome: 'It makes a new worktree: say yes, or click Allow.' });
     const answer = await asked.answer;

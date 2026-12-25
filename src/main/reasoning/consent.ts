@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The user's yes before anything of theirs goes to a model that is not on this
 // computer. It is asked once for each CLI, and what was answered with a yes is
-// kept; a no is for that time only.
+// kept until the user takes it back; a no is for that time only. A yes is for
+// the CLI, with any model and account of it, and the question says so.
 
-import type { VoiceThinker } from '../../common/ipc/voice-plan-api';
+import { isWorkCli, providerLabel } from '../../../shared/src/settings-work';
+import type { AllowedThinker, VoiceThinker } from '../../common/ipc/voice-plan-api';
 import { isList } from '../../common/unknown-values';
 import { ANSWER_MS, type Confirmations } from '../manage/confirmations';
 import { VOICE_ID, VOICE_NAME } from '../voice/voice-id';
@@ -14,16 +16,30 @@ export interface ConsentDeps {
   confirmations: () => Pick<Confirmations, 'request'>;
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: string[]) => unknown;
+  /** Another CLI got the yes, or one no longer has it. */
+  changed: (allowed: AllowedThinker[]) => void;
 }
 
 /** The CLIs that got a yes. A setting of its own: no patch of the settings, a phone's or a session's, gives one. */
 export const CONSENT_KEY = 'voiceThinkersAllowed';
+
+/** Codex and Claude Code have one company behind them; with OpenCode it is that of the model. */
+const companyOf = (provider: string): string => (provider === 'opencode' ? ' The company that gets it is the one of the model, whichever you choose.' : '');
 
 export class Consent {
   readonly #deps: ConsentDeps;
 
   constructor(deps: ConsentDeps) {
     this.#deps = deps;
+  }
+
+  /** The CLIs that have the user's yes. */
+  allowed(): AllowedThinker[] {
+    return this.#allowed().filter(isWorkCli).map(provider => ({ provider, label: providerLabel(provider) }));
+  }
+
+  takeBack(provider: string): void {
+    this.#save(this.#allowed().filter(each => each !== provider));
   }
 
   isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
@@ -38,14 +54,19 @@ export class Consent {
       sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click', where: 'computer',
       details: [
         { label: 'What leaves this computer', value: 'The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. No file and no recording.' },
-        { label: 'Where it goes', value: `To the model of ${where}, with your own login. It gets no tool: it can only answer.` },
-        { label: 'After a yes', value: `It is not asked again for ${label}. The board always shows what was sent.` },
+        { label: 'Where it goes', value: `To the model of ${where}, with your own login. It gets no tool: it can only answer.${companyOf(provider)}` },
+        { label: 'After a yes', value: `It is not asked again for ${label}, with any model and any account of it, until you take it back in Settings › Agents. The board always shows what was sent.` },
       ],
     }, { timeoutMs: ANSWER_MS, signal });
     if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');
     if (await asked.answer !== 'yes') return false;
-    this.#deps.setSetting(CONSENT_KEY, [...new Set([...this.#allowed(), provider])]);
+    this.#save([...new Set([...this.#allowed(), provider])]);
     return true;
+  }
+
+  #save(providers: string[]): void {
+    this.#deps.setSetting(CONSENT_KEY, providers);
+    this.#deps.changed(this.allowed());
   }
 
   #allowed(): string[] {

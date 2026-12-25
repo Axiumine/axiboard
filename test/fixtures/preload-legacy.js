@@ -638,6 +638,13 @@ contextBridge.exposeInMainWorld('api', {
   voicePlanInSight: (exact, isInSight) => ipcRenderer.invoke('voice-plan-in-sight', exact, isInSight),
   approveVoicePlan: (exact, mode) => ipcRenderer.invoke('approve-voice-plan', exact, mode),
   actOnVoicePlan: (act) => ipcRenderer.invoke('act-on-voice-plan', act),
+  getVoiceThinkers: () => ipcRenderer.invoke('get-voice-thinkers'),
+  onVoiceThinkersChanged: (callback) => {
+    const handler = (_event, allowed) => callback(allowed);
+    ipcRenderer.on('voice-thinkers-changed', handler);
+    return () => ipcRenderer.removeListener('voice-thinkers-changed', handler);
+  },
+  disallowVoiceThinker: (provider) => ipcRenderer.invoke('disallow-voice-thinker', provider),
   getLocalModel: () => ipcRenderer.invoke('get-local-model'),
   downloadLocalModel: (name) => ipcRenderer.invoke('download-local-model', name),
   cancelLocalModelDownload: () => ipcRenderer.invoke('cancel-local-model-download'),

@@ -9,4 +9,7 @@ export const VOICE_PLAN_TABLE = {
   voicePlanInSight: { kind: 'invoke', channel: 'voice-plan-in-sight', args: ['exact', 'isInSight'] },
   approveVoicePlan: { kind: 'invoke', channel: 'approve-voice-plan', args: ['exact', 'mode'] },
   actOnVoicePlan: { kind: 'invoke', channel: 'act-on-voice-plan', args: ['act'] },
+  getVoiceThinkers: { kind: 'invoke', channel: 'get-voice-thinkers', args: [] },
+  onVoiceThinkersChanged: { kind: 'on', channel: 'voice-thinkers-changed', args: ['allowed'] },
+  disallowVoiceThinker: { kind: 'invoke', channel: 'disallow-voice-thinker', args: ['provider'] },
 } as const;

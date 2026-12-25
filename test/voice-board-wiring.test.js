@@ -115,3 +115,30 @@ test('a session of the plan that is at something else has the board said again, 
   assert.equal(shown(), before + 1);
   plans.stop();
 });
+
+test('what the board asks is for the computer: a paired phone does not hear of it, and its answer is for nothing', async (t) => {
+  const app = thinking(t, []);
+  await app.say('Aiutami a ragionare su come aggiungere i test');
+  const [question] = app.confirmations.list();
+  assert.deepEqual([question.where, app.confirmations.forPhones()], ['computer', []]);
+  assert.equal(app.confirmations.answerFromPhone(question.id, true), false);
+  await settled();
+  assert.deepEqual([app.confirmations.list().length, app.saved.has('voiceThinkersAllowed'), app.asked.length], [1, false, 0]);
+});
+
+test('a CLI is no longer let think: what it thinks of ends, and the next time it is asked about again', async (t) => {
+  const app = thinking(t, [JSON.stringify(TWO)]);
+  app.saved.set('voiceThinkersAllowed', ['claude', 'codex']);
+  const outside = { ...appPageEvent(), senderFrame: { url: 'https://example.com', parent: null } };
+  assert.deepEqual([app.handlers.get('get-voice-thinkers')(outside), app.call('get-voice-thinkers').map(({ label }) => label)], [[], ['Claude Code', 'Codex']]);
+  app.handlers.get('disallow-voice-thinker')(outside, 'claude');
+  assert.deepEqual(app.saved.get('voiceThinkersAllowed'), ['claude', 'codex']);
+  await app.say('Aiutami a ragionare su come aggiungere i test');
+  app.call('disallow-voice-thinker', 'codex');
+  assert.equal(app.view().thinking.by.provider, 'claude', 'it was not the one that thinks');
+  app.call('disallow-voice-thinker', 'claude');
+  assert.deepEqual([app.saved.get('voiceThinkersAllowed'), app.view()?.thinking ?? null], [[], null]);
+  assert.deepEqual(app.world.shown.filter(([channel]) => channel === 'voice-thinkers-changed').at(-1)[1], []);
+  await app.say('Aiutami a ragionare su come aggiungere i test');
+  assert.equal(app.confirmations.list()[0].title, 'Let Claude Code think about your tasks?');
+});

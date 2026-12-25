@@ -1534,6 +1534,16 @@
         ]
       },
       {
+        "args": [
+          "[fn]"
+        ],
+        "method": "onVoiceThinkersChanged"
+      },
+      {
+        "args": [],
+        "method": "getVoiceThinkers"
+      },
+      {
         "method": "onGlobalSettingsChanged",
         "args": [
           "[fn]"

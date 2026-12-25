@@ -9,7 +9,7 @@ import { voiceChoices } from '../../common/voice-choices';
 import { workChoice, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
 import type { Sink } from '../broadcast';
 import type { IpcMainLike } from '../ipc/handler-types';
-import { registerVoicePlan } from '../ipc/voice-plan';
+import { registerVoicePlan, type Thinkers } from '../ipc/voice-plan';
 import type { LocalModel } from '../local-model/service';
 import type { Confirmations } from '../manage/confirmations';
 import { PlanProposals } from '../manage/plan-proposals';
@@ -46,7 +46,7 @@ export interface VoiceBoardDeps {
   log: { error(...args: unknown[]): void };
 }
 
-export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs }
+export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs; thinkers: Thinkers }
 
 /** What a session tells of itself, after which its state may be another. */
 const OF_SESSIONS = new Set(['session-detected', 'session-forked', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
@@ -81,7 +81,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, getSettings, send, addSink, log } = deps;
   const { getSetting, setSetting, isCliEnabled } = reasoning;
   const work = new PlanWork({ plans, sessions, live, changed: () => { board.tell(); }, log });
-  const consent = new Consent({ confirmations, getSetting, setSetting });
+  const consent = new Consent({ confirmations, getSetting, setSetting, changed: (allowed) => { send('voice-thinkers-changed', allowed); } });
   const localModel = (): string => voiceChoices(getSettings()).model;
   const chosen = (): WorkChoice => {
     const choice = workChoice('workReasoning', fieldsOf(getSettings()));
@@ -98,10 +98,15 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     projectInFront, changed: (view) => { send('voice-board-changed', view); }, now: () => Date.now(), log,
   });
   followSessions(board, addSink);
+  const disallow = (provider: string): void => {
+    consent.takeBack(provider);
+    // What it is asked now would go on, and be asked a second time.
+    if (board.view()?.thinking?.by.provider === provider) board.cancel();
+  };
   const openSession = async (sessionId: string): Promise<boolean> => (await commands.run({ kind: 'session', sessionId })).outcome === 'done';
-  return { board, work, acts: new PlanActs({ board, work, plans, openSession }) };
+  return { board, work, acts: new PlanActs({ board, work, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow } };
 }
 
-export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {
-  registerVoicePlan(ipcMain, { board, acts, plans, isPageInFront });
+export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts, thinkers }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {
+  registerVoicePlan(ipcMain, { board, acts, plans, thinkers, isPageInFront });
 }

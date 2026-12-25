@@ -19,8 +19,9 @@ function asking(saved) {
   const confirmations = new Confirmations({ changed() {} });
   made.push(confirmations);
   const settings = new Map([[CONSENT_KEY, saved]]);
-  const consent = new Consent({ confirmations: () => confirmations, getSetting: key => settings.get(key), setSetting: (key, value) => settings.set(key, value) });
-  return { confirmations, settings, ask: (by = CODEX, signal = new AbortController().signal) => consent.mayGoOut(by, signal), kept: () => settings.get(CONSENT_KEY) };
+  const told = [];
+  const consent = new Consent({ confirmations: () => confirmations, getSetting: key => settings.get(key), setSetting: (key, value) => settings.set(key, value), changed: (allowed) => { told.push(allowed.map(({ label }) => label)); } });
+  return { confirmations, settings, consent, told, ask: (by = CODEX, signal = new AbortController().signal) => consent.mayGoOut(by, signal), kept: () => settings.get(CONSENT_KEY) };
 }
 
 test('the first time it is asked, with what goes out and where; a yes is kept for that CLI alone', async () => {
@@ -53,4 +54,29 @@ test('with another question open it says so', async () => {
   const world = asking();
   void world.ask();
   await assert.rejects(world.ask(), err => err instanceof ReasoningProblem && /^Another question of the voice waits for you/.test(err.message));
+});
+
+test('a yes is for the CLI with any model and account of it, and the question says so; with OpenCode the company is that of the model', async () => {
+  const world = asking();
+  const text = () => world.confirmations.list()[0].details.map(({ value }) => value).join('\n');
+  const first = world.ask({ ...CODEX, model: 'gpt-a' });
+  assert.match(text(), /not asked again for Codex, with any model and any account of it, until you take it back in Settings › Agents/);
+  assert.doesNotMatch(text(), /company/);
+  world.confirmations.answer(world.confirmations.list()[0].id, true);
+  await first;
+  assert.equal(await world.ask({ ...CODEX, model: 'gpt-b' }), true);
+  const other = world.ask({ provider: 'opencode', label: 'OpenCode', model: 'a/b', effort: '' });
+  assert.match(text(), /OpenCode \(a\/b\), with your own login\..* The company that gets it is the one of the model, whichever you choose\./);
+  world.confirmations.answer(world.confirmations.list()[0].id, false);
+  await other;
+});
+
+test('a yes taken back is asked for again, and the others stay', async () => {
+  const world = asking(['claude', 'codex', 'unknown', 7]);
+  assert.deepEqual(world.consent.allowed(), [{ provider: 'claude', label: 'Claude Code' }, { provider: 'codex', label: 'Codex' }]);
+  world.consent.takeBack('codex');
+  assert.deepEqual([world.consent.isLetOut({ provider: 'codex' }), world.consent.isLetOut({ provider: 'claude' }), world.told], [false, true, [['Claude Code']]]);
+  const asked = world.ask();
+  world.confirmations.answer(world.confirmations.list()[0].id, true);
+  assert.deepEqual([await asked, world.told.at(-1)], [true, ['Claude Code', 'Codex']]);
 });

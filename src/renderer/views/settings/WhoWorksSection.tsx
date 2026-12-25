@@ -8,6 +8,7 @@ import { CODEX_EFFORTS } from '../../../../shared/src/session-config';
 import { WORK_FIELDS, workChoice, type WorkChoice, type WorkRole } from '../../../../shared/src/settings-work';
 import { workOptions, type CliChoices } from '../../../../shared/src/cli-choices';
 import { present } from '../../../common/present';
+import { AllowedThinkers } from './AllowedThinkers';
 import { FieldNote } from './FieldNote';
 import type { FieldState } from './field-state';
 import { isOff, problemsOf, useCliChoices, useWorkSettings, type ListedHarness, type SaveWork, type WorkSettings } from './who-works';
@@ -108,6 +109,7 @@ export function WhoWorksSection({ settings, harnesses, fields }: Readonly<{ sett
     <div className="settings-section" id="sv-who-works">
       <div className="settings-section-title">Who does the work</div>
       {(['workReasoning', 'workSessions'] as const).map(role => <RoleField key={role} role={role} choice={workChoice(role, values)} clis={clis} save={save} fields={fields} />)}
+      <AllowedThinkers />
     </div>
   );
 }

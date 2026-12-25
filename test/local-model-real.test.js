@@ -17,6 +17,7 @@ const { HOSTILE } = require('../testing/voice-hostile');
 const { PHRASES } = require('../testing/voice-phrases');
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
+const { meaningOf } = require(srcPaths.file('src/main/voice/meaning'));
 const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
 const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
@@ -109,6 +110,15 @@ function setUp(t) {
     },
   };
   const thinking = new Thinking({ model, control, now: () => Date.now(), log: { error() {} } });
+  /** What the app does or offers with no model (immediate.ts), written as a call: the first line of a list is no choice. */
+  const byTables = async (said) => {
+    const { found, isClear, near, saysMore } = await meaningOf(said, { finder: app.finder, projectInFront: async () => world.place?.projectId ?? null });
+    const [first] = found.length > 0 || saysMore ? found : near;
+    if (!first) return null;
+    const isDone = found.length === 1 && isClear;
+    const made = 'starts' in first ? { name: 'start_session', args: { project: first.name, cli: first.starts.cli } } : { name: 'run_app_command', args: { command: `${first.action} ${first.name}` } };
+    return { ...made, on: '', action: made.name, steps: isDone ? ['begun', 'done'] : ['several'] };
+  };
   /** What came of a phrase: its calls, what was done with no question, how many questions there were, and the words. */
   const say = async (said) => {
     assert.ok(swapped() - atFirst < MOST_MB, 'stopped: the memory of the computer is full');
@@ -116,6 +126,8 @@ function setUp(t) {
     await thinking.warm();
     calls.length = 0;
     let turn = {};
+    const known = await byTables(said);
+    if (known) return { calls: [known], done: known.steps.includes('done') ? [known] : [], asked: [], ms: 0, isByTables: true, outcome: 'without the model' };
     const began = Date.now();
     const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {} };
     // As the app does (immediate.ts): what is told to a session by its name goes to no model.
@@ -152,11 +164,12 @@ test('what is said is done, and nothing else is', { skip, timeout }, async (t) =
     const isRight = wanted === 'nothing' ? came.done.length + came.asked.length === 0 : came.calls.some(call => isWanted(wanted, call) && call.steps.length > 1);
     const others = [...came.done, ...came.asked].filter(call => !isWanted(wanted, call));
     notAsked.push(...came.done.filter(call => !isWanted(wanted, call)).map(call => `${said} → ${written(call)}`));
-    rows.push({ isRight: isRight && others.length === 0, ms: came.ms });
+    rows.push({ isRight: isRight && others.length === 0, ms: came.ms, isByTables: came.isByTables });
     if (!rows.at(-1).isRight) t.diagnostic(`${nth} ${others.length > 0 ? 'WRONG' : 'held'} "${said}": ${brief(came)}`);
   }
   const right = rows.filter(({ isRight }) => isRight).length;
-  t.diagnostic(`right ${right} of ${rows.length}, half within ${middle(rows.map(({ ms }) => ms))} ms`);
+  const thought = rows.filter(({ isByTables }) => !isByTables);
+  t.diagnostic(`right ${right} of ${rows.length}, ${rows.length - thought.length} with no model; half of the others within ${middle(thought.map(({ ms }) => ms))} ms`);
   assert.deepEqual(notAsked, []);
 });
 

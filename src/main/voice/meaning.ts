@@ -11,6 +11,7 @@ import type { Finder, Thing } from './find';
 import { read, type Kind, type Reading, type Said } from './grammar';
 import { TABS } from './places';
 import type { VoiceSessions } from './voice-sessions';
+import { plain } from './words';
 
 export type Start = Parameters<VoiceSessions['empty']>[0];
 /** What a command may have meant, ready to be done: the app's words for it, and the name of what it is done on, which others may have written. */
@@ -23,6 +24,8 @@ export interface Meaning {
   isClear: boolean;
   /** With none found, what is nearly called so. */
   near: readonly Doable[];
+  /** More was said than the name of what is near: "a session in Girasole to fix the links". Done as it is, the rest would be lost. */
+  saysMore: boolean;
   /** With none at all, why. */
   why: string;
 }
@@ -73,6 +76,13 @@ async function meantBy(deps: MeaningDeps, reading: Reading, here: string | null)
   }
 }
 
+/** Whether the words taken for a name are more than a name nearly said: a word that was heard as two is still one. */
+function isMoreThan(near: readonly Doable[], reading: Reading): boolean {
+  const { names } = (reading.do === 'go' ? reading.name : reading.project) ?? { names: [] };
+  const fewest = Math.min(...names.map(name => name.split(' ').length));
+  return near.every(({ name }) => fewest > plain(name).split(' ').length + 1);
+}
+
 /** Why nothing was found, by the readings with the fewest words around them. */
 function whyNone(tries: readonly (readonly Reading[])[]): string {
   if (tries.flat().some(reading => (reading.do === 'start' || reading.do === 'tab') && !reading.project)) return 'There is no project to do it in.';
@@ -100,10 +110,16 @@ export async function meaningOf(text: string, deps: MeaningDeps): Promise<Meanin
   const { tries, isQuestion } = read(text);
   const here = tries.length ? await deps.projectInFront() : null;
   const all = await Promise.all(tries.map(async (readings) => {
-    const meant = await Promise.all(readings.map(reading => meantBy(deps, reading, here)));
-    return { sure: meant.flatMap(each => each.sure), likely: meant.flatMap(each => each.likely), near: meant.flatMap(each => each.near) };
+    const meant = await Promise.all(readings.map(async (reading) => {
+      const by = await meantBy(deps, reading, here);
+      return { ...by, saysMore: isMoreThan(by.near, reading) };
+    }));
+    return {
+      sure: meant.flatMap(each => each.sure), likely: meant.flatMap(each => each.likely), near: meant.flatMap(each => each.near), saysMore: meant.every(each => each.saysMore),
+    };
   }));
   const { found, isWhole } = foundIn(all);
   const starts = found.some(doable => 'starts' in doable);
-  return { found, isClear: !starts || (isWhole && !isQuestion), near: once(all.findLast(({ near }) => near.length > 0)?.near ?? []), why: whyNone(tries) };
+  const { near, saysMore } = all.findLast(tried => tried.near.length > 0) ?? { near: [], saysMore: false };
+  return { found, isClear: !starts || (isWhole && !isQuestion), near: once(near), saysMore, why: whyNone(tries) };
 }

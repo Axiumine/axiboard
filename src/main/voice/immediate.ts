@@ -14,7 +14,7 @@ import type { Confirmations } from '../manage/confirmations';
 import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
-import { goTo, meaningOf, type Doable, type MeaningDeps, type Start } from './meaning';
+import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps, type Start } from './meaning';
 import { messageIn, type Message } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
@@ -115,7 +115,7 @@ export class Immediate {
 
   async #command(turn: number, text: string): Promise<void> {
     this.#follow(turn);
-    const { found, isClear, near, why } = await meaningOf(text, this.#deps);
+    const { found, isClear, near, why } = this.#leftToTheModel(await meaningOf(text, this.#deps));
     const message = await this.#messageIn(text, [...found, ...near]);
     if (this.#latest !== turn) {
       this.#turns.change(turn, { state: 'done', outcome: 'Not done: something else was said after it.' });
@@ -126,6 +126,11 @@ export class Immediate {
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
     else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
     else await this.#inNoTable(turn, text, message, why);
+  }
+
+  /** What is only near is for the user to choose, but where more was said: with a model, that is given the whole sentence. */
+  #leftToTheModel(meaning: Meaning): Meaning {
+    return meaning.saysMore && this.#deps.thinking.isReady() ? { ...meaning, near: [] } : meaning;
   }
 
   /** What there is by a name comes before a message. */

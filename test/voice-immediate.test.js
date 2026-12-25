@@ -345,6 +345,19 @@ test('a message for a name no session has is for the model, and with none nothin
   assert.deepEqual([without.turn().state, without.turn().outcome], ['unknown', 'That is no command I know. Nothing was done.']);
 });
 
+test('with more in the sentence than a name, the model has all of it: an empty session would lose the task', async () => {
+  const asked = [];
+  const app = talkingTo({ ask: async (said) => { asked.push(said); } });
+  const tasks = ['avvia una nuova sessione claude in girasole per controllare il menu', 'start a session in Girasole and have it fix the links', 'apri una sessione su girasole con sonnet', 'vai al progetto girasole e leggimi il readme'];
+  for (const said of tasks) await app.say(said);
+  assert.deepEqual([asked, app.launches, app.ran], [tasks, [], []]);
+  await app.say('nuova sessione in gira sola');
+  assert.deepEqual([asked.length, app.turn().card.rows], [4, [{ text: 'New session in', name: 'Girasole' }]], 'a name that was not heard well is asked about');
+  const without = talkingTo();
+  await without.say(tasks[0]);
+  assert.deepEqual(without.turn().card.rows, [{ text: 'New Claude session in', name: 'Girasole' }], 'with no model this is what there is');
+});
+
 /** With a plan on the board, whose changes are only written down. */
 function withBoard(t, options) {
   clock(t);

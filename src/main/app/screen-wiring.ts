@@ -81,7 +81,7 @@ class ScreenAccess {
   };
 
   isOpenTo(sessionId: string): boolean {
-    return this.consents.hasSome(sessionId);
+    return this.consents.isOpenTo(sessionId);
   }
 
   hear(channel: string, [first, second]: unknown[]): void {
@@ -143,7 +143,7 @@ class ScreenAccess {
 
 /** What the rest of the app may know of it. */
 export interface ScreenOfApp {
-  /** Whether this session, by the id it has now, may see something of the screen: no phone writes in it meanwhile. */
+  /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
   isOpenTo: (sessionId: string) => boolean;
 }
 

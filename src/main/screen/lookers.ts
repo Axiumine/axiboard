@@ -87,16 +87,21 @@ export class SessionLookers {
     };
   }
 
-  private async allow(sessionId: string, wanted: Wanted, { signal, code }: Asking): Promise<void> {
-    const { consents, stopKeys } = this.deps;
-    if (code === null && consents.has(sessionId, nameOf(wanted))) return;
+  private async allow(sessionId: string, wanted: Wanted, asking: Asking): Promise<void> {
+    const { consents } = this.deps;
+    if (asking.code === null && consents.has(sessionId, nameOf(wanted))) return;
     if (consents.rests(sessionId)) refuse(RESTS);
+    await consents.whileAsking(sessionId, idNow => this.ask(sessionId, wanted, { ...asking, idNow }));
+  }
+
+  private async ask(sessionId: string, wanted: Wanted, { signal, code, idNow }: Asking & { idNow: () => string }): Promise<void> {
+    const { consents, stopKeys } = this.deps;
     const minutes = await this.deps.minutes();
     const cli = CLI_NAMES[this.running(sessionId)?.runtime ?? 'claude'];
     await this.askUser({ id: sessionId }, questionOf(wanted, { cli, stopKeys: stopKeys(), minutes, code }), signal);
     // A stop came with the yes: it ended every yes, this one too.
     if (signal.aborted) refuse(CANCELLED);
-    consents.give(sessionId, nameOf(wanted), minutes);
+    consents.give(idNow(), nameOf(wanted), minutes);
   }
 
   private running(id: string): ControlLiveState | null {

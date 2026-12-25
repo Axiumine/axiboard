@@ -75,7 +75,7 @@ function world({ platform = 'linux', macProgram } = {}) {
     return shot;
   };
   const drawnNow = () => windows.filter(({ isGone }) => !isGone).length;
-  return { state, held, forked, powerMonitor, call, tell, draw, drawnNow, tools, confirmations, screen };
+  return { state, held, forked, sinks, powerMonitor, call, tell, draw, drawnNow, tools, confirmations, screen };
 }
 
 test.beforeEach((t) => { t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); });
@@ -161,7 +161,10 @@ test('a session that ends takes its yes and its images with it, and one that cha
 test('the app knows which session may look now: by the id it has, until its yes ends', async () => {
   const app = world();
   assert.equal(app.screen.isOpenTo('s1'), false);
+  const whileAsked = [];
+  app.sinks.push((channel, [list]) => { if (channel === 'confirmations-changed' && list.length) whileAsked.push(app.screen.isOpenTo('s1')); });
   await app.draw();
+  assert.deepEqual(whileAsked, [true], 'also while its question is open');
   assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [true, false]);
   app.tell('session-forked', 's1', 's2');
   assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, true]);

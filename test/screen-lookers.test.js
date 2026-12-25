@@ -151,6 +151,39 @@ test('a stop closes the question, and a yes given at that very moment is none', 
   }
 });
 
+test('a session that waits for the answer counts as one that may see the screen: until the no, and with no gap before the yes', async () => {
+  const { lookers, confirmations, consents } = world();
+  const ask = async (signal = new AbortController().signal) => {
+    const allowed = lookers.of('s1').allow(FIREFOX, { signal, code: null });
+    assert.equal(consents.isOpenTo('s1'), true, 'from the moment it asks');
+    await settled();
+    assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2'), consents.hasSome('s1')], [true, false, false]);
+    return { allowed, answer: yes => confirmations.answer(confirmations.list()[0].id, yes) };
+  };
+  const closed = new AbortController();
+  const stopped = await ask(closed.signal);
+  closed.abort();
+  await assert.rejects(stopped.allowed, Refusal);
+  assert.equal(consents.isOpenTo('s1'), false);
+
+  const said = await ask();
+  // Its id changes while the user thinks about it: the yes is for the one it has now.
+  consents.rekey('s1', 's2');
+  assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2')], [false, true]);
+  const seen = [];
+  const { give } = Consents.prototype;
+  consents.give = (...args) => { seen.push(consents.isOpenTo('s2')); give.apply(consents, args); };
+  said.answer(true);
+  await said.allowed;
+  assert.deepEqual([...seen, consents.isOpenTo('s2')], [true, true]);
+
+  consents.endAll();
+  const refused = await ask();
+  refused.answer(false);
+  await assert.rejects(refused.allowed, Refusal);
+  assert.equal(consents.isOpenTo('s1'), false);
+});
+
 test('a yes may be taken back, and says whether it still lasts', async () => {
   const { allow, lookers, state } = world();
   const looker = lookers.of('s1');

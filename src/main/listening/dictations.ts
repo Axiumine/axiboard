@@ -15,7 +15,7 @@ const PAGE_GONE: readonly PageGone[] = ['destroyed', 'render-process-gone', 'did
 
 /** The page of a window, as far as this uses it. */
 export interface DictationPage {
-  send(channel: string, event: DictationEvent): void;
+  send(channel: string, value: unknown): void;
   on(event: PageGone, listener: () => void): unknown;
   removeListener(event: PageGone, listener: () => void): unknown;
 }
@@ -27,7 +27,8 @@ export interface DictationsDeps {
 
 export class Dictations {
   private readonly deps: DictationsDeps;
-  private readonly open = new Map<number, { page: DictationPage; finish: () => void }>();
+  /** `tell`: to its page, as long as that is there. */
+  private readonly open = new Map<number, { page: DictationPage; isTest: boolean; finish: () => void; tell: (channel: string, value: unknown) => void }>();
   private last = 0;
 
   constructor(deps: DictationsDeps) {
@@ -38,7 +39,8 @@ export class Dictations {
     const { listener } = this.deps;
     const id = ++this.last;
     let isGone = false;
-    const tell = (event: DictationEvent): void => { if (!isGone) page.send('dictation-heard', event); };
+    const toPage = (channel: string, value: unknown): void => { if (!isGone) page.send(channel, value); };
+    const tell = (event: DictationEvent): void => { toPage('dictation-heard', event); };
     const leave = (): void => {
       isGone = true;
       this.finish(page, id);
@@ -68,7 +70,7 @@ export class Dictations {
       },
     };
     const finish = isTest ? listener.openTest(handlers) : listener.openDictation(handlers);
-    this.open.set(id, { page, finish });
+    this.open.set(id, { page, isTest, finish, tell: toPage });
     return id;
   }
 
@@ -76,6 +78,11 @@ export class Dictations {
   finish(page: unknown, id: unknown): void {
     const dictation = typeof id === 'number' ? this.open.get(id) : undefined;
     if (dictation?.page === page) dictation?.finish();
+  }
+
+  /** To the pages that try the microphone. */
+  tellTries(channel: string, value: unknown): void {
+    for (const { isTest, tell } of this.open.values()) if (isTest) tell(channel, value);
   }
 
   private async put(sessionId: string, text: string, onRefused: (why: string) => void): Promise<void> {

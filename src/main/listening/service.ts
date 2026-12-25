@@ -14,6 +14,7 @@ import type { DictationRequest, ListeningNow } from '../../common/ipc/listening-
 import type { VoiceChoices } from '../../common/voice-choices';
 import { mayHear, wordsFor } from './access';
 import type { AccessDeps } from './access';
+import { AwayWatch } from './away-watch';
 import { Dictations } from './dictations';
 import type { DictationPage } from './dictations';
 import { VoiceShortcut } from './global-shortcut';
@@ -47,6 +48,8 @@ export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDe
 
 const NO_ENGINE = 'Download an engine first, in Settings › Voice.';
 const ALWAYS_IS_OFF = 'Always listening is off: its engine is not ready.';
+/** The microphone may be open for so long without its sign. */
+const SIGN_EVERY_MS = 500;
 /** What the system says when nobody is in front of the computer any more, and when they are back. */
 const AWAY: readonly { why: Away; from: string; to: string }[] = [
   { why: 'locked', from: 'lock-screen', to: 'unlock-screen' },
@@ -59,7 +62,8 @@ export class ListeningService {
   private readonly listener: Listener;
   private readonly shortcut: VoiceShortcut;
   private readonly dictations: Dictations;
-  private readonly lock: LockWatch | null;
+  /** Of what no event tells: the sign out of sight and, on Linux, the lock of the screen. */
+  private readonly awayWatches: readonly AwayWatch[];
   private hasEngine = false;
   private isWanted = false;
   private isGivingUp = false;
@@ -67,6 +71,8 @@ export class ListeningService {
   private turn = 0;
   private carryOut: (command: VoiceCommand) => void = () => {};
   private readonly watchers = new Set<(now: ListeningNow) => void>();
+  /** What everybody was told last, but how loud it was. */
+  private told = '';
 
   constructor(deps: ListeningServiceDeps) {
     this.deps = deps;
@@ -76,10 +82,13 @@ export class ListeningService {
       open: (request) => deps.speech.open(request),
       onCommand: (command) => { this.carryOut(command); },
       onState: () => { this.tell(); },
+      onLevel: () => { this.tellLevel(); },
     });
     this.shortcut = new VoiceShortcut({ system: deps.globalShortcut, isWayland: deps.isWayland, onPress: () => { this.openCommand(); } });
     this.dictations = new Dictations({ listener: this.listener, inSession: deps.inSession });
-    this.lock = deps.isLocked && new LockWatch({ isLocked: deps.isLocked, onChange: (isLocked) => { this.listener.setAway('locked', isLocked); } });
+    const away = (why: Away) => (isAway: boolean): void => { this.listener.setAway(why, isAway); };
+    const sign = new AwayWatch({ everyMs: SIGN_EVERY_MS, isAway: () => Promise.resolve(this.window.isUnseen()), onChange: away('unseen') });
+    this.awayWatches = deps.isLocked ? [sign, new LockWatch({ isLocked: deps.isLocked, onChange: away('locked') })] : [sign];
   }
 
   get now(): ListeningNow {
@@ -173,7 +182,7 @@ export class ListeningService {
 
   dispose(): void {
     this.turn += 1;
-    this.lock?.stop();
+    for (const watch of this.awayWatches) watch.stop();
     this.shortcut.set('');
     this.listener.dispose();
     this.window.dispose();
@@ -212,7 +221,7 @@ export class ListeningService {
 
   private async openMicrophone(): Promise<void> {
     this.isWanted = true;
-    this.lock?.follow(true);
+    for (const watch of this.awayWatches) watch.follow(true);
     const isAllowed = await mayHear(this.deps);
     // Closed while the system was asking.
     if (!this.isStillWanted()) return;
@@ -228,14 +237,24 @@ export class ListeningService {
 
   private closeMicrophone(): void {
     this.isWanted = false;
-    this.lock?.follow(false);
+    for (const watch of this.awayWatches) watch.follow(false);
     this.window.want(false, this.deps.choices().microphone);
   }
 
   private tell(): void {
     const { now } = this;
     this.window.show(now.state);
+    const told = JSON.stringify({ ...now, state: { ...now.state, level: 0 } });
+    if (told === this.told) return;
+    this.told = told;
     this.deps.broadcast('listening-changed', now);
     for (const watcher of this.watchers) watcher(now);
+  }
+
+  /** Ten times a second: only for those who show it. */
+  private tellLevel(): void {
+    const { now } = this;
+    this.window.tell('listening-changed', now);
+    this.dictations.tellTries('listening-changed', now);
   }
 }

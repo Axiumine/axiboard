@@ -66,6 +66,22 @@ test('a page that falls, goes to another address or closes ends its dictation, a
   }
 });
 
+test('the level goes to the page of a try, which shows it, and to no other', () => {
+  const { dictations, page, mine } = setUp();
+  const now = { state: { level: 0.4 } };
+  dictations.start(page, {});
+  dictations.tellTries('listening-changed', now);
+  assert.deepEqual(page.sent, []);
+  dictations.start(page, { isTest: true });
+  dictations.tellTries('listening-changed', now);
+  assert.deepEqual(page.sent, [['listening-changed', now]]);
+  page.emit('destroyed');
+  dictations.tellTries('listening-changed', now);
+  mine().onEnd(null);
+  dictations.tellTries('listening-changed', now);
+  assert.equal(page.sent.length, 1, 'gone, and over');
+});
+
 test('nothing of a dictation stays on its page after the end', async () => {
   const { dictations, page, mine } = setUp();
   for (let turn = 0; turn < 20; turn += 1) {

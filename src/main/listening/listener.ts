@@ -21,6 +21,8 @@ export interface ListenerDeps {
   open: OpenEngine;
   onCommand: (command: VoiceCommand) => void;
   onState: (state: ListeningState) => void;
+  /** Only how loud it is changed. */
+  onLevel: () => void;
   now?: () => number;
 }
 
@@ -32,14 +34,15 @@ export interface DictationHandlers {
   onEnd: (problem: string | null) => void;
 }
 
-/** Why nobody is in front of the computer. */
-export type Away = 'locked' | 'asleep';
+/** Why nobody is in front of the computer, or cannot see that the microphone is open: without its sign it must not be. */
+export type Away = 'locked' | 'asleep' | 'unseen';
 
 const BETWEEN_LEVELS_MS = 100;
 const HEARD_NOTHING = 'Axiboard heard nothing.';
 const CUT_SHORT: Readonly<Record<Away, string>> = {
   locked: 'The screen was locked, and the dictation ended.',
   asleep: 'The computer went to sleep, and the dictation ended.',
+  unseen: 'The sign of the microphone was out of sight, and the dictation ended.',
 };
 
 export class Listener {
@@ -72,6 +75,7 @@ export class Listener {
       isSpeaking: user.isSpeaking,
       isWriting: take?.isClosed ?? false,
       isCalled: watch.isCalled,
+      isAlwaysOn: this.isAlwaysOn,
       level: this.level,
       problem: user.problem ?? this.problem,
     };
@@ -129,11 +133,13 @@ export class Listener {
   heard(samples: Float32Array): void {
     if (!this.isOpen) return;
     (this.isTaken() ? this.take : this.watch)?.push(samples);
-    if (this.isHearing && this.now() - this.levelAt < BETWEEN_LEVELS_MS) return;
+    const isFirst = !this.isHearing;
+    if (!isFirst && this.now() - this.levelAt < BETWEEN_LEVELS_MS) return;
     this.isHearing = true;
     this.levelAt = this.now();
     this.level = levelOf(samples);
-    this.deps.onState(this.state);
+    if (isFirst) this.deps.onState(this.state);
+    else this.deps.onLevel();
   }
 
   /** It cannot be opened, for this reason. */

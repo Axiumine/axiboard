@@ -21,14 +21,19 @@ export function wordsOf({ mode, isHearing, isReady, isSpeaking, isWriting, isCal
   return isSpeaking ? 'Listening…' : INVITES[mode];
 }
 
+/** What a click does, whatever the microphone is open for. */
+function closing({ mode, isAlwaysOn }: ListeningState): string {
+  if (mode === 'always') return 'Axiboard listens for its name. Click to turn always listening off.';
+  return isAlwaysOn ? 'Click to close the microphone and turn always listening off.' : 'Click to close the microphone.';
+}
+
 const BARS = [0.55, 1, 0.75];
 
 export function Indicator(): React.ReactElement | null {
   const now = useListening();
   if (!now) return null;
   const { state } = now;
-  const isAlways = state.mode === 'always';
-  const closes = isAlways ? 'Axiboard listens for its name. Click to turn always listening off.' : 'Click to close the microphone.';
+  const closes = closing(state);
   return (
     <button type="button" className="listening" data-mode={state.mode} data-problem={state.problem !== null} title={closes} aria-label={closes} style={{ '--level': state.level }} onClick={() => { void window.api.closeMicrophone(); }}>
       <span className="listening-voice" data-speaking={state.isSpeaking} data-writing={state.isWriting} aria-hidden="true">

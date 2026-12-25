@@ -8,13 +8,13 @@ const assert = require('node:assert/strict');
 const { ListeningWindow } = require(srcPaths.file('src/main/listening/window'));
 const { fakeElectron } = require('../testing/listening-fakes');
 
-const OFF = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null };
+const OFF = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null };
 
 function setUp(t, over = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const electron = fakeElectron();
   const gone = [];
-  const page = new ListeningWindow({ ...electron.deps, platform: 'darwin', onGone: () => { gone.push(true); }, ...over });
+  const page = new ListeningWindow({ ...electron.deps, platform: 'darwin', isCloaked: () => false, onGone: () => { gone.push(true); }, ...over });
   return { page, electron, gone, windows: electron.windows, last: () => electron.windows.at(-1), wait: (ms) => { t.mock.timers.tick(ms); } };
 }
 
@@ -46,10 +46,47 @@ test('it takes no focus, stays above the others on every desktop, and its page i
   assert.equal(isStopped, true);
 });
 
-test('elsewhere than on the Mac it is a plain window without a frame', () => {
-  const { page, last } = setUp({ mock: { timers: { enable() {} } } }, { platform: 'linux' });
+test('on Windows it is a tool window, which every virtual desktop shows, and on Linux a plain one', () => {
+  for (const [platform, type] of [['win32', 'toolbar'], ['linux', undefined]]) {
+    const { page, last } = setUp({ mock: { timers: { enable() {} } } }, { platform });
+    page.want(true, '');
+    assert.equal(last().options.type, type, platform);
+  }
+});
+
+test('it is out of sight when the app is hidden or its user is on another desktop, and only while it has to be seen', (t) => {
+  const cloaked = { is: false, asked: [] };
+  const { page, last } = setUp(t, { isCloaked: (handle) => { cloaked.asked.push(handle[0]); return cloaked.is; } });
+  assert.equal(page.isUnseen(), false, 'there is none');
+  page.prepare();
+  assert.equal(page.isUnseen(), false, 'the microphone is closed');
   page.want(true, '');
-  assert.equal('type' in last().options, false);
+  assert.equal(page.isUnseen(), true, 'open, and not shown yet');
+  page.show({ ...OFF, mode: 'command' });
+  assert.equal(page.isUnseen(), false);
+  last().isAppHidden = true;
+  assert.equal(page.isUnseen(), true);
+  last().isAppHidden = false;
+  cloaked.is = true;
+  assert.equal(page.isUnseen(), true);
+  assert.deepEqual([...new Set(cloaked.asked)], [7], 'its own window');
+  page.want(false, '');
+  page.show(OFF);
+  assert.equal(page.isUnseen(), false);
+});
+
+test('an app that the user has hidden stays hidden, until they open the microphone again', (t) => {
+  const { page, last } = setUp(t);
+  page.want(true, '');
+  page.show({ ...OFF, mode: 'dictation' });
+  last().isAppHidden = true;
+  page.want(false, '');
+  page.show({ ...OFF, mode: 'always', isWriting: true });
+  page.show({ ...OFF, mode: 'always' });
+  assert.equal(last().isAppHidden, true, 'a sign that only changes does not bring the app back');
+  page.want(true, '');
+  page.show({ ...OFF, mode: 'command' });
+  assert.deepEqual([last().isAppHidden, page.isUnseen()], [false, false]);
 });
 
 test('it is seen as long as the microphone is open, at the bottom of the screen the user is on', (t) => {

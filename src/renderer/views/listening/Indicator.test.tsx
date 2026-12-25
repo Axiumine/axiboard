@@ -7,7 +7,7 @@ import type { ListeningNow, ListeningState } from '../../../common/ipc/listening
 import { partly } from '../../../../testing/stand-in';
 import { Indicator } from './Indicator';
 
-const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null };
+const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null };
 const nowOf = (state: Partial<ListeningState>): ListeningNow => ({ state: { ...OFF, ...state }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true });
 
 /** Until the page listens, or asks. */
@@ -60,6 +60,13 @@ test('a click closes the microphone, and its mark moves with the voice', async (
   expect([button.title, button.dataset.mode]).toEqual(['Click to close the microphone.', 'command']);
   fireEvent.click(button);
   expect(api.closeMicrophone).toHaveBeenCalledOnce();
+});
+
+test('with always listening on, a click on a command or a dictation says that it goes off too', async () => {
+  render(<Indicator />);
+  await show({ mode: 'dictation', isHearing: true, isAlwaysOn: true });
+  const button = screen.getByRole('button');
+  expect([button.title, button.getAttribute('aria-label')]).toEqual(Array(2).fill('Click to close the microphone and turn always listening off.'));
 });
 
 test('what it was told while it asked is newer than the answer', async () => {

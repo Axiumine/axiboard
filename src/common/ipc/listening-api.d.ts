@@ -15,6 +15,8 @@ export interface ListeningState {
   isWriting: boolean;
   /** The app's name was said alone: what is said next is a command. */
   isCalled: boolean;
+  /** Always listening is on, whoever has the microphone now. */
+  isAlwaysOn: boolean;
   /** How loud it is, from 0 to 1, ten times a second at most. */
   level: number;
   /** Why it is not listening, or what went wrong the last time, for the user. */
@@ -77,6 +79,7 @@ export type MicrophoneLoss = 'denied' | 'missing' | 'unplugged' | 'failed';
 /** The part of window.api for the microphone and the speech engines (types.ts has the rest). */
 export interface ListeningApi {
   getListening(): Promise<ListeningNow | null>;
+  /** Each change of the state. How loud the voice is goes only to the sign of the microphone and to the page of a try. */
   onListeningChanged(callback: (now: ListeningNow) => void): () => void;
   /** As the global shortcut: open for a command, or end the one that is being said. */
   openVoiceCommand(): Promise<void>;

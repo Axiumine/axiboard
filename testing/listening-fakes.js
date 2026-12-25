@@ -25,6 +25,8 @@ function fakeElectron() {
     sent = [];
     file = '';
     isShown = false;
+    /** The app is hidden, and all of its windows with it. */
+    isAppHidden = false;
     /** @type {Rectangle} */
     bounds = { x: 0, y: 0, width: 0, height: 0 };
     isGone = false;
@@ -59,7 +61,10 @@ function fakeElectron() {
     /** @param {Rectangle} bounds */
     setBounds(bounds) { this.calls.push(['setBounds', bounds]); this.bounds = bounds; }
     getBounds() { return this.bounds; }
-    showInactive() { this.isShown = true; }
+    /** On the Mac it shows the whole app again. */
+    showInactive() { this.calls.push(['showInactive']); this.isShown = true; this.isAppHidden = false; }
+    isVisible() { return this.isShown && !this.isAppHidden; }
+    getNativeWindowHandle() { return Buffer.from([7, 0, 0, 0, 0, 0, 0, 0]); }
     hide() { this.isShown = false; }
     isDestroyed() { return this.isGone; }
     destroy() {

@@ -13,6 +13,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { registerListening } from '../ipc/listening';
 import type { EngineChoices } from '../ipc/listening';
 import type { InSessionDeps } from '../listening/in-session';
+import { cloakReader } from '../listening/cloaked';
 import { guardMicrophone } from '../listening/permissions';
 import { ListeningService } from '../listening/service';
 import type { ListeningServiceDeps } from '../listening/service';
@@ -121,6 +122,8 @@ export function createListening(deps: ListeningWiringDeps): Listening {
   const service = new ListeningService({
     ...deps, choices, broadcast: toEveryWindow(BrowserWindow),
     isWayland: env.XDG_SESSION_TYPE === 'wayland',
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- a native library only Windows needs, and only once its microphone opens
+    isCloaked: platform === 'win32' ? cloakReader(() => require('koffi') as typeof import('koffi'), log) : () => false,
     // macOS and Windows say it by themselves, at once.
     isLocked: platform === 'linux' ? screenLock({ platform, env, powerMonitor, run }) : null,
     turnOffAlways: () => { saveSettings({ voiceAlwaysListening: false }).catch(report); },

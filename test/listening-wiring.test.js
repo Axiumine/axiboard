@@ -278,6 +278,47 @@ test('where the system says it, the screen is not asked about', async (t) => {
   assert.equal(wanted().isWanted, true);
 });
 
+test('with the app hidden nobody sees the sign: the microphone closes, and opens again with the app', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { wanted, indicator, listening, keys } = await setUp(t, { platform: 'darwin', global: { voiceAlwaysListening: true } });
+  const pass = async () => { t.mock.timers.tick(500); await settled(); };
+  await pass();
+  assert.equal(wanted().isWanted, true);
+  indicator().isAppHidden = true;
+  await pass();
+  await pass();
+  assert.deepEqual([wanted().isWanted, indicator().isAppHidden], [false, true]);
+  indicator().isAppHidden = false;
+  await pass();
+  assert.equal(wanted().isWanted, true);
+  indicator().isAppHidden = true;
+  await pass();
+  keys.get('Control+Alt+V')();
+  await settled();
+  await pass();
+  assert.deepEqual([wanted().isWanted, indicator().isAppHidden], [true, false], 'who asks for it sees it');
+  listening.close();
+});
+
+test('how loud the voice is goes to the sign, and to the page of a try: the others are told only of changes', async (t) => {
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now);
+  const { ask, speak, indicator, main, electron, call } = await setUp(t);
+  const levels = (win) => win.sent.filter(([channel, now]) => channel === 'listening-changed' && now.state.level > 0).length;
+  const other = electron.openWindow();
+  const speakOn = () => { for (let at = 0; at < 20; at += 1) { now += 100; speak(); } };
+  await ask('open-dictation', {});
+  await settled();
+  speakOn();
+  assert.deepEqual([levels(indicator()), levels(main), levels(other)], [20, 1, 1]);
+  await call(main, 'close-microphone');
+  const before = levels(main);
+  await ask('open-dictation', { isTest: true });
+  await settled();
+  speakOn();
+  assert.deepEqual([levels(main) - before >= 20, levels(other)], [true, 2]);
+});
+
 test('other pages of the app open the microphone through the same guard', async (t) => {
   const { permissions } = await setUp(t);
   const answers = [];

@@ -17,6 +17,7 @@ function setUp(t, { now = () => 1000 } = {}) {
   const streams = [];
   const commands = [];
   const states = [];
+  const levels = [];
   const hardware = { isOpen: false, opened: 0 };
   const listener = new Listener({
     microphone: { open: () => { hardware.isOpen = true; hardware.opened += 1; }, close: () => { hardware.isOpen = false; } },
@@ -33,9 +34,10 @@ function setUp(t, { now = () => 1000 } = {}) {
     },
     onCommand: (command) => { commands.push(command); },
     onState: (state) => { states.push(state); },
+    onLevel: () => { levels.push(listener.state.level); },
     now,
   });
-  return { listener, streams, commands, states, hardware, engine: () => streams.at(-1), wait: (ms) => { t.mock.timers.tick(ms); }, state: () => states.at(-1) };
+  return { listener, streams, commands, states, levels, hardware, engine: () => streams.at(-1), wait: (ms) => { t.mock.timers.tick(ms); }, state: () => states.at(-1) };
 }
 
 /** What happens to a dictation, as the page that asked for it sees it. */
@@ -378,17 +380,44 @@ test('who opens the microphone is there, whatever the system said', (t) => {
   assert.equal(hardware.isOpen, true);
 });
 
-test('the level is told ten times a second at most, from 0 to 1, and is 0 when nothing is open', (t) => {
+test('the level is told ten times a second at most, from 0 to 1, apart from the state, and is 0 when nothing is open', (t) => {
   let at = 1000;
-  const { listener, states, state } = setUp(t, { now: () => at });
+  const { listener, states, levels, state } = setUp(t, { now: () => at });
   listener.openCommand();
   const before = states.length;
   for (let chunk = 0; chunk < 100; chunk += 1) { listener.heard(LOUD); at += 10; }
-  assert.ok(states.length - before <= 11, String(states.length - before));
-  assert.ok(state().level > 0.5 && state().level <= 1, String(state().level));
+  assert.deepEqual([states.length - before, state().isHearing], [1, true], 'that it hears is told once');
+  assert.ok(levels.length >= 8 && levels.length <= 10, String(levels.length));
+  assert.ok(levels.every((level) => level > 0.5 && level <= 1), String(levels));
   listener.heard(new Float32Array(0));
   listener.close();
   assert.equal(state().level, 0);
+});
+
+test('whether always listening is on is told whoever has the microphone: a click on its sign turns that off too', (t) => {
+  const { listener, state } = setUp(t);
+  listener.openCommand();
+  assert.equal(state().isAlwaysOn, false);
+  listener.setAlways(true);
+  assert.deepEqual([state().mode, state().isAlwaysOn], ['command', true]);
+});
+
+test('a microphone whose sign is out of sight closes: a command is thrown away, a dictation says why, and the wait for the name begins again after', async (t) => {
+  const { listener, engine, hardware, commands } = setUp(t);
+  listener.setAlways(true);
+  listener.openCommand();
+  engine().tell({ type: 'text', text: 'Apri', startedAt: 1 });
+  listener.setAway('unseen', true);
+  assert.deepEqual([hardware.isOpen, engine().isCancelled, commands], [false, true, []]);
+  const { seen, ...handlers } = page();
+  listener.openDictation(handlers);
+  listener.setAway('unseen', true);
+  assert.deepEqual([hardware.isOpen, seen.cuts], [false, ['The sign of the microphone was out of sight, and the dictation ended.']]);
+  engine().write('');
+  await settled();
+  assert.equal(hardware.isOpen, false);
+  listener.setAway('unseen', false);
+  assert.equal(hardware.isOpen, true);
 });
 
 test('at the end of the app all is closed', (t) => {

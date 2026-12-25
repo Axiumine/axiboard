@@ -3,12 +3,13 @@
 // The little window at the bottom of the screen that says the microphone is
 // open. It is also the page that has it (src/renderer/listening.html): the
 // microphone cannot be open where nothing shows it, and a click on what shows
-// it closes it. It takes no focus, so that the words go where the user was.
+// it closes it. Where it is out of sight, the microphone closes (service.ts).
+// It takes no focus, so that the words go where the user was.
 import type { BrowserWindow, BrowserWindowConstructorOptions, Rectangle, WebContents } from 'electron';
 import type { ListeningState, MicrophoneWanted } from '../../common/ipc/listening-api';
 import { logLoad } from '../app/page-load';
 
-type MadeWindow = Pick<BrowserWindow, 'loadFile' | 'setAlwaysOnTop' | 'setVisibleOnAllWorkspaces' | 'setBounds' | 'showInactive' | 'hide' | 'isDestroyed' | 'destroy'> & {
+type MadeWindow = Pick<BrowserWindow, 'loadFile' | 'setAlwaysOnTop' | 'setVisibleOnAllWorkspaces' | 'setBounds' | 'showInactive' | 'hide' | 'isVisible' | 'getNativeWindowHandle' | 'isDestroyed' | 'destroy'> & {
   webContents: Pick<WebContents, 'send' | 'setWindowOpenHandler'> & { on(event: string, listener: (event: { preventDefault(): void }) => void): unknown };
 };
 
@@ -20,10 +21,14 @@ export interface ListeningWindowDeps {
   screen: { getCursorScreenPoint(): { x: number; y: number }; getDisplayNearestPoint(point: { x: number; y: number }): { workArea: Rectangle } };
   appPaths: { page(name: string): string; preload(): string };
   platform: string;
+  /** Whether a window that is "visible" is on a desktop that is not the one on the screen (Windows). */
+  isCloaked: (handle: Buffer) => boolean;
   /** Its page fell, and the microphone with it. */
   onGone: () => void;
 }
 
+/** A window that every desktop shows: a panel on the Mac, and on Windows, where nothing else says so, a tool window. */
+const TYPES: Readonly<Record<string, string>> = { darwin: 'panel', win32: 'toolbar' };
 /** While it only waits for the app's name there is nothing to read. */
 const SMALL = { width: 52, height: 52 };
 const WIDE = { width: 340, height: 64 };
@@ -48,6 +53,8 @@ export class ListeningWindow {
   want(isWanted: boolean, name: string): void {
     this.wanted = { isWanted, name };
     if (isWanted) this.prepare();
+    // The Mac hides it with the app, and shows the app with it: the microphone does not open without its sign.
+    if (isWanted && this.place && !this.win?.isVisible()) this.win?.showInactive();
     this.tell('microphone-wanted', this.wanted);
   }
 
@@ -67,6 +74,13 @@ export class ListeningWindow {
   /** Where it is on the screen, or null while it is hidden. */
   bounds(): Rectangle | null {
     return this.place;
+  }
+
+  /** It should be seen and is not: the user hid the app (⌘H), or is on another desktop. The system tells neither. */
+  isUnseen(): boolean {
+    const { win, wanted, place } = this;
+    if (!win || !(wanted.isWanted || place)) return false;
+    return !win.isVisible() || this.deps.isCloaked(win.getNativeWindowHandle());
   }
 
   show(state: ListeningState): void {
@@ -94,7 +108,7 @@ export class ListeningWindow {
     const { workArea } = this.deps.screen.getDisplayNearestPoint(middle);
     this.place = { x: Math.round(workArea.x + (workArea.width - width) / 2), y: workArea.y + workArea.height - ABOVE_THE_EDGE - height, width, height };
     win.setBounds(this.place);
-    win.showInactive();
+    if (!place) win.showInactive();
   }
 
   private hide(): void {
@@ -108,10 +122,11 @@ export class ListeningWindow {
 
   private make(): MadeWindow {
     const { BrowserWindow, appPaths, platform, onGone } = this.deps;
+    const type = TYPES[platform];
     const win = new BrowserWindow({
       ...WIDE, show: false, frame: false, transparent: true, resizable: false, minimizable: false, maximizable: false, fullscreenable: false,
       // A click on it leaves the app in front where it is.
-      focusable: false, acceptFirstMouse: true, skipTaskbar: true, title: 'Axiboard is listening', ...(platform === 'darwin' && { type: 'panel' }),
+      focusable: false, acceptFirstMouse: true, skipTaskbar: true, title: 'Axiboard is listening', ...(type && { type }),
       webPreferences: { preload: appPaths.preload(), nodeIntegration: false, nodeIntegrationInSubFrames: false, contextIsolation: true, backgroundThrottling: false },
     });
     win.setAlwaysOnTop(true, 'screen-saver');

@@ -245,3 +245,10 @@ test('it is ready when the engine of the next dictation is downloaded, and no pr
   assert.equal(await setUp(t, { platform: 'win32', arch: 'arm64' }).speech.isReady(), false);
   assert.equal(await setUp(t, { gpu: null }).speech.isReady(), false, 'the library does not open here');
 });
+
+test('an engine that is not there is told apart from one that nobody can tell yet', async (t) => {
+  assert.equal(await setUp(t, { installed: [] }).speech.engineState(), 'missing');
+  assert.equal(await setUp(t).speech.engineState(), 'ready');
+  assert.equal(await setUp(t, { chosen: PARAKEET.id, installed: [QWEN] }).speech.engineState(), 'missing');
+  assert.equal(await setUp(t, { gpu: null }).speech.engineState(), 'unknown', 'the library does not say which one is for this computer');
+});

@@ -42,13 +42,18 @@ export interface ShownEngine extends EngineStatus { name: string; license: Model
 /** `unavailable` says why this computer has no dictation; the list is then empty. */
 export interface SpeechStatus { unavailable: string | null; engines: ShownEngine[] }
 
+/** Whether the engine of the next dictation is on this computer. 'unknown': which one it is could not be told, so far. */
+export type EngineState = 'ready' | 'missing' | 'unknown';
+
 export interface Speech {
   status: () => Promise<SpeechStatus>;
   /** Download an engine. It rejects with what stopped it, which `status` has too. */
   download: (id: string) => Promise<void>;
   cancelDownload: (id: string) => void;
   remove: (id: string) => Promise<void>;
-  /** Whether a dictation opened now would have its engine. Nothing is started to say no when none is downloaded. */
+  /** Nothing is started to say 'missing' when none is downloaded. */
+  engineState: () => Promise<EngineState>;
+  /** Whether a dictation opened now would have its engine. */
   isReady: () => Promise<boolean>;
   /** Load the engine before the first word: to be called when the user turns the voice on. */
   warmUp: () => Promise<void>;
@@ -103,13 +108,17 @@ class SpeechService implements Speech {
     this.models.remove(id);
   }
 
-  async isReady(): Promise<boolean> {
-    if (ENGINES.every(({ id }) => this.models.pathsOf(id) === null)) return false;
+  async engineState(): Promise<EngineState> {
+    if (ENGINES.every(({ id }) => this.models.pathsOf(id) === null)) return 'missing';
     try {
-      return this.models.pathsOf((await this.engineToUse()).id) !== null;
+      return this.models.pathsOf((await this.engineToUse()).id) ? 'ready' : 'missing';
     } catch {
-      return false; // The list of the engines says why.
+      return 'unknown'; // The list of the engines says why.
     }
+  }
+
+  async isReady(): Promise<boolean> {
+    return (await this.engineState()) === 'ready';
   }
 
   async warmUp(): Promise<void> {

@@ -48,7 +48,7 @@ function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
     session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },
     // No test asks the Ollama of the computer it runs on: one that needs a model says which, and where it answers.
     getSettings: () => ({ voiceModel: '', ...settings }), saveSettings: async (patch) => Object.assign(settings, patch), addSink() {},
-    sessionOf: () => undefined, inChat: async () => false, inTerminal: async () => ({ ok: false }),
+    sessionOf: () => undefined, inChat: async () => false, inTerminal: async () => ({ ok: false }), notifications: { send() {} },
   };
   /** The app's first window is drawn: the microphone's service waits for it. */
   return { listening, keys, windows, drawWindow: () => { openWindow().webContents.emit('did-finish-load'); } };

@@ -17,6 +17,7 @@ import { guardMicrophone } from '../listening/permissions';
 import { ListeningService } from '../listening/service';
 import type { ListeningServiceDeps } from '../listening/service';
 import type { WindowMaker } from '../listening/window';
+import type { SentNotification } from '../notification-center-types';
 import { offerEngines } from '../remote-speech';
 import { screenLock, type ScreenLockDeps } from '../screen/lock';
 import type { Speech } from '../speech/service';
@@ -40,7 +41,7 @@ export interface ListeningWiringDeps extends FromElectron {
   appPaths: ListeningServiceDeps['appPaths'];
   platform: string;
   env: Readonly<Record<string, string | undefined>>;
-  speech: Pick<Speech, 'open' | 'isReady' | 'warmUp' | 'status' | 'download' | 'cancelDownload' | 'remove'>;
+  speech: Pick<Speech, 'open' | 'engineState' | 'isReady' | 'warmUp' | 'status' | 'download' | 'cancelDownload' | 'remove'>;
   /** The settings of the whole app, and a change to them that everybody is told of. */
   getSettings: () => unknown;
   saveSettings: (patch: Record<string, unknown>) => Promise<unknown>;
@@ -48,8 +49,15 @@ export interface ListeningWiringDeps extends FromElectron {
   sessionOf: InSessionDeps['session'];
   inChat: AskChat;
   inTerminal: (request: Parameters<InSessionDeps['inTerminal']>[0]) => Promise<{ ok?: boolean; error?: string }>;
+  /** The notification center, for what the user must learn of. */
+  notifications: { send(sessionId: string, sent: SentNotification, options: { always: boolean }): unknown };
   log: { error(...args: unknown[]): void };
 }
+
+const ALWAYS_IS_OFF: SentNotification = {
+  kind: 'agent', title: 'Always listening is off',
+  body: 'Its engine is not ready on this computer. Choose another or download one in Settings › Voice, then turn it on again there.',
+};
 
 export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
   /** Once Electron is ready. */
@@ -74,12 +82,24 @@ function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'spee
       return null;
     },
     remove: async (id) => {
+      const isInUse = choices().engine === id;
+      const other = isInUse ? (await speech.status()).engines.find((one) => one.id !== id && one.state === 'ready') : undefined;
+      // First, so that always listening goes on with it.
+      if (other) await saveSettings({ voiceEngine: other.id });
       await speech.remove(id);
-      const { engines } = await speech.status();
-      if (choices().engine === id) await saveSettings({ voiceEngine: engines.find(({ state }) => state === 'ready')?.id ?? '' });
-      return null;
+      if (isInUse && !other) await saveSettings({ voiceEngine: '' });
     },
   };
+}
+
+const toEveryWindow = (windows: ListeningWiringDeps['BrowserWindow']) => (channel: string, value: unknown): void => {
+  for (const win of windows.getAllWindows()) if (!win.isDestroyed()) win.webContents.send(channel, value);
+};
+
+/** Always listening is over, and its user, who may not be there now, finds out why. */
+async function giveUpAlways({ saveSettings, notifications }: Pick<ListeningWiringDeps, 'saveSettings' | 'notifications'>): Promise<void> {
+  await saveSettings({ voiceAlwaysListening: false });
+  notifications.send('', ALWAYS_IS_OFF, { always: true });
 }
 
 /** `begin`, once, when the first window of the app is drawn: the microphone's own must not come before it, nor hold it back. */
@@ -98,15 +118,13 @@ export function createListening(deps: ListeningWiringDeps): Listening {
   const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, inTerminal, log } = deps;
   const choices = (): VoiceChoices => voiceChoices(deps.getSettings());
   const report = (err: unknown): void => { log.error('[listening]', messageOf(err)); };
-  const broadcast = (channel: string, value: unknown): void => {
-    for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed()) win.webContents.send(channel, value);
-  };
   const service = new ListeningService({
-    ...deps, choices, broadcast,
+    ...deps, choices, broadcast: toEveryWindow(BrowserWindow),
     isWayland: env.XDG_SESSION_TYPE === 'wayland',
     // macOS and Windows say it by themselves, at once.
     isLocked: platform === 'linux' ? screenLock({ platform, env, powerMonitor, run }) : null,
     turnOffAlways: () => { saveSettings({ voiceAlwaysListening: false }).catch(report); },
+    giveUpAlways: () => giveUpAlways(deps),
     inSession: {
       session: deps.sessionOf,
       inChat: (id, text) => deps.inChat(id, text, 'said'),
@@ -118,7 +136,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
   });
   const engines = engineChoices(deps, choices);
   registerListening(ipcMain, service, engines);
-  offerEngines(engines, { hasEngine: () => deps.speech.isReady(), choices, saveSettings, log });
+  offerEngines(engines, { keepClosed: () => service.keepClosed(), saveSettings, log });
   addSink((channel, [change]) => {
     const { changed } = fieldsOf(change);
     if (channel !== 'global-settings-changed' || !isList(changed)) return;

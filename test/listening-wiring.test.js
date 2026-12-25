@@ -5,96 +5,10 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 
-const { createListening } = require(srcPaths.file('src/main/app/listening-wiring'));
-const { page } = require(srcPaths.file('src/main/app-paths'));
-const broadcast = require(srcPaths.file('src/main/broadcast'));
-const { createRemoteApi } = require(srcPaths.file('src/main/remote-api'));
-const { fakeElectron } = require('../testing/listening-fakes');
-
-const LOUD = new Float32Array(160).fill(0.5);
-const settled = async () => { for (let turn = 0; turn < 4; turn += 1) await new Promise((resolve) => { setImmediate(resolve); }); };
-
-/** The speech service, made up: `ready` are the engines that are downloaded, `streams` what was opened on it. */
-function fakeSpeech(ready, settings) {
-  const streams = [];
-  const waiting = new Map();
-  const engines = ['one', 'two'];
-  return {
-    streams, ready, waiting,
-    isReady: async () => ready.has(settings.global.voiceEngine || 'one'),
-    warmUp: async () => {},
-    status: async () => ({ unavailable: null, engines: engines.map((id) => ({ id, state: ready.has(id) ? 'ready' : 'missing' })) }),
-    download: (id) => new Promise((resolve, reject) => { waiting.set(id, { finish: () => { ready.add(id); resolve(); }, fail: reject }); }),
-    cancelDownload: (id) => { waiting.get(id).fail(Object.assign(new Error('Cancelled'), { code: 'cancelled' })); },
-    remove: async (id) => {
-      if (id === 'broken') throw new Error('It is in use');
-      ready.delete(id);
-    },
-    open: ({ mode, onEvent }) => {
-      const stream = { mode, tell: onEvent, heard: 0, isCancelled: false };
-      const text = new Promise((resolve) => { stream.write = resolve; });
-      streams.push(stream);
-      return { push: (samples) => { stream.heard += samples.length; }, close: () => text, cancel: () => { stream.isCancelled = true; } };
-    },
-  };
-}
-
-/** The app around it. `global` are the settings, `sessions` the open sessions, `access` what macOS says of the microphone. */
-async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux', access = 'granted', asked = true, sessions = {}, env = {}, isDrawn = true, chat = true, terminal = { ok: true } } = {}) {
-  const electron = fakeElectron();
-  const settings = { global: { ...global } };
-  const speech = fakeSpeech(new Set(downloaded), settings);
-  const handlers = new Map();
-  const sinks = [];
-  const keys = new Map();
-  const permissions = {};
-  const put = [];
-  const logged = [];
-  const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => 'active' });
-  const desktop = { isLocked: false };
-  const saveSettings = async (patch) => {
-    Object.assign(settings.global, patch);
-    for (const sink of sinks) sink('global-settings-changed', [{ settings: settings.global, changed: Object.keys(patch) }]);
-  };
-  const on = (channel, handler) => { handlers.set(channel, handler); };
-  const listening = createListening({
-    ipcMain: { handle: on, on },
-    ...electron.deps,
-    globalShortcut: { register: (accelerator, pressed) => keys.set(accelerator, pressed) === keys, unregister: (accelerator) => { keys.delete(accelerator); } },
-    powerMonitor, platform, env, speech,
-    run: async () => ({ stdout: desktop.isLocked ? 'yes\n' : 'no\n' }),
-    systemPreferences: { getMediaAccessStatus: () => access, askForMediaAccess: async () => asked },
-    session: { defaultSession: { setPermissionRequestHandler: (handler) => { permissions.request = handler; }, setPermissionCheckHandler: () => {} } },
-    getSettings: () => settings.global, saveSettings,
-    addSink: (sink) => { sinks.push(sink); },
-    sessionOf: (id) => sessions[id],
-    inChat: async (id, text, kind) => {
-      if (chat) put.push(['chat', id, text, kind]);
-      return chat;
-    },
-    inTerminal: async (request) => { put.push(['terminal', request.sessionId, request.text]); return terminal; },
-    log: Object.fromEntries(['info', 'warn', 'error'].map((level) => [level, (...args) => { logged.push(args); }])),
-  });
-  listening.start();
-  const main = electron.openWindow();
-  if (isDrawn) main.webContents.emit('did-finish-load');
-  await settled();
-  t.after(() => { listening.dispose(); });
-  const call = (win, channel, ...args) => handlers.get(channel)({ sender: win.webContents, senderFrame: { url: pathToFileURL(page('index.html')).href, parent: null } }, ...args);
-  const told = (win, channel) => win.sent.filter(([name]) => name === channel).map(([, value]) => value);
-  return {
-    listening, speech, settings, saveSettings, sinks, desktop, keys, permissions, put, logged, powerMonitor, electron, main, handlers,
-    ask: (channel, ...args) => call(main, channel, ...args), call, told: (channel) => told(main, channel),
-    now: () => call(main, 'get-listening'),
-    indicator: () => electron.windows.at(-1), wanted: () => told(electron.windows.at(-1), 'microphone-wanted').at(-1),
-    speak: (samples = LOUD) => { call(electron.windows.at(-1), 'microphone-heard', samples); },
-  };
-}
+const { LOUD, settled, setUp } = require('./listening-app');
 
 test('until an engine is downloaded the shortcut is off, no window is made and no microphone opens', async (t) => {
   const { keys, electron, now, listening, speech } = await setUp(t, { downloaded: [], global: { voiceAlwaysListening: true } });
@@ -362,59 +276,6 @@ test('where the system says it, the screen is not asked about', async (t) => {
   t.mock.timers.tick(5000);
   await settled();
   assert.equal(wanted().isWanted, true);
-});
-
-test('an engine that is downloaded is the one in use when there was none, and a deleted one leaves its place', async (t) => {
-  const { ask, speech, settings, keys, now } = await setUp(t, { downloaded: [] });
-  const done = ask('download-speech-engine', 'two');
-  speech.waiting.get('two').finish();
-  assert.deepEqual(await done, { error: null });
-  await settled();
-  assert.deepEqual([settings.global.voiceEngine, now().hasEngine, keys.size], ['two', true, 1]);
-  const second = ask('download-speech-engine', 'one');
-  speech.waiting.get('one').finish();
-  await second;
-  assert.equal(settings.global.voiceEngine, 'two', 'the choice stays');
-  assert.deepEqual(await ask('delete-speech-engine', 'two'), { error: null });
-  await settled();
-  assert.deepEqual([settings.global.voiceEngine, now().hasEngine], ['one', true]);
-  assert.deepEqual(await ask('delete-speech-engine', 'one'), { error: null });
-  assert.equal(settings.global.voiceEngine, '');
-  assert.deepEqual(await ask('delete-speech-engine', 'broken'), { error: 'It is in use' });
-  assert.deepEqual((await ask('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
-});
-
-test('a download that fails says why, and one that is cancelled says nothing', async (t) => {
-  const { ask, speech, settings } = await setUp(t, { downloaded: [] });
-  const failed = ask('download-speech-engine', 'one');
-  speech.waiting.get('one').fail(new Error('No network'));
-  assert.deepEqual(await failed, { error: 'No network' });
-  const cancelled = ask('download-speech-engine', 'one');
-  ask('cancel-speech-download', 'one');
-  assert.deepEqual(await cancelled, { error: null });
-  assert.equal(settings.global.voiceEngine, undefined);
-});
-
-test('the engines that change are told to the main window and to the phones, and looked at again', async (t) => {
-  const { listening, speech, now, keys } = await setUp(t, { downloaded: [] });
-  const told = [];
-  t.after(broadcast.addSink((channel) => { told.push(channel); }));
-  speech.ready.add('one');
-  listening.enginesChanged();
-  await settled();
-  assert.deepEqual([told, now().hasEngine, keys.size], [['speech-changed'], true, 1]);
-});
-
-test('a phone downloads an engine as the settings do, and the microphone that waited for one stays closed', async (t) => {
-  const { speech, settings, now } = await setUp(t, { downloaded: [], global: { voiceAlwaysListening: true } });
-  const api = createRemoteApi({ getHandler: () => null });
-  const phone = async (method, ...params) => (await api.call(method, params, { device: { id: 'phone', name: 'Phone' } })).result;
-  assert.deepEqual((await phone('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
-  assert.deepEqual(await phone('download-speech-engine', 'two'), { error: null });
-  speech.waiting.get('two').finish();
-  await settled();
-  assert.deepEqual([settings.global.voiceEngine, settings.global.voiceAlwaysListening, now().hasEngine], ['two', false, true]);
-  assert.equal(speech.streams.length, 0);
 });
 
 test('other pages of the app open the microphone through the same guard', async (t) => {

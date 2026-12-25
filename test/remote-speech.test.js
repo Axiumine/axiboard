@@ -12,38 +12,20 @@ const { offerEngines } = require(paths.file('remote-speech'));
 
 const FULL = { code: 'disk-full', message: 'There is not enough room on the disk', needed: 3e9, free: 1e9 };
 
+const NOT_DONE = 'The computer could not do it. See why there, in Settings › Voice.';
+
 /** The computer: `ready` are the engines it has. A download goes on until the test ends it. */
-function setUp({ ready = [], saved = {}, unavailable = null } = {}) {
-  const settings = { voiceEngine: '', voiceAlwaysListening: false, ...saved };
+function setUp({ ready = [], unavailable = null } = {}) {
   const have = new Set(ready);
   const downloads = new Map();
   const did = [];
-  const hasEngine = async () => have.has(settings.voiceEngine || 'small');
-  // What the computer's microphone does as the settings and the engines change (listening/service.ts).
-  let isOpen = false;
-  let everOpened = false;
-  const settle = async () => {
-    const was = isOpen;
-    isOpen = settings.voiceAlwaysListening && await hasEngine();
-    everOpened ||= isOpen && !was;
-  };
-  const saveSettings = async (patch) => {
-    did.push(['save', patch]);
-    Object.assign(settings, patch);
-    await settle();
-  };
   const engines = {
     status: async () => ({ unavailable, engines: unavailable ? [] : ['small', 'large'].map((id) => ({ id, state: have.has(id) ? 'ready' : 'missing', error: downloads.get(id)?.error ?? null })) }),
     download: (id) => {
       did.push(['download', id]);
       return new Promise((resolve, reject) => {
         downloads.set(id, {
-          finish: async () => {
-            have.add(id);
-            if (!(await hasEngine())) await saveSettings({ voiceEngine: id });
-            await settle();
-            resolve(null);
-          },
+          finish: () => { have.add(id); resolve(null); },
           stop: (error) => { downloads.set(id, { error }); resolve(error.message); },
           crash: () => { reject(new Error('The settings could not be saved')); },
         });
@@ -51,34 +33,49 @@ function setUp({ ready = [], saved = {}, unavailable = null } = {}) {
     },
     cancel: (id) => { did.push(['cancel', id]); },
     remove: async (id) => {
-      if (id === 'large') throw new Error('It is in use');
+      did.push(['remove', id]);
+      if (id === 'large') throw new Error("EPERM: operation not permitted, unlink '/home/ann/speech-models/large.gguf'");
       have.delete(id);
-      await settle();
-      return null;
     },
   };
   const logged = [];
-  offerEngines(engines, { hasEngine, choices: () => ({ isAlwaysListening: settings.voiceAlwaysListening }), saveSettings, log: { error: (...args) => { logged.push(args.join(' ')); } } });
+  offerEngines(engines, {
+    keepClosed: async () => { did.push(['keep closed']); }, saveSettings: async (patch) => { did.push(['save', patch]); },
+    log: { error: (...args) => { logged.push(args.join(' ')); } },
+  });
   const api = createRemoteApi({ getHandler: () => null });
   const call = async (method, ...params) => {
     const { result, error } = await api.call(method, params, { device: { id: 'phone', name: 'Phone' } });
     return error === undefined ? result : { refused: error };
   };
-  return { api, call, settings, did, downloads, logged, ready: settle, wasOpened: () => everOpened, isOpen: () => isOpen };
+  return { api, call, did, downloads, logged };
 }
 
 test('a phone reads the engines as the settings of the computer show them', async () => {
   const { call } = setUp({ ready: ['small'] });
   assert.deepEqual(await call('get-speech'), { unavailable: null, engines: [{ id: 'small', state: 'ready', error: null }, { id: 'large', state: 'missing', error: null }] });
-  assert.deepEqual(await setUp({ unavailable: 'Not on this computer' }).call('get-speech'), { unavailable: 'Not on this computer', engines: [] });
+});
+
+test('what the disk and the library say stays in the log of the computer, once, and a phone gets words with no path', async () => {
+  const why = 'The dictation engine does not start on this computer: dlopen(/home/ann/app/libtranscribe.dylib)';
+  const none = setUp({ unavailable: why });
+  for (let read = 0; read < 2; read += 1) assert.deepEqual(await none.call('get-speech'), { unavailable: 'Dictation does not work on the computer. See why there, in Settings › Voice.', engines: [] });
+  assert.deepEqual(none.logged, [`[speech] ${why}`]);
+
+  const { call, downloads, logged } = setUp({ ready: ['small', 'large'] });
+  assert.deepEqual(await call('delete-speech-engine', 'large'), { error: NOT_DONE });
+  await call('download-speech-engine', 'small');
+  const failed = { code: 'failed', message: "EACCES: permission denied, open '/home/ann/speech-models/small.gguf.part'", needed: null, free: null };
+  downloads.get('small').stop(failed);
+  assert.deepEqual((await call('get-speech')).engines[0].error, { ...failed, message: NOT_DONE });
+  assert.deepEqual(logged, ["[speech] EPERM: operation not permitted, unlink '/home/ann/speech-models/large.gguf'", `[speech] ${failed.message}`]);
 });
 
 test('a download is answered as it starts, so it needs no phone to go on', async () => {
-  const { call, downloads, settings, did } = setUp();
+  const { call, downloads, did } = setUp();
   assert.deepEqual(await call('download-speech-engine', 'large'), { error: null });
-  assert.deepEqual(did, [['download', 'large']], 'it is under way, and nobody waits for it');
-  await downloads.get('large').finish();
-  assert.equal(settings.voiceEngine, 'large');
+  assert.deepEqual(did, [['keep closed'], ['download', 'large']], 'it is under way, and nobody waits for it');
+  downloads.get('large').finish();
   assert.equal((await call('get-speech')).engines[1].state, 'ready');
 });
 
@@ -86,8 +83,8 @@ test('why a download stopped is in the list, with the room that is missing', asy
   const { call, downloads, logged } = setUp();
   await call('download-speech-engine', 'large');
   downloads.get('large').stop(FULL);
-  assert.deepEqual((await call('get-speech')).engines[1].error, FULL);
-  assert.deepEqual(logged, []);
+  assert.deepEqual((await call('get-speech')).engines[1].error, { ...FULL, message: 'There is not enough room on the computer’s disk.' });
+  assert.deepEqual(logged, [`[speech] ${FULL.message}`]);
 });
 
 test('a download that ends badly after its phone is gone is said in the log, and nothing else falls', async () => {
@@ -112,41 +109,21 @@ test('a phone cancels a download, and deletes an engine or hears why not', async
   assert.deepEqual(await call('cancel-speech-download', 'large'), { error: null });
   assert.deepEqual(did, [['cancel', 'large']]);
   assert.deepEqual(await call('delete-speech-engine', 'small'), { error: null });
-  assert.deepEqual(await call('delete-speech-engine', 'large'), { error: 'It is in use' });
+  assert.deepEqual(await call('delete-speech-engine', 'large'), { error: NOT_DONE });
 });
 
 test('an engine is used once it is on the computer', async () => {
-  const { call, settings } = setUp({ ready: ['small'] });
+  const { call, did } = setUp({ ready: ['small'] });
   assert.match((await call('use-speech-engine', 'large')).error, /download/i);
-  assert.equal(settings.voiceEngine, '');
+  assert.deepEqual(did, []);
   assert.deepEqual(await call('use-speech-engine', 'small'), { error: null });
-  assert.equal(settings.voiceEngine, 'small');
+  assert.deepEqual(did, [['keep closed'], ['save', { voiceEngine: 'small' }]]);
 });
 
-test('an engine that a phone brings back does not open the computer\'s microphone', async () => {
-  const saved = { voiceAlwaysListening: true };
-  const downloaded = setUp({ saved });
-  await downloaded.call('download-speech-engine', 'small');
-  await downloaded.downloads.get('small').finish();
-  assert.deepEqual([downloaded.settings.voiceAlwaysListening, downloaded.wasOpened()], [false, false], 'a download');
-
-  const chosen = setUp({ saved: { ...saved, voiceEngine: 'large' }, ready: ['small'] });
-  await chosen.call('use-speech-engine', 'small');
-  assert.deepEqual([chosen.settings, chosen.wasOpened()], [{ voiceEngine: 'small', voiceAlwaysListening: false }, false], 'a choice');
-});
-
-test('a microphone the user left open stays so with another engine, and is not opened again once its engine is deleted', async () => {
-  const { call, settings, ready, isOpen, downloads } = setUp({ saved: { voiceAlwaysListening: true, voiceEngine: 'small' }, ready: ['small', 'large'] });
-  await ready();
-  assert.equal(isOpen(), true);
-  await call('use-speech-engine', 'large');
-  await call('use-speech-engine', 'small');
-  assert.equal(isOpen(), true);
-  await call('download-speech-engine', 'small');
-  assert.deepEqual(await call('delete-speech-engine', 'small'), { error: null });
-  assert.deepEqual([settings.voiceAlwaysListening, isOpen()], [false, false]);
-  await downloads.get('small').finish();
-  assert.equal(isOpen(), false);
+test('the microphone that is closed is kept so before a phone deletes an engine (listening-engines.test.js has the microphone itself)', async () => {
+  const { call, did } = setUp({ ready: ['small'] });
+  await call('delete-speech-engine', 'small');
+  assert.deepEqual(did, [['keep closed'], ['remove', 'small']]);
 });
 
 test('phones hear that the engines changed', () => {

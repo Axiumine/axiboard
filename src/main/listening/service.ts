@@ -4,6 +4,11 @@
 // global shortcut and always listening, the pages open it to dictate, and what
 // was a command goes to whoever carries out commands. Without a downloaded
 // engine nothing of it is on, and no window is made.
+//
+// Always listening never waits for an engine: whatever brings one later, a
+// paired phone too, would open the microphone with nobody at the computer. It
+// is turned off once its engine is known to be missing, and only the user, at
+// the computer, turns it on again.
 import type { Rectangle } from 'electron';
 import type { DictationRequest, ListeningNow } from '../../common/ipc/listening-api';
 import type { VoiceChoices } from '../../common/voice-choices';
@@ -18,12 +23,13 @@ import type { InSessionDeps, PutDone } from './in-session';
 import { Listener } from './listener';
 import type { Away, VoiceCommand } from './listener';
 import { LockWatch } from './lock-watch';
+import type { EngineState } from '../speech/service';
 import type { OpenEngine } from './take';
 import { ListeningWindow } from './window';
 import type { ListeningWindowDeps } from './window';
 
 export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDeps, 'onGone' | 'platform'> {
-  speech: { open: OpenEngine; isReady: () => Promise<boolean>; warmUp: () => Promise<void> };
+  speech: { open: OpenEngine; engineState: () => Promise<EngineState>; warmUp: () => Promise<void> };
   globalShortcut: SystemShortcuts;
   powerMonitor: { on(event: string, listener: () => void): unknown };
   /** Whether the screen is locked, where the system does not say so by itself. */
@@ -32,12 +38,15 @@ export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDe
   choices: () => VoiceChoices;
   /** The user closed the microphone: always listening is over until they turn it on again. */
   turnOffAlways: () => void;
+  /** Always listening is over because its engine is not there, which the user is told. */
+  giveUpAlways: () => Promise<void>;
   inSession: InSessionDeps;
   /** Every page of the app is told. */
   broadcast: (channel: string, value: unknown) => void;
 }
 
 const NO_ENGINE = 'Download an engine first, in Settings › Voice.';
+const ALWAYS_IS_OFF = 'Always listening is off: its engine is not ready.';
 /** What the system says when nobody is in front of the computer any more, and when they are back. */
 const AWAY: readonly { why: Away; from: string; to: string }[] = [
   { why: 'locked', from: 'lock-screen', to: 'unlock-screen' },
@@ -53,6 +62,7 @@ export class ListeningService {
   private readonly lock: LockWatch | null;
   private hasEngine = false;
   private isWanted = false;
+  private isGivingUp = false;
   /** Of the settings that are being read: the last one counts. */
   private turn = 0;
   private carryOut: (command: VoiceCommand) => void = () => {};
@@ -116,6 +126,11 @@ export class ListeningService {
     this.deps.turnOffAlways();
   }
 
+  /** Before a paired phone changes the engines: always listening that does not hear now will not begin with what the phone brings. */
+  async keepClosed(): Promise<void> {
+    if (!this.hasEngine && this.deps.choices().isAlwaysListening) await this.giveUpAlways();
+  }
+
   putInSession(sessionId: string, text: string): Promise<PutDone> {
     return putInSession(this.deps.inSession, sessionId, text);
   }
@@ -172,13 +187,27 @@ export class ListeningService {
   private async settle(): Promise<void> {
     this.turn += 1;
     const { turn } = this;
-    const hasEngine = await this.deps.speech.isReady();
+    const engine = await this.deps.speech.engineState();
     if (turn !== this.turn) return;
+    const hasEngine = engine === 'ready';
     this.hasEngine = hasEngine;
     const { shortcut, isAlwaysListening } = this.deps.choices();
     this.shortcut.set(hasEngine ? shortcut : '');
     if (this.shortcut.state.isOn) this.window.prepare();
     this.listener.setAlways(hasEngine && isAlwaysListening);
+    if (engine === 'missing' && isAlwaysListening) await this.giveUpAlways();
+  }
+
+  /** Once, while the setting is being saved. */
+  private async giveUpAlways(): Promise<void> {
+    if (this.isGivingUp) return;
+    this.isGivingUp = true;
+    this.listener.refuse(ALWAYS_IS_OFF);
+    try {
+      await this.deps.giveUpAlways();
+    } finally {
+      this.isGivingUp = false;
+    }
   }
 
   private async openMicrophone(): Promise<void> {

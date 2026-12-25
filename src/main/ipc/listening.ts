@@ -11,12 +11,14 @@ import { isAppPage } from './app-page';
 import type { PageEvent } from './app-page';
 import type { IpcMainLike } from './handler-types';
 
-/** The engines to choose from, as the settings ask for them. Each answer is why it was not done, or null. */
+/** The engines to choose from, as the settings ask for them. */
 export interface EngineChoices {
   status: () => Promise<SpeechEngines>;
+  /** Why it was not downloaded, or null. */
   download: (id: string) => Promise<string | null>;
   cancel: (id: string) => void;
-  remove: (id: string) => Promise<string | null>;
+  /** It rejects with why not. */
+  remove: (id: string) => Promise<void>;
 }
 
 type AskingPage = PageEvent & { sender: DictationPage };
@@ -44,7 +46,7 @@ export function registerListening(ipcMain: Pick<IpcMainLike, 'handle' | 'on'>, l
   ipcMain.handle('get-speech', forPage(() => engines.status()));
   ipcMain.handle('download-speech-engine', forPage(async (_page, id) => ({ error: await engines.download(String(id)) })));
   ipcMain.handle('cancel-speech-download', forPage((_page, id) => { engines.cancel(String(id)); }));
-  ipcMain.handle('delete-speech-engine', forPage(async (_page, id) => ({ error: await engines.remove(String(id)).catch(messageOf) })));
+  ipcMain.handle('delete-speech-engine', forPage(async (_page, id) => ({ error: await engines.remove(String(id)).then(() => null, messageOf) })));
 
   // The page that has the microphone, and no other.
   const forMicrophone = (reply: (value: unknown) => unknown) => forPage((page, value) => (listening.isPage(page) ? reply(value) : null));

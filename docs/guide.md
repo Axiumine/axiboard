@@ -897,7 +897,7 @@ While something may be looked at there is an eye in the menu bar, whose menu say
 #### What this does not stop
 
 - **A program that acts as Axiboard, on a Mac.** Axiboard Screen checks the signature of what starts it, which keeps other programs out, but anyone who can run a command on your Mac, a session included, can start Axiboard's own program with a script of theirs, and to macOS it is Axiboard. What stops it is you: it would have to have you unlock a second Axiboard Screen, and it does not know the code on Axiboard's card. **Do not unlock it without the same code in front of you.** An Axiboard that you build yourself without a certificate has no team to check: there the signature keeps nobody out.
-- **What gets into the running Axiboard** while a yes holds: on a Mac its entitlements let a library be loaded at its start (`DYLD_INSERT_LIBRARIES`), and a signal opens Node's inspector on this computer.
+- **What gets into the running Axiboard** while a yes holds: on a Mac its entitlements let a library be loaded at its start (`DYLD_INSERT_LIBRARIES`), and started with `--inspect` it opens Node's inspector on this computer. A signal no longer opens it in the installed app; in one you run from the source it does.
 - **herdr-core.** It keeps the sessions running and answers for them to macOS. If it has the permission to record the screen, every session has it already, without Axiboard's questions: look for it in the same list of System Settings, and turn it off there.
 - **On Linux with X11 and on Windows**, any program can see the screen without asking. There the switch, the questions and the limits are about Axiboard's tools, not about what a command of a session could do by itself.
 

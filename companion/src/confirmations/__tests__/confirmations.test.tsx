@@ -4,7 +4,7 @@
 // one says, the two answers, and nothing at all with a computer from before them.
 import { act } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Alert } from 'react-native';
 import { createRoot } from 'test-renderer';
 
@@ -29,8 +29,12 @@ function Bar() {
   return count ? <ConfirmationBar count={count} atBottom /> : null;
 }
 
+/** Taken down after each test: a screen that stays has a timer, which would end when the tests are over. */
+const drawn: ReturnType<typeof createRoot>[] = [];
+
 async function draw(node: React.ReactNode) {
   const renderer = createRoot();
+  drawn.push(renderer);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   await act(async () => { renderer.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>); });
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
@@ -52,6 +56,10 @@ beforeEach(() => {
   mockPush.mockClear();
   mockRequest.mockReset();
   mockRequest.mockImplementation(async (method) => (method === 'get-confirmations' ? [question('one')] : { ok: true }));
+});
+
+afterEach(async () => {
+  await act(async () => { for (const renderer of drawn.splice(0)) renderer.unmount(); });
 });
 
 describe('the questions of sessions', () => {

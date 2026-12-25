@@ -56,6 +56,32 @@ test('Claude Code: one turn with no tools and nothing kept, and what was said is
   isClean(world);
 });
 
+test('Claude Code gets a picture on stdin, before the words that are about it, and it is never a file', async () => {
+  const [png, jpeg] = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]), Buffer.from([0xff, 0xd8, 0xff, 2])];
+  const lines = [{ type: 'system', subtype: 'init' }, { type: 'assistant' }, { type: 'result', subtype: 'success', result: 'a click' }];
+  const world = asking(() => ({ stdout: lines.map(line => JSON.stringify(line)).join('\n') }));
+  assert.equal(await world.ask('claude', { images: [png, jpeg] }), 'a click');
+  const [{ stdin, files, ...spec }] = world.specs;
+  assert.deepEqual(behindEnv(spec).args.slice(0, 8), ['-p', '--safe-mode', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--no-session-persistence']);
+  assert.deepEqual([stdin.endsWith('\n'), stdin.trim().includes('\n'), files], [true, false, []]);
+  const { type, message } = JSON.parse(stdin);
+  assert.deepEqual([type, message.role, message.content], ['user', 'user', [
+    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: png.toString('base64') } },
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') } }, { type: 'text', text: SECRET },
+  ]]);
+  await assert.rejects(world.ask('claude', { images: [Buffer.from('GIF89a')] }), /picture could not be sent/);
+  isClean(world);
+});
+
+test('Codex and OpenCode take a picture only as a file, so they get none and are not started', async () => {
+  const world = asking();
+  for (const [cli, label] of [['codex', 'Codex'], ['opencode', 'OpenCode']]) {
+    await assert.rejects(world.ask(cli, { images: [Buffer.from([0xff, 0xd8, 0xff])] }), err => err instanceof ReasoningProblem && err.message.startsWith(`${label} takes a picture only as a file`));
+  }
+  assert.deepEqual(world.specs, []);
+  isClean(world);
+});
+
 test('Codex: closed in its empty folder, held to the schema, its answer read from the file', async () => {
   const world = asking(({ cwd }) => { fs.writeFileSync(path.join(cwd, 'answer.txt'), 'from the file'); }, () => ({}));
   assert.equal(await world.ask('codex', { model: 'm', effort: 'low' }), 'from the file');

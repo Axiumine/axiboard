@@ -11,6 +11,7 @@ import { ModelProblem } from '../local-model/problem';
 import { planContent, type PlanContent, type ResolveSession, type SessionToStart } from '../manage/plan-content';
 import { Refusal } from '../session-control-messages';
 import type { CliQuestions } from './cli-question';
+import { jsonIn } from './json-answer';
 import { languageOf, NAMES, type Language } from './language';
 import { againMessage, planMessage, planSchema, planSystem, type PlanAsked } from './plan-request';
 import { ReasoningProblem, stopHere } from './problem';
@@ -24,6 +25,9 @@ export interface ThinkerDeps {
 /** One question to whoever thinks. `sent`: hears of each text before it goes, to show it to the user. */
 export interface Asking { who: WorkChoice; signal: AbortSignal; sent: (message: string) => void }
 
+/** `images`: PNG or JPEG, in memory alone. */
+export interface OneQuestion { system: string; user: string; schema: object | null; images?: readonly Buffer[]; maxTokens?: number }
+
 export interface Thought {
   content: PlanContent;
   /** It came in another language, twice. */
@@ -31,16 +35,6 @@ export interface Thought {
 }
 
 const MAX_TOKENS = 3000;
-
-/** The braces of an answer, with whatever a model wrote around them. */
-function jsonIn(answer: string): unknown {
-  const [from, to] = [answer.indexOf('{'), answer.lastIndexOf('}')];
-  try {
-    return JSON.parse(answer.slice(from, to + 1));
-  } catch {
-    throw new Refusal('The answer is not one JSON object.');
-  }
-}
 
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -90,11 +84,12 @@ export class Thinker {
   }
 
   /** One question with one answer, and nothing else. */
-  async ask({ system, user, schema }: { system: string; user: string; schema: object | null }, { who: { provider, model, effort }, signal, sent }: Asking): Promise<string> {
+  async ask({ system, user, schema, images = [], maxTokens = MAX_TOKENS }: OneQuestion, { who: { provider, model, effort }, signal, sent }: Asking): Promise<string> {
     sent(user);
-    if (isWorkCli(provider)) return this.#deps.cli.ask({ cli: provider, model, effort, system, user, schema }, signal);
+    if (isWorkCli(provider)) return this.#deps.cli.ask({ cli: provider, model, effort, system, user, schema, images }, signal);
     try {
-      return await this.#deps.local.answer({ system, user, maxTokens: MAX_TOKENS, ...(schema && { format: schema }) }, signal);
+      const seen = images.map(image => image.toString('base64'));
+      return await this.#deps.local.answer({ system, user, maxTokens, ...(seen.length && { images: seen }), ...(schema && { format: schema }) }, signal);
     } catch (err) {
       if (err instanceof ModelProblem) throw new ReasoningProblem(err.forUser, err);
       throw err;

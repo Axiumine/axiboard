@@ -18,6 +18,9 @@ const FORMATS = [
   { mimeType: 'image/jpeg', start: Buffer.from([0xff, 0xd8, 0xff]) },
 ];
 
+/** What an image is, by its bytes; null for none of those that are sent. */
+export const mimeTypeOf = (bytes: Buffer): string | null => FORMATS.find(({ start }) => bytes.subarray(0, start.length).equals(start))?.mimeType ?? null;
+
 /** What a tool returns to answer with a PNG or a JPEG and what there is to say of it. */
 export class ImageAnswer {
   readonly text: string;
@@ -42,8 +45,8 @@ const inMegabytes = (bytes: number): string => (bytes / 1_000_000).toFixed(1);
 /** The result for the agent. `givesImages` is whether who asks may have one at all. */
 export function imageResult({ text, bytes }: ImageAnswer, givesImages: boolean): ToolResult {
   if (!givesImages) return textResult(NOT_HERE, true);
-  const format = FORMATS.find(({ start }) => bytes.subarray(0, start.length).equals(start));
-  if (!format) return textResult(NO_IMAGE, true);
+  const mimeType = mimeTypeOf(bytes);
+  if (!mimeType) return textResult(NO_IMAGE, true);
   if (bytes.length > MAX_IMAGE_BYTES) return textResult(`The image is too big to be sent: ${inMegabytes(bytes.length)} MB, of ${MAX_IMAGE_BYTES / 1_000_000} MB at most.`, true);
-  return { content: [{ type: 'text', text }, { type: 'image', data: bytes.toString('base64'), mimeType: format.mimeType }], isError: false };
+  return { content: [{ type: 'text', text }, { type: 'image', data: bytes.toString('base64'), mimeType }], isError: false };
 }

@@ -27,6 +27,7 @@ import type { WorkCli } from '../../../shared/src/settings-work';
 import type { CliRunContext } from '../app/cli-run-context-types';
 import { failureMessage, LABELS, opencodeCleanupSpec, parseClaude, parseCodex, parseOpencode, type Parsed } from '../prompt-improver-runners';
 import type { ShellResult, ShellRun } from '../shell-run';
+import { mimeTypeOf } from '../tool-image';
 import { opencodeModel } from './opencode-model';
 import { stopHere } from './problem';
 
@@ -41,6 +42,8 @@ export interface CliQuestion {
   user: string;
   /** The JSON schema of the answer, for the CLI that holds its answer to one. */
   schema: object | null;
+  /** PNG or JPEG, for the only CLI that takes one without a file: what a screen shows is never written to the disk. */
+  images?: readonly Buffer[];
 }
 
 export interface CliQuestionDeps {
@@ -64,13 +67,21 @@ const CLEANUP_MS = 20_000;
 const ANSWER = 'answer.txt';
 const SCHEMA = 'schema.json';
 
-function claude({ model, effort, system, user }: CliQuestion): Prepared {
+/** The message with its pictures, as Claude Code reads one on stdin; the words come after what they are about. */
+function withPictures(user: string, images: readonly Buffer[]): string {
+  const pictures = images.map(image => ({ type: 'image', source: { type: 'base64', media_type: mimeTypeOf(image) ?? stopHere('The picture could not be sent.'), data: image.toString('base64') } }));
+  return `${JSON.stringify({ type: 'user', message: { role: 'user', content: [...pictures, { type: 'text', text: user }] } })}\n`;
+}
+
+function claude({ model, effort, system, user, images = [] }: CliQuestion): Prepared {
+  // One that reads messages also answers with them: the last has the answer, as the only one does otherwise.
+  const format = images.length ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json'];
   return {
     args: [
-      '-p', '--safe-mode', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system,
+      '-p', '--safe-mode', ...format, '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system,
       ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : []),
     ],
-    stdin: user, env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
+    stdin: images.length ? withPictures(user, images) : user, env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
   };
 }
 
@@ -123,6 +134,7 @@ export class CliQuestions {
   /** The answer, or a ReasoningProblem with a sentence for the user; also when `signal` ends it. */
   async ask(question: CliQuestion, signal: AbortSignal): Promise<string> {
     const { contextOf, tmpDir, platform = process.platform } = this.#deps;
+    if (question.images?.length && question.cli !== 'claude') stopHere(`${LABELS[question.cli]} takes a picture only as a file, and this one is never written to the disk.`);
     const folder = await mkdtemp(join(tmpDir, 'axiboard-reasoning-'));
     try {
       const { launch, env } = await contextOf(ASKED_FOR, question.cli);

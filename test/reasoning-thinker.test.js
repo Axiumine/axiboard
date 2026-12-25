@@ -53,6 +53,13 @@ test('a CLI gets the same with its model and effort; with no project it is told 
   assert.match(user, /^The user has no project yet\.\n\nThe task, in the user's words:\nzzz\n\nWrite .* in the language of the task\.$/);
 });
 
+test('a picture goes to the local model as text, and to a CLI as it is', async () => {
+  const thinker = new Thinker({ local: { answer: async question => question.images }, cli: { ask: async question => question.images }, resolve });
+  const images = [Buffer.from('picture')];
+  const ask = provider => thinker.ask({ system: 's', user: 'u', images }, { who: { ...LOCAL, provider }, signal: new AbortController().signal, sent() {} });
+  assert.deepEqual([await ask('local'), await ask('claude')], [['cGljdHVyZQ=='], images]);
+});
+
 test('words around the plan do no harm, nor what was left blank', async () => {
   const said = planSaid({ risks: ['', 'Niente'], steps: [step({ sessions: [{ ...session('p1', 'Fai i test'), model: null }] })] });
   const { content } = await thinkerWith(`Ecco il piano:\n\`\`\`json\n${JSON.stringify(said)}\n\`\`\`\nBuon lavoro!`).plan();

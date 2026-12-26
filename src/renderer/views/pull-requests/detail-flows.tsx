@@ -14,7 +14,7 @@ import type { Answer } from './pr-api';
 import { closeOpenSidePicker, openPrSidePicker, type PickItem } from './side-picker';
 import type { PrTarget } from './tab-dialogs';
 import { host } from './tab-host';
-import { prRemoteOpts, prRepoState, type FilesEntry, type PrFile, type Project } from './tab-model';
+import { prDetails, prRemoteOpts, prRepoState, type FilesEntry, type PrFile, type Project } from './tab-model';
 import { prLoad } from './tab-reading';
 
 
@@ -86,7 +86,7 @@ async function changeBase({ project, state, repoPath, pr }: PrTarget, base: stri
   host().setNotice(project, state, { kind: 'ok', text: result.message });
   // New files and commits: what was read for the old base is dropped.
   for (const key of [...data.files.keys()]) if (key.startsWith(`${pr.number}@`)) data.files.delete(key);
-  data.detail.delete(pr.number);
+  prDetails(data)?.delete(pr.number);
   void prLoad(project, state, repoPath, { quiet: true });
 }
 

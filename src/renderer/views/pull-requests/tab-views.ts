@@ -10,7 +10,7 @@ import { titleEditOf, type TitleEdit } from './list';
 import { PR_DEFAULT_FILTER, prMergeLists, prPageStates } from './list-helpers';
 import { prByPeople, prPromptText, prSearchMatch, type PrTexts, type PromptRepo, type Search, type SearchWhere } from './search';
 import {
-  prFilterOf, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos,
+  prFilterOf, prPageItems, prPeopleOf, prRepoIndex, prRepoLabel, prRepoState, prSearchOf, prShownRepos,
   type Pr, type PrEntry, type PrMerged, type PrMergedRow, type PrRepoData, type PrTabState, type PrTextsState, type PrView, type Project,
 } from './tab-model';
 
@@ -37,7 +37,7 @@ function searchShown(candidates: Pr[], texts: Pick<PrTextsState, 'map' | 'failed
  * (how many are still to come), people, narrowed }.
  */
 export function prShownView(data: Pick<PrRepoData, 'open' | 'page'> & { texts?: Pick<PrTextsState, 'map' | 'failed'> }, state: Partial<Pick<PrTabState, 'filter' | 'people' | 'search'>> | null | undefined): PrView {
-  const byState = prMergeLists(data.open?.items, data.page.items, state?.filter || PR_DEFAULT_FILTER) as Pr[];
+  const byState = prMergeLists(data.open?.items, prPageItems(data), state?.filter || PR_DEFAULT_FILTER) as Pr[];
   const people = state?.people || [];
   const candidates = people.length ? byState.filter(pr => prByPeople(pr, people)) : byState;
   const search = prSearchOf(state);

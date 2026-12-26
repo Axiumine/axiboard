@@ -10,7 +10,7 @@ import { prSearchMatch } from './search';
 import { itemKey } from './tab-ctl';
 import { host } from './tab-host';
 import {
-  prIsShown, prItemSelectorFor, prMultiViewKey, prRepoIndex, prRepoState, prSearchOf, prSelectedRepo, prShownRepos, prSummaryText, prViewKey,
+  prIsShown, prItemSelectorFor, prMultiViewKey, prRepoIndex, prRepoState, prSearchOf, prSelectedRepo, prShownRepos, prSummaryText, prTextOf, prViewKey,
   type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project,
 } from './tab-model';
 import { prSearchEnsure } from './tab-reading';
@@ -129,7 +129,7 @@ export function prToggle(project: Project, state: PrTabState, repoPath: string, 
 export function prOpenOnHits(data: PrRepoData, state: PrTabState, pr: Pr): void {
   const search = prSearchOf(state);
   if (!search.terms.length) return;
-  const where = prSearchMatch(pr, data.texts.map.get(pr.number) || null, search).where;
+  const where = prSearchMatch(pr, prTextOf(data, pr.number), search).where;
   const d = prdState(data, pr);
   if (where.body || where.comments) d.tab = 'conversation';
   else if (where.files.length) d.tab = 'files';
@@ -138,7 +138,7 @@ export function prOpenOnHits(data: PrRepoData, state: PrTabState, pr: Pr): void 
 /** What a row is painted with again. */
 function rowProps({ project, state, repoPath }: { project: Project; state: PrTabState; repoPath: string }, data: PrRepoData, pr: Pr): RowProps {
   const search = prSearchOf(state);
-  const where = search.terms.length ? prSearchMatch(pr, data.texts.map.get(pr.number) || null, search).where : null;
+  const where = search.terms.length ? prSearchMatch(pr, prTextOf(data, pr.number), search).where : null;
   // Among several repositories, the row names its repository again.
   const multi = prShownRepos(state).length > 1;
   const repoOpts = multi ? { repoTag: prMultiEntries(project, state).find(entry => entry.path === repoPath)?.tag, repoIndex: prRepoIndex(state, repoPath) } : {};

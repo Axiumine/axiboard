@@ -10,7 +10,7 @@ import {
 import { prApi, type Answer, type DetailAnswer } from './pr-api';
 import { host } from './tab-host';
 import {
-  prFilesKey, prIsShown, prItemSelectorFor, prRemoteOpts, prRepoState, prSelectedRepo, prShownRepos,
+  prDetails, prFilesKey, prIsShown, prItemSelectorFor, prRemoteOpts, prRepoState, prSelectedRepo, prShownRepos,
   type Pr, type Project,
 } from './tab-model';
 import { prPaintList } from './tab-paint';
@@ -123,7 +123,7 @@ export function prdRefresh(ctx: DetailCtx): void {
 /** Paint the open pull requests of a repository that waited for the focus to leave a field. */
 function flushRows(project: Project, state: TabState, repoPath: string, body: HTMLElement): void {
   const data = repoData(project, state, repoPath);
-  for (const [number, d] of data.detail) {
+  for (const [number, d] of prDetails(data) || []) {
     if (!d.pending) continue;
     const item = body.querySelector<HTMLElement>(prItemSelectorFor(state, repoPath, number));
     const pr = prFindPr(data, number);

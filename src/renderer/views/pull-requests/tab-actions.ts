@@ -13,7 +13,7 @@ import { prConfirmDialog, prMergeDialog, type PrTarget } from './tab-dialogs';
 import { host } from './tab-host';
 import { prOpenFilterMenu, prOpenPeopleMenu, prOpenPromptMenu, prRemotesMenuItems } from './tab-menus';
 import {
-  prRemoteOpts, prRepoData, prRepoState, prSelectedRepo, prShownRepos,
+  prDetails, prPageItems, prRemoteOpts, prRepoData, prRepoState, prSelectedRepo, prShownRepos,
   type Pr, type PrEntry, type PrRepoData, type PrTabState, type Project,
 } from './tab-model';
 import { prEnsureLoaded, prLoad, prLoadMorePages, prLoadPage, prRefreshShown } from './tab-reading';
@@ -197,9 +197,9 @@ function titleRefusal(text: string, pr: Pr): string | null {
 
 /** GitHub took the title: the list's rows and the open conversation have it. */
 function retitle(data: PrRepoData, pr: Pr, text: string): void {
-  for (const item of [...(data.open?.items || []), ...data.page.items]) if (item.number === pr.number) item.title = text;
+  for (const item of [...(data.open?.items || []), ...(prPageItems(data) || [])]) if (item.number === pr.number) item.title = text;
   pr.title = text;
-  const conversation = data.detail.get(pr.number)?.conversation;
+  const conversation = prDetails(data)?.get(pr.number)?.conversation;
   if (conversation?.pr) conversation.pr.title = text;
 }
 

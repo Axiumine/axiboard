@@ -304,6 +304,15 @@ function openSummary({ items, repo }: Partial<NonNullable<PrRepoData['open']>>):
   return `${repo?.nameWithOwner || ''} · ${all.length - drafts} open${more}`;
 }
 
+/** What the search read of a pull request, if anything; a repository may have kept no texts. */
+export const prTextOf = ({ texts }: Partial<Pick<PrRepoData, 'texts'>>, number: number): PrTexts | null => texts?.map.get(number) || null;
+
+/** The closed and merged pull requests read; a repository not read yet may have no page either. */
+export const prPageItems = ({ page }: Partial<Pick<PrRepoData, 'page'>>): Pr[] | undefined => page?.items;
+
+/** What the open pull requests' tabs keep, if the repository kept any. */
+export const prDetails = ({ detail }: Partial<Pick<PrRepoData, 'detail'>>): PrRepoData['detail'] | undefined => detail;
+
 export function prSummaryText(data: PrRepoData): string {
   if (data.open) return openSummary(data.open);
   if (data.loading) return 'Reading pull requests…';

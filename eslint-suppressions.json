@@ -7046,21 +7046,9 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
-    },
-    "max-depth": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
-    },
-    "sonarjs/no-unused-collection": {
       "count": 1
     }
   },

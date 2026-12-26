@@ -77,7 +77,7 @@ const labels = (items: { label?: string; sep?: boolean }[]) => items.map(i => (i
 
 test('a right click on a changed line stages that line, and the hunk it is in', async () => {
   const { store, cached, item, pane, changed, parsed, line } = setup();
-  const items = diffMenuItems(store, repo, item, cached, new Set(), pane, line(changed[0]));
+  const items = diffMenuItems({ store, repo, item, cached, picked: new Set() }, pane, line(changed[0]));
   expect(labels(items)).toEqual(['Stage Selection', 'Stage Hunk']);
   must(items[0].onClick)();
   await tick();
@@ -91,7 +91,7 @@ test('a right click on a changed line stages that line, and the hunk it is in', 
 test('the lines picked in the gutter come first, then Clear Selection drops them', async () => {
   const { store, cached, item, pane, changed, line } = setup();
   const picked = new Set([changed[2], changed[0]]);
-  const items = diffMenuItems(store, repo, item, cached, picked, pane, line(changed[1]));
+  const items = diffMenuItems({ store, repo, item, cached, picked }, pane, line(changed[1]));
   expect(labels(items)).toEqual(['Stage Selection (2 Lines)', 'Stage Hunk', '—', 'Clear Selection']);
   must(items[3].onClick)();
   expect(picked.size).toBe(0);
@@ -108,7 +108,7 @@ test('without picked lines, the text selected with the mouse says which lines', 
   const selection = unchecked<Selection>(document.getSelection());
   selection.removeAllRanges();
   selection.addRange(range);
-  const items = diffMenuItems(store, repo, item, cached, new Set(), pane, pane);
+  const items = diffMenuItems({ store, repo, item, cached, picked: new Set() }, pane, pane);
   expect(labels(items)).toEqual(['Stage Selection (2 Lines)']);
   must(items[0].onClick)();
   await tick();
@@ -118,8 +118,8 @@ test('without picked lines, the text selected with the mouse says which lines', 
 
 test('on the staged side the menu unstages', () => {
   const { store, cached, item, pane, changed, line } = setup('staged');
-  expect(labels(diffMenuItems(store, repo, item, cached, new Set(), pane, line(changed[0])))).toEqual(['Unstage Selection', 'Unstage Hunk']);
-  expect(diffMenuItems(store, repo, item, cached, new Set(), pane, null)).toEqual([]);
+  expect(labels(diffMenuItems({ store, repo, item, cached, picked: new Set() }, pane, line(changed[0])))).toEqual(['Unstage Selection', 'Unstage Hunk']);
+  expect(diffMenuItems({ store, repo, item, cached, picked: new Set() }, pane, null)).toEqual([]);
 });
 
 test('Refresh reads the repository again; a window of one repository has no picker', async () => {

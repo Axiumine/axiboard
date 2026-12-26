@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard runs on Electron 43.10.1, and Axiboard Remote on Electron 45.8.2.
 
+### Security
+
+- Axiboard Remote is built with `tar` 8 (and `node-gyp` 13), which closes the security alerts on `tar` 7 in its packaging tools.
+
 ## [1.34.1] - 2026-12-26
 
 Everything listed under 1.34.0, with what the code checks of a release stopped put right. The app does the same.

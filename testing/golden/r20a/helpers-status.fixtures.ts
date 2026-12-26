@@ -94,7 +94,7 @@ export const STATUS_SCENARIOS: Record<string, Scenario> = {
       ];
       let n = 0;
       for (const [label, result] of cases) {
-        const id = ['s1', 's3', 's4', 's6'][n++];
+        const id = need(['s1', 's3', 's4', 's6'][n++], 'session id');
         session(d.world, id).eventTime = NOW + n;
         const row = element(await d.call('buildSessionRow', p1, session(d.world, id), { hoverPreview: true }));
         hoverable(d, row, hover);

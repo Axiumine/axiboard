@@ -188,7 +188,8 @@ export const POPOVER_SCENARIOS: Record<string, Scenario> = {
   'runtime-labels': {
     async run(d) {
       for (const runtime of ['claude', 'codex', 'opencode', 'future-cli', undefined, null, '']) {
-        await d.call({ op: 'runtimeLabel', runtime });
+        // No runtime is no key at all: the drivers pass `op.runtime`, undefined either way.
+        await d.call({ op: 'runtimeLabel', ...(runtime === undefined ? {} : { runtime }) });
       }
       d.snap('done');
     },

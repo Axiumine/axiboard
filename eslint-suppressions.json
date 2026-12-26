@@ -1241,35 +1241,6 @@
       "count": 1
     }
   },
-  "src/main/cbm-client.ts": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "@typescript-eslint/no-useless-default-assignment": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
-      "count": 1
-    }
-  },
   "src/main/cbm-locator.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
@@ -1281,10 +1252,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "sonarjs/file-permissions": {
       "count": 1
@@ -1358,10 +1326,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 5
     },
     "no-empty": {
       "count": 3
@@ -1370,7 +1335,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 5
+      "count": 4
     },
     "sonarjs/no-nested-conditional": {
       "count": 4
@@ -1464,20 +1429,11 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },
   "src/main/command-docs-refresh.ts": {
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "no-empty": {
@@ -1641,13 +1597,10 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 2
     },
     "no-empty": {
-      "count": 2
+      "count": 1
     },
     "no-unsanitized/method": {
       "count": 1
@@ -1662,7 +1615,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/super-linear-regex": {
       "count": 3

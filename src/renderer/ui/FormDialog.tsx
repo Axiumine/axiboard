@@ -14,7 +14,7 @@
 // onSubmit may be async: while it runs every field and button is disabled and
 // the primary button spins; a throw shows its message and enables the dialog again.
 import { useEffect, useRef, useState } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { focusAndSelect, isSubmitKey } from './form-dialog';
 import { useOverlayTarget } from './overlay-target';
@@ -41,28 +41,38 @@ export interface FormDialogProps {
   onIdle?: () => void;
 }
 
-export function FormDialog(props: FormDialogProps): ReactElement {
-  const { title, children, bodyHtml, primaryLabel = 'OK', cancelLabel = 'Cancel', primaryDanger = false, singleButton = false, focusSelector, className } = props;
-  const target = useOverlayTarget('dialog');
-  const dialog = useRef<HTMLDivElement | null>(null);
+/** What a submit and a cancel keep between renders, read by the listeners too. */
+interface DialogState {
+  busy: boolean;
+  closed: boolean;
+  /** The fields and buttons disabled while busy, enabled again after. */
+  disabled: (HTMLInputElement | HTMLButtonElement)[];
+}
+
+/** While the primary action runs every field and button is disabled; an action that can be stopped keeps its Cancel. */
+function disableFields(dialog: HTMLDivElement, state: DialogState, latest: RefObject<FormDialogProps>): void {
+  state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))
+    .filter(x => !x.disabled && !(latest.current.onBusyCancel && String(x.className).includes('gg-dialog-cancel')));
+  for (const x of state.disabled) x.disabled = true;
+}
+
+/** The fields and buttons disabled while busy are enabled again. */
+function enableFields(state: DialogState): void {
+  for (const x of state.disabled) x.disabled = false;
+  state.disabled = [];
+}
+
+/** The dialog's busy and error states, its cancel and its submit. */
+function useFormActions(dialog: RefObject<HTMLDivElement | null>, latest: RefObject<FormDialogProps>) {
   // null until the first submit: aria-busy is set from then on, as the legacy dialog does.
   const [busy, setBusyState] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useRef({ busy: false, closed: false, disabled: [] as (HTMLInputElement | HTMLButtonElement)[] });
-  const latest = useRef(props);
-  latest.current = props;
+  const state = useRef<DialogState>({ busy: false, closed: false, disabled: [] });
 
   const setBusy = (on: boolean) => {
     state.current.busy = on;
-    const el = dialog.current;
-    if (el && on) {
-      state.current.disabled = Array.from(el.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button'))
-        .filter(x => !x.disabled && !(latest.current.onBusyCancel && String(x.className).includes('gg-dialog-cancel')));
-      for (const x of state.current.disabled) x.disabled = true;
-    } else {
-      for (const x of state.current.disabled) x.disabled = false;
-      state.current.disabled = [];
-    }
+    if (dialog.current && on) disableFields(dialog.current, state.current, latest);
+    else enableFields(state.current);
     setBusyState(on);
   };
   const cancel = () => {
@@ -86,11 +96,16 @@ export function FormDialog(props: FormDialogProps): ReactElement {
       }
     }
   };
-  const actions = useRef({ cancel, submit });
-  actions.current = { cancel, submit };
+  return { busy, error, state, cancel, submit };
+}
+
+/** The dialog's keys, heard in the window it is in: Escape and Enter. */
+function useDialogKeys(doc: Document, latest: RefObject<FormDialogProps>, form: ReturnType<typeof useFormActions>): void {
+  const { state } = form;
+  const actions = useRef(form);
+  actions.current = form;
 
   useEffect(() => {
-    const doc = target.document;
     const onKey = (e: KeyboardEvent) => {
       if (state.current.closed) return;
       if (state.current.busy) {
@@ -105,12 +120,47 @@ export function FormDialog(props: FormDialogProps): ReactElement {
     };
     doc.addEventListener('keydown', onKey, true);
     return () => doc.removeEventListener('keydown', onKey, true);
-  }, [target.document]);
+  }, [doc, latest, state]);
 
   useEffect(() => {
     state.current.closed = false;
     return () => { state.current.closed = true; };
-  }, []);
+  }, [state]);
+}
+
+/** Cancel (left out of a dialog of one button) and the primary button, which spins while busy. */
+function DialogButtons({ props, latest, form }: Readonly<{
+  props: FormDialogProps;
+  latest: RefObject<FormDialogProps>;
+  form: ReturnType<typeof useFormActions>;
+}>): ReactElement {
+  const { primaryLabel = 'OK', cancelLabel = 'Cancel', primaryDanger = false, singleButton = false } = props;
+  const { busy, state, cancel, submit } = form;
+  return (
+    <div className="add-project-actions">
+      {singleButton ? null : (
+        <button
+          type="button"
+          className="add-project-cancel-btn gg-dialog-cancel"
+          onClick={() => { if (state.current.busy && latest.current.onBusyCancel) latest.current.onBusyCancel(); else cancel(); }}
+        >{cancelLabel}</button>
+      )}
+      <button type="button" className={`add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}`} onClick={() => { void submit(); }}>
+        {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}{primaryLabel}
+      </button>
+    </div>
+  );
+}
+
+export function FormDialog(props: FormDialogProps): ReactElement {
+  const { title, children, bodyHtml, focusSelector, className } = props;
+  const target = useOverlayTarget('dialog');
+  const dialog = useRef<HTMLDivElement | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const form = useFormActions(dialog, latest);
+  const { busy, error } = form;
+  useDialogKeys(target.document, latest, form);
 
   useEffect(() => {
     const el = dialog.current?.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
@@ -126,18 +176,7 @@ export function FormDialog(props: FormDialogProps): ReactElement {
           ? <div className="gg-dialog-body" dangerouslySetInnerHTML={{ __html: bodyHtml }} />
           : <div className="gg-dialog-body">{children}</div>}
         <div className="gg-dialog-error" role="alert" hidden={!error}>{error || ''}</div>
-        <div className="add-project-actions">
-          {singleButton ? null : (
-            <button
-              type="button"
-              className="add-project-cancel-btn gg-dialog-cancel"
-              onClick={() => { if (state.current.busy && latest.current.onBusyCancel) latest.current.onBusyCancel(); else cancel(); }}
-            >{cancelLabel}</button>
-          )}
-          <button type="button" className={`add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}`} onClick={() => { void submit(); }}>
-            {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}{primaryLabel}
-          </button>
-        </div>
+        <DialogButtons props={props} latest={latest} form={form} />
       </div>
     </div>,
     target.body,

@@ -32,15 +32,14 @@
 // startup files), so the package does not change. A launch folder is random,
 // for this user only, and holds no secret.
 
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { isPosixShell, quoteArgForShell } from './shell-profiles';
-import { codeOf } from '../common/unknown-values';
 import type { Choice } from './opencode-sessions';
+import { NOT_STARTED } from './opencode-launch-script';
 
-export const SCRIPT_NAME = 'opencode-launch.sh';
-export const NOT_STARTED = 'Axiboard could not set the model for this session, so OpenCode was not started.';
+export { SCRIPT, SCRIPT_NAME, NOT_STARTED, ensureWrapper, createLaunchFolder, removeLaunchFolder, removeLaunchFolders } from './opencode-launch-script';
+
 // The app's own deadlines, inside the script's waits (3 s and 10 s).
 export const OPTIONAL_DEADLINE_MS = 2500;
 export const REQUIRED_DEADLINE_MS = 9500;
@@ -53,173 +52,6 @@ const CHOICE_WAIT_MS = 3000;
 // and `ready` comes this long before that: it never delays a start more, nor makes it fail.
 const GRAPH_SPARE_MS = 100;
 const MAX_STATE_BYTES = 4096;
-const LAUNCH_FOLDER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-export const SCRIPT = [
-  '#!/bin/sh',
-  '# Written by Axiboard, which rewrites it. An OpenCode session that',
-  "# gets Axiboard's tools starts through it:",
-  '#   /bin/sh opencode-launch.sh <launch folder> <optional|required> <opencode> [argument...]',
-  "# It starts OpenCode's service in the session's own shell, so the service has",
-  "# the session's environment, says where the service is, and waits for",
-  '# Axiboard before OpenCode starts. It prints nothing but the sentence of a',
-  '# required start that failed, and it runs nothing from the launch folder.',
-  'ax_launch=$1',
-  'ax_mode=$2',
-  'shift 2',
-  '',
-  "# One of OpenCode's own commands, with no input, for $1 seconds at most.",
-  'ax_within() {',
-  '  ax_limit=$1',
-  '  shift',
-  '  "$@" </dev/null 2>/dev/null &',
-  '  ax_pid=$!',
-  '  (',
-  '    trap \'kill "$ax_sleep" 2>/dev/null; exit 0\' TERM',
-  '    sleep "$ax_limit" &',
-  '    ax_sleep=$!',
-  '    wait "$ax_sleep"',
-  '    kill "$ax_pid" 2>/dev/null',
-  '  ) </dev/null >/dev/null 2>&1 &',
-  '  ax_dog=$!',
-  '  wait "$ax_pid"',
-  '  ax_status=$?',
-  '  kill "$ax_dog" 2>/dev/null',
-  '  wait "$ax_dog" 2>/dev/null',
-  '  return "$ax_status"',
-  '}',
-  '',
-  "# $1 without colour codes (ESC [ ... m): OpenCode prints them when the terminal's",
-  '# FORCE_COLOR says so, even into a pipe.',
-  'ax_plain() {',
-  '  ax_text=$1',
-  "  ax_esc=$(printf '\\033')",
-  '  while :; do',
-  '    case $ax_text in',
-  '      *"${ax_esc}["*m*) ax_rest=${ax_text#*"${ax_esc}["}; ax_text=${ax_text%%"${ax_esc}["*}${ax_rest#*m} ;;',
-  '      *) break ;;',
-  '    esac',
-  '  done',
-  "  printf '%s' \"$ax_text\"",
-  '}',
-  '',
-  '# What `opencode --version` printed, $1, by its last word: 0 for 2.4.1 or',
-  '# newer, 1 for an older version, 2 for what is not a version.',
-  'ax_version_of() {',
-  '  ax_version=${1##*[[:space:]]}',
-  '  ax_version=${ax_version#v}',
-  '  case $ax_version in',
-  '    [0-9]*.[0-9]*.[0-9]*) ;;',
-  '    *) return 2 ;;',
-  '  esac',
-  '  ax_major=${ax_version%%.*}',
-  '  ax_rest=${ax_version#*.}',
-  '  ax_minor=${ax_rest%%.*}',
-  '  ax_patch=${ax_rest#*.}',
-  '  ax_patch=${ax_patch%%[!0-9]*}',
-  '  case $ax_major$ax_minor in *[!0-9]*) return 2 ;; esac',
-  "  case $ax_patch in ''|*[!0-9]*) return 2 ;; esac",
-  '  if [ "$ax_major" -ne 2 ]; then [ "$ax_major" -gt 2 ] && return 0; return 1; fi',
-  '  if [ "$ax_minor" -ne 4 ]; then [ "$ax_minor" -gt 4 ] && return 0; return 1; fi',
-  '  [ "$ax_patch" -ge 1 ] && return 0',
-  '  return 1',
-  '}',
-  '',
-  'ax_kind=unknown',
-  'if [ -d "$ax_launch" ]; then',
-  '  # What is read is asked for without colour, and its codes are taken away anyway.',
-  '  # Not the start of the service: it keeps the environment of the session.',
-  '  ax_version_of "$(ax_plain "$(ax_within 3 env NO_COLOR=1 FORCE_COLOR=0 "$1" --version)")"',
-  '  case $? in',
-  '    0)',
-  '      ax_kind=unstarted',
-  '      # Only when OpenCode says, without an error, that the user has not turned it off.',
-  '      if ax_disabled=$(ax_within 3 env NO_COLOR=1 FORCE_COLOR=0 "$1" service get disabled) && [ "$(ax_plain "$ax_disabled")" = false ]; then',
-  '        ax_within 5 "$1" service start >/dev/null',
-  '        ax_kind=recent',
-  '      fi',
-  '      ;;',
-  '    1) ax_kind=old ;;',
-  '  esac',
-  'fi',
-  '{ printf \'%s\\n%s\\n\' "${XDG_STATE_HOME:-$HOME/.local/state}" "$ax_kind" >"$ax_launch/state.$$" && mv -f "$ax_launch/state.$$" "$ax_launch/state"; } 2>/dev/null',
-  '',
-  'if [ "$ax_kind" = recent ]; then',
-  '  ax_wait=3',
-  '  [ "$ax_mode" = required ] && ax_wait=10',
-  '  sleep "$ax_wait" </dev/null >/dev/null 2>&1 &',
-  '  ax_timer=$!',
-  '  while [ ! -e "$ax_launch/ready" ] && kill -0 "$ax_timer" 2>/dev/null; do',
-  '    sleep 0.05 2>/dev/null || sleep 1',
-  '  done',
-  '  kill "$ax_timer" 2>/dev/null',
-  '  wait "$ax_timer" 2>/dev/null',
-  'fi',
-  'if [ "$ax_mode" = required ] && [ ! -e "$ax_launch/ready" ]; then',
-  `  printf '%s\\n' '${NOT_STARTED}' >&2`,
-  '  exit 1',
-  'fi',
-  'exec "$@"',
-  '',
-].join('\n');
-
-// --- Files ---
-
-function lookAt(file: string): fs.Stats | null {
-  try {
-    return fs.lstatSync(file);
-  } catch (err) {
-    if (codeOf(err) === 'ENOENT') return null;
-    throw err;
-  }
-}
-
-/** A folder for this user only, never through a link. */
-function privateFolder(dir: string): void {
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  if (!fs.lstatSync(dir).isDirectory()) throw new Error(`${dir} is not a folder`);
-  fs.chmodSync(dir, 0o700); // it may have been there, and the umask may have taken some away
-}
-
-/** Write the script into `dir` when it is missing or not as it must be; returns its path. */
-export function ensureWrapper(dir: string): string {
-  privateFolder(dir);
-  const file = path.join(dir, SCRIPT_NAME);
-  const found = lookAt(file);
-  if (found && !found.isFile()) throw new Error(`${file} is not a file`);
-  if (found && (found.mode & 0o777) === 0o600 && fs.readFileSync(file, 'utf8') === SCRIPT) return file;
-  const temporary = path.join(dir, `${SCRIPT_NAME}.${crypto.randomUUID()}`);
-  try {
-    fs.writeFileSync(temporary, SCRIPT, { mode: 0o600, flag: 'wx' });
-    fs.renameSync(temporary, file);
-  } catch (err) {
-    fs.rmSync(temporary, { force: true });
-    throw err;
-  }
-  return file;
-}
-
-/** A new, random folder in `dir` for one launch. */
-export function createLaunchFolder(dir: string): string {
-  privateFolder(dir);
-  const folder = path.join(dir, crypto.randomUUID());
-  fs.mkdirSync(folder, { mode: 0o700 });
-  fs.chmodSync(folder, 0o700);
-  return folder;
-}
-
-/** Remove a launch folder, and only one. A link in it is removed, not followed. Never throws. */
-export function removeLaunchFolder(folder: string | null | undefined): void {
-  if (!folder || !LAUNCH_FOLDER.test(path.basename(folder))) return;
-  try { fs.rmSync(folder, { recursive: true, force: true }); } catch {}
-}
-
-/** Remove the launch folders in `dir` that `isOld` says, all of them by default. */
-export function removeLaunchFolders(dir: string, isOld: (folder: string) => boolean = () => true): void {
-  let names: string[] = [];
-  try { names = fs.readdirSync(dir); } catch {}
-  for (const name of names) if (isOld(path.join(dir, name))) removeLaunchFolder(path.join(dir, name));
-}
 
 // --- The command ---
 
@@ -361,6 +193,173 @@ export interface PrepareDeps {
 export type PrepareFailure = { ok: false; error: string; refusal?: string };
 export type PrepareResult = { ok: true } | PrepareFailure;
 
+type LaunchState = { stateHome: string; kind: string };
+
+/** What the script wrote, waited for until it is there; null when it is not, or is not what it should be. */
+async function readState(launchFolder: string, { files, timers, signal }: { files: Pick<typeof fs, 'readFileSync'>; timers: Timers; signal: AbortSignal | undefined }): Promise<LaunchState | null> {
+  const giveUpAt = timers.now() + STATE_WAIT_MS;
+  for (;;) {
+    let text: string | null = null;
+    try { text = files.readFileSync(path.join(launchFolder, 'state'), 'utf8'); } catch {}
+    if (text !== null) return parseState(text);
+    if (signal?.aborted || timers.now() >= giveUpAt) return null;
+    await sleep(timers, STATE_POLL_MS);
+  }
+}
+
+const sleep = (timers: Timers, ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
+
+/** The time the preparation has, from the moment the script has spoken. */
+function clockOf(timers: Timers, deadlineMs: number) {
+  const deadline = timers.now() + deadlineMs;
+  const left = (): number => deadline - timers.now();
+  /** Ask again every 100 ms until the answer will do, or the time is over: the last answer. */
+  const untilDone = async <T>(ask: () => Promise<T> | T, isDone: (answer: T) => boolean): Promise<T> => {
+    for (;;) {
+      const answer = await ask();
+      if (isDone(answer) || left() <= 0) return answer;
+      await sleep(timers, Math.min(RETRY_MS, left()));
+    }
+  };
+  /** A promise's value, or false once the time is over (`spareMs` before the deadline, and at most `forMs` from now). */
+  const inTime = (promise: Promise<unknown>, { spareMs = 0, forMs = Infinity }: { spareMs?: number; forMs?: number } = {}): Promise<unknown> => new Promise((resolve) => {
+    const timer = timers.setTimeout(() => resolve(false), Math.max(0, Math.min(left() - spareMs, forMs)));
+    promise.then((value) => { timers.clearTimeout(timer); resolve(value); }, () => resolve(false));
+  });
+  const graphUntil = timers.now() + OPTIONAL_DEADLINE_MS - GRAPH_SPARE_MS;
+  return { left, untilDone, inTime, graphUntil };
+}
+
+type Clock = ReturnType<typeof clockOf>;
+
+/** What the steps after the script has spoken work with. */
+interface Preparation {
+  options: PrepareOptions;
+  stateHome: string;
+  clock: Clock;
+  link: PrepareLink;
+  timers: Timers;
+}
+
+// `refusal`: the sentence for whoever chose a name that the service does not have.
+const failed = (error: string, refusal?: string): PrepareFailure => ({ ok: false, error, ...(refusal && { refusal }) });
+
+type AtFolder = { ok: true; folder: string } | PrepareFailure;
+type Connected = { ok: true; folder: string; graphDone: Promise<unknown> | null } | PrepareFailure;
+
+/** The session's folder, connected for its tools once the service says it has the route. */
+async function toolsFolder({ options, clock, link }: Preparation): Promise<AtFolder> {
+  const support = await clock.untilDone(() => link.service.supportsClientMcp(), answer => answer !== 'unknown');
+  if (support === 'no') {
+    link.tooOld();
+    return failed('the service has no route for the tools');
+  }
+  if (support !== 'yes') return failed('the service did not say in time whether it has the route');
+  const folder = link.attach(options.directory);
+  return folder ? { ok: true, folder } : failed('the folder is not there');
+}
+
+function realFolder(directory: string, realpath: (path: string) => string): AtFolder {
+  try {
+    return { ok: true, folder: realpath(directory) };
+  } catch {
+    return failed('the folder is not there');
+  }
+}
+
+/** The folder of the session, with the tools connected to it when it gets them, and the code graph asked for. */
+async function connectFolder(preparation: Preparation, realpath: (path: string) => string): Promise<Connected> {
+  const { options: { directory, tools, graph = false }, clock, link } = preparation;
+  const at = tools ? await toolsFolder(preparation) : realFolder(directory, realpath);
+  if (!at.ok) return at;
+  const { folder } = at;
+  const graphDone = graph ? link.graph(folder) : null;
+  if (tools && !(await clock.inTime(link.ready(folder)))) return failed('the tools were not ready in time');
+  return { ok: true, folder, graphDone };
+}
+
+type Wanted = { model: string | undefined; variant: string | undefined };
+type Chosen = ({ ok: true } & Wanted) | PrepareFailure;
+
+/** The new model of a resumed session, set while it is idle. */
+async function setOnResumed({ options, clock, link }: Preparation, folder: string, { model, variant }: Wanted): Promise<PrepareResult> {
+  const { openCodeId, signal } = options;
+  // Never in the middle of a turn: what a turn uses must not change under it.
+  const now = await link.sessions.state(openCodeId, folder);
+  if (now !== 'idle') return failed(`the session is ${now}`);
+  if (signal?.aborted) return failed('the session ended');
+  if (clock.left() <= 0) return failed('it was too late to set the model');
+  const set = await link.sessions.setModel(openCodeId, folder, { model, variant });
+  return set.ok ? { ok: true } : failed(set.error);
+}
+
+/** The model and effort chosen, checked before anything is created or changed, and set on a resumed session. */
+async function applyChoice(preparation: Preparation, folder: string): Promise<Chosen> {
+  const { options, stateHome, clock, link } = preparation;
+  const { openCodeId, isNew, asked = null, isChecked = false, checkedIn = null, signal } = options;
+  let { model, variant } = options;
+  if (!isChecked || checkedIn !== stateHome) {
+    const waitMs = Math.max(0, Math.min(CHOICE_WAIT_MS, clock.left() - 1000));
+    const wanted = asked ?? { model, variant };
+    const chosen = await link.sessions.choose({ id: openCodeId, directory: folder, isNew, model: wanted.model, variant: wanted.variant, waitMs, signal });
+    if (!chosen.ok) return failed(chosen.error, chosen.refusal);
+    ({ model, variant } = chosen);
+  }
+  if (!isNew) {
+    const set = await setOnResumed(preparation, folder, { model, variant });
+    if (!set.ok) return set;
+  }
+  return { ok: true, model, variant };
+}
+
+/** A new session created, and the instructions for the tools written. */
+async function createAndInstruct({ options, clock, link }: Preparation, folder: string, { model, variant }: Wanted): Promise<PrepareResult> {
+  const { openCodeId, isNew, tools } = options;
+  if (isNew && (tools || model !== undefined || variant !== undefined)) {
+    if (clock.left() <= 0) return failed('it was too late to create the session');
+    const created = await link.sessions.create({ id: openCodeId, directory: folder, model, variant });
+    if (!created.ok) return failed(created.error);
+  }
+  if (tools) {
+    const written = await link.sessions.setInstructions(openCodeId, folder, link.instructions(folder));
+    if (!written.ok) return failed(written.error);
+  }
+  return { ok: true };
+}
+
+/** The code graph waited for a moment more, then `ready`, unless the session has ended or it is too late. */
+async function markReady({ options, clock, timers }: Preparation, graphDone: Promise<unknown> | null, files: Pick<typeof fs, 'writeFileSync'>): Promise<PrepareResult> {
+  const { signal } = options;
+  if (graphDone) await clock.inTime(Promise.resolve(graphDone), { spareMs: GRAPH_SPARE_MS, forMs: clock.graphUntil - timers.now() });
+  if (signal?.aborted) return failed('the session ended');
+  if (clock.left() <= 0) return failed('it was too late to start OpenCode');
+  try {
+    files.writeFileSync(path.join(options.launchFolder, 'ready'), '', { flag: 'wx', mode: 0o600 });
+  } catch {
+    return failed('ready could not be written');
+  }
+  return { ok: true };
+}
+
+/** The steps once the service is found: the folder, the model, the session and its instructions, then `ready`. */
+async function prepareIn(preparation: Preparation, { files, realpath }: { files: Pick<typeof fs, 'writeFileSync'>; realpath: (path: string) => string }): Promise<PrepareResult> {
+  const { options } = preparation;
+  const connected = await connectFolder(preparation, realpath);
+  if (!connected.ok) return connected;
+  const { folder, graphDone } = connected;
+  // A session that has ended meanwhile gets nothing more.
+  if (options.signal?.aborted) return failed('the session ended');
+  let { model, variant } = options;
+  if (model !== undefined || variant !== undefined) {
+    const chosen = await applyChoice(preparation, folder);
+    if (!chosen.ok) return chosen;
+    ({ model, variant } = chosen);
+  }
+  const instructed = await createAndInstruct(preparation, folder, { model, variant });
+  if (!instructed.ok) return instructed;
+  return markReady(preparation, graphDone, files);
+}
+
 /**
  * Prepare the start of a session that waits in the script, once the script
  * says where the service is. Resolves { ok: true } once `ready` is there, or
@@ -384,46 +383,11 @@ export type PrepareResult = { ok: true } | PrepareFailure;
  *                       graph(folder) → a promise }
  *   signal              aborted when the session ends
  */
-export async function prepareOpencodeLaunch(
-  { launchFolder, openCodeId, directory, isNew, tools, graph = false, model, variant, asked = null, isChecked = false, checkedIn = null, deadlineMs, signal }: PrepareOptions,
-  { fs: files = fs, timers, connect, realpath = fs.realpathSync }: PrepareDeps,
-): Promise<PrepareResult> {
-  // `refusal`: the sentence for whoever chose a name that the service does not have.
-  const failed = (error: string, refusal?: string): PrepareFailure => ({ ok: false, error, ...(refusal && { refusal }) });
-  const sleep = (ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
-
-  let state: { stateHome: string; kind: string } | null = null;
-  const giveUpAt = timers.now() + STATE_WAIT_MS;
-  for (;;) {
-    let text: string | null = null;
-    try { text = files.readFileSync(path.join(launchFolder, 'state'), 'utf8'); } catch {}
-    if (text !== null) {
-      state = parseState(text);
-      break;
-    }
-    if (signal?.aborted || timers.now() >= giveUpAt) break;
-    await sleep(STATE_POLL_MS);
-  }
+export async function prepareOpencodeLaunch(options: PrepareOptions, { fs: files = fs, timers, connect, realpath = fs.realpathSync }: PrepareDeps): Promise<PrepareResult> {
+  const state = await readState(options.launchFolder, { files, timers, signal: options.signal });
   if (!state) return failed('the launch script did not say where the service is');
 
-  const deadline = timers.now() + deadlineMs;
-  const left = (): number => deadline - timers.now();
-  /** Ask again every 100 ms until the answer will do, or the time is over: the last answer. */
-  const untilDone = async <T>(ask: () => Promise<T> | T, isDone: (answer: T) => boolean): Promise<T> => {
-    for (;;) {
-      const answer = await ask();
-      if (isDone(answer) || left() <= 0) return answer;
-      await sleep(Math.min(RETRY_MS, left()));
-    }
-  };
-  /** A promise's value, or false once the time is over (`spareMs` before the deadline, and at most `forMs` from now). */
-  const inTime = (promise: Promise<unknown>, { spareMs = 0, forMs = Infinity }: { spareMs?: number; forMs?: number } = {}): Promise<unknown> => new Promise((resolve) => {
-    const timer = timers.setTimeout(() => resolve(false), Math.max(0, Math.min(left() - spareMs, forMs)));
-    promise.then((value) => { timers.clearTimeout(timer); resolve(value); }, () => resolve(false));
-  });
-  const graphUntil = timers.now() + OPTIONAL_DEADLINE_MS - GRAPH_SPARE_MS;
-  let graphDone: Promise<unknown> | null = null;
-
+  const clock = clockOf(timers, options.deadlineMs);
   // Connected in any case: the tools may still come later, from this service.
   const link = connect(state.stateHome);
   if (state.kind === 'old') {
@@ -431,63 +395,7 @@ export async function prepareOpencodeLaunch(
     return failed('OpenCode is older than 2.4.1');
   }
   if (state.kind !== 'recent') return failed(NOT_WAITING[state.kind]);
-  const found = await untilDone(() => link.service.discover(), answer => answer.ok);
+  const found = await clock.untilDone(() => link.service.discover(), answer => answer.ok);
   if (!found.ok) return failed('the service was not found in time');
-
-  let folder: string | null;
-  if (tools) {
-    const support = await untilDone(() => link.service.supportsClientMcp(), answer => answer !== 'unknown');
-    if (support === 'no') {
-      link.tooOld();
-      return failed('the service has no route for the tools');
-    }
-    if (support !== 'yes') return failed('the service did not say in time whether it has the route');
-    folder = link.attach(directory);
-    if (!folder) return failed('the folder is not there');
-    if (graph) graphDone = link.graph(folder);
-    if (!(await inTime(link.ready(folder)))) return failed('the tools were not ready in time');
-  } else {
-    try { folder = realpath(directory); } catch { return failed('the folder is not there'); }
-    if (graph) graphDone = link.graph(folder);
-  }
-  // A session that has ended meanwhile gets nothing more.
-  if (signal?.aborted) return failed('the session ended');
-  // The model and effort chosen, checked before anything is created or changed.
-  if (model !== undefined || variant !== undefined) {
-    if (!isChecked || checkedIn !== state.stateHome) {
-      const waitMs = Math.max(0, Math.min(CHOICE_WAIT_MS, left() - 1000));
-      const wanted = asked ?? { model, variant };
-      const chosen = await link.sessions.choose({ id: openCodeId, directory: folder, isNew, model: wanted.model, variant: wanted.variant, waitMs, signal });
-      if (!chosen.ok) return failed(chosen.error, chosen.refusal);
-      ({ model, variant } = chosen);
-    }
-    if (!isNew) {
-      // Never in the middle of a turn: what a turn uses must not change under it.
-      const now = await link.sessions.state(openCodeId, folder);
-      if (now !== 'idle') return failed(`the session is ${now}`);
-      if (signal?.aborted) return failed('the session ended');
-      if (left() <= 0) return failed('it was too late to set the model');
-      const set = await link.sessions.setModel(openCodeId, folder, { model, variant });
-      if (!set.ok) return failed(set.error);
-    }
-  }
-  if (isNew && (tools || model !== undefined || variant !== undefined)) {
-    if (left() <= 0) return failed('it was too late to create the session');
-    const created = await link.sessions.create({ id: openCodeId, directory: folder, model, variant });
-    if (!created.ok) return failed(created.error);
-  }
-  if (tools) {
-    const written = await link.sessions.setInstructions(openCodeId, folder, link.instructions(folder));
-    if (!written.ok) return failed(written.error);
-  }
-  if (graphDone) await inTime(Promise.resolve(graphDone), { spareMs: GRAPH_SPARE_MS, forMs: graphUntil - timers.now() });
-  if (signal?.aborted) return failed('the session ended');
-  if (left() <= 0) return failed('it was too late to start OpenCode');
-  try {
-    files.writeFileSync(path.join(launchFolder, 'ready'), '', { flag: 'wx', mode: 0o600 });
-  } catch {
-    return failed('ready could not be written');
-  }
-  return { ok: true };
+  return prepareIn({ options, stateHome: state.stateHome, clock, link, timers }, { files, realpath });
 }
-

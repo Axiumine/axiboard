@@ -239,13 +239,13 @@ test('the neighbour on the other branch of a fork is found by its edge that is n
 
 test('moving the details focus does nothing without a selected commit, a neighbour, or the neighbour\'s row', () => {
   const body = document.createElement('div');
-  gitGraphMoveDetailsFocus(project, stateOf({ selectedHash: null }), body, 1, 'sameBranch');
-  gitGraphMoveDetailsFocus(project, stateOf({ selectedHash: 'c' }), body, 1, 'sameBranch');
+  gitGraphMoveDetailsFocus({ project, state: stateOf({ selectedHash: null }), body }, 1, 'sameBranch');
+  gitGraphMoveDetailsFocus({ project, state: stateOf({ selectedHash: 'c' }), body }, 1, 'sameBranch');
   const gone = stateOf({ selectedHash: 'a', rows: [{ hash: 'a' }] });
-  gitGraphMoveDetailsFocus(project, gone, body, 1, 'sameBranch');
+  gitGraphMoveDetailsFocus({ project, state: gone, body }, 1, 'sameBranch');
   expect(mocks.openDetails).not.toHaveBeenCalled();
   const ok = stateOf({ selectedHash: 'a', compareHash: 'x' });
-  gitGraphMoveDetailsFocus(project, ok, body, 1, 'sameBranch');
+  gitGraphMoveDetailsFocus({ project, state: ok, body }, 1, 'sameBranch');
   expect(ok.selectedHash).toBe('b');
   expect(ok.compareHash).toBeNull();
   expect(mocks.openDetails).toHaveBeenCalledTimes(1);

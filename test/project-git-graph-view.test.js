@@ -469,12 +469,12 @@ test('gitGraphMoveDetailsFocus (mode "sameBranch") steps along the loaded window
   const body = fakeElement();
   global.window = { api: { getGitGraphCommitDetail: () => Promise.resolve({ ok: true, commit: {}, files: [] }) } };
 
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
   assert.equal(state.selectedHash, 'c');
-  view.gitGraphMoveDetailsFocus(project, state, body, -1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, -1, 'sameBranch');
   assert.equal(state.selectedHash, 'b');
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
-  view.gitGraphMoveDetailsFocus(project, state, body, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
+  view.gitGraphMoveDetailsFocus({ project, state, body }, 1, 'sameBranch');
   assert.equal(state.selectedHash, 'c', 'stepping past the root is a no-op');
 });
 

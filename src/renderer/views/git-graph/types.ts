@@ -261,6 +261,13 @@ export type GgHeadView = Partial<Pick<GgState, 'headBranchName' | 'headHash' | '
 /** The tab body the view paints into (the Git workspace's body). */
 export type GgBody = HTMLElement;
 
+/** What the tab's functions act on: the project, its tab's state and the body it is painted into. */
+export interface GgCtx {
+  project: GgProject;
+  state: GgState;
+  body: GgBody;
+}
+
 export interface GgStash {
   hash: string;
   baseCommitHash?: string;

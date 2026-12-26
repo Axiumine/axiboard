@@ -14,6 +14,8 @@ import * as RepoSelection from '../../../../shared/src/repo-selection';
 import type { GgLayoutEntry, GgRefEntry, GgRow, GgStash, GgUncommitted } from './types';
 
 import { pageDeps } from './page-deps';
+import { gitGraphSvg } from './graph-svg';
+import type { GgSvgOptions } from './graph-svg';
 import { present } from '../../../common/present';
 import { formatRelative } from '../pull-requests/commits-checks-helpers';
 
@@ -33,11 +35,7 @@ export const GG_DEFAULT_PALETTE = [
   '#d98f5f', '#8fd95f', '#b58fe8', '#e85f8f',
 ];
 
-export const GG_ROW_HEIGHT = 28;
-export const GG_LANE_WIDTH = 16;
-const GG_NODE_RADIUS = 4.5;
-// The Uncommitted Changes node and its line: grey, never a lane colour.
-export const GG_UNCOMMITTED_COLOR = '#808094';
+export { GG_LANE_WIDTH, GG_ROW_HEIGHT, GG_UNCOMMITTED_COLOR, gitGraphEdgePath, gitGraphNodeCircle } from './graph-svg';
 
 // Palette entries can come from the user's own "Lane colours" preference
 // (free text, not format-checked), and every caller drops the result straight
@@ -88,6 +86,58 @@ export function gitGraphFormatFullDate(isoValue: DateValue): string {
 
 const time = (value: string | undefined): number => new Date(value || 0).getTime();
 
+/** Each stash as a single-parent pseudo-commit rooted at its own base commit. */
+function stashPseudoCommits(stashes: readonly GgStash[]): (GgRow & { parents: string[] })[] {
+  const stashRows: (GgRow & { parents: string[] })[] = [];
+  for (const stash of stashes) {
+    stashRows.push({
+      hash: stash.hash,
+      shortHash: (stash.hash || '').slice(0, 8),
+      parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
+      authorName: '', authorEmail: '', authorDate: stash.date,
+      committerName: '', committerEmail: '', commitDate: stash.date,
+      subject: stash.message || '',
+      isHead: false,
+      refs: { heads: [], remotes: [], tags: [] },
+      kind: 'stash',
+      stashIndex: stash.index, ...(typeof stash.ref === 'string' && { stashRef: stash.ref }),
+    });
+  }
+  return stashRows;
+}
+
+/**
+ * A stash goes where its date falls, but never below the commit it was taken
+ * from; one whose base commit isn't loaded yet waits for Load More rather
+ * than hanging a line off the bottom of the graph.
+ */
+function placeStashes(list: GgRow[], stashRows: (GgRow & { parents: string[] })[]): void {
+  stashRows.sort((a, b) => time(a.commitDate) - time(b.commitDate));
+  for (const stash of stashRows) {
+    const base = stash.parents[0] ? list.findIndex(c => c.hash === stash.parents[0]) : -1;
+    if (base === -1) continue;
+    const at0 = time(stash.commitDate);
+    let at = list.findIndex(c => time(c.commitDate || c.authorDate) < at0);
+    if (at === -1 || at > base) at = base;
+    list.splice(at, 0, stash);
+  }
+}
+
+function uncommittedRow(uncommitted: GgUncommitted, headHash: string | null | undefined): GgRow {
+  return {
+    hash: '#uncommitted',
+    shortHash: '',
+    parents: headHash ? [headHash] : [],
+    authorName: '*', authorEmail: '', authorDate: new Date().toISOString(),
+    committerName: '*', committerEmail: '', commitDate: new Date().toISOString(),
+    subject: `Uncommitted Changes (${uncommitted.changeCount || 0})`,
+    isHead: false,
+    refs: { heads: [], remotes: [], tags: [] },
+    kind: 'uncommitted',
+    changeCount: uncommitted.changeCount || 0,
+  };
+}
+
 /**
  * Merges Stash[] and an optional Uncommitted entry into the ordered Commit[]
  * the layout algorithm consumes: each stash becomes a single-parent
@@ -104,47 +154,8 @@ export function gitGraphBuildLayoutInput(
   // Keep git's order: it already lists every child before its parents. Re-sorting
   // by date would put a rebased commit (old author date) above its own child.
   const list: GgRow[] = (commits || []).map(c => ({ ...c, kind: c.kind || 'commit' }));
-  const stashRows: (GgRow & { parents: string[] })[] = [];
-  for (const stash of (stashes || [])) {
-    stashRows.push({
-      hash: stash.hash,
-      shortHash: (stash.hash || '').slice(0, 8),
-      parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
-      authorName: '', authorEmail: '', authorDate: stash.date,
-      committerName: '', committerEmail: '', commitDate: stash.date,
-      subject: stash.message || '',
-      isHead: false,
-      refs: { heads: [], remotes: [], tags: [] },
-      kind: 'stash',
-      stashIndex: stash.index, ...(typeof stash.ref === 'string' && { stashRef: stash.ref }),
-    });
-  }
-  // A stash goes where its date falls, but never below the commit it was taken
-  // from; one whose base commit isn't loaded yet waits for Load More rather
-  // than hanging a line off the bottom of the graph.
-  stashRows.sort((a, b) => time(a.commitDate) - time(b.commitDate));
-  for (const stash of stashRows) {
-    const base = stash.parents[0] ? list.findIndex(c => c.hash === stash.parents[0]) : -1;
-    if (base === -1) continue;
-    const at0 = time(stash.commitDate);
-    let at = list.findIndex(c => time(c.commitDate || c.authorDate) < at0);
-    if (at === -1 || at > base) at = base;
-    list.splice(at, 0, stash);
-  }
-  if (uncommitted) {
-    list.unshift({
-      hash: '#uncommitted',
-      shortHash: '',
-      parents: headHash ? [headHash] : [],
-      authorName: '*', authorEmail: '', authorDate: new Date().toISOString(),
-      committerName: '*', committerEmail: '', commitDate: new Date().toISOString(),
-      subject: `Uncommitted Changes (${uncommitted.changeCount || 0})`,
-      isHead: false,
-      refs: { heads: [], remotes: [], tags: [] },
-      kind: 'uncommitted',
-      changeCount: uncommitted.changeCount || 0,
-    });
-  }
+  placeStashes(list, stashPseudoCommits(stashes || []));
+  if (uncommitted) list.unshift(uncommittedRow(uncommitted, headHash));
   return list;
 }
 
@@ -253,123 +264,12 @@ export function gitGraphResolveLayoutFn(): GgLayoutFn {
 
 // --- Graph SVG rendering ---
 
-export interface GgSvgOptions {
-  style?: string;
-  palette?: readonly string[] | null;
-  uncommittedChangesStyle?: string;
-  rowHeight?: number;
-  laneWidth?: number;
-  rowY?: number[] | null;
-  height?: number;
-  bendHeight?: number;
-}
-
-interface GgRoute { via: number; top: number; bottom: number }
-
 /**
  * `rows` = the merged Commit[] in render order (index 0 = newest/top).
  * `laneAssignments` = parallel array from the layout function.
  */
 export function gitGraphRenderGraphSvg(rows: readonly GgRow[], laneAssignments: readonly GgLayoutEntry[], opts: GgSvgOptions = {}): string {
-  const style = opts.style === 'angular' ? 'angular' : 'rounded';
-  const palette = opts.palette;
-  const uncommittedStyle = opts.uncommittedChangesStyle || 'openAtUncommitted';
-  const rowHeight = opts.rowHeight || GG_ROW_HEIGHT;
-  const laneWidth = opts.laneWidth || GG_LANE_WIDTH;
-  const byHash = new Map(rows.map((r, i) => [r.hash, i]));
-  const maxLane = laneAssignments.reduce((m, a) => Math.max(m, a.lane), 0);
-  const width = (maxLane + 1) * laneWidth + laneWidth;
-  // opts.rowY carries each table row's measured centre, so nodes stay on their
-  // rows even when rows differ in height or commit details open inline.
-  const rowY = Array.isArray(opts.rowY) && opts.rowY.length === rows.length ? opts.rowY : null;
-  const yOf = (i: number): number => (rowY ? rowY[i] : rowHeight / 2 + i * rowHeight);
-  const height = rowY && opts.height ? opts.height : rows.length * rowHeight;
-  // A table row's own height: measured rows are taller than rowHeight.
-  const bendHeight = opts.bendHeight || rowHeight;
-  const paths: string[] = [];
-  const nodes: string[] = [];
-
-  for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
-    const assignment = laneAssignments[i] || { lane: 0, colorIndex: 0, edges: [] };
-    const cx = laneWidth / 2 + assignment.lane * laneWidth;
-    const cy = yOf(i);
-    // Uncommitted Changes are not a commit yet: their node and the line down
-    // to the checked-out commit are grey, not a branch colour.
-    const color = row.kind === 'uncommitted' ? GG_UNCOMMITTED_COLOR : gitGraphPaletteColor(palette, assignment.colorIndex || 0);
-
-    for (const edge of assignment.edges || []) {
-      // An edge bends into its own lane on the first row, runs straight down,
-      // and only bends again on the last row if its parent sits in another lane.
-      // A parent that isn't loaded yet keeps the lane running off the bottom.
-      // Across an inline Commit Details panel a bend still takes one row's
-      // height, as everywhere else, and the line runs straight beside the panel.
-      const via = laneWidth / 2 + (edge.viaLane != null ? edge.viaLane : edge.toLane) * laneWidth;
-      const targetRow = byHash.get(edge.parentHash);
-      const loaded = targetRow !== undefined;
-      const tx = loaded ? laneWidth / 2 + edge.toLane * laneWidth : via;
-      const ty = loaded ? yOf(targetRow) : height + rowHeight / 2;
-      const endRow = loaded ? targetRow : rows.length;
-      const span = endRow - i;
-      const top = Math.min(span > 1 ? yOf(i + 1) : ty, cy + bendHeight);
-      const bottom = loaded ? Math.max(top, span > 1 ? yOf(targetRow - 1) : top, ty - bendHeight) : height;
-      const route = span > 1 || ty - cy > bendHeight * 1.5 ? { via, top, bottom } : null;
-      paths.push(gitGraphEdgePath(cx, cy, tx, ty, color, style, route));
-    }
-
-    let nodeMarkup: string;
-    if (row.kind === 'uncommitted') {
-      const hollow = uncommittedStyle === 'openAtUncommitted';
-      nodeMarkup = gitGraphNodeCircle(cx, cy, color, { hollow, dashed: false, kind: 'uncommitted' });
-    } else if (row.kind === 'stash') {
-      nodeMarkup = gitGraphNodeCircle(cx, cy, color, { hollow: false, diamond: true, kind: 'stash' });
-    } else if (row.isHead) {
-      nodeMarkup = gitGraphNodeCircle(cx, cy, color, { hollow: true, kind: 'head' });
-    } else {
-      nodeMarkup = gitGraphNodeCircle(cx, cy, color, { hollow: false, kind: (row.parents || []).length > 1 ? 'merge' : 'normal' });
-    }
-    nodes.push(nodeMarkup);
-  }
-
-  return `<svg class="gg-graph-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" data-gg-lane-width="${laneWidth}" data-gg-row-height="${rowHeight}"><g class="gg-edges">${paths.join('')}</g><g class="gg-nodes">${nodes.join('')}</g></svg>`;
-}
-
-export function gitGraphEdgePath(x1: number, y1: number, x2: number, y2: number, color: string, style: string, route: GgRoute | null): string {
-  if (route) {
-    const bend = (xa: number, ya: number, xb: number, yb: number): string => {
-      if (xa === xb) return ` L${xb} ${yb}`;
-      const midY = (ya + yb) / 2;
-      return style === 'angular' ? ` L${xa} ${midY} L${xb} ${midY} L${xb} ${yb}` : ` C${xa} ${midY}, ${xb} ${midY}, ${xb} ${yb}`;
-    };
-    const { top, bottom } = route;
-    const d = `M${x1} ${y1}` + bend(x1, y1, route.via, top) + (bottom > top ? ` L${route.via} ${bottom}` : '') + bend(route.via, bottom, x2, y2);
-    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" class="gg-edge gg-edge-${style}"/>`;
-  }
-  let d: string;
-  if (x1 === x2) {
-    d = `M${x1} ${y1} L${x2} ${y2}`;
-  } else if (style === 'angular') {
-    const midY = (y1 + y2) / 2;
-    d = `M${x1} ${y1} L${x1} ${midY} L${x2} ${midY} L${x2} ${y2}`;
-  } else {
-    const c1y = y1 + (y2 - y1) * 0.5;
-    const c2y = y1 + (y2 - y1) * 0.5;
-    d = `M${x1} ${y1} C${x1} ${c1y}, ${x2} ${c2y}, ${x2} ${y2}`;
-  }
-  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" class="gg-edge gg-edge-${style}"/>`;
-}
-
-export function gitGraphNodeCircle(cx: number, cy: number, color: string, opts: { kind?: string; diamond?: boolean; hollow?: boolean; dashed?: boolean } = {}): string {
-  const r = GG_NODE_RADIUS;
-  const cls = `gg-node gg-node-${opts.kind || 'normal'}`;
-  if (opts.diamond) {
-    const pts = `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
-    return `<polygon points="${pts}" fill="${color}" class="${cls}"/>`;
-  }
-  if (opts.hollow) {
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#14141a" stroke="${color}" stroke-width="2" class="${cls}"/>`;
-  }
-  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" class="${cls}"/>`;
+  return gitGraphSvg(rows, laneAssignments, opts, colorIndex => gitGraphPaletteColor(opts.palette, colorIndex));
 }
 
 // --- Reference-label pills ---

@@ -34,8 +34,9 @@ export function overviewProjectOf(session: OverviewSession): { id: string; name:
 export function overviewSessions(): OverviewSession[] {
   const seen = new Set<string>();
   const sessions: OverviewSession[] = [];
-  const add = (session: OverviewSession): void => {
-    if (!session.sessionId || seen.has(session.sessionId)) return;
+  // A test's world may hold an entry with no session.
+  const add = (session: OverviewSession | null | undefined): void => {
+    if (!session?.sessionId || seen.has(session.sessionId)) return;
     seen.add(session.sessionId);
     sessions.push(session);
   };

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session in focus on the Session Overview (overview.ts), and the card that fills the page.
+import { present } from '../../../common/present';
 import { openTerminals, outer, own, ovState, part, someHelpers, vars } from './overview-state';
 import type { TerminalEntry } from './overview-types';
 
@@ -59,8 +60,8 @@ function drawCardOf(root: HTMLElement, id: string): void {
 
 /** Focus a session's card, turning to its page; a session just started gets its card first. */
 export function overviewFocus(id: string | null | undefined): void {
-  if (!id || !own.isSessionOverviewOpen() || !ovState.root) return;
-  const root = ovState.root;
+  if (!id || !own.isSessionOverviewOpen()) return;
+  const root = present(ovState.root, 'page');
   drawCardOf(root, id);
   if (root.contains(own.overviewHolderOf(id))) {
     own.selectOverviewCard(id);

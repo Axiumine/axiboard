@@ -12,7 +12,7 @@
 import type { ShowSessionFn } from '../../terminal/terminal-manager';
 import { elementOf } from '../../ui/event-target';
 import { knownSessions, helpers, openTerminals, outer, ovState, own, panel, pendingStarts, vars } from './overview-state';
-import type { OverviewResults } from './overview-types';
+import type { OverviewResults, OverviewSession } from './overview-types';
 import { takeStartedHere } from './started-here';
 
 /** Whether the app's start is over (onAppRestored): until then the Sessions tab does not open the page. */
@@ -175,12 +175,15 @@ export function noteNewTerminals(records: MutationRecord[]): boolean {
   for (const entry of openTerminals().values()) {
     if (!added.includes(entry.element)) continue;
     ovState.bornHere.add(entry);
-    noteLaunched(entry.session.sessionId);
+    noteLaunched(sessionIdOf(entry));
   }
   return added.length > 0;
 }
 
-function noteLaunched(id: string): void {
+/** The id of a terminal's session; a test's world may hold an entry with none. */
+const sessionIdOf = (entry: { session?: OverviewSession }): string | undefined => entry.session?.sessionId;
+
+function noteLaunched(id: string | undefined): void {
   const pending = id ? pendingStarts().get(id) : null;
   if (pending && !pending.restored && !outer.app.activePtyIds.has(id)) ovState.newIds.add(id);
 }

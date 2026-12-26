@@ -54,6 +54,19 @@ interface WalkItem {
   passing: boolean;
 }
 
+/** What one walk knows so far. */
+interface Walk {
+  root: string;
+  // Declared submodules, and the folders on the way to them.
+  submodules: Set<string>;
+  wayToSubmodule: Set<string>;
+  found: FoundRepository[];
+  // The root's own git directory, so its worktrees are known as its own.
+  rootGit: GitEntryInfo | null;
+  // `passing`: a folder that is skipped, read only to reach a submodule inside it.
+  queue: WalkItem[];
+}
+
 export const SKIP_DIRS: Set<string> = new Set([
   'node_modules', 'bower_components', 'jspm_packages', 'vendor', 'Pods', 'deps', '_build',
   'dist', 'build', 'out', 'target', 'obj', 'coverage', 'DerivedData',
@@ -133,6 +146,84 @@ async function submodulePaths(dir: string): Promise<string[]> {
   return paths;
 }
 
+/** Notes the submodules that the .gitmodules of `dir` names, and the folders on the way to them. */
+async function noteSubmodules(walk: Walk, dir: string): Promise<void> {
+  const inside = path.join(dir, path.sep);
+  for (const sub of await submodulePaths(dir)) {
+    walk.submodules.add(sub);
+    for (let p = sub; p.startsWith(inside) && p !== dir; p = path.dirname(p)) walk.wayToSubmodule.add(p);
+  }
+}
+
+/** Notes the repository in `dir`, when its .git or .hg entry is one. */
+async function noteRepository(walk: Walk, dir: string, isSubmodule: boolean, entries: fs.Dirent[]): Promise<void> {
+  const info = await readGitEntry(dir);
+  if (!info) return;
+  if (dir === walk.root) walk.rootGit = info;
+  else walk.found.push({ dir, isSubmodule, ...info });
+  if (entries.some(e => e.name === '.gitmodules')) await noteSubmodules(walk, dir);
+}
+
+/** Puts in the queue the folders inside `dir` that the walk still reads. */
+function queueChildren(walk: Walk, { dir, passing }: WalkItem, entries: fs.Dirent[]): void {
+  for (const entry of entries) {
+    // A link's dirent is not a directory: links are never followed.
+    if (!entry.isDirectory() || entry.name === '.git') continue;
+    const child = path.join(dir, entry.name);
+    if (walk.submodules.has(child)) walk.queue.push({ dir: child, passing: false });
+    else if (passing || SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) {
+      if (walk.wayToSubmodule.has(child)) walk.queue.push({ dir: child, passing: true });
+    } else walk.queue.push({ dir: child, passing: false });
+  }
+}
+
+async function visit(walk: Walk, { dir, passing }: WalkItem): Promise<void> {
+  let entries: fs.Dirent[];
+  try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
+  const isSubmodule = walk.submodules.has(dir);
+  let passedThrough = passing;
+  if (dir !== walk.root && !isSubmodule && !passing && entries.some(e => SKIP_MARKERS.has(e.name))) {
+    if (!walk.wayToSubmodule.has(dir)) return;
+    passedThrough = true;
+  }
+  if (!passedThrough && entries.some(isRepoEntry)) await noteRepository(walk, dir, isSubmodule, entries);
+  entries.sort((a, b) => a.name.localeCompare(b.name));
+  queueChildren(walk, { dir, passing: passedThrough }, entries);
+}
+
+/** Reads the folders of the queue, BATCH at a time; true when a limit ended it before the last one. */
+async function runWalk(walk: Walk, maxDirs: number, deadline: number): Promise<boolean> {
+  let next = 0;
+  while (next < walk.queue.length) {
+    if (next >= maxDirs || Date.now() > deadline) return true;
+    const batch = walk.queue.slice(next, Math.min(next + BATCH, maxDirs));
+    next += batch.length;
+    // A folder that never answers (a mount gone dead) ends the walk at the deadline too.
+    let timer: NodeJS.Timeout | undefined;
+    const late = await Promise.race([
+      Promise.all(batch.map((item) => visit(walk, item))).then(() => false),
+      new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), Math.max(0, deadline - Date.now())); }),
+    ]);
+    clearTimeout(timer);
+    if (late) return true;
+  }
+  return false;
+}
+
+/** What the walk found, but the worktrees of repositories it already has, sorted by `rel`. */
+function repositoriesOf({ root, rootGit, found }: Walk): RepositoryEntry[] {
+  const own = new Set(found.filter(r => !r.common).map(r => r.gitDir));
+  if (rootGit) own.add(rootGit.common || rootGit.gitDir);
+  return found
+    .filter(r => !(r.common && own.has(r.common)))
+    .map((r): RepositoryEntry => ({
+      path: r.dir,
+      rel: path.relative(root, r.dir).split(path.sep).join('/'),
+      kind: r.isSubmodule ? 'submodule' : r.isFile ? 'checkout' : 'clone',
+    }))
+    .sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
 /**
  * The repositories below `folderPath`: { ok, repos: [{ path, rel, kind }], limited },
  * sorted by `rel` (the path from the folder, with "/"). `kind` is 'submodule',
@@ -146,76 +237,8 @@ export async function findRepositories(
   if (typeof folderPath !== 'string' || !path.isAbsolute(folderPath)) return { ok: false, error: 'Folder path must be absolute' };
   const root = path.resolve(folderPath);
   const deadline = Date.now() + timeMs;
-  // Declared submodules, and the folders on the way to them.
-  const submodules = new Set<string>();
-  const wayToSubmodule = new Set<string>();
-  const found: FoundRepository[] = [];
-  // The root's own git directory, so its worktrees are known as its own.
-  let rootGit = null as GitEntryInfo | null;
-  // `passing`: a folder that is skipped, read only to reach a submodule inside it.
-  const queue: WalkItem[] = [{ dir: root, passing: false }];
-  let next = 0;
-  let limited = false;
-
-  async function visit({ dir, passing }: WalkItem): Promise<void> {
-    let entries: fs.Dirent[];
-    try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
-    const isRoot = dir === root;
-    const isSubmodule = submodules.has(dir);
-    if (!isRoot && !isSubmodule && !passing && entries.some(e => SKIP_MARKERS.has(e.name))) {
-      if (!wayToSubmodule.has(dir)) return;
-      passing = true;
-    }
-    if (!passing && entries.some(isRepoEntry)) {
-      const info = await readGitEntry(dir);
-      if (info) {
-        if (isRoot) rootGit = info;
-        else found.push({ dir, isSubmodule, ...info });
-        if (entries.some(e => e.name === '.gitmodules')) {
-          const inside = path.join(dir, path.sep);
-          for (const sub of await submodulePaths(dir)) {
-            submodules.add(sub);
-            for (let p = sub; p.startsWith(inside) && p !== dir; p = path.dirname(p)) wayToSubmodule.add(p);
-          }
-        }
-      }
-    }
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      // A link's dirent is not a directory: links are never followed.
-      if (!entry.isDirectory() || entry.name === '.git') continue;
-      const child = path.join(dir, entry.name);
-      if (submodules.has(child)) queue.push({ dir: child, passing: false });
-      else if (passing || SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) {
-        if (wayToSubmodule.has(child)) queue.push({ dir: child, passing: true });
-      } else queue.push({ dir: child, passing: false });
-    }
-  }
-
-  while (next < queue.length) {
-    if (next >= maxDirs || Date.now() > deadline) { limited = true; break; }
-    const batch = queue.slice(next, Math.min(next + BATCH, maxDirs));
-    next += batch.length;
-    // A folder that never answers (a mount gone dead) ends the walk at the deadline too.
-    let timer: NodeJS.Timeout | undefined;
-    const late = await Promise.race([
-      Promise.all(batch.map(visit)).then(() => false),
-      new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), Math.max(0, deadline - Date.now())); }),
-    ]);
-    clearTimeout(timer);
-    if (late) { limited = true; break; }
-  }
-
-  const own = new Set(found.filter(r => !r.common).map(r => r.gitDir));
-  if (rootGit) own.add(rootGit.common || rootGit.gitDir);
-  const repos = found
-    .filter(r => !(r.common && own.has(r.common)))
-    .map((r): RepositoryEntry => ({
-      path: r.dir,
-      rel: path.relative(root, r.dir).split(path.sep).join('/'),
-      kind: r.isSubmodule ? 'submodule' : r.isFile ? 'checkout' : 'clone',
-    }))
-    .sort((a, b) => a.rel.localeCompare(b.rel));
-  if (repos.length > maxRepos) limited = true;
-  return { ok: true, repos: repos.slice(0, maxRepos), limited };
+  const walk: Walk = { root, submodules: new Set(), wayToSubmodule: new Set(), found: [], rootGit: null, queue: [{ dir: root, passing: false }] };
+  const limited = await runWalk(walk, maxDirs, deadline);
+  const repos = repositoriesOf(walk);
+  return { ok: true, repos: repos.slice(0, maxRepos), limited: limited || repos.length > maxRepos };
 }

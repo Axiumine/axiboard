@@ -41,7 +41,8 @@ interface ArchiveOptions {
   remote?: unknown;
 }
 
-export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => GitDeps): void {
+/** The Git tab: status, diffs, staging, commit message, discards, ignores, the file editor, repositories. */
+function registerGitTab(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappers, get: () => GitDeps): void {
   ipcMain.handle('get-project-git-status', guarded((id: unknown, opts: unknown) => get().projects.folderGitStatus(id, opts || {})));
   ipcMain.handle('get-project-git-info', guardedEvent((event: unknown, id: unknown) => get().projects.projectGitInfo(id, { patient: !!event }))); // a phone (no event) drops what takes over 20 s
   // git init in the project folder, with its .gitignore block (the window only, not the phone).
@@ -49,7 +50,10 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-project-git-diff', guarded((id: unknown, folderPath: unknown, filePath: unknown, side: unknown) => get().projects.projectGitDiff(id, folderPath, filePath, side)));
   ipcMain.handle('stage-project-git-files', guarded((id: unknown, folderPath: unknown, paths: unknown, stage: unknown) => get().projects.stageProjectGitFiles(id, String(folderPath || ''), paths ?? null, !!stage)));
   ipcMain.handle('get-project-git-commit-message', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitCommitMessage(id, String(folderPath || ''))));
-  ipcMain.handle('stage-project-git-lines', guarded((id: unknown, folderPath: unknown, filePath: unknown, side: unknown, diffId: unknown, lines: unknown) => get().projects.stageProjectGitLines(id, String(folderPath || ''), filePath, side, String(diffId || ''), Array.isArray(lines) ? lines : [])));
+  ipcMain.handle('stage-project-git-lines', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
+    const [filePath, side, diffId, lines] = rest;
+    return get().projects.stageProjectGitLines(id, String(folderPath || ''), filePath, side, String(diffId || ''), Array.isArray(lines) ? lines : []);
+  }));
   // Untracked files go to the Trash; the window and the phone ask before calling.
   ipcMain.handle('discard-project-git-files', guarded((id: unknown, folderPath: unknown, paths: unknown) => {
     const { projects, shell } = get();
@@ -57,12 +61,18 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   }));
   ipcMain.handle('ignore-project-git-paths', guarded((id: unknown, folderPath: unknown, paths: unknown, ...how: unknown[]) => get().projects.ignoreProjectGitPaths(id, String(folderPath || ''), Array.isArray(paths) ? paths : [], { untrack: !!how[0], folders: how[1] })));
   ipcMain.handle('read-project-git-edit-file', guarded((id: unknown, folderPath: unknown, filePath: unknown) => get().projects.readProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''))));
-  ipcMain.handle('save-project-git-edit-file', guarded((id: unknown, folderPath: unknown, filePath: unknown, content: unknown, version: unknown) => get().projects.saveProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''), content, version)));
+  ipcMain.handle('save-project-git-edit-file', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
+    const [filePath, content, version] = rest;
+    return get().projects.saveProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''), content, version);
+  }));
   ipcMain.handle('get-folder-git-status', guarded((folderPath: unknown) => get().projects.folderGitInfo(String(folderPath || ''))));
   ipcMain.handle('get-folder-repo-url', guarded((folderPath: unknown) => get().repoWebUrl.folderWebUrl(String(folderPath || ''))));
   // The repositories inside the New project dialog's first folder.
   ipcMain.handle('find-folder-repositories', guarded((folderPath: unknown) => get().repoScan.findRepositories(String(folderPath || ''))));
+}
 
+/** The Git Graph tab's commits, comparisons, settings and avatars. */
+function registerGitGraph(ipcMain: IpcMainLike, { guarded }: Wrappers, get: () => GitDeps): void {
   // --- IPC: Git Graph tab ---
   // Every handler delegates one line into projects.js, same shape as the four
   // git handlers above; projects.js re-checks the attached-folder boundary.
@@ -70,10 +80,25 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-git-graph-commit-detail', guarded((id: unknown, folderPath: unknown, hash: unknown) => get().projects.projectGitGraphCommitDetail(id, String(folderPath || ''), hash)));
   ipcMain.handle('get-git-graph-compare-detail', guarded((id: unknown, folderPath: unknown, fromHash: unknown, toHash: unknown) => get().projects.projectGitGraphCompareDetail(id, String(folderPath || ''), fromHash, toHash)));
   ipcMain.handle('get-git-graph-file-at-revision', guarded((id: unknown, folderPath: unknown, rev: unknown, filePath: unknown) => get().projects.projectGitGraphFileAtRevision(id, String(folderPath || ''), rev, filePath)));
-  ipcMain.handle('get-git-graph-file-diff-between', guarded((id: unknown, folderPath: unknown, fromRev: unknown, toRevOrNull: unknown, filePath: unknown) => get().projects.projectGitGraphFileDiffBetween(id, String(folderPath || ''), fromRev, toRevOrNull, filePath)));
+  ipcMain.handle('get-git-graph-file-diff-between', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
+    const [fromRev, toRevOrNull, filePath] = rest;
+    return get().projects.projectGitGraphFileDiffBetween(id, String(folderPath || ''), fromRev, toRevOrNull, filePath);
+  }));
   ipcMain.handle('get-git-graph-repo-config', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphRepoConfig(id, String(folderPath || ''))));
   ipcMain.handle('set-git-graph-repo-config', guarded((id: unknown, folderPath: unknown, patch: unknown) => get().projects.setProjectGitGraphRepoConfig(id, String(folderPath || ''), patch || {})));
   ipcMain.handle('trust-git-graph-repo-config', guarded((id: unknown, folderPath: unknown, trusted: unknown) => get().projects.trustProjectGitGraphRepoConfig(id, String(folderPath || ''), !!trusted)));
+  ipcMain.handle('export-git-graph-repo-config', guarded((id: unknown, folderPath: unknown) => get().projects.exportProjectGitGraphRepoConfig(id, String(folderPath || ''))));
+  ipcMain.handle('get-git-graph-user-details', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphUserDetails(id, String(folderPath || ''))));
+  ipcMain.handle('get-git-graph-global-preferences', guarded(() => get().gitGraphService.getGitGraphGlobalPreferences()));
+  ipcMain.handle('set-git-graph-global-preferences', guarded((patch: unknown) => get().gitGraphService.setGitGraphGlobalPreferences(patch || {})));
+  ipcMain.handle('get-git-graph-remotes', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphRemotes(id, String(folderPath || ''))));
+  ipcMain.handle('get-git-graph-tag-details', guarded((id: unknown, folderPath: unknown, tagName: unknown) => get().projects.projectGitGraphTagDetails(id, String(folderPath || ''), tagName)));
+  ipcMain.handle('get-git-graph-avatar-url', guarded((id: unknown, folderPath: unknown, email: unknown) => get().projects.projectGitGraphAvatarUrl(id, String(folderPath || ''), email)));
+  ipcMain.handle('clear-git-graph-avatar-cache', guarded(() => get().gitGraphAvatars.clearCache()));
+}
+
+/** What the Git Graph tab changes: the confirmed GitLab host, the actions and Create Archive. */
+function registerGitGraphActions(ipcMain: IpcMainLike, { guarded }: Wrappers, get: () => GitDeps): void {
   // avatarsSelfHostedGitLabHost sends this repo's commit-author email
   // addresses to whatever host it names, so — unlike every other repo setting,
   // which round-trips through the generic set-git-graph-repo-config channel —
@@ -95,14 +120,6 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
     }
     return projects.setProjectGitGraphAvatarsSelfHostedGitLabHost(id, String(folderPath || ''), host || null);
   }));
-  ipcMain.handle('export-git-graph-repo-config', guarded((id: unknown, folderPath: unknown) => get().projects.exportProjectGitGraphRepoConfig(id, String(folderPath || ''))));
-  ipcMain.handle('get-git-graph-user-details', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphUserDetails(id, String(folderPath || ''))));
-  ipcMain.handle('get-git-graph-global-preferences', guarded(() => get().gitGraphService.getGitGraphGlobalPreferences()));
-  ipcMain.handle('set-git-graph-global-preferences', guarded((patch: unknown) => get().gitGraphService.setGitGraphGlobalPreferences(patch || {})));
-  ipcMain.handle('get-git-graph-remotes', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphRemotes(id, String(folderPath || ''))));
-  ipcMain.handle('get-git-graph-tag-details', guarded((id: unknown, folderPath: unknown, tagName: unknown) => get().projects.projectGitGraphTagDetails(id, String(folderPath || ''), tagName)));
-  ipcMain.handle('get-git-graph-avatar-url', guarded((id: unknown, folderPath: unknown, email: unknown) => get().projects.projectGitGraphAvatarUrl(id, String(folderPath || ''), email)));
-  ipcMain.handle('clear-git-graph-avatar-cache', guarded(() => get().gitGraphAvatars.clearCache()));
   // The single generic whitelisted-action dispatcher — actionId is
   // looked up in git-actions.js's ACTIONS table, never a dynamic property/
   // function-name lookup off the renderer's string.
@@ -129,4 +146,10 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
       ref: opts.ref, refType: opts.refType, remote: opts.remote, format, absPath: result.filePath,
     });
   }));
+}
+
+export function register(ipcMain: IpcMainLike, wrappers: Wrappers, get: () => GitDeps): void {
+  registerGitTab(ipcMain, wrappers, get);
+  registerGitGraph(ipcMain, wrappers, get);
+  registerGitGraphActions(ipcMain, wrappers, get);
 }

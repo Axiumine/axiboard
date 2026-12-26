@@ -13,7 +13,7 @@ import { FILES_HIDDEN, filesState, filesUi, inProjectWindow } from './files-stor
 import { rerenderFilesTree } from './files-tree';
 
 /** The folder a tab was opened from while the project still has it, else one that holds its file. */
-function openedRoot(project: Project, path: string, from: string | undefined): string | null {
+function openedRoot(project: Project, path: string, from: string | null | undefined): string | null {
   const still = editorRelativePath(from, path) !== null && filesRoots(project).some(r => r.path === from);
   return still ? String(from) : filesRootFor(project, path);
 }

@@ -1897,16 +1897,13 @@
       "count": 4
     },
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "security/detect-unsafe-regex": {
       "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/misplaced-loop-counter": {
       "count": 1
@@ -1926,10 +1923,7 @@
       "count": 4
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "security/detect-non-literal-regexp": {
       "count": 1
@@ -1938,7 +1932,7 @@
       "count": 4
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/misplaced-loop-counter": {
       "count": 1

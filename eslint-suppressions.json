@@ -12026,9 +12026,6 @@
   "testing/golden/r13b/file-panel.fixtures.ts": {
     "@typescript-eslint/require-await": {
       "count": 11
-    },
-    "max-lines": {
-      "count": 1
     }
   },
   "testing/golden/r13b/files.capture.test.ts": {
@@ -12037,11 +12034,6 @@
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
-    }
-  },
-  "testing/golden/r13b/files.fixtures.ts": {
-    "max-lines": {
-      "count": 1
     }
   },
   "testing/golden/r15/plans.capture.test.ts": {
@@ -12071,11 +12063,6 @@
       "count": 1
     }
   },
-  "testing/golden/r15/transcript.fixtures.ts": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "testing/golden/r16/dialogs.capture.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -12090,14 +12077,6 @@
       "count": 1
     }
   },
-  "testing/golden/r16/dialogs.fixtures.ts": {
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    }
-  },
   "testing/golden/r16/new-project.capture.test.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
@@ -12106,11 +12085,6 @@
       "count": 2
     },
     "@typescript-eslint/require-await": {
-      "count": 1
-    }
-  },
-  "testing/golden/r16/new-project.fixtures.ts": {
-    "max-lines": {
       "count": 1
     }
   },

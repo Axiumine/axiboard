@@ -204,6 +204,9 @@ export function prdAfterChange(ctx: DetailCtx, { tabs = ['conversation'], list =
   if (list) void prLoad(ctx.project, ctx.state, ctx.repoPath, { quiet: true });
 }
 
+/** What GitHub said of a change it made, if anything. */
+export const said = ({ message }: DetailAnswer): string => message || '';
+
 /** One change through pull-request-edits.js: { ok, message } or { error }. */
 export function prdEdit(ctx: DetailCtx, params: Record<string, unknown>): Promise<DetailAnswer> {
   return api('editPullRequest', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, params));

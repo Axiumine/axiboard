@@ -3,6 +3,7 @@
 // A message of the Conversation tab (the description, a comment, a review) and
 // a thread of review comments on a file's lines.
 import type { MouseEvent, ReactElement } from 'react';
+import type { MaybeText } from './commits-checks-helpers';
 import { ChangeButton, Icon, PrEditorMarkup, PrdAvatar, PrdWhen, str, usePrDeps, usePrdLive } from './conversation-base';
 import type { PrMessage, PrThread, PrdMessageProps, PrdThreadProps } from './conversation-types';
 
@@ -129,7 +130,7 @@ function MessageHead({ message, prAuthor, now, compact }: MessageHeadProps): Rea
   const state = message.kind === 'review' ? reviewState(message) : null;
   return (
     <header className="pr-msg-head">
-      <PrdAvatar login={message.author ?? null} url={message.avatar ?? null} size={compact ? 18 : 22} />
+      <PrdAvatar login={message.author} url={message.avatar} size={compact ? 18 : 22} />
       {state ? <span className={`pr-review-icon pr-review-icon--${state.kind}`}><Icon name={state.icon} size={12} /></span> : null}
       <span className="pr-msg-author">{message.author || 'ghost'}</span>
       <span className="pr-msg-verb">{prdVerb(message)}</span>
@@ -154,7 +155,7 @@ export function PrdMessage({ message, prAuthor = '', now = new Date(), editing =
 
 // --- Threads ---
 
-export function PrdHunk({ hunk, lines = 5, path = '' }: Readonly<{ hunk?: string | null; lines?: number; path?: string }>): ReactElement | null {
+export function PrdHunk({ hunk, lines = 5, path = '' }: Readonly<{ hunk: MaybeText; lines?: number; path?: string }>): ReactElement | null {
   const deps = usePrDeps();
   const all = (hunk || '').split('\n');
   const head = all[0] && all[0].startsWith('@@') ? [all[0]] : [];
@@ -231,7 +232,7 @@ export function PrdThread({ thread, prAuthor = '', now = new Date(), d, drafts }
   return (
     <div className={`pr-thread${thread.resolved ? ' is-resolved' : ''}`} data-thread={thread.id}>
       <ThreadHead thread={thread} open={open} />
-      {open ? <PrdHunk hunk={thread.diffHunk ?? null} lines={5} path={thread.path} /> : null}
+      {open ? <PrdHunk hunk={thread.diffHunk} lines={5} path={thread.path} /> : null}
       {open ? <ThreadComments thread={thread} prAuthor={prAuthor} now={now} d={d} drafts={drafts} /> : null}
       {open ? <ThreadActions thread={thread} replyKey={replyKey} replying={d.editors.has(replyKey)} drafts={drafts} /> : null}
     </div>

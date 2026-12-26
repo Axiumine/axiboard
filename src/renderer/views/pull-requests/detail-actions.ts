@@ -4,7 +4,7 @@
 // menus of a message, reactions, and more of the timeline. detail.tsx gives them out.
 import { blurActive } from '../../ui/event-target';
 import { prdEditorKey, type PrMessage } from './conversation';
-import { api, prdAfterChange, prdEdit, prdRefresh } from './detail-data';
+import { api, prdAfterChange, prdEdit, prdRefresh, said } from './detail-data';
 import { prdDeleteDialog } from './detail-flows';
 import { PR_HIDE_REASONS, PR_REACTIONS, prdCommentType, type ConversationEntry, type DetailCtx, type Head, type LoadKind, type MenuItem } from './detail-model';
 import { prQuoteText } from './markdown';
@@ -69,7 +69,7 @@ async function closeOrReopen({ ctx, key, head }: Writing, action: 'close' | 'reo
   const result = await api('runPullRequestAction', project.id, repoPath, prRemoteOpts(data, { number: pr.number, action }));
   if (!result.ok) { ui.setError(result.error || 'GitHub did not do it.'); return; }
   blurActive();
-  prdAfterChange(ctx, { tabs: ['conversation'], notice: result.message ?? '' });
+  prdAfterChange(ctx, { tabs: ['conversation'], notice: said(result) });
 }
 
 /** A button of the composer: Comment, or Close or Reopen with the comment. */
@@ -192,7 +192,7 @@ export async function prdSimpleChange(ctx: DetailCtx, params: Record<string, unk
     host().setNotice(ctx.project, ctx.state, { kind: 'error', text: result.error || 'GitHub did not do it.' });
     return false;
   }
-  prdAfterChange(ctx, { tabs, list, notice: result.message || '' });
+  prdAfterChange(ctx, { tabs, list, notice: said(result) });
   return true;
 }
 

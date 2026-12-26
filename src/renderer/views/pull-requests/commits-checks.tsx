@@ -10,7 +10,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEv
 import { Fresh } from './paint-stamp';
 import {
   CHECK_DOT_TITLES, checkDotKind, checkWord, checkIconName, checksSummaryText, day, duration, relative,
-  type Check, type ChecksEntry, type Commit, type CommitsEntry, type Icons, type JobLog,
+  type Check, type ChecksEntry, type Commit, type CommitsEntry, type Icons, type JobLog, type MaybeText,
 } from './commits-checks-helpers';
 
 type Id = string | number;
@@ -31,7 +31,7 @@ function IconSpan({ className, icons, name, size, title }: { className: string; 
 }
 
 /** The avatar of a login: GitHub's picture at twice the size, else the first letter (prdAvatarHtml). */
-export function Avatar({ login, url, size = 20 }: { login?: string | null; url?: string | null; size?: number }): ReactElement {
+export function Avatar({ login, url, size = 20 }: { login: MaybeText; url: MaybeText; size?: number }): ReactElement {
   const safe = typeof url === 'string' && /^https:\/\//i.test(url) ? url : null;
   if (safe) {
     const sized = `${safe}${safe.includes('?') ? '&' : '?'}s=${size * 2}`;

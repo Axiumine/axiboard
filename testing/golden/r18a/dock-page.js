@@ -215,6 +215,8 @@ async function loadDockPage(golden, { sessions = 5, running, localStorage = {}, 
   return { env, w, doc, log, snap, ids, legacy };
 }
 
+/** @typedef {Awaited<ReturnType<typeof loadDockPage>>} DockPage */
+
 /** Opens the overview (every session's page). @param {DockPage} page */
 function openOverview(page) {
   page.w.openSessionOverview();

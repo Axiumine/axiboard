@@ -14,7 +14,7 @@
 const { loadDockPage, legacyDock, GOLDENS, openOverview, savedDock, mouse, pointer, key, rect, card, dockPane, sessionOf, menuLabel } = require('./dock-page');
 const { sessionIds } = require('./page-helpers');
 
-/** @typedef {Awaited<ReturnType<typeof loadDockPage>>} DockPage */ /** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
 SCENARIOS['opened'] = async golden => {

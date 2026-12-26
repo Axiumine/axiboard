@@ -274,30 +274,13 @@ function createOwnAlerts(sessions: ReadonlyMap<string, AlertState>, stateOf: (id
   };
 }
 
-/**
- * deps, all required but the notification centre's, the words', the clock and the timers:
- *   emit(channel, ...args)  broadcast.js
- *   titleOf(sessionId)      the session's name, or '' when it has none
- *   isLooking(sessionId)    someone has it in front on this computer
- *   onPhone(sessionId)      a paired phone has it on screen
- *   show(alert)             the computer's notification
- *   close(sessionId)        takes that notification back
- *   wanted(kind)            the user wants this kind of alert (Settings)
- *   record(alert)           the notification centre keeps it (notification-center.ts)
- *   seen(sessionId)         someone saw the session: what the centre has of it is read
- *   unreadSessions()        the sessions the centre has something unread of
- *   quotes(where)           the agent's words go there (Settings)
- *   lastSaid(id, since)     what the agent said last in the turn (turn-text.ts)
- *   reword(alert)           the centre takes an alert's late words
- *   cliTitleOf(sessionId)   the CLI's own title for it (claude-signals.ts)
- */
-export function createSessionAlerts(deps: SessionAlertsDeps) {
-  const { isLooking, seen = () => {}, unreadSessions = () => [], now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = deps;
-  const voice = createVoice(deps);
-  const quoting = createQuoting(deps, voice, schedule);
+/** Where each session stands, what waits to be said of it, and taking all back once it is seen. */
+function createStates(deps: SessionAlertsDeps, voice: Voice) {
+  const { seen = () => {}, setTimer = setTimeout, clearTimer = clearTimeout } = deps;
   // session id → { busy, over, said, since, pending: { alert, timer } | null, alert | null }
   // `said`: this turn's end or question is spoken for, until the CLI works again.
   const sessions = new Map<string, AlertState>();
+  const quoting = createQuoting(deps, voice, schedule);
 
   function stateOf(id: string): AlertState {
     let state = sessions.get(id);
@@ -335,6 +318,13 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
     state.pending = { alert, timer };
   }
 
+  return { sessions, stateOf, opened, read, schedule, quoting };
+}
+
+type States = ReturnType<typeof createStates>;
+
+/** What the turns of a session raise: a question, its end, the start of another. */
+function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now: () => number) {
   function words(id: string, text: string): void {
     const state = sessions.get(id);
     if (state) quoting.words(state, text);
@@ -374,6 +364,11 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
     read(id);
   }
 
+  return { words, attention, finished, busyChanged };
+}
+
+/** What ends an alert, or moves it: a change that is gone, a CLI that ended, a session with a new id. */
+function createEndings({ sessions, read }: States, voice: Voice) {
   function diffGone(id: string, diffId?: string): void {
     const state = sessions.get(id);
     const current = state && latest(state);
@@ -401,9 +396,35 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
     voice.publish(state, { ...state.alert, sessionId: newId });
   }
 
+  return { diffGone, exited, rekey };
+}
+
+/**
+ * deps, all required but the notification centre's, the words', the clock and the timers:
+ *   emit(channel, ...args)  broadcast.js
+ *   titleOf(sessionId)      the session's name, or '' when it has none
+ *   isLooking(sessionId)    someone has it in front on this computer
+ *   onPhone(sessionId)      a paired phone has it on screen
+ *   show(alert)             the computer's notification
+ *   close(sessionId)        takes that notification back
+ *   wanted(kind)            the user wants this kind of alert (Settings)
+ *   record(alert)           the notification centre keeps it (notification-center.ts)
+ *   seen(sessionId)         someone saw the session: what the centre has of it is read
+ *   unreadSessions()        the sessions the centre has something unread of
+ *   quotes(where)           the agent's words go there (Settings)
+ *   lastSaid(id, since)     what the agent said last in the turn (turn-text.ts)
+ *   reword(alert)           the centre takes an alert's late words
+ *   cliTitleOf(sessionId)   the CLI's own title for it (claude-signals.ts)
+ */
+export function createSessionAlerts(deps: SessionAlertsDeps) {
+  const { isLooking, seen = () => {}, unreadSessions = () => [], now = Date.now } = deps;
+  const voice = createVoice(deps);
+  const states = createStates(deps, voice);
+  const { sessions, stateOf, opened, read } = states;
+
   /** A broadcast.js destination. */
   const answered = (id: string): void => { takeAnswer(sessions.get(id), () => { read(id); }); };
-  const eventSink = createRouter({ busyChanged, attention, finished, words, answered, diffGone, exited, rekey });
+  const eventSink = createRouter({ ...createTurns(states, now), ...createEndings(states, voice), answered });
 
   /**
    * A mark of the window's went. The user read it, unless the session works

@@ -1879,35 +1879,17 @@
     }
   },
   "src/main/harnesses/codex.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 3
-    },
-    "@typescript-eslint/no-invalid-void-type": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
       "count": 4
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 2
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 3
     },
     "complexity": {
-      "count": 8
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 4
     }
   },
   "src/main/harnesses/commands/claude.ts": {

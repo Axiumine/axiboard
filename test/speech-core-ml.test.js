@@ -129,7 +129,9 @@ test('it is given the folder of the model, and none of the keys of the environme
   const { HOME, SECRET_KEY, PATH } = JSON.parse(said);
   assert.deepEqual([HOME, SECRET_KEY, PATH], ['/home/ann', undefined, undefined]);
   const usual = startProgram(process.execPath, '--version');
-  usual.stdout.setEncoding('utf8').on('data', (piece) => { said = piece; });
-  await new Promise((resolve) => { usual.on('exit', resolve); });
-  assert.match(said, /^v\d+/);
+  // The line can come in pieces, and a program that ended can still have some of it on the way.
+  let version = '';
+  usual.stdout.setEncoding('utf8').on('data', (piece) => { version += piece; });
+  await new Promise((resolve) => { usual.on('close', resolve); });
+  assert.match(version, /^v\d+/);
 });

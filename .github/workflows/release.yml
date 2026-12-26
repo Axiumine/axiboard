@@ -383,9 +383,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # Our Windows build machine is off when nothing builds; it shuts itself down again after 30 idle minutes. The script
+  # takes no arguments, and the runner asks for nothing else.
+  windows-up:
+    name: Windows machine on
+    needs: [tag, mutation]
+    runs-on: [self-hosted, Linux, X64, runner3]
+    timeout-minutes: 15
+    steps:
+      - run: /usr/local/sbin/winvm-start
+
   desktop:
     name: ${{ matrix.name }}
-    needs: [tag, mutation]
+    needs: [tag, mutation, windows-up]
     env:
       # The Rust that compiles git-mq (scripts/after-pack-git-mq.js): a version, so that a release does not change with
       # the runner's image.

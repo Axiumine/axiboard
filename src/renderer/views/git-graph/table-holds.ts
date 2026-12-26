@@ -171,7 +171,7 @@ const flashes = new WeakMap<object, { hash: string; draw: number }>();
 
 /** Flashes the row at `index` for 900 ms (gg-flash), as long as the tab is not drawn again. */
 export function gitGraphFlashRow(state: GgState, body: HTMLElement, index: number): void {
-  const row = state.rows.at(index);
+  const row = state.rows.find((_, at) => at === index);
   if (!row) return;
   const flash = { hash: row.hash, draw: gitGraphDrawCount(body) };
   flashes.set(state, flash);

@@ -12,11 +12,11 @@ const root = path.join(__dirname, '..');
 const fixture = (name) => path.join(__dirname, 'fixtures', 'hang', `${name}.fixture.js`);
 
 /** `node --test` on a fixture with the suite's flags, the limit made short; killed after 20 s if it hangs. */
-function runFixture(name) {
+function runFixture(name, extra = {}) {
   return import('../testing/node-test-flags.mjs').then(({ TEST_FLAGS }) => {
     const started = Date.now();
     // Inside a test run, NODE_TEST_CONTEXT would make this `node --test` a child of that run, not a run of its own.
-    const env = { ...process.env };
+    const env = { ...process.env, ...extra };
     delete env.NODE_TEST_CONTEXT;
     const result = spawnSync(process.execPath, ['--test', ...TEST_FLAGS, '--test-timeout=1000', fixture(name)], {
       cwd: root, env, encoding: 'utf8', timeout: 20000,
@@ -26,8 +26,9 @@ function runFixture(name) {
 }
 
 test('the suite runs with a limit for a test, and never ends a file before its tests have run', async () => {
-  const { TEST_FLAGS, TEST_TIMEOUT_MS } = await import('../testing/node-test-flags.mjs');
-  assert.deepEqual(TEST_FLAGS, [`--test-timeout=${TEST_TIMEOUT_MS}`]);
+  const { TEST_FLAGS, TEST_TIMEOUT_MS, HANG_GUARD } = await import('../testing/node-test-flags.mjs');
+  assert.deepEqual(TEST_FLAGS, [`--test-timeout=${TEST_TIMEOUT_MS}`, `--require=${HANG_GUARD}`]);
+  assert.ok(fs.existsSync(HANG_GUARD));
   assert.ok(!TEST_FLAGS.includes('--test-force-exit'), '--test-force-exit leaves tests out without saying so');
   assert.ok(TEST_TIMEOUT_MS >= 60000, 'a limit under a minute would fail a slow test on a loaded runner');
   const runner = fs.readFileSync(path.join(root, 'testing', 'run-node-tests.mjs'), 'utf8');
@@ -46,4 +47,24 @@ test('a test that never ends fails with a timeout, and the file goes on', async 
 test('the limit is for one test: a file of short tests may take longer than it', async () => {
   const { result, out } = await runFixture('many-short-tests');
   assert.equal(result.status, 0, out);
+});
+
+test('a file that stays open once its tests are done fails, is named, and no test is left out', async () => {
+  const { result, out } = await runFixture('left-open', { AXIBOARD_TEST_GRACE_MS: '500' });
+  assert.equal(result.error, undefined, 'the run was not killed for hanging');
+  assert.equal(result.status, 1);
+  assert.match(out, /left-open\.fixture\.js: its tests are done but it does not end\. Still open: .*TCPServerWrap/);
+  assert.match(out, /fails with a server open/);
+  assert.match(out, /comes after it/);
+});
+
+test('a file that is meant to stay open ends with what its tests gave, and says nothing', async () => {
+  const env = { AXIBOARD_TEST_GRACE_MS: '500', AXIBOARD_TEST_LEFT_OPEN: 'expected' };
+  const { result, out } = await runFixture('left-open', env);
+  assert.equal(result.error, undefined, 'the run was not killed for hanging');
+  assert.equal(result.status, 1, 'the failed test still fails the run');
+  assert.doesNotMatch(out, /does not end/);
+  const passing = await runFixture('left-open-passing', env);
+  assert.equal(passing.result.error, undefined, 'the run was not killed for hanging');
+  assert.equal(passing.result.status, 0, passing.out);
 });

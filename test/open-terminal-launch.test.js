@@ -8,7 +8,6 @@ const fs = require('node:fs');
 // The two helpers open-terminal uses for `launch`, moved from main.js to
 // app/open-terminal-launch.ts and run as written; the handler is in app/open-terminal.ts.
 const main = fs.readFileSync(srcPaths.file('src/main/app/open-terminal.ts'), 'utf8');
-const handlerStart = main.indexOf("ipcMain.handle('open-terminal'");
 const { createLaunchHelpers, optionsToStart } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
 const { continuations, createContinuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
 
@@ -152,18 +151,22 @@ test('a fork of a project session gets its source\'s project and track, from a c
 // The handler has to use them: the window's launch is dropped before anything
 // reads the options, and the link is recorded once the session is running.
 test('open-terminal drops the window\'s launch first and records the link after the session starts', () => {
-  const body = main.slice(handlerStart);
-  const strip = body.indexOf('let sessionOptions = withoutWindowLaunch(_event, asked);');
+  const read = name => fs.readFileSync(srcPaths.file(`src/main/app/${name}.ts`), 'utf8');
+  const open = main.slice(main.indexOf('async function openSession('));
+  const strip = open.indexOf('const windowOptions = deps.withoutWindowLaunch(request.event, asked);');
   assert.ok(strip > 0);
-  assert.ok(strip < body.indexOf('!mainWindow'), 'before anything else');
-  assert.ok(strip < body.indexOf('const isPlainTerminal'), 'before the options are read');
-  const record = body.indexOf("recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: launchEngineOf(ptyProcess) });");
-  assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
-  assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
+  assert.ok(strip < open.indexOf('!deps.mainWindow'), 'before anything else');
+  assert.ok(strip < open.indexOf('notStarted(request, windowOptions)'), 'before the options are read');
+  const start = main.slice(main.indexOf('async function startSession('), main.indexOf('async function openSession('));
+  assert.ok(start.indexOf('finishStart(launch, session, made, asked)') > start.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
+  const session = read('open-terminal-session');
+  assert.ok(session.includes('deps.recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: launchEngineOf(session.pty) });'));
+  for (const name of ['open-terminal', 'open-terminal-session']) assert.equal(read(name).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
-  const filing = body.indexOf('sessionOptions = withForkProject(optionsToStart(sessionId, sessionOptions, { event: _event, isNew, startFresh }), isPlainTerminal);');
-  assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
-  assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
+  const options = read('open-terminal-options');
+  const filing = options.indexOf('const sessionOptions = deps.withForkProject(optionsToStart(sessionId, windowOptions, { event, isNew, startFresh }), isPlainTerminal);');
+  assert.ok(filing > options.indexOf('const startFresh = deps.shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
+  assert.ok(session.includes('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
 });
 
 test('a start told of before anyone keeps the links is no failure, and one with no options is kept as empty', () => {

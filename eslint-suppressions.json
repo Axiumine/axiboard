@@ -9788,9 +9788,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 3
     }
@@ -9870,12 +9867,6 @@
     "@typescript-eslint/no-misused-promises": {
       "count": 5
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 3
     },
@@ -9895,9 +9886,6 @@
     },
     "complexity": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "no-empty": {
       "count": 1
@@ -10007,23 +9995,11 @@
     }
   },
   "src/renderer/views/transcript/entries.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
     "complexity": {
-      "count": 5
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/prefer-regexp-exec": {
       "count": 6
@@ -10038,12 +10014,6 @@
     }
   },
   "src/renderer/views/transcript/message-search.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }

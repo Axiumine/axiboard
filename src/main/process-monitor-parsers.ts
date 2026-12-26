@@ -78,8 +78,8 @@ function countsOf(text: string, value: RegExp): Map<string, number> {
   for (const line of text.split('\n')) {
     const colon = line.indexOf(':');
     const label = line.slice(0, colon);
-    const match = colon < 0 ? null : value.exec(line.slice(colon + 1));
-    if (match && !counts.has(label)) counts.set(label, Number(match[1]));
+    const match = value.exec(line.slice(colon + 1));
+    if (colon >= 0 && match && !counts.has(label)) counts.set(label, Number(match[1]));
   }
   return counts;
 }

@@ -401,6 +401,7 @@
     "src/renderer/views/overview/session-overview-model.ts::function::buildOverview": 95,
     "src/renderer/views/project-env/EnvTab.tsx::function::EnvTab": 110,
     "src/renderer/views/project-env/repo-web-link.ts::function::createRepoWebLinks": 71,
+    "src/renderer/views/project-files/files-tab.tsx::params::createUnifiedMergeViewer": 5,
     "src/renderer/views/project-flows/flows.ts::function::createProjectFlows": 371,
     "src/renderer/views/project-page/CwdField.tsx::params::buildCwdField": 5,
     "src/renderer/views/project-page/InlineEdit.tsx::params::editItemInline": 5,

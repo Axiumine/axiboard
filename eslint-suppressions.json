@@ -7825,6 +7825,11 @@
       "count": 7
     }
   },
+  "src/renderer/views/project-files/files-tab.tsx": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "src/renderer/views/project-files/search-island.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

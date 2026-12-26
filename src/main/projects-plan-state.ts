@@ -54,10 +54,11 @@ export interface PlanParts { project: ProjectRow; store: PlanStore; migration: P
  */
 function movedIfDue(project: ProjectRow, migration: PlanMigration): ProjectRow {
   if (project.planStore === 'db' || migration.errorOf(project.id)) return project;
-  const moved = migration.migrateProject(project);
-  if (!moved.ok) return project;
-  const row = state.db.getProject(project.id) || project;
-  state.planCtx?.send?.('project-plan-changed', project.id);
+  let row = project;
+  if (migration.migrateProject(project).ok) {
+    row = state.db.getProject(project.id) || project;
+    state.planCtx?.send?.('project-plan-changed', project.id);
+  }
   return row;
 }
 

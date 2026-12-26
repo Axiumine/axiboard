@@ -6439,33 +6439,15 @@
   },
   "src/renderer/views/git-graph/data.ts": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 7
-    },
-    "@typescript-eslint/no-unnecessary-boolean-literal-compare": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 22
-    },
-    "complexity": {
       "count": 6
     },
-    "max-lines": {
-      "count": 1
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 18
     },
-    "max-lines-per-function": {
+    "complexity": {
       "count": 3
     },
-    "max-params": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 2
     }
   },
@@ -6689,13 +6671,7 @@
       "count": 4
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 5
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -6908,44 +6884,6 @@
     },
     "sonarjs/no-nested-conditional": {
       "count": 2
-    }
-  },
-  "src/renderer/views/git-graph/state-data.equiv.test.tsx": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    },
-    "@typescript-eslint/no-implied-eval": {
-      "count": 1
-    },
-    "@typescript-eslint/no-misused-spread": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-call": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
     }
   },
   "src/renderer/views/git-graph/state.ts": {

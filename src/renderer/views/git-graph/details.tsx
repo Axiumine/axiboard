@@ -402,7 +402,7 @@ function useLinkMenu(): (e: ReactMouseEvent<HTMLElement>) => void {
   const ctx = useGgDraw();
   return (e) => {
     e.preventDefault();
-    if (ctx) gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, e.currentTarget, { x: e.clientX, y: e.clientY });
+    if (ctx) gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
   };
 }
 
@@ -447,7 +447,7 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
     const link = closestFrom(e.target, '[data-gg-kind="link"][href]');
     if (!link || !e.currentTarget.contains(link)) return;
     e.preventDefault();
-    if (ctx) gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, link, { x: e.clientX, y: e.clientY });
+    if (ctx) gitGraphOpenContextMenu(ctx, link, { x: e.clientX, y: e.clientY });
   };
   const parentsContent: ReactNode = parents.length
     ? parents.map((p, i) => (
@@ -598,7 +598,7 @@ export function GgFileRow({ file, opts = {} }: { file: GgFileChange; opts?: GgFi
       onClick={() => { if (ctx) gitGraphOpenFileDiff(ctx.project, ctx.state, ctx.body, gitGraphDetailsRepo(ctx.state), file.path); }}
       onContextMenu={(e) => {
         e.preventDefault();
-        if (ctx) gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, e.currentTarget, { x: e.clientX, y: e.clientY });
+        if (ctx) gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
       }}
     >
       <span className={`gg-file-status gg-file-status-${text(file.status)}`}>{glyph}</span>

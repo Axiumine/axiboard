@@ -324,7 +324,7 @@ test('the load of a slice with no commits to append, a quiet History with no row
   expect(gitGraphApplySliceResult(slice, slice.request, { ok: true }, false)).toBe(true);
   expect(slice.rawCommits).toEqual([]);
   const bare = multiTab({ multiLists: undefined, multiHeld: undefined });
-  await gitGraphLoadMoreMulti(bare.project, bare.state, bare.body, [slice], bare.state.request);
+  await gitGraphLoadMoreMulti({ project: bare.project, state: bare.state, body: bare.body }, [slice], bare.state.request);
   expect(bare.state.hasMore).toBe(false);
   vi.mocked(pageDeps.gitGraphApplyGlobalPrefsToState).mockClear();
   setApi({ getGitGraphGlobalPreferences: { ok: false } });

@@ -11,14 +11,16 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgApiResult, GgRepo, GgSlice, GgState } from './types';
-import { gitGraphSplitKey } from './render';
+import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState } from './types';
+import {
+  gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphResolveLayoutFn, gitGraphSplitKey,
+} from './render';
+import { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphComputeChildren } from './data-answers';
 import { pageDeps } from './page-deps';
 import { pageApi } from './shared/page-api';
 import { present } from '../../../common/present';
 
-export const GG_INITIAL_LOAD = 300;
-export const GG_LOAD_MORE = 100;
+export { GG_INITIAL_LOAD, GG_LOAD_MORE };
 
 export interface GgSelection {
   primary: string | null;
@@ -336,6 +338,38 @@ export function gitGraphDetailsView(state: GgState): GgView {
 /** Whether ticked or named commits are of different repositories. */
 export function gitGraphMixedRepos(keys: string[] | null | undefined): boolean {
   return new Set((keys || []).map(key => gitGraphSplitKey(key).tag)).size > 1;
+}
+
+// --- Layout / row assembly ---
+
+/** Whether any repository has a slice of its own (a state that has none may lack the map). */
+const hasSlices = (slices: ReadonlyMap<string, GgSlice> | undefined): boolean => !!slices?.size;
+
+export function gitGraphMergedRows(state: GgState): GgRow[] {
+  return gitGraphBuildLayoutInput(state.rawCommits || [], state.stashes || [], state.uncommitted, state.headHash);
+}
+
+/** The rows of the repositories shown, merged into one list (gitGraphMergeSlices), in the order of the tabs. */
+export function gitGraphMultiRows(state: GgState) {
+  const slices = gitGraphShownRepos(state).map(repo => state.slices.get(repo.path)).filter(slice => slice !== undefined);
+  for (const slice of slices) slice.tag = gitGraphRepoTag(state, slice.path);
+  return { slices, merged: gitGraphMergeSlices(slices, state.order) };
+}
+
+export function gitGraphRecomputeLayout(state: GgState): void {
+  if (gitGraphIsMulti(state) && hasSlices(state.slices)) {
+    // Each repository's lanes side by side: the layout reads only hashes and parents, which are keys here.
+    const { slices, merged } = gitGraphMultiRows(state);
+    state.rows = merged.rows;
+    state.multiHeld = merged.held;
+    state.multiLists = merged.lists;
+    state.hasMore = merged.hasMore;
+    state.childrenByHash = gitGraphComputeChildren(slices.flatMap(slice => gitGraphNamespaceRows(slice.rawCommits, String(slice.tag), slice.path)));
+  } else {
+    state.rows = gitGraphMergedRows(state);
+  }
+  const layoutFn = gitGraphResolveLayoutFn();
+  state.layout = layoutFn(state.rows, state.order, { firstParentOnly: state.firstParentOnly });
 }
 
 // --- Slices: one repository's data in a History of several ---

@@ -420,7 +420,7 @@ function gitGraphBranchesMenuActions(project: GgProject, state: GgState, body: G
   };
   // One repository: as it always was. Several: each section's own selection.
   const commit = (changes: { section: GgBranchesSection; next: 'all' | string[] }[]) => {
-    if (multi) { void gitGraphCommitSelections(project, state, body, tab, changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
+    if (multi) { void gitGraphCommitSelections({ project, state, body }, tab, changes.map(({ section, next }) => ({ path: section.path, next }))); return; }
     const { next } = changes[0];
     state[selKey] = next;
     gitGraphSaveUiPrefs(project.id, state);
@@ -518,7 +518,7 @@ export function gitGraphRunNetworkAction(project: GgProject, state: GgState, bod
       return;
     }
     // Only that repository changed (a fetch, a pull): the others are left as they are.
-    if (gitGraphIsMulti(state)) void gitGraphReloadSlice(project, state, body, repo.path, { keepScroll: true });
+    if (gitGraphIsMulti(state)) void gitGraphReloadSlice({ project, state, body }, repo.path, { keepScroll: true });
     else void gitGraphLoadGraph(project, state, body, { reset: true });
   });
 }

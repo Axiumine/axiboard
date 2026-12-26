@@ -95,9 +95,9 @@ test('the branches the dropdown lists are the heads and the visible remotes\' br
 test('a branch ticked or unticked of a single repository is saved and the graph read again; from "all" it starts from every branch', () => {
   const state = stateOf({ refs: { heads: [{ name: 'main' }, { name: 'dev' }], remotes: [] } });
   const body = document.createElement('div');
-  gitGraphToggleBranchKey(project, state, body, 'dev', false);
+  gitGraphToggleBranchKey({ project, state, body }, 'dev', false);
   expect(state.branchSelection).toEqual(['main']);
-  gitGraphToggleBranchKey(project, state, body, 'dev', true);
+  gitGraphToggleBranchKey({ project, state, body }, 'dev', true);
   expect(state.branchSelection).toEqual(['main', 'dev']);
   expect(pageDeps.gitGraphPatchRepoConfig).toHaveBeenLastCalledWith(project, state, { branchDropdownSelection: ['main', 'dev'] });
   expect(mocks.loadGraph).toHaveBeenCalledTimes(2);
@@ -108,14 +108,14 @@ test('a selection of several repositories goes to each slice, the primary\'s sta
   const slice: Record<string, unknown> = { branchSelection: 'all' };
   const state = stateOf({ slices: new Map([['/work/shop', slice]]) });
   const body = document.createElement('div');
-  await gitGraphCommitSelections(project, state, body, 'branches', [{ path: '/work/shop', next: ['main'] }, { path: '/work/other', next: ['dev'] }]);
+  await gitGraphCommitSelections({ project, state, body }, 'branches', [{ path: '/work/shop', next: ['main'] }, { path: '/work/other', next: ['dev'] }]);
   expect(slice.branchSelection).toEqual(['main']);
   expect(state.branchSelection).toEqual(['main']);
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledTimes(2);
   expect(mocks.loadGraph).toHaveBeenCalledTimes(1);
-  await gitGraphCommitSelections(project, state, body, 'tags', [{ path: '/work/other', next: 'all' }]);
+  await gitGraphCommitSelections({ project, state, body }, 'tags', [{ path: '/work/other', next: 'all' }]);
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledTimes(2);
-  expect(mocks.reloadSlice).toHaveBeenCalledWith(project, state, body, '/work/other', {});
+  expect(mocks.reloadSlice).toHaveBeenCalledWith(expect.objectContaining({ project, state, body }), '/work/other', {});
 });
 
 test('the fields of a target are filled from what the tab holds, and a state with little in it gives the fields empty', () => {
@@ -149,7 +149,7 @@ test('the fields of a target are filled from what the tab holds, and a state wit
 test('the context a menu is given reads a state with nothing in it as empty, and hands its callbacks to the tab', () => {
   const state = stateOf({ uncommitted: {}, refs: { heads: [], tags: ['v1', { name: 'v2' }, { name: '' }], remotes: [] } });
   const body = document.createElement('div');
-  const ctx = gitGraphBuildMenuCtx(project, state, body, REPO);
+  const ctx = gitGraphBuildMenuCtx({ project, state, body }, REPO);
   expect(ctx).toMatchObject({
     projectId: 'p', folderPath: '/work/shop', remotes: [], head: { hash: null, branch: null }, defaultBranch: 'main', dialogDefaults: {},
     contextMenuActionsVisibility: {}, hasUntrackedFiles: false, codeReview: null, compareBase: null, tags: ['v1', 'v2'],
@@ -173,7 +173,7 @@ test('the context knows untracked files, the review in progress and the compare 
   mocks.compareBase.mockReturnValue({ hash: hash40('a') });
   const state = stateOf({ uncommitted: { changes: [{ status: 'untracked' }] }, codeReview: { key: 'k', reviewedPaths: new Set(['a']) }, checkedHashes: new Set([hash40('b')]) });
   const body = document.createElement('div');
-  const ctx = gitGraphBuildMenuCtx(project, state, body, REPO);
+  const ctx = gitGraphBuildMenuCtx({ project, state, body }, REPO);
   expect(ctx.hasUntrackedFiles).toBe(true);
   expect(ctx.codeReview).toEqual({ key: 'k', reviewedPaths: new Set(['a']) });
   expect(ctx.compareBase).toEqual({ hash: hash40('a') });
@@ -194,7 +194,7 @@ test('the files the menu opens go through the tab: the diff, the file at a revis
   Object.assign(window, { api });
   const state = stateOf();
   const body = document.createElement('div');
-  const ctx = gitGraphBuildMenuCtx(project, state, body, REPO);
+  const ctx = gitGraphBuildMenuCtx({ project, state, body }, REPO);
   const file = { path: 'a.ts', absolutePath: '/work/shop/a.ts' };
   invoke(ctx, 'onMarkFileReviewed', 'a.ts', true);
   expect(pageDeps.gitGraphSetFileReviewed).toHaveBeenCalledWith(project, state, body, 'a.ts', true);
@@ -219,8 +219,8 @@ test('a compare base of another repository is not the base of this one', () => {
   });
   pageDeps.gitRepoSelectionOf = () => ({ primary: REPO.path, paths: [REPO.path, '/work/api'] });
   const body = document.createElement('div');
-  expect(gitGraphBuildMenuCtx(project, state, body, REPO).compareBase).toBeNull();
-  expect(gitGraphBuildMenuCtx(project, state, body, { path: '/work/api' }).compareBase).toEqual({ hash: hash40('a') });
+  expect(gitGraphBuildMenuCtx({ project, state, body }, REPO).compareBase).toBeNull();
+  expect(gitGraphBuildMenuCtx({ project, state, body }, { path: '/work/api' }).compareBase).toEqual({ hash: hash40('a') });
 });
 
 test('a double click on a row of another repository acts on that repository, whose branches decide what a remote half checks out', () => {
@@ -235,15 +235,15 @@ test('a double click on a row of another repository acts on that repository, who
   pageDeps.gitGraphShowCheckoutCommitDialog = vi.fn();
   const row = anchor({ 'data-gg-kind': 'remote-branch', 'data-gg-hash': `r1:${hash40('a')}`, 'data-gg-ref-name': 'main', 'data-gg-remote': 'origin' });
   const ctx = { projectId: 'p', repoPath: REPO.path };
-  expect(gitGraphHandleDoubleClick(project, state, body, row, ctx)).toBe('checkoutBranchImmediate');
+  expect(gitGraphHandleDoubleClick({ project, state, body }, row, ctx)).toBe('checkoutBranchImmediate');
   expect(runImmediate.mock.calls[0]?.[0]).toMatchObject({ folderPath: '/work/api' });
   const lone = anchor({ 'data-gg-kind': 'remote-branch', 'data-gg-hash': `r1:${hash40('a')}`, 'data-gg-ref-name': 'other', 'data-gg-remote': 'origin' });
-  expect(gitGraphHandleDoubleClick(project, state, body, lone, ctx)).toBeNull();
+  expect(gitGraphHandleDoubleClick({ project, state, body }, lone, ctx)).toBeNull();
   const noRefs = stateOf({ ...api, rows: [], slices: new Map([['/work/api', {}]]) });
-  expect(gitGraphHandleDoubleClick(project, noRefs, body, lone, ctx)).toBeNull();
+  expect(gitGraphHandleDoubleClick({ project, state: noRefs, body }, lone, ctx)).toBeNull();
   const commit = anchor({ 'data-gg-kind': 'commit', 'data-gg-hash': `r1:${hash40('a')}` });
-  expect(gitGraphHandleDoubleClick(project, state, body, commit, ctx)).toBe('checkoutCommit');
-  expect(gitGraphHandleDoubleClick(project, state, body, document.createElement('div'), ctx)).toBeNull();
+  expect(gitGraphHandleDoubleClick({ project, state, body }, commit, ctx)).toBe('checkoutCommit');
+  expect(gitGraphHandleDoubleClick({ project, state, body }, document.createElement('div'), ctx)).toBeNull();
 });
 
 test('a Mercurial shelve\'s menu is given the name it is called by', () => {

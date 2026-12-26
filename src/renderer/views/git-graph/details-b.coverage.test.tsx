@@ -210,7 +210,7 @@ test('a file row shows its letter, its name, the eye on the one last viewed and 
   fireEvent.click(first(view.container, '.gg-file-row'));
   expect(mocks.openFileIn).toHaveBeenCalledWith(project, state, view.host, SHOP, 'a.ts', 'diff');
   fireEvent.contextMenu(first(view.container, '.gg-file-row'), { clientX: 3, clientY: 4 });
-  expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, expect.any(HTMLElement), { x: 3, y: 4 });
+  expect(mocks.openContextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: view.host }), expect.any(HTMLElement), { x: 3, y: 4 });
 });
 
 test('the file open under the commit has its letter, name, the note of how it was opened and its three buttons, which need a tab', () => {
@@ -291,7 +291,7 @@ test('a parent opens its row when it is loaded, in the repository of the record,
   fireEvent.click(links.item(1));
   expect(state.selectedHash).toBe('r1:p1');
   fireEvent.contextMenu(links.item(0), { clientX: 1, clientY: 2 });
-  expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, links.item(0), { x: 1, y: 2 });
+  expect(mocks.openContextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: view.host }), links.item(0), { x: 1, y: 2 });
   const single = stateOf({ detailsData: { mode: 'compare', fromHash: 'h0' }, rows: [{ hash: 'p1' }] });
   const second = withTab(single, <GgSingleCommitHeader commit={COMMIT} state={single} />);
   fireEvent.click(first(second.container, '[data-gg-hash="p1"]'));
@@ -307,7 +307,7 @@ test('the right click on a link of the body opens its menu, and on the rest of t
   const view = withTab(state, <GgSingleCommitHeader commit={COMMIT} state={state} />);
   const link = first(view.container, '.gg-detail-body a');
   fireEvent.contextMenu(link, { clientX: 5, clientY: 6 });
-  expect(mocks.openContextMenu).toHaveBeenCalledWith(project, state, view.host, link, { x: 5, y: 6 });
+  expect(mocks.openContextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: view.host }), link, { x: 5, y: 6 });
   mocks.openContextMenu.mockClear();
   const prevented = fireEvent.contextMenu(first(view.container, '.gg-detail-body'));
   expect(prevented).toBe(true);

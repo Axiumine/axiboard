@@ -546,7 +546,7 @@ test('gitGraphHandleDoubleClick on a commit opens the same in-app Checkout Commi
     state.rows = [{ hash: 'c0ffee', shortHash: 'c0ffee' }];
     const body = fakeElement();
     const el = fakeTargetElement({ ggKind: 'commit', ggHash: 'c0ffee' });
-    const action = view.gitGraphHandleDoubleClick(project, state, body, el, { projectId: 'p1', repoPath: '/repo' });
+    const action = view.gitGraphHandleDoubleClick({ project, state, body }, el, { projectId: 'p1', repoPath: '/repo' });
     assert.equal(action, 'checkoutCommit');
     assert.equal(calls[0].projectId, 'p1');
     assert.equal(calls[0].folderPath, '/repo');
@@ -562,12 +562,12 @@ test('gitGraphHandleDoubleClick checks out a local branch immediately (no confir
     const state = view.gitGraphState('proj-dblclick-branch');
     const body = fakeElement();
     const local = fakeTargetElement({ ggKind: 'branch', ggRefName: 'feature-x' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, local, { projectId: 'p1', repoPath: '/repo' }), 'checkoutBranchImmediate');
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, local, { projectId: 'p1', repoPath: '/repo' }), 'checkoutBranchImmediate');
     assert.deepEqual(calls[0], ['p1', '/repo', 'checkoutBranchImmediate', { name: 'feature-x' }]);
 
     calls.length = 0;
     const remote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'feature-x', ggRemote: 'origin' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, remote, { projectId: 'p1', repoPath: '/repo' }), null);
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, remote, { projectId: 'p1', repoPath: '/repo' }), null);
     assert.equal(calls.length, 0);
   } finally { delete global.gitGraphRunImmediateAction; }
 });
@@ -581,13 +581,13 @@ test('gitGraphHandleDoubleClick on the remote half of a combined pill checks out
     const body = fakeElement();
     const remote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'feature-x', ggRemote: 'origin' });
     const ctx = { projectId: 'p1', repoPath: '/repo', localBranchNames: new Set(['feature-x']) };
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, remote, ctx), 'checkoutBranchImmediate');
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, remote, ctx), 'checkoutBranchImmediate');
     assert.deepEqual(calls[0], ['p1', '/repo', 'checkoutBranchImmediate', { name: 'feature-x' }]);
 
     // A bare remote pill with no matching local branch still does nothing.
     calls.length = 0;
     const bareRemote = fakeTargetElement({ ggKind: 'remote-branch', ggRefName: 'no-local', ggRemote: 'origin' });
-    assert.equal(view.gitGraphHandleDoubleClick(project, state, body, bareRemote, ctx), null);
+    assert.equal(view.gitGraphHandleDoubleClick({ project, state, body }, bareRemote, ctx), null);
     assert.equal(calls.length, 0);
   } finally { delete global.gitGraphRunImmediateAction; }
 });
@@ -681,7 +681,7 @@ test('gitGraphOpenContextMenu wires ctx.onColumnVisibilityChange/onViewDiff/onVi
   };
   try {
     const header = fakeTargetElement({ ggKind: 'column-header' });
-    view.gitGraphOpenContextMenu(project, state, body, header, { x: 0, y: 0 });
+    view.gitGraphOpenContextMenu({ project, state, body }, header, { x: 0, y: 0 });
     assert.ok(shownItems);
     assert.equal(shownItems[0].checked, true);
     shownItems[0].onClick();
@@ -1038,21 +1038,21 @@ test('the right-click menu ticks a commit for compare, then compares another wit
   const repo = { path: '/repo' };
   const capture = capturePopups();
   try {
-    assert.equal(view.gitGraphBuildMenuCtx(project, state, body, repo, null).compareBase, null);
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onSelectForCompare('newer');
+    assert.equal(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).compareBase, null);
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onSelectForCompare('newer');
     assert.ok(state.checkedHashes.has('newer'), 'Select for Compare ticks the commit');
     assert.equal(state.selecting, true, 'and turns the selection on, so the tick shows');
-    assert.equal(view.gitGraphBuildMenuCtx(project, state, body, repo, null).isChecked('newer'), true);
+    assert.equal(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).isChecked('newer'), true);
     assert.equal(state.detailsData, null, 'ticking does not open the details');
-    assert.deepEqual(view.gitGraphBuildMenuCtx(project, state, body, repo, null).compareBase, { hash: 'newer', label: 'newer12' });
+    assert.deepEqual(view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).compareBase, { hash: 'newer', label: 'newer12' });
 
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onCompare('older');
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onCompare('older');
     assert.deepEqual(capture.popups[0].hashes, ['older', 'newer']);
     assert.deepEqual(capture.popups[0].subjects, ['A', 'B']);
     assert.equal(state.detailsData, null, 'no record opens in the History');
 
     // Select for Compare again unticks it.
-    view.gitGraphBuildMenuCtx(project, state, body, repo, null).onSelectForCompare('newer');
+    view.gitGraphBuildMenuCtx({ project, state, body }, repo, null).onSelectForCompare('newer');
     assert.equal(state.checkedHashes.has('newer'), false);
   } finally { capture.restore(); }
 });
@@ -1067,7 +1067,7 @@ test('Compare with an open record from its right-click menu: the record closes, 
   state.detailsData = { mode: 'single', hash: 'a', files: [] };
   const capture = capturePopups();
   try {
-    const ctx = view.gitGraphBuildMenuCtx({ id: 'proj-cmp-open-record' }, state, fakeElement(), { path: '/repo' }, null);
+    const ctx = view.gitGraphBuildMenuCtx({ project: { id: 'proj-cmp-open-record' }, state, body: fakeElement() }, { path: '/repo' }, null);
     assert.deepEqual(ctx.compareBase, { hash: 'a', label: 'aaa' });
     ctx.onCompare('c');
     assert.equal(state.detailsData, null);
@@ -1353,11 +1353,11 @@ test('gitGraphBuildMenuCtx exposes the active Code Review (or null) and a workin
   const body = fakeElement();
   const repo = { path: '/repo' };
 
-  const ctxNoReview = view.gitGraphBuildMenuCtx(project, state, body, repo, null);
+  const ctxNoReview = view.gitGraphBuildMenuCtx({ project, state, body }, repo, null);
   assert.equal(ctxNoReview.codeReview, null);
 
   state.codeReview = { key: 'abc', reviewedPaths: new Set(['a.js']) };
-  const ctxWithReview = view.gitGraphBuildMenuCtx(project, state, body, repo, null);
+  const ctxWithReview = view.gitGraphBuildMenuCtx({ project, state, body }, repo, null);
   assert.equal(ctxWithReview.codeReview.key, 'abc');
   assert.ok(ctxWithReview.codeReview.reviewedPaths.has('a.js'));
   assert.equal(typeof ctxWithReview.onMarkFileReviewed, 'function');
@@ -1977,7 +1977,7 @@ test('a repository that cannot be read does not blank the table: a strip with Re
   assert.match(body.innerHTML, /gg-cell-repo/, 'the rows of the other are still there');
 
   webFails = false;
-  await view.gitGraphReloadSlice(project, state, body, GG_WEB, {});
+  await view.gitGraphReloadSlice({ project, state, body }, GG_WEB, {});
   assert.deepEqual(state.rows.map(r => r.hash).sort(), ['r0:a1', 'r1:b1']);
   assert.doesNotMatch(body.innerHTML, /gg-slice-errors/);
 
@@ -2027,7 +2027,7 @@ test('the menu of a row carries the plain hashes and its own repository\'s refs,
   const body = fakeElement();
   const web = state.repositories.find(r => r.path === GG_WEB);
 
-  const commit = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b2' });
+  const commit = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b2' });
   assert.equal(commit.folderPath, GG_WEB);
   assert.deepEqual(commit.commit, { hash: 'b2', shortHash: 'b2', subject: 'Commit b2', parents: ['b1'], children: [] });
   assert.deepEqual(commit.head, { hash: 'b2', branch: 'main' });
@@ -2037,14 +2037,14 @@ test('the menu of a row carries the plain hashes and its own repository\'s refs,
   assert.equal(commit.defaultRemoteName, 'upstream');
   assert.equal(commit.hasUntrackedFiles, true, 'the uncommitted changes of that repository');
 
-  const parent = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b1' });
+  const parent = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b1' });
   assert.deepEqual(parent.commit.children, [{ hash: 'b2', parents: ['b1'] }], 'children come back as plain hashes');
 
-  const tag = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'tag', refName: 'v1', hash: 'r1:b2' });
+  const tag = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'tag', refName: 'v1', hash: 'r1:b2' });
   assert.deepEqual(tag.tag, { name: 'v1', hash: 'b2', annotated: true }, 'the tag of the row\'s repository, not the primary\'s');
-  const branch = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'branch', refType: 'local', refName: 'main', hash: 'r1:b2' });
+  const branch = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'branch', refType: 'local', refName: 'main', hash: 'r1:b2' });
   assert.deepEqual(branch.localBranch, { name: 'main', hash: 'b2' });
-  const stash = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'stash', hash: 'r1:zz' });
+  const stash = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'stash', hash: 'r1:zz' });
   assert.deepEqual(stash.stash, { hash: 'zz' });
 
   // What the right-click is about: the row's repository, the record's for files, the primary's for the header.
@@ -2065,11 +2065,11 @@ test('ticking and comparing from the menu of a row speaks keys to the History an
   const api = state.repositories.find(r => r.path === GG_API);
   const web = state.repositories.find(r => r.path === GG_WEB);
   state.checkedHashes = new Set(['r0:a1']);
-  const ctx = view.gitGraphBuildMenuCtx(project, state, body, api, { kind: 'commit', hash: 'r0:a2' });
+  const ctx = view.gitGraphBuildMenuCtx({ project, state, body }, api, { kind: 'commit', hash: 'r0:a2' });
   assert.equal(ctx.isChecked('a1'), true);
   assert.equal(ctx.isChecked('a2'), false);
   assert.deepEqual(ctx.compareBase, { hash: 'a1', label: 'a1' }, 'the ticked commit of this repository, by its plain hash');
-  const other = view.gitGraphBuildMenuCtx(project, state, body, web, { kind: 'commit', hash: 'r1:b1' });
+  const other = view.gitGraphBuildMenuCtx({ project, state, body }, web, { kind: 'commit', hash: 'r1:b1' });
   assert.equal(other.compareBase, null, 'no base to compare with in another repository');
   assert.equal(other.isChecked('a1'), false, 'a1 of the other repository is not b1 of this one');
 });
@@ -2312,7 +2312,7 @@ test('the Branches dropdown of several repositories has a section for each, with
   // None in one section: that repository's saved branches and only it is read again.
   const noneButtons = [...menu.querySelectorAll('[data-section-act="none"]')];
   assert.ok(noneButtons.length > 0);
-  view.gitGraphCommitSelections(project, state, fakeElement(), 'branches', [{ path: GG_API, next: [] }]);
+  view.gitGraphCommitSelections({ project, state, body: fakeElement() }, 'branches', [{ path: GG_API, next: [] }]);
   await flush();
   assert.deepEqual(state.slices.get(GG_API).branchSelection, []);
   assert.deepEqual(state.branchSelection, [], 'the primary\'s own field follows');

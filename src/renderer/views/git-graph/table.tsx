@@ -69,7 +69,7 @@ export function GitGraphHeader({ state }: { state: GgState }) {
   const columns = GG_COLUMNS.filter(col => (!col.multiOnly || multi) && (!col.hideable || state.columns[col.key]));
   const onContextMenu = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
-    gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, e.currentTarget, { x: e.clientX, y: e.clientY });
+    gitGraphOpenContextMenu(ctx, e.currentTarget, { x: e.clientX, y: e.clientY });
   } : undefined;
   return (
     <div className="gg-thead" id="gg-thead" data-gg-kind="column-header" onContextMenu={onContextMenu}>
@@ -311,14 +311,14 @@ export function GitGraphTBody({ project, state }: { project: GgProject; state: G
     if (!el) return;
     e.stopPropagation();
     if (gitGraphInSelectCell(closestFrom(e.target, '*'))) return;
-    gitGraphHandleDoubleClick(ctx.project, ctx.state, ctx.body, el, clickCtx);
+    gitGraphHandleDoubleClick(ctx, el, clickCtx);
   } : undefined;
   const onContextMenu = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {
     const el = gitGraphKindTarget(e, 'contextmenu');
     if (!el) return;
     e.preventDefault();
     e.stopPropagation();
-    gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, el, { x: e.clientX, y: e.clientY });
+    gitGraphOpenContextMenu(ctx, el, { x: e.clientX, y: e.clientY });
   } : undefined;
   // The inline record's elements with a data-gg-kind get the tooltip of the commit they name, as the rows' did.
   const onMouseOver = ctx ? (e: ReactMouseEvent<HTMLDivElement>) => {

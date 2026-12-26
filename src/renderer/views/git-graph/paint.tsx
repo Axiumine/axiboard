@@ -457,7 +457,7 @@ export function GitGraphSliceErrors({ state }: { state: GgState }) {
           <div key={slice.path} className="gg-slice-error">
             <span className="gg-slice-error-text"><strong>{name}</strong>{` could not be read: ${slice.error}`}</span>
             <button type="button" className="ws-btn gg-slice-retry" data-path={slice.path}
-              onClick={ctx ? () => gitGraphReloadSlice(ctx.project, ctx.state, ctx.body, slice.path, {}) : undefined}>Retry</button>
+              onClick={ctx ? () => gitGraphReloadSlice(ctx, slice.path, {}) : undefined}>Retry</button>
           </div>
         );
       })}

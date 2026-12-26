@@ -197,13 +197,13 @@ test('several repositories have a section each, with All and None, and the choic
   expect(sections[0]?.getAttribute('style')).toContain('--repo-color');
   expect(sections[1]?.getAttribute('style') ?? '').not.toContain('--repo-color');
   fireEvent.click(first(nth(sections, 1), '[data-section-act="all"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: 'all' }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: API.path, next: 'all' }]);
   fireEvent.click(first(nth(sections, 0), '[data-section-act="none"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: SHOP.path, next: [] }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: SHOP.path, next: [] }]);
   fireEvent.click(first(menu(body), '[data-act="invert"]'));
-  expect(must(mocks.commit.mock.lastCall)[4]).toHaveLength(2);
+  expect(must(mocks.commit.mock.lastCall)[2]).toHaveLength(2);
   fireEvent.click(first(menu(body), 'input[data-repo="/work/api"][data-name="api-main"]'));
-  expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: [] }]);
+  expect(mocks.commit).toHaveBeenLastCalledWith(expect.objectContaining({ project, state, body }), 'branches', [{ path: API.path, next: [] }]);
   fireEvent.click(first(body, '#gg-show-remote'));
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledWith(project, state, API.path, { showRemoteBranches: true });
   expect(pageDeps.gitGraphPatchRepoConfigFor).not.toHaveBeenCalledWith(project, state, SHOP.path, expect.anything());
@@ -252,7 +252,7 @@ test('a fetch or a pull shows its progress, reads the repository again on succes
   const multi = multiState();
   gitGraphRunNetworkAction(project, multi, body, 'pullCurrentBranch', {}, API.path);
   await act(async () => { await Promise.resolve(); });
-  expect(mocks.reload).toHaveBeenCalledWith(project, multi, body, API.path, { keepScroll: true });
+  expect(mocks.reload).toHaveBeenCalledWith(expect.objectContaining({ project, state: multi, body }), API.path, { keepScroll: true });
   mocks.api.mockResolvedValueOnce({ ok: false, error: 'rejected' });
   gitGraphRunNetworkAction(project, state, body, 'fetchAllRemotes', {});
   await act(async () => { await Promise.resolve(); });

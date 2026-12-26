@@ -32,5 +32,6 @@ export function register(ipcMain: IpcMainLike, get: () => TasksDeps): void {
     return onShownRun(() => taskManager.getRun(projectPath, label), startedAt, () => taskManager.restartTask(projectPath, label));
   });
   ipcMain.on('task-input', (_event: unknown, projectPath: unknown, label: unknown, data: unknown) => get().taskManager.sendInput(projectPath, label, data));
-  ipcMain.on('task-resize', (_event: unknown, projectPath: unknown, label: unknown, cols: unknown, rows: unknown) => get().taskManager.resize(projectPath, label, cols, rows));
+  ipcMain.on('task-resize', (_event: unknown, ...[projectPath, label, cols, rows]: [projectPath: unknown, label: unknown, cols: unknown, rows: unknown]) =>
+    get().taskManager.resize(projectPath, label, cols, rows));
 }

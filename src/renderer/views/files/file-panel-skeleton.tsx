@@ -163,9 +163,10 @@ export function newSessionHost(): HTMLElement {
     paintShell();
     for (const [el, known] of sessionHosts) if (known === record) return el;
   }
-  let host: HTMLElement | null = null;
-  mountIsland(document.createElement('div'), <SessionSlot onEl={(el) => { if (el) host = el; }} />, { sync: true });
-  return present<HTMLElement>(host, 'file panel: a session slot');
+  const slot: { el: HTMLElement | null } = { el: null };
+  mountIsland(document.createElement('div'), <SessionSlot onEl={(el) => { if (el) slot.el = el; }} />, { sync: true });
+  if (!slot.el) throw new Error('file panel: a session slot did not render');
+  return slot.el;
 }
 
 /** What shows a session's slot, drawn at the next paint. */

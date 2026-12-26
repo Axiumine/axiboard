@@ -8634,12 +8634,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-useless-assignment": {
       "count": 1
     },
@@ -8667,9 +8661,6 @@
       "count": 1
     },
     "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "no-unsanitized/property": {
@@ -9224,22 +9215,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/views/remote-access/copy-link.test.tsx": {

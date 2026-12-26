@@ -106,7 +106,7 @@ async function remoteCheckout(context: RepositoryContext, spec: CreateWorktreeSp
   return { branch, options: { createBranch: true, startPoint: remoteBranch, track: true } };
 }
 
-function detachedCheckout(spec: CreateWorktreeSpec): Promise<Checkout> {
+function detachedCheckout(_context: RepositoryContext, spec: CreateWorktreeSpec): Promise<Checkout> {
   return Promise.resolve({ branch: '', options: { detach: true, startPoint: trimmed(spec.startPoint) || 'HEAD' } });
 }
 

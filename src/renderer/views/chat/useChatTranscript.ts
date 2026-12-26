@@ -5,13 +5,13 @@
 // whenever the sessions change or the CLI stops working. One read at a time;
 // a change during a read is picked up by reading again. Everything starts
 // over when the session changes.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Transcript } from '../../../../shared/src/chat/transcript';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import { newFollow, readEarlier, readLatest, startOver } from './transcript-read';
+import type { Left, Show } from './transcript-read';
 
-/** A first look at a conversation: its last entries (all of a long one takes seconds to lay out). */
-export const FIRST_ENTRIES = 500;
+export { FIRST_ENTRIES } from './transcript-read';
 
 export type ChatTranscript = {
   items: ChatItem[];
@@ -25,120 +25,37 @@ export type ChatTranscript = {
   loadEarlier: ((count: number) => void) | undefined;
 };
 
-type Left = { earlier: number; before?: number };
-
-export function useChatTranscript(sessionId: string | null): ChatTranscript {
+/** What the reads show, and how they say it. */
+function useShown(sessionId: string | null) {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!!sessionId);
-  const [left, setLeft] = useState<Left>({ earlier: 0 });
+  const [left, setLeft] = useState<Left>({ earlier: 0, before: undefined });
   const [loadingEarlier, setLoadingEarlier] = useState(false);
+  const show = useMemo<Show>(() => ({ setItems, setError, setLoading, setLeft, setLoadingEarlier }), []);
+  return { items, error, loading, left, loadingEarlier, show };
+}
 
-  // One generation per session: what an older one still reads is dropped.
-  const epoch = useRef(0);
-  const current = useRef<string | null>(sessionId);
-  // With Claude's thinking, which the chat shows folded.
-  const transcript = useRef(new Transcript({ thinking: true }));
-  const cursor = useRef(0);
-  const reading = useRef(false);
-  const again = useRef(false);
-  const readingEarlier = useRef(false);
-
-  const read = useCallback(async () => {
-    const id = current.current;
-    if (!id) return;
-    if (reading.current) { again.current = true; return; }
-    reading.current = true;
-    const mine = epoch.current;
-    const live = () => epoch.current === mine;
-    try {
-      do {
-        again.current = false;
-        try {
-          const first = cursor.current === 0;
-          const result = first
-            ? await window.api.readSessionTail(id, FIRST_ENTRIES)
-            : await window.api.readSessionEntries(id, cursor.current);
-          if (!live()) return;
-          if (!result) { setLoading(false); continue; }
-          if (result.error) {
-            // A session that has not written its transcript yet has none to read.
-            setError(result.error === 'Session not found in cache' ? '' : result.error);
-            setLoading(false);
-            continue;
-          }
-          if (result.reset) {
-            // Rewritten, and read again from its start: nothing comes before.
-            transcript.current = new Transcript({ thinking: true });
-            setLeft({ earlier: 0 });
-          }
-          cursor.current = result.cursor ?? cursor.current;
-          if (typeof result.earlier === 'number') setLeft({ earlier: result.earlier, before: result.before });
-          const entries = result.entries || [];
-          // Nothing new: the chat stays as it is, instead of being laid out again.
-          if (entries.length || result.reset || first) setItems(transcript.current.add(entries));
-          setError('');
-        } catch (err) {
-          if (!live()) return;
-          setError(err instanceof Error ? err.message : String(err));
-        }
-        setLoading(false);
-      } while (again.current && live());
-    } finally {
-      if (live()) reading.current = false;
-    }
-  }, []);
+export function useChatTranscript(sessionId: string | null): ChatTranscript {
+  const { items, error, loading, left, loadingEarlier, show } = useShown(sessionId);
+  const [follow] = useState(() => newFollow(sessionId));
+  const read = useCallback(() => readLatest(follow, show), [follow, show]);
 
   // A new session: start over, then read it.
   useEffect(() => {
-    epoch.current++;
-    current.current = sessionId;
-    transcript.current = new Transcript({ thinking: true });
-    cursor.current = 0;
-    reading.current = false;
-    again.current = false;
-    readingEarlier.current = false;
-    setItems([]);
-    setError('');
-    setLeft({ earlier: 0 });
-    setLoadingEarlier(false);
-    setLoading(!!sessionId);
+    startOver(follow, show, sessionId);
     if (sessionId) void read();
-  }, [sessionId, read]);
+  }, [sessionId, follow, show, read]);
 
   useIpcEvent(window.api.onProjectsChanged, (reason) => {
     if (reason === 'sessions') void read();
   });
   useIpcEvent(window.api.onCliBusyState, (id, busy) => {
-    if (id === current.current && !busy) void read();
+    if (id === follow.current && !busy) void read();
   });
 
   const { earlier, before } = left;
-  const loadEarlier = useCallback(async (count: number) => {
-    const id = current.current;
-    if (!id || before === undefined || readingEarlier.current) return;
-    readingEarlier.current = true;
-    setLoadingEarlier(true);
-    const mine = epoch.current;
-    const into = transcript.current;
-    try {
-      const result = await window.api.readSessionBefore(id, before, count);
-      // Left the session, or its transcript was read again from the start meanwhile: what came is dropped.
-      if (epoch.current !== mine || transcript.current !== into) return;
-      if (!result) return;
-      if (result.error) { setError(result.error); return; }
-      setItems(into.prepend(result.entries || []));
-      setLeft({ earlier: result.earlier ?? 0, before: result.before });
-      setError('');
-    } catch (err) {
-      if (epoch.current === mine) setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      if (epoch.current === mine) {
-        readingEarlier.current = false;
-        setLoadingEarlier(false);
-      }
-    }
-  }, [before]);
+  const loadEarlier = useCallback((count: number) => readEarlier(follow, show, before, count), [follow, show, before]);
 
   return {
     items, error, loading, earlier, loadingEarlier,

@@ -12412,9 +12412,6 @@
     }
   },
   "testing/golden/r20b/project-page.js": {
-    "max-lines": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 2
     },
@@ -12435,26 +12432,6 @@
     },
     "sonarjs/no-unenclosed-multiline-block": {
       "count": 2
-    }
-  },
-  "testing/golden/r20b/scenarios.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 2
-    },
-    "sonarjs/todo-tag": {
-      "count": 1
     }
   },
   "testing/golden/r21/sessions-page.js": {

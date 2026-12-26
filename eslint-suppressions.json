@@ -9346,44 +9346,24 @@
       "count": 1
     }
   },
-  "src/renderer/views/sessions-tab/SessionsBar.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/renderer/views/sessions-tab/sessions-tab.ts": {
     "@typescript-eslint/no-redundant-type-constituents": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 1
-    },
     "complexity": {
-      "count": 7
-    },
-    "max-lines": {
-      "count": 1
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
-    "sonarjs/different-types-comparison": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 2
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
     }
   },
   "src/renderer/views/settings/ClaudeSection.tsx": {

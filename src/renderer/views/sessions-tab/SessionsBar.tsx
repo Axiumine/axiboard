@@ -114,7 +114,51 @@ function AddToSplit({ disabled, onAdd }: Readonly<{ disabled: boolean; onAdd: Se
   );
 }
 
-export function SessionsBar({ state, actions, search }: Readonly<{ state: SessionsBarState; actions: SessionsBarActions; search?: CardsSearchActions }>) {
+interface BarProps {
+  state: SessionsBarState;
+  actions: SessionsBarActions;
+  search?: CardsSearchActions;
+}
+
+/** What the cards' view has in the bar: the search, the sort, "Filter & view" and Re-sort. */
+function CardsTools({ state, actions, search }: Readonly<BarProps>) {
+  return (
+    <div className="ax-tools ax-cards-tools">
+      <CardsSearch search={search} />
+      <select
+        className="session-filter-select ax-sort"
+        aria-label="Sort by"
+        title="Sort the cards"
+        onChange={(e: ChangeEvent<HTMLSelectElement>) => actions.onSort(e.target.value)}
+      >
+        {(state.sortChoices || []).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+      <button
+        type="button"
+        className={state.dirAsc ? 'ax-icon-btn ax-dir active' : 'ax-icon-btn ax-dir'}
+        title="Reverse order"
+        aria-label="Reverse order"
+        aria-pressed={state.dirAsc}
+        onClick={actions.onDir}
+      >
+        {'↑↓'}
+      </button>
+      <button
+        type="button"
+        className={state.viewOpen ? 'ax-btn ax-view active' : 'ax-btn ax-view'}
+        aria-haspopup="dialog"
+        aria-expanded={state.viewOpen}
+        title="Filters, groups and layout of the cards"
+        onClick={e => actions.onView(e.currentTarget)}
+      >
+        Filter &amp; view<span className="ax-badge" hidden={state.badgeHidden}>{state.badgeText}</span>
+      </button>
+      <button type="button" className="ax-btn ax-resort" title="Put the cards in the chosen order" onClick={actions.onResort}>Re-sort</button>
+    </div>
+  );
+}
+
+export function SessionsBar({ state, actions, search }: Readonly<BarProps>) {
   return (
     <>
       <div className="ax-seg" role="group" aria-label="Show the sessions as" onClick={actions.onSegClick}>
@@ -129,38 +173,7 @@ export function SessionsBar({ state, actions, search }: Readonly<{ state: Sessio
         <SegButton mode="cards" current={state.mode} title="Every session of the project as a card, as in the Session Overview" label="Cards" />
       </div>
       <AddToSplit disabled={state.addDisabled} onAdd={actions.onAdd} />
-      <div className="ax-tools ax-cards-tools">
-        <CardsSearch search={search} />
-        <select
-          className="session-filter-select ax-sort"
-          aria-label="Sort by"
-          title="Sort the cards"
-          onChange={(e: ChangeEvent<HTMLSelectElement>) => actions.onSort(e.target.value)}
-        >
-          {(state.sortChoices || []).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <button
-          type="button"
-          className={state.dirAsc ? 'ax-icon-btn ax-dir active' : 'ax-icon-btn ax-dir'}
-          title="Reverse order"
-          aria-label="Reverse order"
-          aria-pressed={state.dirAsc}
-          onClick={actions.onDir}
-        >
-          {'↑↓'}
-        </button>
-        <button
-          type="button"
-          className={state.viewOpen ? 'ax-btn ax-view active' : 'ax-btn ax-view'}
-          aria-haspopup="dialog"
-          aria-expanded={state.viewOpen}
-          title="Filters, groups and layout of the cards"
-          onClick={e => actions.onView(e.currentTarget)}
-        >
-          Filter &amp; view<span className="ax-badge" hidden={state.badgeHidden}>{state.badgeText}</span>
-        </button>
-        <button type="button" className="ax-btn ax-resort" title="Put the cards in the chosen order" onClick={actions.onResort}>Re-sort</button>
-      </div>
+      <CardsTools state={state} actions={actions} search={search} />
       <span className="ax-spacer"></span>
       <div className="ax-session-tools" aria-label="The session in focus"></div>
       <button type="button" className="ax-btn ax-stop" title="Stop the project's running sessions" hidden={state.stopHidden} onClick={actions.onStop}>

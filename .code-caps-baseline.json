@@ -465,8 +465,6 @@
     "src/renderer/views/schedules/ScheduleDialog.tsx::function::ScheduleDialog": 292,
     "src/renderer/views/schedules/squad-dialog.tsx::function::SquadDialog": 112,
     "src/renderer/views/session-config-form/SessionConfigForm.tsx::function::SessionConfigForm": 200,
-    "src/renderer/views/sessions-tab/SessionsBar.tsx::function::SessionsBar": 55,
-    "src/renderer/views/sessions-tab/sessions-tab.ts::file::-": 802,
     "src/renderer/views/settings/SettingsForm.tsx::function::AgentsSections": 62,
     "src/renderer/views/settings/SettingsForm.tsx::function::ApplicationSections": 89,
     "src/renderer/views/settings/behaviour.ts::function::bindPanel": 248,

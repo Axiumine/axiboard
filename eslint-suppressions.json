@@ -11072,11 +11072,6 @@
       "count": 1
     }
   },
-  "test/db-schema-reconcile.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/editor-chunks.test.js": {
     "no-unsanitized/method": {
       "count": 1
@@ -11237,17 +11232,11 @@
     }
   },
   "test/harness-codex.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "no-undef": {
       "count": 1
     }
   },
   "test/harness-opencode.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -11261,14 +11250,11 @@
     }
   },
   "test/hc-engine.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-identical-functions": {
       "count": 1
     },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 6
+      "count": 4
     }
   },
   "test/ipc-contract.test.js": {
@@ -11351,12 +11337,6 @@
     }
   },
   "test/opencode-launch.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-unused-vars": {
-      "count": 2
-    },
     "no-useless-escape": {
       "count": 1
     },
@@ -11367,32 +11347,9 @@
       "count": 2
     }
   },
-  "test/opencode-mcp-host.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/opencode-real.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 5
-    },
-    "no-useless-assignment": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
-    },
     "sonarjs/no-os-command-from-path": {
-      "count": 3
+      "count": 2
     }
   },
   "test/opencode-service.test.js": {
@@ -11404,28 +11361,8 @@
     }
   },
   "test/opencode-sessions.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-all-duplicated-branches": {
       "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 3
-    }
-  },
-  "test/opencode-tools.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-assignment": {
-      "count": 2
     }
   },
   "test/page-scripts.test.js": {
@@ -11572,14 +11509,6 @@
   },
   "test/recolor-golden.test.js": {
     "sonarjs/assertions-in-tests": {
-      "count": 1
-    }
-  },
-  "test/reconcile-cache.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     }
   },

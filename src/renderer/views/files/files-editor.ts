@@ -104,7 +104,7 @@ export function restoreEditor(env: EditorEnv): void {
 
 /** The main area's editor in sight. */
 function showViewer(env: EditorEnv): void {
-  const { el } = env.page;
+  const el = (id: string): HTMLElement => env.page.el(id);
   env.page.hideProjectChrome();
   el('placeholder').style.display = 'none';
   el('terminal-area').style.display = 'none';

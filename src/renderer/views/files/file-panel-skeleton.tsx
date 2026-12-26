@@ -117,8 +117,6 @@ export function buildSplit(terminalArea: HTMLElement, terminalsEl: HTMLElement):
   view.split?.prepend(terminalsEl, ...terminalArea.querySelectorAll(':scope > #chat-view')); // Chat keeps the panel
 }
 
-const onToggle = (): void => { calls().toggleBrowser(); };
-
 /** Draw the header's two controls (nothing without the header). */
 export function paintHeader(): void {
   const { controls, stage, header } = view;
@@ -129,7 +127,7 @@ export function paintHeader(): void {
       model={header}
       // A folder opened in the app (action-icons.js: folderSearch).
       icon={ICONS.folderSearch(16)}
-      onToggle={onToggle}
+      onToggle={calls().toggleBrowser}
       refs={{ toggle: (el) => { view.toggle = el; }, mcp: (el) => { view.mcp = el; } }}
     />
   ), { sync: true });

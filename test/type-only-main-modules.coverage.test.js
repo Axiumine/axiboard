@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-for (const name of ['harnesses/types', 'harnesses/commands/types', 'ipc/handler-types']) {
+for (const name of ['harnesses/types', 'harnesses/commands/types', 'ipc/handler-types', 'src/common/stored-file.ts']) {
   test(`${name} holds only types: it loads and has no runtime export`, () => {
     assert.deepEqual(Object.keys(require(srcPaths.file(name))), []);
   });

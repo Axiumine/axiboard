@@ -2784,48 +2784,19 @@
   },
   "src/main/plan-migration.ts": {
     "complexity": {
-      "count": 8
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 3
-    },
-    "no-useless-assignment": {
-      "count": 1
+      "count": 2
     },
     "security/detect-unsafe-regex": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 6
-    },
-    "sonarjs/misplaced-loop-counter": {
-      "count": 1
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
       "count": 2
     },
     "sonarjs/prefer-regexp-exec": {
       "count": 4
     },
     "sonarjs/super-linear-regex": {
-      "count": 3
-    }
-  },
-  "src/main/plan-store.ts": {
-    "max-lines-per-function": {
-      "count": 1
+      "count": 2
     }
   },
   "src/main/plans-source.ts": {

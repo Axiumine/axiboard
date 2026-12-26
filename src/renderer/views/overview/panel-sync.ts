@@ -7,7 +7,8 @@ import { activeElementInPage } from '../sidebar/owner-document';
 import { inProjectScope } from './panel-choices';
 import { inputPart, part, selectPart } from './panel-parts';
 import { outer, own, ovPanel } from './panel-state';
-import type { OverviewPlace, OverviewPrefs } from './panel-state';
+import type { OverviewPlace } from './panel-state';
+import type { OverviewPrefs } from './session-overview-model';
 
 /** A field's value, but the one the user is typing in. */
 function setValue(input: HTMLInputElement | HTMLSelectElement, value: number): void {

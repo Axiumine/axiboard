@@ -140,15 +140,12 @@ import {
   refreshSessionOverview, overviewLastResults, noteNewTerminals, scheduleOverviewRefresh, onAppRestored,
   onOverviewPageReady,
 } from './overview-open';
-import {
-  OV_GAP, OV_GROUP_GAP, OV_ICONS, OV_MIN_CARD_HEIGHT, OV_REFRESH_MS, OV_WORKTREE_PATH, currentLaunchIndex,
-  openTerminals, outer, own, ovScopes, ovState, panel, part, vars,
-} from './overview-state';
+import * as State from './overview-state';
+import { currentLaunchIndex, openTerminals, outer, own, panel, part, vars } from './overview-state';
 import { buildPage, dropPage, startPage, stopPage, watchPage } from './overview-mount';
 import { layOutModel, rememberModel } from './overview-pages';
 import type { DrawnGroup, OverviewSession, TerminalEntry } from './overview-types';
 
-export { OV_GAP, OV_GROUP_GAP, OV_ICONS, OV_MIN_CARD_HEIGHT, OV_REFRESH_MS, OV_WORKTREE_PATH, ovScopes, ovState };
 export type { OverviewMenuItem, OverviewSession, OverviewState } from './overview-types';
 export {
   isSessionOverviewReady, isSessionOverviewOpen, openSessionOverview, closeSessionOverview, overviewOwnsSessionsTab,
@@ -174,6 +171,16 @@ export {
 } from './overview-focus';
 export { layoutSessionOverview } from './overview-layout';
 export { onOverviewKeydown, navigateOverview, cycleOverview } from './overview-keys';
+
+// Declared here, not listed: the classic tests' module shims (testing/module-shims.js) read `export const`.
+export const OV_GAP = State.OV_GAP;
+export const OV_GROUP_GAP = State.OV_GROUP_GAP;
+export const OV_REFRESH_MS = State.OV_REFRESH_MS;
+export const OV_MIN_CARD_HEIGHT = State.OV_MIN_CARD_HEIGHT;
+export const OV_WORKTREE_PATH = State.OV_WORKTREE_PATH;
+export const ovScopes = State.ovScopes;
+export const OV_ICONS = State.OV_ICONS;
+export const ovState = State.ovState;
 
 /** What the page's parts read of the rest of the page, each when used: a test's world replaces what this module imports. */
 const overviewOuter = {

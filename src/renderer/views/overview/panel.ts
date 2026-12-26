@@ -71,11 +71,10 @@ import { bindOverviewPanel, onOverviewNumber, onOverviewSlider } from './panel-c
 import {
   changeOverviewSearch, followOverviewSearchRekey, keepInOverviewSearch, leaveOutOfOverviewSearch, overviewLeaveOutItems,
   overviewSearchIds, overviewSearchSummary, rerunOverviewSearch, runOverviewSearch, stopOverviewResults, syncOverviewResults,
-  typeOverviewSearch,
 } from './panel-search';
 import {
   OVP_MENU_FOLDERS, OVP_MENU_PROJECTS, OVP_MESSAGE_SEARCH_MIN, OVP_SEARCH_DEBOUNCE_MS, outer, own, ovPanel,
-  overviewLeftOut, overviewSearchKept, search,
+  overviewLeftOut as leftOut, overviewSearchKept as searchKept, search,
 } from './panel-state';
 import type { CachedFolder, OverviewSearch } from './panel-state';
 import { syncOverviewClis, syncOverviewControls, syncOverviewPlaces } from './panel-sync';
@@ -86,7 +85,10 @@ import type { PProject } from '../projects/types';
 import type { OverviewSession } from './overview';
 import type { TaskProject } from '../task-runner/model';
 
-export { overviewLeftOut, overviewSearchKept, keepInOverviewSearch, overviewLeaveOutItems, typeOverviewSearch };
+// Declared or re-exported one by one: the classic tests' module shims (testing/module-shims.js) miss an export list.
+export const overviewLeftOut = leftOut;
+export const overviewSearchKept = searchKept;
+export { keepInOverviewSearch, overviewLeaveOutItems, typeOverviewSearch } from './panel-search';
 
 // ---- What the panel reads from other areas ----
 

@@ -30,7 +30,7 @@ function isPageKey(e: KeyboardEvent, step: number): boolean {
 }
 
 /** Text fields keep Cmd+Arrows for their cursor; a terminal's own textarea does not. */
-const typing = (target: Target): boolean => outer.isTextEditingTarget(target) && !target?.classList.contains('xterm-helper-textarea');
+const typing = (target: Target): boolean => !!outer.isTextEditingTarget(target) && !target?.classList.contains('xterm-helper-textarea');
 
 function take(e: KeyboardEvent): void {
   e.preventDefault();

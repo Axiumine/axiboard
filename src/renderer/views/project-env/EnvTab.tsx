@@ -19,11 +19,11 @@ import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
 import { StaleSessions } from './StaleSessions';
 import { afterEnvDraw, envActions } from './env-actions';
 import type { Actions } from './env-actions';
-import { envMemory, envTabState, knownEntries, resetEnvTabs } from './env-store';
+import { envMemory, envTabState, knownEntries } from './env-store';
 import type { Entry, PanelClass, Project, Root, TabState } from './env-store';
 import { CreateFile, NotIgnored, OpenFolder } from './EnvRowParts';
 
-export { resetEnvTabs };
+export { resetEnvTabs } from './env-store';
 export type { Project };
 
 type Icons = { dashboard(size: number): string; folder(size: number): string; plus(size: number): string };

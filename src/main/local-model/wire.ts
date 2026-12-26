@@ -83,7 +83,7 @@ async function* answered(answer: http.IncomingMessage): AsyncGenerator<Record<st
 }
 
 /** Each line of the answer, as it comes. Whatever goes wrong is a ModelProblem. */
-export async function* ask(endpoint: Endpoint, asked: Asked): AsyncGenerator<Record<string, unknown>> {
+export async function* ask(endpoint: Endpoint, asked: Asked): AsyncGenerator<Record<string, unknown>, void, undefined> {
   try {
     yield* answered(await connect(endpoint, asked));
   } catch (err) {

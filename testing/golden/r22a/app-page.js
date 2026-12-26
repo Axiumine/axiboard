@@ -54,7 +54,7 @@ const COMMON_DIR = path.join(DESKTOP, 'src/common');
 const { NOW, iso, session, folder, project, manyFolders, makeResults, defaultConfig, urlFor } = require('./app-page-fixtures');
 
 /** @typedef {import('./app-page-types').AppPageOptions} AppPageOptions */
-/** @import { AppPage, AppConfig, SessionRow, AppWindow, Project, PageState, SnapOptions } from './app-page-types' */
+/** @import { AppPage, AppWindow, PageState, SnapOptions } from './app-page-types' */
 /** @import { Golden, PageWindow, NormalizeOptions } from '../types' */
 
 // ---- The page's html ----

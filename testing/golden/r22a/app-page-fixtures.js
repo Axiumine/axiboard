@@ -14,9 +14,8 @@ const iso = (/** @type {number} */ minutesAgo) => new Date(NOW - minutesAgo * 60
 
 // ---- Fixtures: what the main process answers ----
 
-/** @typedef {import('./app-page-types').AppPageOptions} AppPageOptions */
-/** @import { AppPage, AppConfig, SessionRow, AppWindow, Project, PageState, SnapOptions } from './app-page-types' */
-/** @import { Golden, PageWindow, NormalizeOptions } from '../types' */
+/** @import { AppConfig, SessionRow, Project } from './app-page-types' */
+/** @import { PageWindow } from '../types' */
 
 /**
  * A session row as getProjects gives it.

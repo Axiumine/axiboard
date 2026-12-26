@@ -221,8 +221,8 @@ function typeName(declared: unknown): string {
   return typeof declared === 'string' ? declared : JSON.stringify(declared);
 }
 
-export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext, key?: string): NormalizedTask {
-  const platform = key || platformKey();
+/** A task with what its platform, and the file for every task, say over it. */
+function layeredTask(rawTask: unknown, root: Json, platform: string): { task: Json; options: Json; presentation: TaskPresentation } {
   const rootWithPlatform = mergeConfig(root, root[platform]);
   const raw: Json = isRecord(rawTask) ? rawTask : {};
   const task = mergeConfig(raw, raw[platform]);
@@ -231,23 +231,78 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
     ...(isRecord(rootWithPlatform.presentation) ? rootWithPlatform.presentation : {}),
     ...(isRecord(task.presentation) ? task.presentation : {}),
   };
+  return { task, options, presentation };
+}
 
+function taskLabel(task: Json): string {
   const label = task.label || task.taskName;
   if (!label || typeof label !== 'string') throw new Error('Every task must have a string label');
+  return label;
+}
 
+/** A task's type, `compound` for one that only runs others. */
+function taskType(task: Json, dependsOn: string[]): string {
+  const type = typeName(task.type || (task.command != null ? 'shell' : 'compound'));
+  const compound = type === 'compound' || (task.command == null && dependsOn.length > 0 && type !== 'npm');
+  return compound ? 'compound' : type;
+}
+
+function npmTask(normalized: NormalizedTask, task: Json, variableContext: TaskContext): NormalizedTask {
+  const script = valueOf(task.script || task.command);
+  if (!script) throw new Error(`Task "${normalized.label}" is missing its npm script`);
+  normalized.type = 'npm';
+  normalized.executable = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const npmArgs = ['run', expandText(String(script), variableContext)];
+  normalized.args = npmArgs;
+  const extraArgs = normalizeArgs(task.args, variableContext);
+  if (extraArgs.length) npmArgs.push('--', ...extraArgs);
+  normalized.useShell = true;
+  return normalized;
+}
+
+/** The program a command names, of the parent checkout when a worktree does not have it. */
+function executableOf(command: unknown, context: TaskContext, variableContext: TaskContext): string {
+  const executable = expandText(String(command), variableContext);
+  if (!context.fallbackWorkspaceFolder || !path.isAbsolute(executable) || fs.existsSync(executable)) return executable;
+  const fallbackExecutable = expandText(String(command), {
+    ...variableContext,
+    workspaceFolder: context.fallbackWorkspaceFolder,
+  });
+  return fs.existsSync(fallbackExecutable) ? fallbackExecutable : executable;
+}
+
+/** A task that runs a command, in a shell or by itself; of any other type it is not run. */
+function commandTask(normalized: NormalizedTask, task: Json, context: TaskContext, variableContext: TaskContext): NormalizedTask {
+  const { type, label } = normalized;
+  if (type !== 'shell' && type !== 'process') {
+    normalized.supported = false;
+    normalized.error = `Task type "${type}" is not supported yet`;
+    return normalized;
+  }
+
+  const command = valueOf(task.command);
+  if (command == null || command === '') throw new Error(`Task "${label}" is missing its command`);
+  normalized.executable = executableOf(command, context, variableContext);
+  normalized.args = normalizeArgs(task.args, variableContext);
+  normalized.useShell = type === 'shell';
+  return normalized;
+}
+
+export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext, key?: string): NormalizedTask {
+  const { task, options, presentation } = layeredTask(rawTask, root, key || platformKey());
+  const label = taskLabel(task);
   const { env, variableContext, fromFile } = taskEnv(options.envFile || task.envFile, options, context);
 
   const dependsOn = task.dependsOn == null
     ? []
     : [task.dependsOn].flat().map(String);
-  const type = typeName(task.type || (task.command != null ? 'shell' : 'compound'));
-  const compound = type === 'compound' || (task.command == null && dependsOn.length > 0 && type !== 'npm');
+  const type = taskType(task, dependsOn);
   const cwdValue = options.cwd || context.workspaceFolder;
   const cwd = path.resolve(context.workspaceFolder, expandText(String(cwdValue), variableContext));
 
   const normalized: NormalizedTask = {
     label,
-    type: compound ? 'compound' : type,
+    type,
     detail: typeof task.detail === 'string' ? expandText(task.detail, variableContext) : '',
     dependsOn,
     dependsOrder: task.dependsOrder === 'sequence' ? 'sequence' : 'parallel',
@@ -260,42 +315,9 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
     supported: true,
   };
 
-  if (compound) return normalized;
-
-  if (type === 'npm') {
-    const script = valueOf(task.script || task.command);
-    if (!script) throw new Error(`Task "${label}" is missing its npm script`);
-    normalized.type = 'npm';
-    normalized.executable = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-    const npmArgs = ['run', expandText(String(script), variableContext)];
-    normalized.args = npmArgs;
-    const extraArgs = normalizeArgs(task.args, variableContext);
-    if (extraArgs.length) npmArgs.push('--', ...extraArgs);
-    normalized.useShell = true;
-    return normalized;
-  }
-
-  if (type !== 'shell' && type !== 'process') {
-    normalized.supported = false;
-    normalized.error = `Task type "${type}" is not supported yet`;
-    return normalized;
-  }
-
-  const command = valueOf(task.command);
-  if (command == null || command === '') throw new Error(`Task "${label}" is missing its command`);
-  normalized.executable = expandText(String(command), variableContext);
-  if (context.fallbackWorkspaceFolder
-      && path.isAbsolute(normalized.executable)
-      && !fs.existsSync(normalized.executable)) {
-    const fallbackExecutable = expandText(String(command), {
-      ...variableContext,
-      workspaceFolder: context.fallbackWorkspaceFolder,
-    });
-    if (fs.existsSync(fallbackExecutable)) normalized.executable = fallbackExecutable;
-  }
-  normalized.args = normalizeArgs(task.args, variableContext);
-  normalized.useShell = type === 'shell';
-  return normalized;
+  if (type === 'compound') return normalized;
+  if (type === 'npm') return npmTask(normalized, task, variableContext);
+  return commandTask(normalized, task, context, variableContext);
 }
 
 // Editor-context variables (${file}, ${relativeFile}, ${lineNumber}, ...) have no

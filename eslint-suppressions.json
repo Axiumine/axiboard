@@ -7437,16 +7437,7 @@
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
     "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
@@ -7467,12 +7458,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {

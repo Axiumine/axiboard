@@ -181,7 +181,7 @@ function widgetStubs({ finds, merges }: Parts): Record<string, unknown> {
       finds.push(find);
       return find;
     },
-    createUnifiedMergeViewer: (host: HTMLElement, disk: string, text: string, { filename: filePath }: { filename: string }) => {
+    createUnifiedMergeViewer: (host: HTMLElement, disk: string, text: string, filePath: string) => {
       const merge = { host, disk, text, filePath, destroyed: false, destroy() { merge.destroyed = true; } };
       merges.push(merge);
       return merge;

@@ -378,7 +378,7 @@ export function gitGraphRenderCompareDiffs(host: HTMLElement, spec: CompareSpec,
       }
       // The viewer is CodeMirror's: it fills the (now empty) body itself.
       gitGraphDraw(content, null, { keep: true });
-      if (editorGlobal('createUnifiedMergeViewer')) holdFileViewer(content, editor.createUnifiedMergeViewer(content, result.oldContent || '', result.newContent || '', { filename: row.path, readOnly: true }));
+      if (editorGlobal('createUnifiedMergeViewer')) holdFileViewer(content, editor.createUnifiedMergeViewer(content, result.oldContent || '', result.newContent || '', row.path, { readOnly: true }));
     });
   });
 }

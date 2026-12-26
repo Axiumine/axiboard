@@ -106,7 +106,7 @@ describe('page: the calls that go out', () => {
     expect(page.createMergeViewer(parent, 'old', 'new', 'a.ts')).toBe(merge);
     expect(page.createUnifiedMergeViewer(parent, 'old', 'new', 'a.ts')).toBe(unified);
     expect(calls.createMergeViewer).toHaveBeenCalledWith(parent, 'old', 'new', 'a.ts');
-    expect(calls.createUnifiedMergeViewer).toHaveBeenCalledWith(parent, 'old', 'new', { filename: 'a.ts' });
+    expect(calls.createUnifiedMergeViewer).toHaveBeenCalledWith(parent, 'old', 'new', 'a.ts');
   });
 
   test('the text of a diff editor keeps its file\'s line breaks when the bundle can say them, else the document\'s', () => {

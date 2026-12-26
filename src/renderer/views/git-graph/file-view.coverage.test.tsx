@@ -96,7 +96,7 @@ test('a file is opened under the commit with what the list knows of it, marked a
   await flush();
   expect(file.loading).toBe(false);
   expect(file.result).toMatchObject({ ok: true });
-  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', { filename: 'a.ts', readOnly: true });
+  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', 'a.ts', { readOnly: true });
 });
 
 test('a file that cannot be opened says nothing when no record, repository, path or revision is there, or the record is still loading', () => {
@@ -161,9 +161,9 @@ test('the viewer of a file is the read-only one at a revision, a diff otherwise,
   expect(gitGraphCreateFileViewer(host, fileOf())).toBeNull();
   editor('createUnifiedMergeViewer', merge);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
   expect(gitGraphCreateFileViewer(host, fileOf({ result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
   editor('createReadOnlyViewer', readOnly);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: { content: 'x' } }))).toBe('ro');
   expect(readOnly).toHaveBeenCalledWith(host, 'x', 'a.ts');

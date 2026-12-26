@@ -162,7 +162,7 @@ describe('filesEnv: the calls', () => {
 
   test('into the editor forward their arguments', () => {
     const host = document.createElement('div');
-    expect(filesEnv.createUnifiedMergeViewer(host, 'a', 'b', { filename: 'f.ts', x: 1 })).toEqual(sent('createUnifiedMergeViewer', host, 'a', 'b', { filename: 'f.ts', x: 1 }));
+    expect(filesEnv.createUnifiedMergeViewer(host, 'a', 'b', 'f.ts', { x: 1 })).toEqual(sent('createUnifiedMergeViewer', host, 'a', 'b', 'f.ts', { x: 1 }));
     expect(filesEnv.createReadOnlyViewer(host, 'text', 'f.ts')).toEqual(sent('createReadOnlyViewer', host, 'text', 'f.ts'));
   });
 

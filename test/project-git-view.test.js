@@ -606,7 +606,7 @@ async function editingTab(changes, { saveResults = [], results = {}, setup = nul
       ...results,
     },
     setup: (win, state, mods, project) => {
-      win.createUnifiedMergeViewer = (host, base, content, { filename, ...options }) => {
+      win.createUnifiedMergeViewer = (host, base, content, filename, options) => {
         const view = fakeEditorView(content);
         views.push({ base, content, filename, options: plain(options), view });
         return view;
@@ -756,7 +756,7 @@ async function typingTab(changes, options = {}) {
       ...options.results,
     },
     setup: (win, state, mods, project) => {
-      win.createUnifiedMergeViewer = (host, base, content, { filename, ...opts }) => {
+      win.createUnifiedMergeViewer = (host, base, content, filename, opts) => {
         const view = fakeEditorView(content);
         host.dataset.editorOf = filename;
         editors.set(filename, { view, opts });

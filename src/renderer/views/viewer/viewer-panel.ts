@@ -1574,7 +1574,7 @@ export class ViewerPanel {
     if (this.previewMode) this._setPreview(false);
     // The compare slot is made after the editor, which is hidden meanwhile.
     this._setUi({ compareHost: true, editorHidden: true });
-    this._compareView = requireEditorGlobal('createUnifiedMergeViewer')(present(this._compareHost, 'slot of the comparison'), this._diskContent || '', this.getContent(), { filename: this.filePath, readOnly: true });
+    this._compareView = requireEditorGlobal('createUnifiedMergeViewer')(present(this._compareHost, 'slot of the comparison'), this._diskContent || '', this.getContent(), this.filePath, { readOnly: true });
     this._setUi({ comparing: true });
   }
 

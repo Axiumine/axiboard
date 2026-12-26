@@ -229,7 +229,7 @@ describe('the page\'s functions', () => {
     g.renderFilesSearch({}, ROOT, el);
     expect(el.textContent).toBe(`search in ${ROOT}`);
     const host = document.createElement('div');
-    const diff = g.createUnifiedMergeViewer(host, 'a', 'b', { filename: '/x.ts' });
+    const diff = g.createUnifiedMergeViewer(host, 'a', 'b', '/x.ts', {});
     expect(host.querySelector('[data-kind="diff"]')).not.toBeNull();
     diff.destroy();
     const file = g.createReadOnlyViewer(host, 'text', '/y.ts');

@@ -257,8 +257,8 @@ test('the Edit button opens the file in the pane, Save follows what is typed, an
   const text = { value: 'file text' };
   const viewer = { options: null as null | { onDocChange(): void } };
   Object.assign(window, {
-    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, { onDocChange(): void }]) => {
-      viewer.options = args[3];
+    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, string, { onDocChange(): void }]) => {
+      viewer.options = args[4];
       return { state: { doc: { toString: () => text.value } }, destroy() {}, requestMeasure() {}, focus() {} };
     },
   });
@@ -294,8 +294,8 @@ test('Save says it is saving while the file is written', async () => {
   const text = { value: 'file text' };
   const viewer = { options: null as null | { onDocChange(): void } };
   Object.assign(window, {
-    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, { onDocChange(): void }]) => {
-      viewer.options = args[3];
+    createUnifiedMergeViewer: (...args: [HTMLElement, string, string, string, { onDocChange(): void }]) => {
+      viewer.options = args[4];
       return { state: { doc: { toString: () => text.value } }, destroy() {}, requestMeasure() {}, focus() {} };
     },
   });

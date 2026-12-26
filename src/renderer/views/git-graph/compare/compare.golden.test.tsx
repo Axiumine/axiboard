@@ -83,7 +83,7 @@ const GLOBALS: Record<string, unknown> = {
   gitGraphDiffStatHtml: (file: { insertions?: number; deletions?: number }) => `<span class="stat">+${file.insertions || 0} -${file.deletions || 0}</span>`,
   buildGitChangeTree,
   gitTreeRows,
-  createUnifiedMergeViewer: (host: HTMLElement, oldText: string, newText: string, { filename: file, ...options }: { filename: string }) => {
+  createUnifiedMergeViewer: (host: HTMLElement, oldText: string, newText: string, file: string, options: unknown) => {
     calls.push(['createUnifiedMergeViewer', oldText, newText, file, options]);
     host.textContent = `${file}: ${oldText.length} -> ${newText.length}`;
   },

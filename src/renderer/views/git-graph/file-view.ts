@@ -94,10 +94,10 @@ export function gitGraphCreateFileViewer(host: HTMLElement, file: GgOpenFile): V
   // A window without the editor bundle has no viewer.
   if (file.kind === 'revision') {
     if (editorGlobal('createReadOnlyViewer')) return editor.createReadOnlyViewer(host, result.content || '', file.path);
-    if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.content || '', result.content || '', { filename: file.path, readOnly: true });
+    if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.content || '', result.content || '', file.path, { readOnly: true });
     return null;
   }
-  if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.oldContent || '', result.newContent || '', { filename: file.path, readOnly: true });
+  if (editorGlobal('createUnifiedMergeViewer')) return editor.createUnifiedMergeViewer(host, result.oldContent || '', result.newContent || '', file.path, { readOnly: true });
   return null;
 }
 

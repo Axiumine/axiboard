@@ -94,6 +94,35 @@ function stagedFiles(root: string): string[] {
     .filter((file) => file !== '' && existsSync(join(root, file)));
 }
 
+/**
+ * Of the staged files, those the commit itself brings. A merge stages all the other side changed: only what differs
+ * from both sides is this commit's own. With no merge under way git does not know MERGE_HEAD, and all of them are.
+ */
+function ownFiles(staged: readonly string[], root: string): readonly string[] {
+  try {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
+    const out = execFileSync('git', ['diff', '--cached', '--name-only', '-z', 'MERGE_HEAD'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    const notTheirs = new Set(out.toString('utf8').split('\0'));
+    return staged.filter((file) => notTheirs.has(file));
+  } catch {
+    return staged;
+  }
+}
+
+/** The files the commits of HEAD change since they left origin/main; undefined with no origin/main to compare with. */
+function pushedFiles(root: string): string[] | undefined {
+  try {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
+    const out = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', '-z', 'origin/main...HEAD'], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.toString('utf8').split('\0').filter(Boolean);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The caps (500 lines a file, 50 a function...) on these files, or on the whole tree. No list of exceptions. */
+const capsTask = (files?: readonly string[]): Task => script('check-code-caps.ts', ...(files === undefined ? [] : ['--files', ...files]));
+
 /** Staged files that need the licence header and do not start with it (after a line of FIRST). */
 function missingHeaders(files: readonly string[], root: string = ROOT): string[] {
   return files.filter((file) => {
@@ -121,7 +150,7 @@ function lintTasks(files: readonly string[], root: string): Task[] {
 function preCommitTasks(files: readonly string[], root: string = ROOT, has: Context['has'] = onPath): Task[] {
   const shells = files.filter((file) => file.endsWith('.sh') || file.startsWith('.githooks/'));
   const workflows = files.filter((file) => /^\.github\/workflows\/.+\.ya?ml$/.test(file));
-  const tasks: Task[] = [script('check-code-caps.ts')];
+  const tasks: Task[] = [capsTask(ownFiles(files, root))];
   if (files.length > 0) tasks.push({ name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...files] });
   tasks.push(...lintTasks(files, root));
   if (shells.length > 0 && has('shellcheck')) tasks.push({ name: 'shellcheck', command: 'shellcheck', args: shells });
@@ -130,7 +159,7 @@ function preCommitTasks(files: readonly string[], root: string = ROOT, has: Cont
 }
 
 /** The static checks of the whole tree, with the ones of companion/ as `companion` says. */
-function staticTasks(companion: Task, root: string): Task[] {
+function staticTasks(companion: Task, caps: Task, root: string): Task[] {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0').filter(Boolean);
   return [
@@ -139,7 +168,7 @@ function staticTasks(companion: Task, root: string): Task[] {
     { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     script('check-knip.ts'),
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
-    script('check-code-caps.ts'),
+    caps,
     { name: 'secrets', command: bin(root, 'secretlint'), args: ['--maskSecrets', ...tracked] },
     companion,
   ];
@@ -154,14 +183,15 @@ function gated(statics: Task[]): Task[][] {
 }
 
 function prePushTasks(refs: string, root: string = ROOT, { slow = true }: { readonly slow?: boolean } = {}): Task[][] {
-  if (slow) return gated(staticTasks({ ...script('check-companion.ts'), input: refs }, root));
-  const statics = staticTasks({ ...script('check-companion.ts', '--no-lint'), input: refs }, root);
+  const caps = capsTask(pushedFiles(root));
+  if (slow) return gated(staticTasks({ ...script('check-companion.ts'), input: refs }, caps, root));
+  const statics = staticTasks({ ...script('check-companion.ts', '--no-lint'), input: refs }, caps, root);
   return [statics.filter(({ name }) => name !== 'eslint')];
 }
 
 /** What `npm run check` runs: nothing is being pushed, so companion/ is checked whatever changed, its tests too. */
 function checkTasks(root: string = ROOT): Task[][] {
-  return gated(staticTasks(script('check-companion.ts', '--all'), root));
+  return gated(staticTasks(script('check-companion.ts', '--all'), capsTask(), root));
 }
 
 /**

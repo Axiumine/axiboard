@@ -65,7 +65,7 @@ beforeEach(() => {
   pageDeps.gitChangesConfirm = confirm;
   pageDeps.gitGraphRefreshAfterCommit = vi.fn();
   Object.assign(window, {
-    createUnifiedMergeViewer: (...[host, base, content, { filename: path, ...options }]: [HTMLElement, string, string | undefined, Viewer['options'] & { filename: string }]) => {
+    createUnifiedMergeViewer: (...[host, base, content, path, options]: [HTMLElement, string, string | undefined, string, Viewer['options']]) => {
       const viewer: Viewer = { host, base, content: content ?? '', path, options, text: (content ?? '').replace(/\r\n/g, '\n'), focused: 0 };
       viewers.push(viewer);
       return {

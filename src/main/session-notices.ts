@@ -22,21 +22,9 @@ export interface SessionNoticesState {
   attention: string[];
 }
 
-export function createSessionNotices({ emit }: { emit: (channel: string, ...args: unknown[]) => void }) {
-  let notices: SessionNoticesState = { ready: [], attention: [] };
-  let published = JSON.stringify(notices);
+/** Which session each client (a paired phone, a session window) has on its screen. */
+function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
   const viewing = new Map<string, string>(); // phone → the session on its screen
-
-  /** The window's marks changed. Returns whether phones were told. */
-  function publish(next?: { ready?: unknown; attention?: unknown } | null): boolean {
-    const clean: SessionNoticesState = { ready: ids(next?.ready), attention: ids(next?.attention) };
-    const text = JSON.stringify(clean);
-    if (text === published) return false;
-    notices = clean;
-    published = text;
-    emit('session-notices-changed', notices);
-    return true;
-  }
 
   function viewingIds(): string[] {
     return [...new Set(viewing.values())].sort();
@@ -70,6 +58,33 @@ export function createSessionNotices({ emit }: { emit: (channel: string, ...args
     if (viewing.has(client)) setViewing(client, null);
   }
 
+  /** A session changed id: those who had it on screen still do. */
+  function follow(oldId: unknown, newId: unknown): void {
+    if (typeof newId !== 'string' || !newId || ![...viewing.values()].some(id => id === oldId)) return;
+    changeViewing(() => {
+      for (const [client, id] of viewing) if (id === oldId) viewing.set(client, newId);
+    });
+  }
+
+  return { viewingIds, viewedByPhone, setViewing, clientClosed, follow };
+}
+
+export function createSessionNotices({ emit }: { emit: (channel: string, ...args: unknown[]) => void }) {
+  let notices: SessionNoticesState = { ready: [], attention: [] };
+  let published = JSON.stringify(notices);
+  const { viewingIds, viewedByPhone, setViewing, clientClosed, follow } = createViewing(emit);
+
+  /** The window's marks changed. Returns whether phones were told. */
+  function publish(next?: { ready?: unknown; attention?: unknown } | null): boolean {
+    const clean: SessionNoticesState = { ready: ids(next?.ready), attention: ids(next?.attention) };
+    const text = JSON.stringify(clean);
+    if (text === published) return false;
+    notices = clean;
+    published = text;
+    emit('session-notices-changed', notices);
+    return true;
+  }
+
   // The window owns the marks: it applies this and publishes the result.
   function setRead(sessionId: string, read: boolean): boolean {
     emit('remote-mark-read', sessionId, read);
@@ -80,10 +95,7 @@ export function createSessionNotices({ emit }: { emit: (channel: string, ...args
   function eventSink(channel: string, args: unknown[]): void {
     if (channel !== 'session-detected' && channel !== 'session-forked') return;
     const [oldId, newId] = args;
-    if (typeof newId !== 'string' || !newId || ![...viewing.values()].some(id => id === oldId)) return;
-    changeViewing(() => {
-      for (const [client, id] of viewing) if (id === oldId) viewing.set(client, newId);
-    });
+    follow(oldId, newId);
   }
 
   return { publish, snapshot: () => notices, setRead, setViewing, clientClosed, viewingIds, viewedByPhone, eventSink };

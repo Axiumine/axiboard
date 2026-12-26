@@ -218,25 +218,22 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
   const result = await diffPromise;
 
   // Send JSON-RPC response back to Claude CLI
+  sendResult(entry, callId, diffAnswer(result));
+}
+
+/** What the CLI reads of the user's answer to a diff. */
+function diffAnswer(result: DiffResult) {
   if (result.action === 'accept-edited') {
     // User accepted with edits — return FILE_SAVED + new content
-    sendResult(entry, callId, {
+    return {
       content: [
         { type: 'text', text: 'FILE_SAVED' },
         { type: 'text', text: result.content },
       ],
-    });
-  } else if (result.action === 'accept') {
-    // User closed tab (accept as-is)
-    sendResult(entry, callId, {
-      content: [{ type: 'text', text: 'TAB_CLOSED' }],
-    });
-  } else {
-    // User rejected
-    sendResult(entry, callId, {
-      content: [{ type: 'text', text: 'DIFF_REJECTED' }],
-    });
+    };
   }
+  // User closed tab (accept as-is), or rejected
+  return { content: [{ type: 'text', text: result.action === 'accept' ? 'TAB_CLOSED' : 'DIFF_REJECTED' }] };
 }
 
 async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {

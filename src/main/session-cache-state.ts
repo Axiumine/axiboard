@@ -12,7 +12,8 @@ export interface SessionRow {
   folder: string;
   summary: string;
   created: string;
-  textContent?: string;
+  /** Every CLI's reader gives it. */
+  textContent: string;
   customTitle?: string | null;
   aiTitle?: string | null;
   sessionFile?: string;
@@ -95,7 +96,7 @@ export interface SearchEntry {
   type: string;
   folder: string;
   title: string;
-  body: string | undefined;
+  body?: string;
 }
 
 export interface GlobalSettings {

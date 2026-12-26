@@ -343,8 +343,8 @@ function createMergeViewer(parent: EditorParent, originalContent: string, modifi
 
 /** What createUnifiedMergeViewer is given besides the two texts. */
 interface UnifiedMergeOptions {
-  /** Picks the language. */
-  filename?: string;
+  /** Picks the language; a panel without a file has none to give. */
+  filename: string | undefined;
   readOnly?: boolean;
   mergeControls?: boolean;
   onDocChange?: ChangeHandler | null;
@@ -359,7 +359,7 @@ interface UnifiedMergeOptions {
  */
 function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, {
   filename, readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
-}: UnifiedMergeOptions = {}): CodeEditorView {
+}: UnifiedMergeOptions): CodeEditorView {
   return createCodeEditor(parent, {
     doc: modifiedContent,
     filename,

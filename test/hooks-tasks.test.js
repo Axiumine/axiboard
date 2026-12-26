@@ -70,14 +70,14 @@ test('missingHeaders reads the files from the repository when it is given no roo
 });
 
 const NODE = process.execPath;
-const caps = { name: 'check-code-caps.ts', command: NODE, args: [TS, 'scripts/check-code-caps.ts'] };
+const capsOf = (files) => ({ name: 'check-code-caps.ts', command: NODE, args: [TS, 'scripts/check-code-caps.ts', '--files', ...files] });
 const bin = (root, name) => path.join(root, 'node_modules', '.bin', name);
 const CACHE = ['--cache', '--cache-location', 'node_modules/.cache/eslint/'];
 
 test('pre-commit always runs the code caps; with nothing staged it runs nothing else', async () => {
   const { preCommitTasks } = await load();
   const never = () => assert.fail('no optional tool is asked about');
-  assert.deepEqual(preCommitTasks([], '/r', never), [caps]);
+  assert.deepEqual(preCommitTasks([], '/r', never), [capsOf([])]);
 });
 
 test('pre-commit checks every staged file for secrets, and lints the JavaScript and TypeScript ones', async () => {
@@ -85,7 +85,7 @@ test('pre-commit checks every staged file for secrets, and lints the JavaScript 
   const never = () => assert.fail('no optional tool is asked about');
   const files = ['README.md', 'a.ts', 'b.tsx', 'c.js', 'd.jsx', 'e.mjs', 'f.cjs', 'g.mts', 'h.cts', 'i.json', 'j.css'];
   assert.deepEqual(preCommitTasks(files, '/r', never), [
-    caps,
+    capsOf(files),
     { name: 'secrets', command: bin('/r', 'secretlint'), args: ['--maskSecrets', ...files] },
     {
       name: 'eslint',
@@ -209,8 +209,51 @@ test('pre-push in a repository with no tracked file hands secretlint no file', a
 test('pre-push and check read the repository of the hook when they are given no root', async () => {
   const { checkTasks, prePushTasks } = await load();
   const [statics] = prePushTasks('refs');
-  assert.deepEqual(checkTasks()[0].slice(0, -1), prePushTasks('')[0].slice(0, -1));
+  const rest = (tasks) => tasks.slice(0, -1).filter((task) => task.name !== 'check-code-caps.ts');
+  assert.deepEqual(rest(checkTasks()[0]), rest(prePushTasks('')[0]));
   const secrets = statics.find((task) => task.name === 'secrets');
   assert.equal(secrets.command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
   assert.ok(secrets.args.includes('package.json'));
+});
+
+test('pre-push holds the files changed since origin/main to the caps, and check the whole tree', async (t) => {
+  isolateGit(t);
+  const { checkTasks, prePushTasks } = await load();
+  const root = tempDir(t);
+  initRepo(root);
+  put(root, 'old.ts', 'o');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'first');
+  git(root, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  put(root, 'a new.ts', 'n');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'second');
+  const caps = (tasks) => tasks.find((task) => task.name === 'check-code-caps.ts');
+  assert.deepEqual(caps(prePushTasks('', root)[0]), capsOf(['a new.ts']));
+  assert.deepEqual(caps(prePushTasks('', root, { slow: false })[0]), capsOf(['a new.ts']));
+  assert.deepEqual(caps(checkTasks(root)[0]).args, [TS, 'scripts/check-code-caps.ts']);
+});
+
+test('pre-commit of a merge holds only what differs from both sides to the caps', async (t) => {
+  isolateGit(t);
+  const { preCommitTasks } = await load();
+  const root = tempDir(t);
+  initRepo(root);
+  put(root, 'both.ts', 'a');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'first');
+  git(root, 'switch', '-q', '-c', 'side');
+  put(root, 'theirs.ts', 't');
+  put(root, 'both.ts', 'b');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'side');
+  git(root, 'switch', '-q', '-');
+  put(root, 'mine.ts', 'm');
+  git(root, 'add', '.');
+  git(root, 'commit', '-q', '-m', 'mine');
+  git(root, 'merge', '-q', '--no-commit', '--no-ff', 'side');
+  put(root, 'both.ts', 'c');
+  git(root, 'add', 'both.ts');
+  const [caps] = preCommitTasks(['both.ts', 'theirs.ts'], root, () => false);
+  assert.deepEqual(caps, capsOf(['both.ts']));
 });

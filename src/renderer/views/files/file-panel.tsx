@@ -303,7 +303,8 @@ export async function applyBrowserFileAction(change: FileActionChange): Promise<
 }
 
 bindPanelCalls({
-  page,
+  // Read when asked for: file-panel-page.ts is in an import cycle with this module, which may load first.
+  get page() { return page; },
   renderPanel,
   renderTabContent,
   openFileInPanel,

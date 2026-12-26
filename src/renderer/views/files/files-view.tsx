@@ -399,7 +399,13 @@ function isPinnedFilePath(filePath: string): boolean {
 
 // --- Opening a file (files-editor.ts) ---
 
-const editorEnv: EditorEnv = { page, storageKey: FILES_TABS_KEY, paint: paintFiles, isAgentFile: isAgentFilePath };
+const editorEnv: EditorEnv = {
+  // Read when asked for: page.ts is in an import cycle with this module, which may load first.
+  get page() { return page; },
+  storageKey: FILES_TABS_KEY,
+  paint: paintFiles,
+  isAgentFile: isAgentFilePath,
+};
 
 /** The files open when the app last closed, back in the main area when nothing else is in it. */
 export function restoreFilesEditor(): void {

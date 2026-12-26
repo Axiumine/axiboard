@@ -26,9 +26,8 @@ import { createPlanText } from './plan-store-text';
 import { entryAt, markdownOf, snapshotOf, type PlanSnapshot } from './plan-store-view';
 import type { PlanDb } from './plan-types';
 
-export { MAX_ENTRY_TEXT, PlanError } from './plan-store-apply';
-export type { PlanOp } from './plan-store-apply';
-export type { PlanItemView, PhaseView, PlanArchiveCounts, PlanView, PlanSnapshot } from './plan-store-view';
+export * from './plan-store-apply';
+export type * from './plan-store-view';
 
 /** The most changes in one update_plan call or apply-plan-ops. */
 export const MAX_OPS = 200;

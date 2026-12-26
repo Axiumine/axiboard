@@ -44,8 +44,7 @@ import { backUpPlanFiles, fileStamp, isDirectory, lfText, planFilesOf, putAway, 
 import { addToNote, notePending, retireText, type NoteSection } from './plan-migration-note';
 import { backupDir, exportFiles, exportFilesTo, storeOf } from './plan-migration-export';
 
-export { BACKUP_DIR, NOTE_FILE, PLAN_FILES } from './plan-migration-context';
-export type { MigrationResult, PlanFile, PlanMigrationDeps, PlanProject } from './plan-migration-context';
+export * from './plan-migration-context';
 
 // --- Reading the old files ---
 
@@ -282,8 +281,7 @@ type Addition = Extract<PlanOp, { op: 'add_item' | 'add_todo' }> & { done: boole
 
 /** A line the last version did not have: added, or ticked when the plan has it already unticked and the line is ticked. */
 function addedLine(found: InPlan, add: Addition): PlanOp[] {
-  if (!found) return [add];
-  return add.done && !found.done ? [tick(found.id, true)] : [];
+  return found ? [tick(found.id, true)].filter(() => add.done && !found.done) : [add];
 }
 
 /** A tick or an untick made on a line since the last version, on an entry the plan still has. */
@@ -308,10 +306,10 @@ function todoChanges(shot: PlanSnapshot, before: string, text: string): PlanOp[]
 
 type PhaseInPlan = PlanSnapshot['plan']['phases'][number];
 
-/** The tick of the heading of a phase the plan has. */
+/** The tick of the heading of a phase the plan has: one made since the last version, or a new phase's own. */
 function headingChanges(phase: FilePhase, was: FilePhase | undefined, found: PhaseInPlan): PlanOp[] {
-  if (!was) return phase.done === true && found.headingDone !== true ? [tick(found.id, true)] : [];
-  return phase.done !== was.done && phase.done !== null && found.headingDone !== phase.done ? [tick(found.id, phase.done)] : [];
+  const changed = was ? phase.done !== was.done : phase.done === true;
+  return changed && phase.done !== null && found.headingDone !== phase.done ? [tick(found.id, phase.done)] : [];
 }
 
 /** The items of a phase, `ref` naming it in the plan (`found` is undefined for one added now). */

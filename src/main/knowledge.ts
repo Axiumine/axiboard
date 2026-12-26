@@ -36,6 +36,7 @@
 // own settings and program; what init() is handed and what is remembered is in knowledge-state.ts.
 
 import childProcess from 'node:child_process';
+import { fieldsIn } from '../common/unknown-values';
 import { resetState, type Deps } from './knowledge-state';
 import { getSettings, globalSettings, normalizeSettings, settingsFor } from './knowledge-settings';
 import { knowledgeFolders, PROJECT_MODE } from './knowledge-folders';
@@ -68,7 +69,7 @@ const defaultRunGit: RunGit = (cwd, args) => new Promise((resolve) => {
 
 /** What init() is handed, with the app's own for what it leaves out. */
 function depsOf(ctx: KnowledgeContext): Deps {
-  const given = Object.fromEntries(Object.entries(ctx).filter(([, value]) => Boolean(value))) as KnowledgeContext;
+  const given = Object.fromEntries(Object.entries(fieldsIn(ctx)).filter(([, value]) => Boolean(value))) as unknown as KnowledgeContext;
   return {
     log: console,
     emit: () => {},

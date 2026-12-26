@@ -6,6 +6,7 @@
 import childProcess from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import type { Readable, Writable } from 'node:stream';
+import { fieldsOf } from '../common/unknown-values';
 import { createLiveness } from './cbm-liveness';
 import { CbmError } from './cbm-client-protocol';
 
@@ -96,7 +97,7 @@ const spawnNode: SpawnImpl = (command, args, options) => childProcess.spawn(comm
 
 /** The options with their defaults; an option given as undefined takes its default too. */
 function settingsOf(options: CbmClientOptions): Settings {
-  const given = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as CbmClientOptions;
+  const given = Object.fromEntries(Object.entries(fieldsOf(options)).filter(([, value]) => value !== undefined)) as unknown as CbmClientOptions;
   return {
     env: () => process.env,
     spawnImpl: spawnNode,

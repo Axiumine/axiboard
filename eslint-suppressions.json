@@ -8848,34 +8848,19 @@
     }
   },
   "src/renderer/views/pull-requests/detail.tsx": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 2
-    },
     "@typescript-eslint/no-floating-promises": {
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 49
+      "count": 6
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 5
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "complexity": {
-      "count": 11
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {

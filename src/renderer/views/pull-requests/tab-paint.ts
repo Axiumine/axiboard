@@ -3,6 +3,7 @@
 // Painting the Pull Requests tab again after something changed: the list, one
 // row, an open row's detail; and opening a row. tab.tsx gives them out.
 import { present } from '../../../common/present';
+import { prFindPr, prTypingIn, prdState } from './detail-model';
 import type { RowProps } from './list';
 import { prMultiSummaryText, type MultiEntry } from './list-helpers';
 import { prSearchMatch } from './search';
@@ -66,7 +67,7 @@ export function prPaintList(project: Project, state: PrTabState, body: HTMLEleme
   if (prShownRepos(state).length > 1) { prPaintMultiList(project, state, body, list); return; }
   const data = prRepoState(project.id, state, repo.path);
   // Never under the fingers: while a field in the list has the focus, the repaint waits.
-  if (host().typingIn(list)) { data.listPending = true; return; }
+  if (prTypingIn(list)) { data.listPending = true; return; }
   data.listPending = false;
   // Painting again keeps the place: the view scrolls, not the list.
   const scroller = body;
@@ -93,7 +94,7 @@ export function prPaintMultiList(project: Project, state: PrTabState, body: HTML
   const entries = prMultiEntries(project, state);
   // The primary repository holds the "repaint waiting" flag, as the one repository does alone.
   const holder = prRepoState(project.id, state, present(prSelectedRepo(state), 'repository').path);
-  if (host().typingIn(list)) { holder.listPending = true; return; }
+  if (prTypingIn(list)) { holder.listPending = true; return; }
   holder.listPending = false;
   const scroller = body;
   const scrollTop = scroller.scrollTop;
@@ -129,7 +130,7 @@ export function prOpenOnHits(data: PrRepoData, state: PrTabState, pr: Pr): void 
   const search = prSearchOf(state);
   if (!search.terms.length) return;
   const where = prSearchMatch(pr, data.texts.map.get(pr.number) || null, search).where;
-  const d = host().detailState(data, pr);
+  const d = prdState(data, pr);
   if (where.body || where.comments) d.tab = 'conversation';
   else if (where.files.length) d.tab = 'files';
 }
@@ -155,7 +156,7 @@ export function prRepaintItem(project: Project, state: PrTabState, repoPath: str
   const data = prRepoState(project.id, state, repoPath);
   const selector = prItemSelectorFor(state, repoPath, number);
   const item = body.querySelector(selector);
-  const pr = host().findPr(data, number);
+  const pr = prFindPr(data, number);
   if (!item || !pr) return null;
   const key = itemKey(repoPath, number);
   ctl.rowOverrides.set(key, rowProps({ project, state, repoPath }, data, pr));

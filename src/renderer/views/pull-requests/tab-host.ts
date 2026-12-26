@@ -4,7 +4,7 @@
 // import it back (the detail, the page's globals): tab.tsx gives it when it
 // loads, so those modules import neither and no import cycle grows.
 import { present } from '../../../common/present';
-import type { prChangeBaseDialog, prFindPr, prTypingIn, prdState } from './detail';
+import type { prChangeBaseDialog } from './detail';
 import type { pageDeps } from './page-deps';
 import type { listDeps, prActiveBody, prPaint, prRowMenuItems, prSetNotice } from './tab';
 import type { PrTabCtl } from './tab-ctl';
@@ -20,9 +20,6 @@ export type TabHost = {
   /** The controller of a project's tab, if it was drawn. */
   projectController: (projectId: string) => PrTabCtl | undefined;
   changeBase: typeof prChangeBaseDialog;
-  detailState: typeof prdState;
-  findPr: typeof prFindPr;
-  typingIn: typeof prTypingIn;
   /** Paint the open row `item` of a pull request again. */
   redraw: (at: { project: Project; state: PrTabState; repoPath: string }, item: HTMLElement, pr: Pr) => void;
   listDeps: typeof listDeps;

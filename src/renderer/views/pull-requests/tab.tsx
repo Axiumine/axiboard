@@ -42,7 +42,7 @@ import {
 import type { ListDeps } from './list';
 import { prMarkHtml, prSearchWhereText } from './search';
 import { prRemotesKey, prSavedRemote, prSaveRemote } from './saved-remote';
-import { prChangeBaseDialog, prdContext, prdRepaint, prdState, prFindPr, prFlushPending, prTypingIn } from './detail';
+import { prChangeBaseDialog, prdContext, prdRepaint, prFlushPending } from './detail';
 import { PrTabCtl, type PickerSnap } from './tab-ctl';
 import { PullRequestsTab } from './tab-view';
 import { PR_ACTION_COPY, PR_METHOD_LABELS, type PrAction } from './tab-parts';
@@ -265,10 +265,7 @@ bindTabHost({
   controller: body => ctlOf(body),
   projectController: projectId => controllerOfProject.get(projectId),
   changeBase: (project, state, repoPath, pr) => prChangeBaseDialog(project, state, repoPath, pr),
-  detailState: (data, pr) => prdState(data, pr),
-  findPr: (data, number) => prFindPr(data, number),
-  typingIn: el => prTypingIn(el),
-  redraw: ({ project, state, repoPath }, item, pr) => prdRepaint(prdContext(project, state, repoPath, item, pr), pr),
+  redraw: ({ project, state, repoPath }, item, pr) => prdRepaint(prdContext(project, state, repoPath, { item, pr }), pr),
   listDeps,
   rowMenuItems: prRowMenuItems,
   setNotice: prSetNotice,

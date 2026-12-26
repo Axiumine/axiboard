@@ -85,7 +85,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
 
-**Escape.** Every dialog and menu listens for Escape itself (the `ui/` primitives and the views' dialogs), so every open dialog hears it: two open dialogs both close. That is the intended behaviour. The KeymapService's `pushEscapeLayer` (only the top layer hears Escape) exists but is not used: do not adopt it for one dialog alone. Views that listen only while shown (`views/overview/overview.ts`, `views/overview/dock.ts`, `views/sessions-tab/sessions-tab.ts`, `views/git-graph/keyboard.ts`) add and remove their listeners with the view.
+**Escape.** Every dialog and menu listens for Escape itself (the `ui/` primitives and the views' dialogs), so every open dialog hears it: two open dialogs both close. That is the intended behaviour. The KeymapService's `pushEscapeLayer` (only the top layer hears Escape) exists but is not used: do not adopt it for one dialog alone. Views that listen only while shown (`views/overview/overview.ts`, `views/overview/dock.ts`, `views/sessions-tab/view-popover.ts`, `views/git-graph/keyboard.ts`) add and remove their listeners with the view.
 
 ## Overlays and the detached sidebar
 

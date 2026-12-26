@@ -208,7 +208,7 @@ test('a file row shows its letter, its name, the eye on the one last viewed and 
   const state = stateOf();
   const view = withTab(state, <GgFileRow file={file} />);
   fireEvent.click(first(view.container, '.gg-file-row'));
-  expect(mocks.openFileIn).toHaveBeenCalledWith(project, state, view.host, SHOP, 'a.ts', 'diff');
+  expect(mocks.openFileIn).toHaveBeenCalledWith(project, state, view.host, { repo: SHOP, filePath: 'a.ts', kind: 'diff' });
   fireEvent.contextMenu(first(view.container, '.gg-file-row'), { clientX: 3, clientY: 4 });
   expect(mocks.openContextMenu).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: view.host }), expect.any(HTMLElement), { x: 3, y: 4 });
 });

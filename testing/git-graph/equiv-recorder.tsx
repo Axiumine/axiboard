@@ -30,8 +30,11 @@ export const tableStandIns = () => ({
 
 export const detailsStandIns = () => ({
   gitGraphOpenDetails: stub('gitGraphOpenDetails', 3),
-  gitGraphOpenFileDiff: stub('gitGraphOpenFileDiff', 3),
-  gitGraphViewFileAtRevision: stub('gitGraphViewFileAtRevision', 3),
+  // The two openers take what to open as one object: recorded one by one, as the goldens hold the arguments.
+  gitGraphOpenFileDiff: (project: unknown, state: unknown, body: unknown, { repo, filePath, ...options }: Record<string, unknown>) =>
+    stub('gitGraphOpenFileDiff', 3)(project, state, body, repo, filePath, ...(Object.keys(options).length ? [options] : [])),
+  gitGraphViewFileAtRevision: (project: unknown, state: unknown, body: unknown, { repo, file }: Record<string, unknown>) =>
+    stub('gitGraphViewFileAtRevision', 3)(project, state, body, repo, file),
   gitGraphOpenUncommittedWindow: stub('gitGraphOpenUncommittedWindow', 3),
   gitGraphIsUncommittedOpen: () => false,
 });

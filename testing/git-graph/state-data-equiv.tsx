@@ -165,7 +165,7 @@ function installApi(setup: Setup, calls: unknown[]): void {
   Reflect.set(window, 'api', api);
 }
 
-function installPage(setup: Setup): void {
+function installPage(setup: Setup, impl: 'legacy' | 'ts'): void {
   G.__ggStub = (name: string, skipCount: number) => stub(name, skipCount);
   G.selectedProject = () => (setup.inactive ? { id: 'other' } : PROJECT);
   G.projectTab = () => 'git';
@@ -175,6 +175,12 @@ function installPage(setup: Setup): void {
   else G.gitRepoSelectionOf = gitRepoSelectionOf;
   for (const name of SETTINGS_STUBS) {
     G[name] = (...args: unknown[]) => { log.push([name, ...args.map(recorded)]); };
+  }
+  // gitGraphSetFileReviewed takes the file and its mark as one object: recorded one by one too.
+  if (impl === 'ts') {
+    const recorders = { ...G };
+    G.gitGraphSetFileReviewed = (project: unknown, state: unknown, body: unknown, { filePath, reviewed }: Record<string, unknown>) =>
+      invoke(recorders, 'gitGraphSetFileReviewed', project, state, body, filePath, reviewed);
   }
   G.gitGraphVisibleRemotes = (remotes: unknown[]) => remotes;
   G.gitGraphSortRepositories = (repos: unknown[], order: unknown) => { log.push(['sort', order]); return [...repos].reverse(); };
@@ -210,7 +216,7 @@ export function equivSuite(name: string) {
     State.gitGraphTabState.clear();
     const calls: unknown[] = [];
     installApi(setup, calls);
-    installPage(setup);
+    installPage(setup, impl);
     const shown = installMenus(!!setup.menus);
     const m = impl === 'legacy' ? loadLegacy(legacyFile) : TS;
     const body = document.createElement('div');

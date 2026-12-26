@@ -71,6 +71,30 @@ export interface EquivGolden {
   save(): void;
 }
 
+/** Which comparison of the running test comes next: the test's name and a count per test. */
+function slotCounter(): () => { key: string; index: number } {
+  const counters = new Map<string, number>();
+  return () => {
+    const key = expect.getState().currentTestName || '(outside a test)';
+    const index = counters.get(key) ?? 0;
+    counters.set(key, index + 1);
+    return { key, index };
+  };
+}
+
+function readGoldens(name: string, file: string): Record<string, unknown[]> {
+  if (!fs.existsSync(file)) throw new Error(`golden ${name}: missing ${file}; capture it from the legacy files (see equiv-golden.ts)`);
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown[]>;
+}
+
+/** What was captured, written when there is no golden yet or UPDATE_GOLDENS says to. */
+function writeGoldens(file: string, captured: Record<string, unknown[]>): void {
+  if (!Object.keys(captured).length) return;
+  if (fs.existsSync(file) && process.env.UPDATE_GOLDENS !== '1') return;
+  fs.mkdirSync(GOLDEN_DIR, { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(captured, null, 2)}\n`);
+}
+
 /** The recorder of one equivalence test file; `files` are the legacy files it needs. */
 export function equivGolden(name: string, files: string[]): EquivGolden {
   const legacyDir = process.env.GIT_GRAPH_LEGACY_DIR || path.join(import.meta.dirname, '../../legacy');
@@ -78,20 +102,9 @@ export function equivGolden(name: string, files: string[]): EquivGolden {
   const file = path.join(GOLDEN_DIR, `${name}.json`);
   const captured: Record<string, unknown[]> = {};
   let stored: Record<string, unknown[]> | null = null;
-  const counters = new Map<string, number>();
-
-  const testName = (): string => expect.getState().currentTestName || '(outside a test)';
-  const slot = (): { key: string; index: number } => {
-    const key = testName();
-    const index = counters.get(key) ?? 0;
-    counters.set(key, index + 1);
-    return { key, index };
-  };
+  const slot = slotCounter();
   const goldenAt = (key: string, index: number): unknown => {
-    if (!stored) {
-      if (!fs.existsSync(file)) throw new Error(`golden ${name}: missing ${file}; capture it from the legacy files (see equiv-golden.ts)`);
-      stored = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown[]>;
-    }
+    stored ||= readGoldens(name, file);
     const list = stored[key];
     if (!list || index >= list.length) throw new Error(`golden ${name}: no comparison #${index + 1} for "${key}" in ${file}`);
     return list[index];
@@ -126,10 +139,7 @@ export function equivGolden(name: string, files: string[]): EquivGolden {
       return take(legacy);
     },
     save() {
-      if (!capturing || !Object.keys(captured).length) return;
-      if (fs.existsSync(file) && process.env.UPDATE_GOLDENS !== '1') return;
-      fs.mkdirSync(GOLDEN_DIR, { recursive: true });
-      fs.writeFileSync(file, `${JSON.stringify(captured, null, 2)}\n`);
+      if (capturing) writeGoldens(file, captured);
     },
   };
 }

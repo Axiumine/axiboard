@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of a Git Graph record's files, in the tree and in the flat list, as they are drawn. What a click or a right
-// click does comes from details.tsx, as do the page's icons and status letters. A leaf: it imports no module of the view.
+// click does comes from details.tsx, as do the page's icons and status letters. A leaf: it imports no module of the view but for types.
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactElement } from 'react';
 import { Icon } from '../../ui/Icon';
 import type { GgFileChange } from './types';
@@ -54,7 +54,8 @@ export function GgFolderRowView({ row, chevron, folderIcon, onFold }: Readonly<{
 type FileRowProps = Readonly<{
   file: GgFileChange;
   opts: GgFileListOpts;
-  /** The file's A/M/D/R/U letter. */
+  /** The file's status, as text, and its A/M/D/R/U letter. */
+  status: string;
   glyph: string;
   onOpen: () => void;
   onMenu: (e: ReactMouseEvent<HTMLDivElement>) => void;
@@ -62,7 +63,7 @@ type FileRowProps = Readonly<{
 
 /** `opts.codeReview` (`{key, reviewedPaths: Set}` or null/undefined) drives
  * the "still needs review" bold styling. */
-export function GgFileRowView({ file, opts, glyph, onOpen, onMenu }: FileRowProps): ReactElement {
+export function GgFileRowView({ file, opts, status, glyph, onOpen, onMenu }: FileRowProps): ReactElement {
   const depth = opts.depth || 0;
   const codeReview = opts.codeReview;
   const reviewed = !!(codeReview && codeReview.reviewedPaths.has(file.path));
@@ -70,7 +71,7 @@ export function GgFileRowView({ file, opts, glyph, onOpen, onMenu }: FileRowProp
   const eye = opts.lastViewedFilePath === file.path ? <span className="gg-file-eye" title="Most recently viewed">◉</span> : null;
   return (
     <div className={`gg-file-row${rowClass}`} data-gg-kind="file" data-gg-file-path={file.path} style={depthStyle(depth)} onClick={onOpen} onContextMenu={onMenu}>
-      <span className={`gg-file-status gg-file-status-${file.status ?? ''}`}>{glyph}</span>
+      <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span>
       <span className="gg-file-name mono">{opts.name || file.path}</span>
       {eye}
       <GgDiffStat file={file} />

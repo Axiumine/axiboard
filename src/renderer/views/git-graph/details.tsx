@@ -41,10 +41,10 @@ import { gitGraphMaybeAutoCenterDetails } from './details-scroll';
 
 export { gitGraphMaybeAutoCenterDetails };
 
+// --- Shapes of the record the panel shows ---
+
 /** escapeHtml(x) of the legacy: nothing for null and undefined, else the text of x. */
 const text = (value: unknown): string => (value == null ? '' : String(value));
-
-// --- Shapes of the record the panel shows ---
 
 const detailsOf = (state: GgState): GgDetailsData | null => state.detailsData;
 
@@ -270,7 +270,7 @@ export function GgOpenFilePane({ file }: { file: GgOpenFile }): ReactElement {
   const ctx = useGgDraw();
   return (
     <GgOpenFileView
-      file={file} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''}
+      file={file} status={text(file.status)} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''}
       expandIcon={gitGraphIcon('maximize', 13)} windowIcon={gitGraphIcon('popOut', 13)}
       onExpand={() => { if (ctx) gitGraphExpandOpenFile(ctx.state); }}
       onWindow={() => { if (ctx) gitGraphOpenFileWindow(ctx.project, ctx.state); }}
@@ -281,7 +281,7 @@ export function GgOpenFilePane({ file }: { file: GgOpenFile }): ReactElement {
 
 /** A file in a window of its own: its commit and subject, its name, and the slot of its diff. */
 export function GgFileWindow({ file, spec }: { file: GgOpenFile; spec: { label?: string; subject?: string } }): ReactElement {
-  return <GgFileWindowView file={file} spec={spec} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''} />;
+  return <GgFileWindowView file={file} spec={spec} status={text(file.status)} glyph={file.status ? gitGraphFileStatusGlyph(file.status) : ''} />;
 }
 
 /** The expanded file's overlay: its close button and the slot of the viewer (gitGraphEnsureDiffHost). */
@@ -350,7 +350,8 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
       <div className="gg-detail-field"><span className="gg-detail-label">Subject:</span> <GgLinkifiedSubject subject={commit.subject || ''} issueLinking={issueLinking} /></div>
       <div className="gg-detail-field"><span className="gg-detail-label">Parents:</span> <GgParentLinks parents={parents} onMenu={linkMenu} onOpen={openParent} /></div>
       <GgCommitPeople
-        commit={commit} signatureHtml={signatureHtml} authorDate={text(authorDate)} committed={bothDates ? text(commitDate) : null}
+        authorName={text(commit.authorName)} authorEmail={text(commit.authorEmail)} committerName={text(commit.committerName)}
+        signatureHtml={signatureHtml} authorDate={text(authorDate)} committed={bothDates ? text(commitDate) : null}
         avatar={avatarsOn ? <GitGraphAvatar email={commit.authorEmail} url={gitGraphAvatarUrlFor(state, commit.authorEmail)} size={18} source={state} /> : null}
       />
       <div className="gg-detail-body" onContextMenu={bodyMenu} dangerouslySetInnerHTML={{ __html: gitGraphLinkifyBody(commit.body || '', markdownOn) }} />
@@ -440,7 +441,7 @@ export function GgFileRow({ file, opts = {} }: { file: GgFileChange; opts?: GgFi
   const ctx = useGgDraw();
   return (
     <GgFileRowView
-      file={file} opts={opts} glyph={gitGraphFileStatusGlyph(String(file.status))}
+      file={file} opts={opts} status={text(file.status)} glyph={gitGraphFileStatusGlyph(String(file.status))}
       onOpen={() => { if (ctx) gitGraphOpenFileDiff(ctx.project, ctx.state, ctx.body, { repo: gitGraphDetailsRepo(ctx.state), filePath: file.path }); }}
       onMenu={(e) => {
         e.preventDefault();

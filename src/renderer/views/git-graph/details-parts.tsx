@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Git Graph's record panel draws: its placeholders, the head of the Uncommitted Changes, the file open in the
 // record (under the commit's text, in a window of its own, expanded) and the people of a commit. details.tsx gives them
-// the page's icons and what their buttons do. A leaf: it imports no module of the view.
+// the page's icons and what their buttons do. A leaf: it imports only leaves of the view.
 import { Fragment, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
 import { issueUrlOf } from './view-values';
-import type { GgCommitDetail, GgOpenFile } from './types';
+import type { GgOpenFile } from './types';
 
 type UncommittedProps = Readonly<{
   repoPath: string;
@@ -52,6 +52,8 @@ const renamedFrom = (file: GgOpenFile): string => (file.oldPath && file.oldPath 
 
 type OpenFileProps = Readonly<{
   file: GgOpenFile;
+  /** The file's status, as text, and its letter ('' when it has none). */
+  status: string;
   glyph: string;
   expandIcon: string;
   windowIcon: string;
@@ -60,13 +62,13 @@ type OpenFileProps = Readonly<{
   onClose: () => void;
 }>;
 
-export function GgOpenFileView({ file, glyph, expandIcon, windowIcon, onExpand, onWindow, onClose }: OpenFileProps): ReactElement {
+export function GgOpenFileView({ file, status, glyph, expandIcon, windowIcon, onExpand, onWindow, onClose }: OpenFileProps): ReactElement {
   const note = fileNote(file.kind);
   const renamed = renamedFrom(file);
   return (
     <div className="gg-details-diff" id="gg-details-diff">
       <div className="gg-details-diff-head">
-        {glyph ? <span className={`gg-file-status gg-file-status-${file.status ?? ''}`}>{glyph}</span> : null}
+        {glyph ? <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span> : null}
         <span className="gg-details-diff-path mono" title={renamed + file.path}>{renamed + file.path}</span>
         {note ? <span className="gg-details-diff-note">{note}</span> : null}
         <span className="gg-details-diff-actions">
@@ -80,9 +82,9 @@ export function GgOpenFileView({ file, glyph, expandIcon, windowIcon, onExpand, 
   );
 }
 
-type FileWindowProps = Readonly<{ file: GgOpenFile; spec: Readonly<{ label?: string; subject?: string }>; glyph: string }>;
+type FileWindowProps = Readonly<{ file: GgOpenFile; spec: Readonly<{ label?: string; subject?: string }>; status: string; glyph: string }>;
 
-export function GgFileWindowView({ file, spec, glyph }: FileWindowProps): ReactElement {
+export function GgFileWindowView({ file, spec, status, glyph }: FileWindowProps): ReactElement {
   const note = fileNote(file.kind);
   const renamed = renamedFrom(file);
   return (
@@ -90,7 +92,7 @@ export function GgFileWindowView({ file, spec, glyph }: FileWindowProps): ReactE
       <div className="gg-details-diff-head gg-file-window-head">
         {spec.label ? <span className="mono gg-file-window-commit">{spec.label}</span> : null}
         {spec.subject ? <span className="gg-file-window-subject" title={spec.subject}>{spec.subject}</span> : null}
-        {glyph ? <span className={`gg-file-status gg-file-status-${file.status ?? ''}`}>{glyph}</span> : null}
+        {glyph ? <span className={`gg-file-status gg-file-status-${status}`}>{glyph}</span> : null}
         <span className="gg-details-diff-path mono" title={renamed + file.path}>{renamed + file.path}</span>
         {note ? <span className="gg-details-diff-note">{note}</span> : null}
       </div>
@@ -100,7 +102,9 @@ export function GgFileWindowView({ file, spec, glyph }: FileWindowProps): ReactE
 }
 
 type PeopleProps = Readonly<{
-  commit: GgCommitDetail;
+  authorName: string;
+  authorEmail: string;
+  committerName: string;
   /** The author's avatar, when avatars are on. */
   avatar: ReactNode;
   authorDate: string;
@@ -110,19 +114,19 @@ type PeopleProps = Readonly<{
 }>;
 
 /** Who wrote a commit, when, and who committed it. */
-export function GgCommitPeople({ commit, avatar, authorDate, committed, signatureHtml }: PeopleProps): ReactElement {
+export function GgCommitPeople({ authorName, authorEmail, committerName, avatar, authorDate, committed, signatureHtml }: PeopleProps): ReactElement {
   return (
     <>
       <div className="gg-detail-field">
         <span className="gg-detail-label">Author:</span>{' '}
         {avatar}
-        {commit.authorName ?? ''}{' <'}<a className="gg-link" href={`mailto:${commit.authorEmail ?? ''}`}>{commit.authorEmail ?? ''}</a>{'>'}
+        {authorName}{' <'}<a className="gg-link" href={`mailto:${authorEmail}`}>{authorEmail}</a>{'>'}
       </div>
       <div className="gg-detail-field">
         <span className="gg-detail-label">Date:</span> {authorDate}
         {committed === null ? null : <>{' '}<span className="gg-detail-secondary">(committed {committed})</span></>}
       </div>
-      <div className="gg-detail-field"><span className="gg-detail-label">Committer:</span>{' '}{commit.committerName ?? ''}<Icon svg={signatureHtml} /></div>
+      <div className="gg-detail-field"><span className="gg-detail-label">Committer:</span>{' '}{committerName}<Icon svg={signatureHtml} /></div>
     </>
   );
 }

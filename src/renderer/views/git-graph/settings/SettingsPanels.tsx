@@ -182,9 +182,14 @@ function RemoteRow({ remote, visible, icon, act }: { remote: { name: string; url
   );
 }
 
+/** A checkbox row of a panel: its handler is there only when the panel's actions are. */
+function checkboxRows(act: object | null) {
+  return (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
+}
+
 /** The rows of the Repository Settings' checkboxes: `row` with its own handler, `plain` for a toggle that is only persisted. */
 function repositoryRows(act: RepositoryActions | null) {
-  const row = (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
+  const row = checkboxRows(act);
   const plain = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.displayToggle(key, on));
   return { row, plain };
 }
@@ -284,7 +289,7 @@ const patchChoice = (act: GlobalActions | null, key: string) => (act ? (value: s
 function GraphSections({ prefs, act }: Readonly<{ prefs: GlobalPrefsView; act: GlobalActions | null }>) {
   const colours = (prefs.graphColours || []).join('\n');
   const columns = prefs.columnVisibility;
-  const row = (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
+  const row = checkboxRows(act);
   const choice = (key: string) => patchChoice(act, key);
   return (
     <>
@@ -312,7 +317,7 @@ export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: Global
   const where = ctx ? gitGraphSettingsActionContext(ctx) : null;
   const act: GlobalActions | null = where ? gitGraphGlobalActions(where.project, where.state, where.body) : null;
   const advanced = useRef<HTMLTextAreaElement>(null);
-  const row = (id: string, label: string, checked: boolean, onChange?: (checked: boolean) => void) => <CheckboxRow id={id} label={label} checked={checked} onChange={act ? onChange : undefined} />;
+  const row = checkboxRows(act);
   const choice = (key: string) => patchChoice(act, key);
   const flag = (id: string, label: string, checked: boolean, key: string) => row(id, label, checked, on => act && act.patch({ [key]: on }));
   return (

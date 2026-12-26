@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The goldens' scenarios of the branch, tag, stash, remote and user details dialogs (dialogs.scenarios.ts).
-import { REMOTES, call, show, CANCEL, primary, type Scenario } from './dialogs.scenarios-kit';
+import { REMOTES, call, show, CANCEL, primary, type Scenario } from './dialogs-kit.scenarios';
 
 export const REPOSITORY_SCENARIOS: Record<string, Scenario> = {
   // --- Branches ---

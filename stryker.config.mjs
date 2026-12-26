@@ -46,6 +46,7 @@ export default {
     'src/renderer/views/dialogs/**/*.{ts,tsx}',
     'src/renderer/views/transcript/**/*.{ts,tsx}',
     'src/renderer/views/web/**/*.{ts,tsx}',
+    'src/renderer/views/task-manager/**/*.{ts,tsx}',
     '!src/renderer/**/*.test.{ts,tsx}',
     '!src/renderer/**/*.scenarios.{ts,tsx}',
     '!src/renderer/**/*.generated.*',

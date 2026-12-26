@@ -222,3 +222,13 @@ describe('snoozing', () => {
     expect(env.renderProjectList).not.toHaveBeenCalled();
   });
 });
+
+describe('attaching a folder as a worktree', () => {
+  test('a project with no slug asks for the branch with no example, and nothing is attached without one', async () => {
+    env.showPromptDialog.mockResolvedValue(null);
+    env.projectBranchName = () => null;
+    await flowsOf().attachFolderFlow(project(), 'worktree', '/demo/libs');
+    expect(env.showPromptDialog).toHaveBeenCalledWith({ title: 'Branch for libs', label: 'Branch name', confirm: 'Attach' });
+    expect(env.loadProjects).not.toHaveBeenCalled();
+  });
+});

@@ -392,8 +392,6 @@
     "src/renderer/views/project-files/search.golden.test.tsx::TS2532": 10,
     "src/renderer/views/project-files/search.golden.test.tsx::TS2722": 7,
     "src/renderer/views/project-files/search.tsx::TS2412": 1,
-    "src/renderer/views/project-flows/flows.ts::TS2379": 2,
-    "src/renderer/views/project-flows/flows.ts::TS2412": 1,
     "src/renderer/views/project-page/PlanRows.tsx::TS2375": 1,
     "src/renderer/views/project-page/PlanRows.tsx::TS2412": 1,
     "src/renderer/views/projects/ProjectList.tsx::TS2769": 1,

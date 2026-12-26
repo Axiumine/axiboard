@@ -11,6 +11,7 @@ import { phaseItemPrompt, phasePrompt, todoPrompt, type Phase, type PlanItem, ty
 import { hasArchive, keepShowsArchived, phaseKey, shelvesOf, showsArchived } from '@/projects/plan';
 import { act } from '@/projects/queries';
 import { useProjectUi } from '@/projects/ui-store';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { FactoryMark } from '../factory/FactoryMark';
 import { Sheet } from '../Sheet';
@@ -19,11 +20,14 @@ import type { StartRequest } from './StartSheet';
 import { Section, SectionLink } from './Section';
 import { Sought } from './Sought';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
+import type { PlanChange } from '@axiboard/shared/remote/dto';
 
 /** Which part of the plan data a section shows: the phases or the todos. */
 export type PlanPart = 'plan' | 'todos';
 type File = PlanPart;
 type Selected = { file: File; item: PlanItem; phase?: Phase };
+/** A line that is ticked or rewritten: an item, a todo, or a phase's heading. */
+type Line = Pick<PlanItem, 'line' | 'text' | 'id'>;
 
 /**
  * The plan's phases (`part` 'plan') or the todos ('todos'): tick, add, edit, or
@@ -74,8 +78,20 @@ export function PlanSection({ projectId, data, part, onChanged, onStart, onRevea
     try { await act(method, params); } catch (err: any) { Alert.alert('That did not work', err.message); }
     onChanged();
   };
-  // The text seen on the line goes along: the computer changes nothing if the plan moved meanwhile.
-  const tick = (file: File, item: { line: number; text: string }, done: boolean) => run('set-plan-item', [projectId, file, item.line, done, item.text]);
+  // By its id where the computer takes changes by id and keeps one for the line (Axiboard 1.6). Else by the number of the
+  // line, with the text seen on it: an older computer changes nothing if the plan moved meanwhile.
+  const byId = useCapability('apply-plan-ops');
+  const apply = (change: PlanChange) => run('apply-plan-ops', [projectId, [change]]);
+  const tick = (file: File, item: Line, done: boolean) => (byId && item.id
+    ? apply({ op: 'set_done', id: item.id, done })
+    : run('set-plan-item', [projectId, file, item.line, done, item.text]));
+  const rewrite = (file: File, item: Line, text: string) => (byId && item.id
+    ? apply({ op: 'set_text', id: item.id, text })
+    : run('edit-plan-item', [projectId, file, item.line, text, item.text]));
+  // The computer picks the phase a new item of the plan goes into, so that one is never added by id.
+  const add = (file: File, text: string) => (byId && file === 'todos'
+    ? apply({ op: 'add_todo', text })
+    : run('append-plan-item', [projectId, file, text]));
   const isOpen = (phase: Phase) => open[phaseKey(phase)] ?? (!phase.archivedAt && phase.line === plan.next?.line);
   const toggleArchived = () => { keepShowsArchived(!showArchived); setShowArchived(!showArchived); };
 
@@ -93,13 +109,14 @@ export function PlanSection({ projectId, data, part, onChanged, onStart, onRevea
   const todoRow = (item: PlanItem) => (
     <ItemRow key={item.id ?? item.line} item={item} mark={mark('todo', item.id, item.done)} onTick={(done) => tick('todos', item, done)} onLongPress={() => setSelected({ file: 'todos', item })} />
   );
+  const headingOf = (phase: Phase): PlanItem => ({ line: phase.line, text: phase.title, done: phase.done, id: phase.id });
   const phaseRow = (phase: Phase) => phase.single ? (
     <ItemRow
       key={phaseKey(phase)}
-      item={{ line: phase.line, text: phase.title, done: phase.done }}
+      item={headingOf(phase)}
       mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)}
-      onTick={(done) => tick('plan', { line: phase.line, text: phase.title }, done)}
-      onLongPress={() => setSelected({ file: 'plan', item: { line: phase.line, text: phase.title, done: phase.done }, phase })}
+      onTick={(done) => tick('plan', headingOf(phase), done)}
+      onLongPress={() => setSelected({ file: 'plan', item: headingOf(phase), phase })}
     />
   ) : (
     <Sought key={phaseKey(phase)} isWanted={!!planPhase && planPhase.id === phase.id} onReveal={reveal}>
@@ -110,7 +127,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart, onRevea
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen(phase) }}
       >
-        <Check done={phase.done} onPress={() => tick('plan', { line: phase.line, text: phase.title }, !phase.done)} />
+        <Check done={phase.done} onPress={() => tick('plan', headingOf(phase), !phase.done)} />
         <Text style={[styles.phaseTitle, phase.done && styles.doneText]} numberOfLines={2}>{phase.title}</Text>
         {mark('plan', phase.id, phase.done || !!phase.archivedAt)}
         <Text style={styles.count}>{phase.ticked}/{phase.items.length}</Text>
@@ -174,7 +191,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart, onRevea
           // By its id: an archive is kept by a computer that has the plan in its database.
           ...(hasArchive(data) && selectedPhase.id ? [{
             label: selectedPhase.archivedAt ? 'Unarchive' : 'Archive',
-            onPress: () => { run('apply-plan-ops', [projectId, [{ op: selectedPhase.archivedAt ? 'unarchive' : 'archive', id: selectedPhase.id }]]); },
+            onPress: () => { apply({ op: selectedPhase.archivedAt ? 'unarchive' : 'archive', id: selectedPhase.id }); },
           }] : []),
         ] : []}
         onClose={() => setSelectedPhase(null)}
@@ -184,14 +201,14 @@ export function PlanSection({ projectId, data, part, onChanged, onStart, onRevea
         title="Edit"
         initialValue={editing?.item.text || ''}
         onClose={() => setEditing(null)}
-        onSubmit={(text) => { if (editing && text && text !== editing.item.text) run('edit-plan-item', [projectId, editing.file, editing.item.line, text, editing.item.text]); }}
+        onSubmit={(text) => { if (editing && text && text !== editing.item.text) rewrite(editing.file, editing.item, text); }}
       />
       <TextPrompt
         visible={!!adding}
         title={adding === 'todos' ? 'New todo' : 'Add to the plan'}
         confirm="Add"
         onClose={() => setAdding(null)}
-        onSubmit={(text) => { if (adding && text) run('append-plan-item', [projectId, adding, text]); }}
+        onSubmit={(text) => { if (adding && text) add(adding, text); }}
       />
     </>
   );

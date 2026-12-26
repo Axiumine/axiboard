@@ -85,7 +85,9 @@ import { SESSION_DRAG_TYPE, sessionDragSources, sessionDropTargets } from './ses
 import type { DragHost } from './session-drag';
 import { openTabSessions } from './tab-sessions';
 import { isShellSession, tabSwitching } from './tab-switching';
+import type { SwitchHost } from './tab-switching';
 import { viewPopover } from './view-popover';
+import type { PopoverHost } from './view-popover';
 import type { ProjectOrId, RunningWork, SessionsTabState, TabProject, TabSession } from './sessions-tab-types';
 
 export { chatHostSource, SESSION_DRAG_TYPE };
@@ -180,7 +182,7 @@ export function projectCardsOpen(projectOrId: ProjectOrId): boolean {
 
 // ---- Switching (tab-switching.ts) ----
 
-const switches = tabSwitching({
+const switchHost: SwitchHost = {
   own: () => own,
   working: inWorkingPage,
   enterWorking: project => working.enter(project),
@@ -199,7 +201,9 @@ const switches = tabSwitching({
   },
   projectIdOf: session => projectForSession(session)?.project?.id,
   chatShown,
-});
+};
+
+const switches = tabSwitching(switchHost);
 
 export const { showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards } = switches;
 
@@ -397,7 +401,7 @@ export async function stopProjectSessions(project: TabProject | null | undefined
 
 // ---- Filter & view (view-popover.ts) ----
 
-export const { toggleSessionsViewPopover, onSessionsViewOutside, onSessionsViewKey, closeSessionsViewPopover } = viewPopover({
+const popoverHost: PopoverHost = {
   state: sessionsTab,
   own: () => own,
   markBarView: open => renderSessionsBar({ viewOpen: open }),
@@ -406,7 +410,9 @@ export const { toggleSessionsViewPopover, onSessionsViewOutside, onSessionsViewK
     show: at => showOverviewPanelIn(at),
     hide: from => hideOverviewPanelIn(from),
   },
-});
+};
+
+export const { toggleSessionsViewPopover, onSessionsViewOutside, onSessionsViewKey, closeSessionsViewPopover } = viewPopover(popoverHost);
 
 // ---- Drag a session into the split (session-drag.ts) ----
 

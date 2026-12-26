@@ -114,14 +114,14 @@ function AddToSplit({ disabled, onAdd }: Readonly<{ disabled: boolean; onAdd: Se
   );
 }
 
-interface BarProps {
+interface ToolsProps {
   state: SessionsBarState;
   actions: SessionsBarActions;
-  search?: CardsSearchActions;
+  search: CardsSearchActions | undefined;
 }
 
 /** What the cards' view has in the bar: the search, the sort, "Filter & view" and Re-sort. */
-function CardsTools({ state, actions, search }: Readonly<BarProps>) {
+function CardsTools({ state, actions, search }: Readonly<ToolsProps>) {
   return (
     <div className="ax-tools ax-cards-tools">
       <CardsSearch search={search} />
@@ -158,7 +158,7 @@ function CardsTools({ state, actions, search }: Readonly<BarProps>) {
   );
 }
 
-export function SessionsBar({ state, actions, search }: Readonly<BarProps>) {
+export function SessionsBar({ state, actions, search }: Readonly<{ state: SessionsBarState; actions: SessionsBarActions; search?: CardsSearchActions }>) {
   return (
     <>
       <div className="ax-seg" role="group" aria-label="Show the sessions as" onClick={actions.onSegClick}>

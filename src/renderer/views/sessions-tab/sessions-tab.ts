@@ -75,14 +75,14 @@ import { closeSessionOverview, ensureOverviewPrefs, isSessionOverviewOpen, openS
 import { getOverviewSearch, hideOverviewPanelIn, overviewPanel, showOverviewPanelIn, typeOverviewSearch } from '../overview/panel';
 import { hideAllViewers } from '../plans/controller';
 import { enterWorking, showProjectOverview } from '../project-page/routing';
-import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import { activeElementInPage } from '../sidebar/owner-document';
 import { tileIds } from '../tiles/tile-layout-model';
 import { placeTileDrop, placeTileSplit, tileDropTargetAt, tileState } from '../tiles/tile-view';
 import { SessionsBar, initialSessionsBarState } from './SessionsBar';
 import type { SessionsBarActions, SessionsBarState, SessionsTabMode } from './SessionsBar';
 import { chatHostSource, chatShown, syncChatView } from './chat-sync';
-import { SESSION_DRAG_TYPE, sessionDragSources, sessionDropTargets } from './session-drag';
-import type { DragHost } from './session-drag';
+import { SESSION_DRAG_TYPE, listenForSessionDrags, sessionDragSources, sessionDropTargets } from './session-drag';
+import type { DragHost, SessionDrop } from './session-drag';
 import { openTabSessions } from './tab-sessions';
 import { isShellSession, tabSwitching } from './tab-switching';
 import type { SwitchHost } from './tab-switching';
@@ -90,7 +90,8 @@ import { viewPopover } from './view-popover';
 import type { PopoverHost } from './view-popover';
 import type { ProjectOrId, RunningWork, SessionsTabState, TabProject, TabSession } from './sessions-tab-types';
 
-export { chatHostSource, SESSION_DRAG_TYPE };
+export { chatHostSource } from './chat-sync';
+export { SESSION_DRAG_TYPE } from './session-drag';
 
 // ---- What the projects views and the project flows make at install, read when a function runs ----
 
@@ -205,7 +206,10 @@ const switchHost: SwitchHost = {
 
 const switches = tabSwitching(switchHost);
 
-export const { showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards } = switches;
+export const showProjectCards = (project: TabProject | null | undefined): void => switches.showProjectCards(project);
+export const showProjectTerminal = (project: TabProject | null | undefined, sessionId: string | null = null): void => switches.showProjectTerminal(project, sessionId);
+export const showProjectChat = (project: TabProject | null | undefined, sessionId: string | null = null): void => switches.showProjectChat(project, sessionId);
+export const leaveProjectCards = (projectId: string | null, sessionId: string | null): void => switches.leaveProjectCards(projectId, sessionId);
 
 // ---- The bar ----
 
@@ -412,7 +416,12 @@ const popoverHost: PopoverHost = {
   },
 };
 
-export const { toggleSessionsViewPopover, onSessionsViewOutside, onSessionsViewKey, closeSessionsViewPopover } = viewPopover(popoverHost);
+const popover = viewPopover(popoverHost);
+
+export const toggleSessionsViewPopover = (anchor: HTMLElement): void => popover.toggleSessionsViewPopover(anchor);
+export const onSessionsViewOutside = (e: Event): void => popover.onSessionsViewOutside(e);
+export const onSessionsViewKey = (e: KeyboardEvent): void => popover.onSessionsViewKey(e);
+export const closeSessionsViewPopover = (): void => popover.closeSessionsViewPopover();
 
 // ---- Drag a session into the split (session-drag.ts) ----
 
@@ -425,37 +434,30 @@ const dragHost: DragHost = {
   drop: (targetId, id, side) => placeTileDrop(targetId, id, side),
 };
 
-export const { canDropSession, startSessionDrag, armSessionRowDrag, disarmSessionRowDrag, onSessionRowDragStart } = sessionDragSources(dragHost);
-export const {
-  sessionDropHint, hideSessionDropHint, sessionDropAt, isSessionDragOverTerminals, onSessionDragPass, onSessionDragOver,
-  onSessionDrop, endSessionDrag, onSessionDragLeaveWindow,
-} = sessionDropTargets(dragHost);
+const sources = sessionDragSources(dragHost);
+const targets = sessionDropTargets(dragHost);
 
-// The row-drag listeners (on this document and the sidebar window's), added when the page is ready.
-let rowDragStops: Array<() => void> = [];
+export const canDropSession = (id: string | null | undefined, targetId: string | null | undefined): boolean => sources.canDropSession(id, targetId);
+export const startSessionDrag = (e: DragEvent, id: string | null | undefined): void => sources.startSessionDrag(e, id);
+export const armSessionRowDrag = (e: MouseEvent): void => sources.armSessionRowDrag(e);
+export const disarmSessionRowDrag = (): void => sources.disarmSessionRowDrag();
+export const onSessionRowDragStart = (e: DragEvent): void => sources.onSessionRowDragStart(e);
+export const sessionDropHint = (): HTMLElement => targets.sessionDropHint();
+export const hideSessionDropHint = (): void => targets.hideSessionDropHint();
+export const sessionDropAt = (e: DragEvent): SessionDrop | null => targets.sessionDropAt(e);
+export const isSessionDragOverTerminals = (e: DragEvent): boolean => targets.isSessionDragOverTerminals(e);
+export const onSessionDragPass = (e: DragEvent): void => targets.onSessionDragPass(e);
+export const onSessionDragOver = (e: DragEvent): void => targets.onSessionDragOver(e);
+export const onSessionDrop = (e: DragEvent): void => targets.onSessionDrop(e);
+export const endSessionDrag = (): void => targets.endSessionDrag();
+export const onSessionDragLeaveWindow = (e: DragEvent): void => targets.onSessionDragLeaveWindow(e);
 
 /** What the classic script did on DOMContentLoaded: the bar, and the drag listeners. */
 export function onSessionsTabPageReady(): void {
   if (own.sessionsTabUnavailable()) return;
   own.buildSessionsBar();
   // The listeners call the module's functions through `own`, as the classic script's called its own page globals.
-  const page = own;
-  // Added once the page is ready, after the sidebar bridge: the rows of a detached sidebar are dragged too.
-  const drag = (type: string, handler: (event: DragEvent) => void, capture = false): (() => void) =>
-    listenOnBothWindows('document', type, handler, { capture });
-  for (const stop of rowDragStops) stop();
-  rowDragStops = [
-    drag('mousedown', page.armSessionRowDrag as (event: DragEvent) => void, true),
-    drag('mouseup', page.disarmSessionRowDrag as (event: DragEvent) => void, true),
-    drag('dragstart', page.onSessionRowDragStart),
-    // Before the terminals' own drop handling (files dropped as paths).
-    drag('dragenter', page.onSessionDragPass, true),
-    drag('dragleave', page.onSessionDragPass, true),
-    drag('dragleave', page.onSessionDragLeaveWindow),
-    drag('dragover', page.onSessionDragOver, true),
-    drag('drop', page.onSessionDrop, true),
-    drag('dragend', page.endSessionDrag, true),
-  ];
+  listenForSessionDrags(own);
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----

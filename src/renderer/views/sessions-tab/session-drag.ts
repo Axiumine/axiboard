@@ -8,6 +8,7 @@
 import { present } from '../../../common/present';
 import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
+import { listenOnBothWindows } from '../sidebar/owner-document';
 import { tileDropRect, tileDropSide } from '../tiles/tile-layout-model';
 import type { placeTileDrop, tileDropTargetAt } from '../tiles/tile-view';
 import { knownSession, openTabSessions } from './tab-sessions';
@@ -15,7 +16,7 @@ import type { Rect, SessionsTabState, TabSession, TerminalEntry } from './sessio
 
 export const SESSION_DRAG_TYPE = 'application/x-axiboard-session';
 
-interface Drop { targetId: string; side: string; rect: Rect }
+export interface SessionDrop { targetId: string; side: string; rect: Rect }
 
 /** The drag's functions, as the calls between them go. */
 interface DragCalls {
@@ -23,7 +24,7 @@ interface DragCalls {
   startSessionDrag(e: DragEvent, id: string | undefined): void;
   sessionDropHint(): HTMLElement;
   hideSessionDropHint(): void;
-  sessionDropAt(e: DragEvent): Drop | null;
+  sessionDropAt(e: DragEvent): SessionDrop | null;
   isSessionDragOverTerminals(e: DragEvent): boolean;
   endSessionDrag: () => void;
   disarmSessionRowDrag(): void;
@@ -91,7 +92,7 @@ function hideSessionDropHint(): void {
 }
 
 /** The drop under the pointer: { targetId, side, rect } when this drag may go there, else null. */
-function dropAt({ state, own, targetAt }: DragHost, e: DragEvent): Drop | null {
+function dropAt({ state, own, targetAt }: DragHost, e: DragEvent): SessionDrop | null {
   const id = state.dragId;
   if (!id) return null;
   const target = targetAt(present(elementOf(e.target), 'element under the pointer'));
@@ -182,7 +183,7 @@ export function sessionDropTargets(host: DragHost) {
   return {
     sessionDropHint,
     hideSessionDropHint,
-    sessionDropAt: (e: DragEvent): Drop | null => dropAt(host, e),
+    sessionDropAt: (e: DragEvent): SessionDrop | null => dropAt(host, e),
     isSessionDragOverTerminals: (e: DragEvent): boolean => isOverTerminals(host, e),
     /** dragenter and dragleave over the terminals stop here: a terminal would mark itself as a file drop. */
     onSessionDragPass: (e: DragEvent): void => { if (own().isSessionDragOverTerminals(e)) e.stopPropagation(); },
@@ -196,4 +197,32 @@ export function sessionDropTargets(host: DragHost) {
     /** The pointer left the window during a drag: no half is lit. */
     onSessionDragLeaveWindow: (e: DragEvent): void => { if (state.dragId && !e.relatedTarget) own().hideSessionDropHint(); },
   };
+}
+
+/** What the listeners call: the drag's functions by their page names. */
+type RowDragPage =
+  Record<'armSessionRowDrag' | 'disarmSessionRowDrag', (e: MouseEvent) => void>
+  & Record<'onSessionRowDragStart' | 'onSessionDragPass' | 'onSessionDragLeaveWindow' | 'onSessionDragOver' | 'onSessionDrop', (e: DragEvent) => void>
+  & { endSessionDrag: () => void };
+
+// The row-drag listeners (on this document and the sidebar window's).
+let rowDragStops: Array<() => void> = [];
+
+/** Added once the page is ready, after the sidebar bridge: the rows of a detached sidebar are dragged too. */
+export function listenForSessionDrags(page: RowDragPage): void {
+  const drag = (type: string, handler: (event: DragEvent) => void, capture = false): (() => void) =>
+    listenOnBothWindows('document', type, handler, { capture });
+  for (const stop of rowDragStops) stop();
+  rowDragStops = [
+    drag('mousedown', page.armSessionRowDrag, true),
+    drag('mouseup', page.disarmSessionRowDrag, true),
+    drag('dragstart', page.onSessionRowDragStart),
+    // Before the terminals' own drop handling (files dropped as paths).
+    drag('dragenter', page.onSessionDragPass, true),
+    drag('dragleave', page.onSessionDragPass, true),
+    drag('dragleave', page.onSessionDragLeaveWindow),
+    drag('dragover', page.onSessionDragOver, true),
+    drag('drop', page.onSessionDrop, true),
+    drag('dragend', page.endSessionDrag, true),
+  ];
 }

@@ -1729,12 +1729,6 @@
     }
   },
   "src/main/git-graph-service.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 1
     },
@@ -1742,52 +1736,25 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "@typescript-eslint/require-await": {
       "count": 1
     },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 1
-    },
     "complexity": {
-      "count": 5
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
+      "count": 2
     },
     "no-empty": {
       "count": 5
     },
-    "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/different-types-comparison": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/hashing": {
       "count": 2
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
     }
   },
   "src/main/git.ts": {

@@ -14,219 +14,23 @@
 //
 // Boundary note: this module does not check whether folderPath is attached
 // to a project — that check happens one layer up, in projects.js, exactly
-// like it already does for projectGitDiff.
+// like it already does for projectGitDiff.//
+// Here are the wiring, the avatars, the action dispatcher and the repository watcher. Its parts: git-graph-reads.ts,
+// git-graph-config.ts, git-graph-preferences.ts, git-graph-pseudo.ts, git-graph-state.ts (what init() hands over).
 
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { buildRevspec, namedRefs, selectedRefs } from './git-graph-selection';
-import { buildUncommitted, workingTreeStatus } from './git-graph-uncommitted';
-import type { GraphChangedFile, GraphUncommitted, UncommittedGit } from './git-graph-uncommitted';
-import { readWorkingFile } from './git-graph-working-file';
-import { untrackedLineCounts } from './git-untracked-stats';
-import { fieldsOf, messageOf, isList } from '../common/unknown-values';
+import { workingTreeStatus } from './git-graph-uncommitted';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 import { statusOnce } from './status-once';
 import { cancelRunning } from './cancel-running';
-
-// --- Types ---
-
-type Dict = Record<string, unknown>;
-type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Validator = (value: unknown) => boolean;
-
-export interface GraphLogger {
-  info?: (...args: unknown[]) => void;
-}
-
-type SendFn = (channel: string, ...args: unknown[]) => void;
-
-/** The settings store (db.js getSetting/setSetting). */
-export interface GraphDb {
-  getSetting(key: string): unknown;
-  setSetting(key: string, value: unknown): unknown;
-}
-
-export interface GraphCommit {
-  hash: string;
-  shortHash: string;
-  parents: string[];
-  authorName: string;
-  authorEmail: string;
-  authorDate: string;
-  committerName: string;
-  committerEmail: string;
-  commitDate: string;
-  subject: string;
-  isHead?: boolean;
-  refs?: { heads: string[]; remotes: Array<{ remote: string; name: string }>; tags: string[] };
-  kind?: 'stash' | 'uncommitted';
-  stashIndex?: number | null;
-}
-
-export interface GraphStash {
-  hash: string;
-  index: number | null;
-  branch: string | null;
-  message: string;
-  date: string;
-  baseCommitHash: string | null;
-}
-
-export interface GraphRefs {
-  heads: Array<{ name: string; hash: string; isHead?: boolean; upstream?: string | null }>;
-  remotes: Array<{ remote: string; name: string; hash: string }>;
-  tags: Array<{ name: string; hash: string; annotated?: boolean }>;
-}
-
-export interface GraphRemote {
-  name: string;
-  url: string | null;
-  pushUrl: string | null;
-}
-
-/** The part of git.js this module shells out through. */
-export interface GraphGit extends UncommittedGit {
-  logWithParents(dir: string, opts: { revspec: string[]; order: string; skip: number; limit: number; useMailmap?: boolean }): Promise<GraphCommit[]>;
-  forEachRef(dir: string): Promise<GraphRefs>;
-  stashList(dir: string): Promise<GraphStash[]>;
-  blobAtRevision(dir: string, rev: string, relPath: string): Promise<string>;
-  rootCommitHashes(dir: string): Promise<string[]>;
-  userDetails(dir: string): Promise<unknown>;
-  remoteList(dir: string): Promise<GraphRemote[]>;
-  gitCommonDir(dir: string): Promise<string>;
-}
-
-export interface GraphActionEntry {
-  run?: (dir: string, params: Dict, opts: { signal: AbortSignal; onProgress: (text: string) => void }) => unknown;
-}
-
-/** The part of git-actions.js this module uses. */
-export interface GraphGitActions {
-  ACTIONS?: Record<string, GraphActionEntry | undefined>;
-  assertSafePositionalArg?: (value: unknown, kind?: string) => string;
-}
-
-export interface GraphAvatars {
-  getAvatarUrl(email: string, opts: { originUrl: string | null; repoConfig: GraphRepoConfig }): Promise<string | null>;
-  clearCache(): unknown;
-}
-
-export interface GraphServiceInitContext {
-  db?: GraphDb | null;
-  log?: GraphLogger | null;
-  send?: SendFn;
-  git?: GraphGit | null;
-  gitActions?: GraphGitActions | null;
-  avatars?: GraphAvatars | null;
-  actionTimeoutMs?: number;
-  networkActionTimeoutMs?: number;
-  commitActionTimeoutMs?: number;
-  repoWatchPollMs?: number;
-  repoWatchDebounceMs?: number;
-  repoWatchIdleSweepMs?: number;
-  repoWatchStatusDebounceMs?: number;
-  repoWatchIdleMaxMs?: number;
-}
-
-export interface GraphIssueLinking {
-  regex?: string;
-  url?: string;
-  useGlobally?: boolean;
-}
-
-export interface GraphRepoConfig {
-  showRemoteBranches: boolean;
-  showRemoteHeads: boolean;
-  showStashes: boolean;
-  showTags: boolean;
-  showCommitsOnlyReferencedByTags: boolean;
-  showUncommittedChanges: boolean;
-  showUntrackedFiles: boolean;
-  includeCommitsMentionedByReflogs: boolean;
-  onlyFollowFirstParent: boolean;
-  muteMergeCommits: boolean;
-  muteNonAncestors: boolean;
-  commitsOrder: 'date' | 'author-date' | 'topo';
-  useMailmap: boolean;
-  signCommits: boolean;
-  signTags: boolean;
-  onLoadScrollToHead: boolean;
-  onLoadShowCheckedOutBranch: boolean;
-  onLoadShowSpecificBranches: string[];
-  customDisplayName: string | null;
-  perRemoteVisibility: Record<string, boolean>;
-  issueLinking: GraphIssueLinking | null;
-  pullRequestProvider: Dict | null;
-  branchDropdownSelection: 'all' | string[];
-  columnWidths: Record<string, number>;
-  commitDetailsPanelHeight: number | null;
-  fetchAvatars: boolean | null;
-  fetchAndPrune: boolean;
-  fetchAndPruneTags: boolean;
-  showSignatureStatus: boolean;
-  fileEncoding: string;
-  rootCommitHashes: string[];
-  trustedExternalConfig: boolean;
-  trustedExternalConfigHash: string | null;
-  codeReview: Dict;
-  avatarsSelfHostedGitLabHost: string | null;
-}
-
-export interface GraphGlobalPrefs {
-  dateFormat: string;
-  dateType: string;
-  graphStyle: string;
-  graphColours: string[];
-  columnVisibility: { date: boolean; author: boolean; commit: boolean };
-  referenceLabelAlignment: string;
-  combineLocalAndRemoteBranchLabels: boolean;
-  fetchAvatars: boolean;
-  contextMenuActionsVisibility: Dict;
-  repositoryDropdownOrder: string;
-  markdownRendering: boolean;
-  enhancedAccessibility: boolean;
-  graphUncommittedChangesStyle: string;
-  commitDetailsView: { location: string; autoCenter: boolean };
-  fileViewType: string;
-  compactFolders: boolean;
-  dialogDefaults: Dict;
-  customBranchGlobPatterns: string[];
-  customPullRequestProviders: Array<{ name: string; templateUrl: string }>;
-  customEmojiShortcodeMappings: Dict;
-  initialLoad: number;
-  loadMore: number;
-  loadMoreAutomatically: boolean;
-}
-
-/** Options of getProjectGitGraph, as the renderer sends them. */
-export interface GraphOptions {
-  limit?: number | string;
-  skip?: number | string;
-  order?: string;
-  branches?: string[] | null;
-  tags?: string[] | null;
-  showRemote?: boolean;
-  showTags?: boolean;
-  showStashes?: boolean;
-  showUncommittedChanges?: boolean;
-  includeReflogCommits?: boolean;
-  firstParentOnly?: boolean;
-  refsUnchanged?: boolean;
-}
-
-interface InterleaveOptions {
-  stashes?: GraphStash[];
-  uncommitted?: GraphUncommitted | null;
-  headHash?: string | null;
-}
-
-const EMPTY_TREE_HASH = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'; // git's well-known empty-tree constant
-const EXTERNAL_CONFIG_FILE = '.axiboard-git-graph.json';
-const EXTERNAL_CONFIG_MAX_BYTES = 64 * 1024;
-const EXTERNAL_CONFIG_FIELDS = ['issueLinking', 'pullRequestProvider', 'customDisplayName'];
-
-const GLOBAL_PREFS_KEY = 'gitGraph.preferences';
-const repoConfigKey = (folderPath: string): string => `gitGraph.repo:${folderPath}`;
+import { getGitGraphRepoConfig } from './git-graph-config';
+import { getGitGraphGlobalPreferences } from './git-graph-preferences';
+import { graph } from './git-graph-state';
+import type {
+  Dict, GraphAvatars, GraphGit, GraphGitActions, GraphRemote, GraphServiceInitContext,
+} from './git-graph-types';
 
 const NETWORK_ACTION_IDS = new Set(['fetchRemote', 'fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pullCurrentBranch', 'pushBranch']);
 const REFS_WALK_MAX_ENTRIES = 20_000;
@@ -245,117 +49,15 @@ let REPO_WATCH_IDLE_SWEEP_MS = 5 * 60 * 1000;
 let REPO_WATCH_STATUS_DEBOUNCE_MS = 700;
 let REPO_WATCH_IDLE_MAX_MS = 15 * 60 * 1000;
 
-// Axiboard's own palette for lanes 1-4, extended
-// with additional hues for lanes 5-12 rather than upstream's own values.
-const DEFAULT_GRAPH_COLOURS: string[] = [
-  '#69c47c', '#df7180', '#e0aa63', '#8992dc',
-  '#5fb3d9', '#c77dd1', '#9fd15a', '#e08fb0',
-  '#6fa8e0', '#d1a5e0', '#7fd1b8', '#e0c05f',
-];
-
-export const DEFAULT_REPO_CONFIG = Object.freeze<GraphRepoConfig>({
-  showRemoteBranches: true,
-  showRemoteHeads: true,
-  showStashes: true,
-  showTags: true,
-  showCommitsOnlyReferencedByTags: true,
-  showUncommittedChanges: true,
-  showUntrackedFiles: true,
-  includeCommitsMentionedByReflogs: false,
-  onlyFollowFirstParent: false,
-  muteMergeCommits: true,
-  muteNonAncestors: false,
-  commitsOrder: 'date',
-  useMailmap: false,
-  signCommits: false,
-  signTags: false,
-  onLoadScrollToHead: false,
-  onLoadShowCheckedOutBranch: false,
-  onLoadShowSpecificBranches: [],
-  customDisplayName: null,
-  perRemoteVisibility: {},
-  issueLinking: null,
-  pullRequestProvider: null,
-  branchDropdownSelection: 'all',
-  columnWidths: {},
-  commitDetailsPanelHeight: null,
-  fetchAvatars: null,
-  fetchAndPrune: false,
-  fetchAndPruneTags: false,
-  showSignatureStatus: false,
-  fileEncoding: 'utf8',
-  rootCommitHashes: [],
-  trustedExternalConfig: false,
-  trustedExternalConfigHash: null,
-  codeReview: {},
-  // A self-hosted GitLab host the user has
-  // explicitly confirmed for this repo. Never auto-derived from the remote
-  // origin URL — see git-graph-avatars.js.
-  avatarsSelfHostedGitLabHost: null,
-});
-
-export const DEFAULT_GLOBAL_PREFS = Object.freeze<GraphGlobalPrefs>({
-  dateFormat: 'date-time',
-  dateType: 'author',
-  graphStyle: 'rounded',
-  graphColours: DEFAULT_GRAPH_COLOURS,
-  columnVisibility: { date: true, author: true, commit: true },
-  referenceLabelAlignment: 'normal',
-  combineLocalAndRemoteBranchLabels: true,
-  fetchAvatars: false,
-  contextMenuActionsVisibility: {},
-  repositoryDropdownOrder: 'attachmentOrder',
-  markdownRendering: true,
-  enhancedAccessibility: false,
-  graphUncommittedChangesStyle: 'openAtUncommitted',
-  commitDetailsView: { location: 'inline', autoCenter: true },
-  fileViewType: 'tree',
-  compactFolders: true,
-  dialogDefaults: {
-    addTag: { type: 'lightweight', pushToRemote: false },
-    createBranch: { checkOut: false },
-    cherryPick: { noCommit: false, recordOrigin: false },
-    merge: { noFastForward: true, noCommit: false, squashCommits: false, squashMessageFormat: 'default' },
-    pullBranch: { noFastForward: false, noCommit: false, squashCommits: false, squashMessageFormat: 'default' },
-    rebase: { ignoreDate: true },
-    resetCurrentBranchToCommit: { mode: 'mixed' },
-    resetUncommittedChanges: { mode: 'mixed' },
-    stashUncommittedChanges: { includeUntracked: true },
-    applyStash: { reinstateIndex: false },
-    popStash: { reinstateIndex: false },
-    deleteBranch: { forceDelete: false },
-    fetchRemote: { prune: false, pruneTags: false },
-    fetchIntoLocalBranch: { forceFetch: false },
-    cleanUntracked: { removeDirectories: false },
-    pushBranch: { setUpstream: true, force: 'none' },
-    referenceInputSpaceSubstitution: 'none',
-  },
-  customBranchGlobPatterns: [],
-  customPullRequestProviders: [],
-  customEmojiShortcodeMappings: {},
-  initialLoad: 300,
-  loadMore: 100,
-  loadMoreAutomatically: true,
-});
-
-let db: GraphDb | null;
-let log: GraphLogger;
-let send: SendFn;
-let git: GraphGit;
 let gitActionsOverride: GraphGitActions | null | undefined;
 let avatarsOverride: GraphAvatars | null | undefined;
 
-function store(): GraphDb {
-  if (!db) throw new TypeError('git-graph-service: not initialised with a db');
-  return db;
-}
-
 /** Wire dependencies. Mirrors projects.js's init(ctx) so tests can inject fakes. */
 export function init(ctx: GraphServiceInitContext = {}): void {
-  db = ctx.db || null;
-  log = ctx.log || console;
-  send = typeof ctx.send === 'function' ? ctx.send : (() => {});
-  git = ctx.git || (require('./git') as GraphGit);
+  graph.db = ctx.db || null;
+  graph.log = ctx.log || console;
+  graph.send = typeof ctx.send === 'function' ? ctx.send : (() => {});
+  graph.git = ctx.git || (require('./git') as GraphGit);
   gitActionsOverride = ctx.gitActions || null;
   avatarsOverride = ctx.avatars || null;
   if (ctx.actionTimeoutMs) DEFAULT_ACTION_TIMEOUT_MS = ctx.actionTimeoutMs;
@@ -376,706 +78,7 @@ function loadGitActions(): GraphGitActions {
   if (gitActionsOverride) return gitActionsOverride;
   return require('./git-actions') as GraphGitActions;
 }
-
-// --- Shared positional-argument validation for the read endpoints below ---
-// Every rev/hash/remote read-endpoint argument here goes through the same
-// discipline as git-actions.js's mutating whitelist — so this
-// delegates to git-actions.js's real assertSafePositionalArg(value, kind)
-// (the single choke point it defines for exactly this), falling back to an
-// equivalent local baseline only if that module is unavailable (e.g. a
-// stubbed gitActions in a unit test that doesn't care about this specific
-// behaviour). This is intentionally the *same* function, not a second copy
-// left to drift from it.
-const HASH_RE = /^[0-9a-f]{4,40}$/i;
-const REF_BASELINE_INVALID_RE = /[\x00-\x1f\x7f]|\.\.|@\{|(^\/)|(\/$)|(\.lock$)/;
-
-function localAssertSafePositionalArg(value: unknown, kind: string): string {
-  const label = kind;
-  if (typeof value !== 'string' || value.length === 0) throw new Error(`${label}: a value is required`);
-  if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
-  if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
-  if (kind === 'hash') {
-    if (!HASH_RE.test(value)) throw new Error(`${label}: '${value}' is not a valid commit hash`);
-  } else if (REF_BASELINE_INVALID_RE.test(value)) {
-    throw new Error(`${label}: '${value}' is not a valid reference name`);
-  }
-  return value;
-}
-
-function assertSafePositionalArg(value: unknown, kind: string): string {
-  try {
-    const shared = loadGitActions().assertSafePositionalArg;
-    if (typeof shared === 'function') return shared(value, kind);
-  } catch { /* git-actions.js unavailable (or a test stub without it) — use the local baseline */ }
-  return localAssertSafePositionalArg(value, kind);
-}
-
-function assertRev(value: unknown, label = 'revision'): string {
-  return assertSafePositionalArg(value, label);
-}
-
-function assertHash(value: unknown, _label = 'hash'): string {
-  return assertSafePositionalArg(value, 'hash');
-}
-
-/** Path-traversal containment for a repo-relative file path touching the real worktree. */
-function safeRelative(dir: string, relPath: unknown, label = 'path'): { absolute: string; relative: string } {
-  if (typeof relPath !== 'string' || !relPath) throw new Error(`${label} is required`);
-  const normalized = relPath.replace(/\\/g, '/');
-  const absolute = path.resolve(dir, normalized);
-  const relative = path.relative(dir, absolute);
-  if (!relative || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
-    throw new Error(`${label} is outside the repository`);
-  }
-  return { absolute, relative: relative.split(path.sep).join('/') };
-}
-
-// --- Pseudo-commit synthesis ---
-//
-// Turns a Stash/Uncommitted entry into a commit-shaped row for display. Not
-// wired into getProjectGitGraph below: that endpoint's paging (skip/hasMore)
-// is defined purely in terms of real commits, and the renderer already does
-// its own equivalent merge once it has the real commits plus the separate
-// `stashes`/`uncommitted` fields — doing it here too would show every stash
-// and the working-tree row twice. Kept as a plain, independently-tested
-// formatter in case a future single-page (non-paginated) endpoint wants the
-// same row shape without re-deriving it.
-
-export function synthesizeStashPseudoCommit(stash: GraphStash): GraphCommit {
-  return {
-    hash: stash.hash,
-    shortHash: stash.hash.slice(0, 7),
-    parents: stash.baseCommitHash ? [stash.baseCommitHash] : [],
-    authorName: stash.branch ? `stash@{${stash.index}} on ${stash.branch}` : `stash@{${stash.index}}`,
-    authorEmail: '',
-    authorDate: stash.date,
-    committerName: '',
-    committerEmail: '',
-    commitDate: stash.date,
-    subject: stash.message,
-    isHead: false,
-    refs: { heads: [], remotes: [], tags: [] },
-    kind: 'stash',
-    stashIndex: stash.index,
-  };
-}
-
-export function synthesizeUncommittedPseudoCommit(headHash: string | null | undefined, uncommitted: GraphUncommitted | null | undefined): GraphCommit {
-  const now = new Date().toISOString();
-  return {
-    hash: '#uncommitted',
-    shortHash: '#uncommit',
-    parents: headHash ? [headHash] : [],
-    authorName: '*',
-    authorEmail: '',
-    authorDate: now,
-    committerName: '*',
-    committerEmail: '',
-    commitDate: now,
-    subject: `Uncommitted Changes (${uncommitted ? uncommitted.changeCount : 0})`,
-    isHead: false,
-    refs: { heads: [], remotes: [], tags: [] },
-    kind: 'uncommitted',
-  };
-}
-
-/** Merge stash/uncommitted pseudo-commits into the loaded commit window. */
-export function interleavePseudoCommits(commits: GraphCommit[], { stashes = [], uncommitted = null, headHash = null }: InterleaveOptions = {}): GraphCommit[] {
-  const byHash = new Map(commits.map((c, i) => [c.hash, i]));
-  const out = commits.slice();
-  // Insert each stash directly above its base commit's row, when that base
-  // commit is actually part of this loaded window. A stash whose base commit
-  // is outside the current page is still reported in `stashes` (for the
-  // stash list / menus) but is not mis-positioned into this page's rows —
-  // a documented simplification, not silently wrong placement.
-  const insertions: Array<{ at: number; commit: GraphCommit }> = [];
-  for (const stash of stashes) {
-    const pseudo = synthesizeStashPseudoCommit(stash);
-    const idx = stash.baseCommitHash == null ? undefined : byHash.get(stash.baseCommitHash);
-    if (idx !== undefined) insertions.push({ at: idx, commit: pseudo });
-  }
-  insertions.sort((a, b) => a.at - b.at);
-  let offset = 0;
-  for (const { at, commit } of insertions) {
-    out.splice(at + offset, 0, commit);
-    offset += 1;
-  }
-  if (uncommitted) {
-    out.unshift(synthesizeUncommittedPseudoCommit(headHash, uncommitted));
-  }
-  return out;
-}
-
-// --- Read endpoints ---
-
-/** Current HEAD commit hash, or null on an unborn HEAD. Works whether HEAD is attached or detached. */
-async function currentHeadHash(dir: string): Promise<string | null> {
-  try { return await git.run(['--no-optional-locks', 'rev-parse', 'HEAD'], dir); } catch { return null; }
-}
-
-/** A repository's refs, and the ones the graph's options select. Load More keeps the refs the window has: they are read only for a selection by name. */
-async function readRefs(dir: string, opts: GraphOptions): Promise<{ known: GraphRefs | null; selected: GraphRefs }> {
-  const named = namedRefs(opts).map(name => assertRev(name, 'branch or tag'));
-  const known = !opts.refsUnchanged || named.length ? await git.forEachRef(dir) : null;
-  return { known, selected: selectedRefs(known, opts) };
-}
-
-/** getProjectGitGraph — assembles commits+refs+stashes+uncommitted, paged. */
-export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
-  const limit = Math.max(1, Math.min(5000, Number(opts.limit) || 300));
-  const skip = Math.max(0, Number(opts.skip) || 0);
-  const order = opts.order === 'author-date' || opts.order === 'topo' ? opts.order : 'date';
-
-  const { known, selected } = await readRefs(dir, opts);
-  const revspec = buildRevspec(opts, selected);
-  const [raw, headHash] = await Promise.all([
-    revspec ? git.logWithParents(dir, { revspec, order, skip, limit: limit + 1 }) : [],
-    currentHeadHash(dir),
-  ]);
-  const hasMore = raw.length > limit;
-  const commits = raw.slice(0, limit);
-
-  let refs: GraphRefs | null = null;
-  if (!opts.refsUnchanged) {
-    refs = known;
-    // The refs go back whole (the dropdown lists them all) but for the tags
-    // while "Show Tags" is off; the commits are labelled with the selected ones.
-    if (refs && opts.showTags === false) refs.tags = [];
-    applyRefsToCommits(commits, refs && selected, headHash);
-  } else {
-    markHead(commits, headHash);
-  }
-
-  let stashes: GraphStash[] = [];
-  if (opts.showStashes !== false) {
-    try { stashes = await git.stashList(dir); } catch (err) { log.info?.('[git-graph] stashList failed', messageOf(err)); }
-  }
-
-  let uncommitted: GraphUncommitted | null = null;
-  if (opts.showUncommittedChanges !== false) {
-    try { uncommitted = await buildUncommitted(git, dir); } catch (err) { log.info?.('[git-graph] uncommitted diff failed', messageOf(err)); }
-  }
-
-  // `commits` here is real commits only — see the note above
-  // synthesizeStashPseudoCommit for why the stash/uncommitted rows aren't
-  // merged into it at this layer.
-  return { ok: true, commits, refs, stashes, uncommitted, hasMore };
-}
-
-function markHead(commits: GraphCommit[], headHash: string | null): void {
-  if (!headHash) return;
-  const c = commits.find(item => item.hash === headHash);
-  if (c) c.isHead = true;
-}
-
-// forEachRef (git.js) reports `isHead` per local-branch entry, but that
-// only tells us *which branch* is checked out, not the commit HEAD actually
-// points at while detached — so commit-level isHead is always derived from
-// the separately rev-parsed headHash, never from refs.heads[].isHead.
-function applyRefsToCommits(commits: GraphCommit[], refs: GraphRefs | null, headHash: string | null): void {
-  if (!refs) return;
-  const byHash = new Map(commits.map(c => [c.hash, c]));
-  for (const head of refs.heads) {
-    const c = byHash.get(head.hash);
-    if (c) {
-      c.refs = c.refs || { heads: [], remotes: [], tags: [] };
-      c.refs.heads.push(head.name);
-    }
-  }
-  for (const remote of refs.remotes) {
-    const c = byHash.get(remote.hash);
-    if (c) {
-      c.refs = c.refs || { heads: [], remotes: [], tags: [] };
-      c.refs.remotes.push({ remote: remote.remote, name: remote.name });
-    }
-  }
-  for (const tag of refs.tags) {
-    const c = byHash.get(tag.hash);
-    if (c) {
-      c.refs = c.refs || { heads: [], remotes: [], tags: [] };
-      c.refs.tags.push(tag.name);
-    }
-  }
-  markHead(commits, headHash);
-}
-
-async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull: unknown): Promise<GraphChangedFile[]> {
-  const fromRevision = assertRev(fromRev, 'fromRev');
-  const uncommitted = toRevOrNull === null || toRevOrNull === '#uncommitted' || toRevOrNull === undefined;
-  const toArgs = uncommitted ? [] : [assertRev(toRevOrNull, 'toRev')];
-
-  // `git diff` never reports a file it has no tracked blob for on either
-  // side, so a plain diff against the working tree always omits untracked
-  // files — listed here separately and merged in below, the same way
-  // buildUncommitted() already does for the Uncommitted Changes row's own
-  // file count.
-  const [nameStatusRaw, numstatRaw, untrackedRaw] = await Promise.all([
-    git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--name-status', '-z', fromRevision, ...toArgs], dir),
-    git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', '--numstat', '-z', fromRevision, ...toArgs], dir),
-    uncommitted
-      ? git.run(['-c', 'core.quotepath=false', '--no-optional-locks', 'ls-files', '--others', '--exclude-standard', '-z'], dir)
-      : Promise.resolve(''),
-  ]);
-
-  const statusByPath = new Map<string, GraphChangedFile>(), byName: ReadonlyMap<string | undefined, GraphChangedFile> = statusByPath; // a row cut short names none
-  const nsFields = nameStatusRaw.split('\0').filter(Boolean);
-  for (let i = 0; i < nsFields.length; i += 1) {
-    const code = nsFields[i];
-    if (!/^[AMDRCU]/.test(code)) continue;
-    let filePath = nsFields[++i];
-    let oldPath: string | null = null;
-    if (/^[RC]/.test(code)) { oldPath = filePath; filePath = nsFields[++i]; }
-    const kind = code[0] === 'A' ? 'added' : code[0] === 'D' ? 'deleted'
-      : code[0] === 'R' ? 'renamed' : code[0] === 'C' ? 'renamed'
-      : code[0] === 'U' ? 'conflicted' : 'modified';
-    statusByPath.set(filePath, { path: filePath, oldPath, status: kind, insertions: 0, deletions: 0 });
-  }
-
-  const nsNum = numstatRaw.split('\0').filter(Boolean);
-  for (let i = 0; i < nsNum.length; i += 1) {
-    const insRaw = nsNum[i];
-    const parts = insRaw.split('\t');
-    const ins = parts[0], del = parts[1];
-    let filePath: string | undefined = parts[2];
-    if (filePath === undefined) { filePath = nsNum[++i]; }
-    let oldPath: string | undefined;
-    if (filePath === '' || filePath === undefined) { oldPath = nsNum[++i]; filePath = nsNum[++i]; }
-    const entry = byName.get(filePath) || byName.get(oldPath);
-    if (entry) {
-      entry.insertions = ins === '-' ? 0 : Number(ins) || 0;
-      entry.deletions = del === '-' ? 0 : Number(del) || 0;
-    }
-  }
-
-  if (uncommitted) {
-    const untracked = untrackedRaw.split('\0').filter(filePath => filePath && !statusByPath.has(filePath));
-    const lines = await untrackedLineCounts(dir, untracked);
-    for (const filePath of untracked) {
-      statusByPath.set(filePath, { path: filePath, oldPath: null, status: 'untracked', insertions: lines.get(filePath) ?? 0, deletions: 0 });
-    }
-  }
-
-  return [...statusByPath.values()];
-}
-
-export async function getGitGraphCommitDetail(dir: string, hash: unknown) {
-  const commitHash = assertHash(hash, 'hash');
-  const fields = ['%H', '%h', '%P', '%an', '%ae', '%aI', '%cn', '%ce', '%cI', '%s'].join('%x00');
-  const raw = await git.run(['--no-optional-locks', 'log', '-1', '--no-color', '--no-show-signature', `--pretty=format:${fields}%x00%b`, commitHash], dir);
-  const parts = raw.split('\0');
-  const [rawHash, shortHash, parentsRaw, authorName, authorEmail, authorDate, committerName, committerEmail, commitDate, subject] = parts;
-  const body = parts.slice(10).join('\0');
-  const parents = parentsRaw ? parentsRaw.split(' ').filter(Boolean) : [];
-  const fromRev = parents[0] || EMPTY_TREE_HASH;
-  const files = await diffNameStatusAndStat(dir, fromRev, rawHash);
-  return {
-    ok: true,
-    commit: {
-      hash: rawHash, shortHash, parents,
-      authorName, authorEmail, authorDate,
-      committerName, committerEmail, commitDate,
-      subject, body,
-      isHead: false,
-      refs: { heads: [], remotes: [], tags: [] },
-    },
-    files,
-  };
-}
-
-export async function getGitGraphCompareDetail(dir: string, fromHash: unknown, toHash?: unknown) {
-  assertHash(fromHash, 'fromHash');
-  if (toHash !== null && toHash !== undefined) assertHash(toHash, 'toHash');
-  const files = await diffNameStatusAndStat(dir, fromHash, toHash ?? null);
-  return { ok: true, files };
-}
-
-export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPath: unknown) {
-  const revision = assertRev(rev, 'rev');
-  const { relative } = safeRelative(dir, relPath, 'path');
-  const content = await git.blobAtRevision(dir, revision, relative);
-  return { ok: true, content };
-}
-
-export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, toRevOrNull: unknown, relPath: unknown) {
-  const fromRevision = assertRev(fromRev, 'fromRev');
-  const { relative, absolute } = safeRelative(dir, relPath, 'path');
-  let oldContent: string;
-  try { oldContent = await git.blobAtRevision(dir, fromRevision, relative); } catch { oldContent = ''; }
-
-  let newContent: string;
-  if (toRevOrNull === null || toRevOrNull === undefined) {
-    const working = await readWorkingFile(absolute);
-    if ('error' in working) return { ok: false, error: working.error };
-    newContent = working.content;
-  } else {
-    const toRevision = assertRev(toRevOrNull, 'toRev');
-    try { newContent = await git.blobAtRevision(dir, toRevision, relative); } catch { newContent = ''; }
-  }
-  return { ok: true, oldContent, newContent };
-}
-
-// --- Repo config ---
-
-function readExternalConfigFile(dir: string): object | null {
-  try {
-    const file = path.join(dir, EXTERNAL_CONFIG_FILE);
-    const stat = fs.statSync(file);
-    if (!stat.isFile() || stat.size > EXTERNAL_CONFIG_MAX_BYTES) return null;
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch { return null; }
-}
-
-function pickExternalFields(raw: object): Dict {
-  const out: Dict = {};
-  for (const key of EXTERNAL_CONFIG_FIELDS) if (key in raw) out[key] = Reflect.get(raw, key);
-  return out;
-}
-
-/** A stable digest of the picked external fields, so a later commit that changes
- * .axiboard-git-graph.json can be told apart from the exact content a user
- * already reviewed and trusted — the trust gate below is keyed on this
- * content, not just on which repo occupies this path — see
- * trustGitGraphRepoConfig/getGitGraphRepoConfig. */
-function hashExternalFields(fields: Dict): string {
-  return crypto.createHash('sha256').update(JSON.stringify(fields)).digest('hex');
-}
-
-/** `a` comes from the stored config: what is not a list there holds no hash. */
-function sameHashSet(a: unknown, b: string[] | null | undefined): boolean {
-  const sortedA = [...(isList(a) ? a : [])].sort().join(',');
-  const sortedB = [...(b || [])].sort().join(',');
-  return sortedA === sortedB;
-}
-
-/**
- * The persisted base config, identity-checked but with the
- * external-file merge NOT yet applied. Every writer (setGitGraphRepoConfig,
- * trustGitGraphRepoConfig) must build on *this*, never on
- * getGitGraphRepoConfig's own return value — that one may already have the
- * external file's fields merged in, and persisting that merged view back
- * would bake a trusted file's contents permanently into the stored config,
- * surviving even after trust is later revoked.
- */
-async function getStoredRepoConfigBase(dir: string): Promise<GraphRepoConfig> {
-  const saved = store().getSetting(repoConfigKey(dir));
-  const stored = fieldsOf(saved);
-  let rootHashes: string[];
-  try { rootHashes = await git.rootCommitHashes(dir); } catch (err) {
-    // A git that gave no answer is not a repository with no commits: what is
-    // stored stays as it is, and nothing is written, for the repository that
-    // holds this path is not known.
-    log.info?.('[git-graph] root commits unreadable', messageOf(err));
-    return { ...DEFAULT_REPO_CONFIG, ...stored };
-  }
-
-  if (!saved || !sameHashSet(stored.rootCommitHashes, rootHashes)) {
-    // No stored config yet, or a different repository now occupies this path
-    // — never inherit its settings.
-    const fresh = { ...DEFAULT_REPO_CONFIG, rootCommitHashes: rootHashes };
-    store().setSetting(repoConfigKey(dir), fresh);
-    return fresh;
-  }
-  return { ...DEFAULT_REPO_CONFIG, ...stored, rootCommitHashes: rootHashes };
-}
-
-/** Each repository's reads and writes of its config under way, as the last of them. */
-const configTurns = new Map<string, Promise<unknown>>();
-
-/**
- * One read or write of a repository's config at a time, in the order they were
- * asked for. Each waits for git, so two ticks in a row in the Branches dropdown
- * could otherwise be stored the second one first, or without the first one.
- */
-function inConfigOrder<T>(dir: string, run: () => Promise<T>): Promise<T> {
-  const turn = (configTurns.get(dir) || Promise.resolve()).then(run);
-  configTurns.set(dir, turn.catch(() => {}));
-  return turn;
-}
-
-/** Read RepoConfig, re-checking repo identity before trusting the cache. */
-export function getGitGraphRepoConfig(dir: string) {
-  return inConfigOrder(dir, () => readRepoConfig(dir));
-}
-
-/** Stores `change` over a repository's config, and answers with the config as it then is. */
-function changeRepoConfig(dir: string, change: Dict) {
-  return inConfigOrder(dir, async () => {
-    const current = await getStoredRepoConfigBase(dir);
-    store().setSetting(repoConfigKey(dir), { ...current, ...change });
-    return readRepoConfig(dir);
-  });
-}
-
-async function readRepoConfig(dir: string) {
-  const base = await getStoredRepoConfigBase(dir);
-  let trusted = base.trustedExternalConfig;
-  let config: GraphRepoConfig = base;
-  if (trusted) {
-    const ext = readExternalConfigFile(dir);
-    if (ext) {
-      const picked = pickExternalFields(ext);
-      if (hashExternalFields(picked) === base.trustedExternalConfigHash) {
-        config = { ...base, ...picked };
-      } else {
-        // The file has changed since the user actually reviewed and trusted
-        // it — a further commit could just as easily be a supply-chain
-        // compromise as a legitimate edit, so trust does not silently carry
-        // over to new content. Revert to untrusted and drop the stale hash,
-        // so gitGraphShowTrustRepoConfigDialog runs again on the new content.
-        trusted = false;
-        config = { ...base, trustedExternalConfig: false, trustedExternalConfigHash: null };
-        store().setSetting(repoConfigKey(dir), config);
-      }
-    }
-  }
-  return { ok: true, config, trusted };
-}
-
-// --- Patch validation — every field the view round-trips through
-// setGitGraphRepoConfig/setGitGraphGlobalPreferences is checked against a
-// known-field allow-list and a light type check before it's ever persisted,
-// so a caller's typo (or a stale/renamed field from an older build) fails
-// loudly instead of quietly living on forever in a stored blob nothing reads
-// back. This is deliberately shallow (one predicate per field, no schema
-// library) — the fields here are plain, already-enumerated in DEFAULT_REPO_
-// CONFIG/DEFAULT_GLOBAL_PREFS above, so a full schema would just restate
-// that table a second time. ---
-
-const isBoolean: Validator = (v) => typeof v === 'boolean';
-const isBooleanOrNull: Validator = (v) => v === null || typeof v === 'boolean';
-const isFiniteNumber: Validator = (v) => typeof v === 'number' && Number.isFinite(v);
-const isFiniteNumberOrNull: Validator = (v) => v === null || isFiniteNumber(v);
-const isNonEmptyString: Validator = (v) => typeof v === 'string';
-const isStringOrNull: Validator = (v) => v === null || typeof v === 'string';
-const isPlainObject = (v: unknown): v is Dict => !!v && typeof v === 'object' && !Array.isArray(v);
-const isArrayOfStrings: Validator = (v) => isList(v) && v.every((item) => typeof item === 'string');
-const isEnumOf = (...values: string[]): Validator => (v) => values.some((known) => known === v);
-
-/** {name: string, templateUrl: string}[] — git-graph.customPullRequestProviders. */
-const isCustomPullRequestProviderList: Validator = (v) => isList(v)
-  && v.every((entry) => isPlainObject(entry) && typeof entry.name === 'string' && typeof entry.templateUrl === 'string');
-
-const REPO_CONFIG_VALIDATORS: Record<string, Validator> = {
-  showRemoteBranches: isBoolean,
-  showRemoteHeads: isBoolean,
-  showStashes: isBoolean,
-  showTags: isBoolean,
-  showCommitsOnlyReferencedByTags: isBoolean,
-  showUncommittedChanges: isBoolean,
-  showUntrackedFiles: isBoolean,
-  includeCommitsMentionedByReflogs: isBoolean,
-  onlyFollowFirstParent: isBoolean,
-  muteMergeCommits: isBoolean,
-  muteNonAncestors: isBoolean,
-  commitsOrder: isEnumOf('date', 'author-date', 'topo'),
-  useMailmap: isBoolean,
-  signCommits: isBoolean,
-  signTags: isBoolean,
-  onLoadScrollToHead: isBoolean,
-  onLoadShowCheckedOutBranch: isBoolean,
-  onLoadShowSpecificBranches: isArrayOfStrings,
-  customDisplayName: isStringOrNull,
-  perRemoteVisibility: (v) => isPlainObject(v) && Object.values(v).every(isBoolean),
-  issueLinking: (v) => v === null || (isPlainObject(v)
-    && (v.regex === undefined || typeof v.regex === 'string')
-    && (v.url === undefined || typeof v.url === 'string')
-    && (v.useGlobally === undefined || isBoolean(v.useGlobally))),
-  pullRequestProvider: (v) => v === null || isPlainObject(v),
-  branchDropdownSelection: (v) => v === 'all' || isArrayOfStrings(v),
-  columnWidths: (v) => isPlainObject(v) && Object.values(v).every(isFiniteNumber),
-  commitDetailsPanelHeight: isFiniteNumberOrNull,
-  fetchAvatars: isBooleanOrNull,
-  fetchAndPrune: isBoolean,
-  fetchAndPruneTags: isBoolean,
-  showSignatureStatus: isBoolean,
-  fileEncoding: isNonEmptyString,
-  codeReview: isPlainObject,
-};
-
-/** Fields a patch may carry but that are never taken from it directly —
- * validated as "known" but silently stripped, not type-checked or rejected here.
- * avatarsSelfHostedGitLabHost is here for a different reason than the other
- * two: it's meant to require its own one-time confirmation of exactly which
- * host commit-author emails will be sent to (see setGitGraphAvatarsSelfHostedGitLabHost
- * below), so the generic patch channel — reachable from any script running in
- * the renderer — must never be able to set it, confirmed or not. */
-const REPO_CONFIG_SERVER_MANAGED_FIELDS = new Set<string>(['rootCommitHashes', 'trustedExternalConfig', 'trustedExternalConfigHash', 'avatarsSelfHostedGitLabHost']);
-
-const SELF_HOSTED_GITLAB_HOST_RE = /^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/;
-
-/**
- * Sets RepoConfig.avatarsSelfHostedGitLabHost directly, bypassing the generic
- * setGitGraphRepoConfig patch path entirely — the only way this field is ever
- * written. Callers (main.js's IPC handler) must only reach this after the
- * user has actually confirmed, in a real dialog naming this exact host, that
- * this repo's commit-author email addresses may be sent to it for avatar
- * lookup; this function itself only validates the host's shape, it does not
- * (and cannot, from here) confirm anything.
- */
-export async function setGitGraphAvatarsSelfHostedGitLabHost(dir: string, host: unknown) {
-  if (host !== null && (typeof host !== 'string' || !SELF_HOSTED_GITLAB_HOST_RE.test(host))) {
-    throw new Error(`'${host}' is not a valid host name`);
-  }
-  return changeRepoConfig(dir, { avatarsSelfHostedGitLabHost: host });
-}
-
-function validateRepoConfigPatch(patch: Dict | null | undefined): void {
-  const source: Dict = patch || {};
-  for (const key of Object.keys(source)) {
-    if (REPO_CONFIG_SERVER_MANAGED_FIELDS.has(key)) continue;
-    if (!(key in DEFAULT_REPO_CONFIG)) throw new Error(`Unknown Git Graph repository setting: '${key}'`);
-    const value = source[key];
-    const isValid = REPO_CONFIG_VALIDATORS[key];
-    if (value !== undefined && isValid && !isValid(value)) throw new Error(`Invalid value for Git Graph repository setting '${key}'`);
-  }
-}
-
-export async function setGitGraphRepoConfig(dir: string, patch: Dict = {}) {
-  validateRepoConfigPatch(patch);
-  const safePatch = { ...patch };
-  for (const key of REPO_CONFIG_SERVER_MANAGED_FIELDS) delete safePatch[key];
-  return changeRepoConfig(dir, safePatch);
-}
-
-export async function trustGitGraphRepoConfig(dir: string, trusted: unknown) {
-  // Pin trust to the exact content the user is reviewing right now (in
-  // gitGraphShowTrustRepoConfigDialog) — not just to this repo's identity —
-  // so a later, unreviewed commit to the external file can't silently ride
-  // in on an old approval (see the matching check in getGitGraphRepoConfig).
-  const ext = trusted ? readExternalConfigFile(dir) : null;
-  const trustedExternalConfigHash = trusted && ext ? hashExternalFields(pickExternalFields(ext)) : null;
-  return changeRepoConfig(dir, { trustedExternalConfig: !!trusted, trustedExternalConfigHash });
-}
-
-/**
- * Writes this repo's shareable Git Graph settings to `.axiboard-git-graph.json`
- * at the repo root — exactly the same EXTERNAL_CONFIG_FIELDS
- * allow-list that readExternalConfigFile()/pickExternalFields() apply on the
- * way back in, so export and the trust-gated import stay symmetric by
- * construction rather than by two lists kept in sync by hand. The write is
- * atomic (write to a sibling temp file, then rename over the target) so a
- * reader — including this same process's next getGitGraphRepoConfig() call —
- * never observes a half-written file.
- */
-export async function exportGitGraphRepoConfig(dir: string) {
-  const base = await getStoredRepoConfigBase(dir);
-  const payload = pickExternalFields(base);
-  const file = path.join(dir, EXTERNAL_CONFIG_FILE);
-  const tmpFile = path.join(dir, `${EXTERNAL_CONFIG_FILE}.${process.pid}.${Date.now()}.tmp`);
-  fs.writeFileSync(tmpFile, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-  fs.renameSync(tmpFile, file);
-  return { ok: true, path: file };
-}
-
-// --- User Details — local vs global git identity, read-only here;
-// the write path is setUserDetails in git-actions.js. ---
-
-export async function getGitGraphUserDetails(dir: string) {
-  return { ok: true, details: await git.userDetails(dir) };
-}
-
-// --- Global preferences ---
-
-function mergeOneLevel<T extends object>(base: T, patch: object): Mutable<T> {
-  const out: Mutable<T> = { ...base };
-  const overrides: [string, unknown][] = Object.entries(patch);
-  for (const [key, value] of overrides) {
-    const baseValue: unknown = Reflect.get(base, key);
-    Reflect.set(out, key, isPlainObject(value) && isPlainObject(baseValue) ? { ...baseValue, ...value } : value);
-  }
-  return out;
-}
-
-export function getGitGraphGlobalPreferences() {
-  const stored = fieldsOf(store().getSetting(GLOBAL_PREFS_KEY));
-  const preferences = mergeOneLevel(DEFAULT_GLOBAL_PREFS, stored);
-  if (stored.dialogDefaults) {
-    preferences.dialogDefaults = mergeOneLevel(DEFAULT_GLOBAL_PREFS.dialogDefaults, fieldsOf(stored.dialogDefaults));
-  }
-  return { ok: true, preferences };
-}
-
-const GLOBAL_PREFS_VALIDATORS: Record<string, Validator> = {
-  dateFormat: isEnumOf('date-time', 'date-only', 'iso', 'iso-date-only', 'relative'),
-  dateType: isEnumOf('author', 'commit'),
-  graphStyle: isEnumOf('rounded', 'angular'),
-  graphColours: isArrayOfStrings,
-  columnVisibility: (v) => isPlainObject(v) && ['date', 'author', 'commit'].every((k) => v[k] === undefined || isBoolean(v[k])),
-  referenceLabelAlignment: isEnumOf('normal', 'branches-left-tags-right', 'branches-on-graph-tags-right'),
-  combineLocalAndRemoteBranchLabels: isBoolean,
-  fetchAvatars: isBoolean,
-  contextMenuActionsVisibility: isPlainObject,
-  repositoryDropdownOrder: isEnumOf('fullPath', 'name', 'attachmentOrder'),
-  markdownRendering: isBoolean,
-  enhancedAccessibility: isBoolean,
-  graphUncommittedChangesStyle: isEnumOf('openAtUncommitted', 'openAtCheckedOutCommit'),
-  commitDetailsView: (v) => isPlainObject(v)
-    && (v.location === undefined || isEnumOf('inline', 'docked')(v.location))
-    && (v.autoCenter === undefined || isBoolean(v.autoCenter)),
-  fileViewType: isEnumOf('tree', 'list'),
-  compactFolders: isBoolean,
-  customBranchGlobPatterns: isArrayOfStrings,
-  customPullRequestProviders: isCustomPullRequestProviderList,
-  customEmojiShortcodeMappings: isPlainObject,
-  initialLoad: isFiniteNumber,
-  loadMore: isFiniteNumber,
-  loadMoreAutomatically: isBoolean,
-};
-
-/** One level down from validateGlobalPrefsPatch below — checks only that every
- * sub-key of a `dialogDefaults` patch names a real dialog (per-field value shape
- * inside each dialog's own defaults object is left to that dialog, same as
- * today; the field this closes is the "typo'd/renamed dialog name silently
- * ignored forever" gap, not a full per-field schema for all 16 dialogs). */
-function validateDialogDefaultsPatch(patch: unknown): void {
-  if (!isPlainObject(patch)) throw new Error("Invalid value for Git Graph preference 'dialogDefaults'");
-  for (const key of Object.keys(patch)) {
-    if (!(key in DEFAULT_GLOBAL_PREFS.dialogDefaults)) throw new Error(`Unknown Git Graph dialog default: '${key}'`);
-  }
-}
-
-function validateGlobalPrefsPatch(patch: Dict): void {
-  for (const key of Object.keys(patch)) {
-    if (!(key in DEFAULT_GLOBAL_PREFS)) throw new Error(`Unknown Git Graph preference: '${key}'`);
-    const value = patch[key];
-    if (key === 'dialogDefaults') {
-      if (value !== undefined) validateDialogDefaultsPatch(value);
-      continue;
-    }
-    const isValid = GLOBAL_PREFS_VALIDATORS[key];
-    if (value !== undefined && isValid && !isValid(value)) throw new Error(`Invalid value for Git Graph preference '${key}'`);
-  }
-}
-
-export function setGitGraphGlobalPreferences(patch: Dict = {}) {
-  validateGlobalPrefsPatch(patch);
-  const current = getGitGraphGlobalPreferences().preferences;
-  const next = mergeOneLevel(current, patch);
-  if (patch.dialogDefaults) next.dialogDefaults = mergeOneLevel(current.dialogDefaults, fieldsOf(patch.dialogDefaults));
-  store().setSetting(GLOBAL_PREFS_KEY, next);
-  return { ok: true, preferences: next };
-}
-
-// --- Remotes / tags ---
-
-export async function getGitGraphRemotes(dir: string) {
-  return { ok: true, remotes: await git.remoteList(dir) };
-}
-
-export async function getGitGraphTagDetails(dir: string, tagName: unknown) {
-  const tag = assertRev(tagName, 'tagName');
-  const format = ['%(objectname)', '%(*objectname)', '%(taggername)', '%(taggeremail:trim)', '%(taggerdate:iso-strict)', '%(contents)'].join('%00');
-  const raw = await git.run(['--no-optional-locks', 'for-each-ref', `refs/tags/${tag}`, `--format=${format}`], dir);
-  if (!raw) throw new Error(`Tag not found: ${tag}`);
-  const [objectHash, dereferenced, tagger, email, date, ...rest] = raw.split('\0');
-  const message = rest.join('\0');
-  const commitHash = dereferenced || objectHash;
-  return {
-    ok: true,
-    tag: { name: tag, tagger: tagger || null, email: email || null, date: date || null, message: message || '', objectHash, commitHash },
-  };
-}
+graph.loadGitActions = loadGitActions;
 
 // --- Avatars (delegated to git-graph-avatars.js) ---
 
@@ -1091,12 +94,12 @@ export async function getGitGraphAvatarUrl(dir: string, email: string) {
   if (!enabled) return { ok: true, url: null };
   const avatars = loadAvatars();
   try {
-    const remotes = await git.remoteList(dir).catch((): GraphRemote[] => []);
+    const remotes = await graph.git.remoteList(dir).catch((): GraphRemote[] => []);
     const origin = remotes.find(r => r.name === 'origin') || remotes[0] || null;
     const url = await avatars.getAvatarUrl(email, { originUrl: origin ? origin.url : null, repoConfig: config });
     return { ok: true, url };
   } catch (err) {
-    log.info?.('[git-graph] avatar lookup failed', messageOf(err));
+    graph.log.info?.('[git-graph] avatar lookup failed', messageOf(err));
     return { ok: true, url: null };
   }
 }
@@ -1139,7 +142,7 @@ export async function runGitGraphAction(dir: string, actionId: string, params?: 
   inFlight.set(dir, record);
   const timer = setTimeout(() => { record.timedOut = true; controller.abort(); }, timeoutMs);
 
-  const onProgress = (text: string): void => { try { send('git-graph-action-progress', { folderPath: dir, actionId, text }); } catch {} };
+  const onProgress = (text: string): void => { try { graph.send('git-graph-action-progress', { folderPath: dir, actionId, text }); } catch {} };
 
   try {
     const result = await entry.run(dir, params || {}, { signal: controller.signal, onProgress });
@@ -1235,16 +238,16 @@ function watchWorkingTree(dir: string, state: WatchState): void {
 async function readWorkingTree(folderPath: string, state: WatchState): Promise<void> {
   let signature: string;
   try {
-    signature = crypto.createHash('sha1').update(await workingTreeStatus(git, folderPath)).digest('hex');
+    signature = crypto.createHash('sha1').update(await workingTreeStatus(graph.git, folderPath)).digest('hex');
   } catch (err) {
-    log.info?.('[git-graph] working tree status failed', messageOf(err));
+    graph.log.info?.('[git-graph] working tree status failed', messageOf(err));
     return;
   }
   if (watches.get(folderPath) !== state || signature === state.statusSignature) return;
   const first = state.statusSignature === null;
   state.statusSignature = signature;
   if (first) return; // the baseline, read when the watch starts
-  try { send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
+  try { graph.send('git-graph-repo-changed', folderPath, { workingTree: true }); } catch {}
 }
 
 const checkWorkingTree = (folderPath: string): Promise<void> => statusOnce(watches, folderPath, readWorkingTree);
@@ -1257,7 +260,7 @@ function pollOnce(folderPath: string): void {
   if (fp === state.fingerprint) return;
   state.fingerprint = fp;
   clearTimeout(state.debounceTimer);
-  state.debounceTimer = setTimeout(() => { try { send('git-graph-repo-changed', folderPath); } catch {} }, REPO_WATCH_DEBOUNCE_MS);
+  state.debounceTimer = setTimeout(() => { try { graph.send('git-graph-repo-changed', folderPath); } catch {} }, REPO_WATCH_DEBOUNCE_MS);
 }
 
 function sweepIdleWatches(): void {
@@ -1283,8 +286,8 @@ async function startRepoWatch(dir: string): Promise<void> {
   let gitDir: string | null;
   try {
     [commonDir, gitDir] = await Promise.all([
-      git.gitCommonDir(dir),
-      git.run(['rev-parse', '--absolute-git-dir'], dir).catch(() => null),
+      graph.git.gitCommonDir(dir),
+      graph.git.run(['rev-parse', '--absolute-git-dir'], dir).catch(() => null),
     ]);
   } catch { return; }
   // The same folder can be spelled two ways (a link in the path): compare what they are.
@@ -1318,3 +321,15 @@ export function stopAllRepoWatches(): void {
   for (const folderPath of [...watches.keys()]) stopRepoWatch(folderPath);
   if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null; }
 }
+
+export { DEFAULT_GLOBAL_PREFS, DEFAULT_REPO_CONFIG } from './git-graph-defaults';
+export { interleavePseudoCommits, synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
+export {
+  getGitGraphCommitDetail, getGitGraphCompareDetail, getGitGraphFileAtRevision, getGitGraphFileDiffBetween, getGitGraphRemotes,
+  getGitGraphTagDetails, getGitGraphUserDetails, getProjectGitGraph,
+} from './git-graph-reads';
+export {
+  exportGitGraphRepoConfig, getGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig,
+} from './git-graph-config';
+export { getGitGraphGlobalPreferences, setGitGraphGlobalPreferences } from './git-graph-preferences';
+export type * from './git-graph-types';

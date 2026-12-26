@@ -68,7 +68,7 @@ export function RunView(props: Readonly<RunViewProps>): React.ReactElement {
   const latest = React.useRef({ props });
   latest.current = { props };
   const { version, bump, repaint } = useRepaint(store, latest);
-  const { dialog, handle, close, confirm, review } = useRunDialog(latest);
+  const { dialog, handle, close, ask, review } = useRunDialog(latest);
   const opts = React.useCallback<CallOptions>((extra) => (remote ? { remote, ...extra } : { ...extra }), [remote]);
   const readers = useRunReading({ store, projectId, repoPath, opts, repaint, keep, latest });
   useReadPage(page, refreshToken, scope, readers);
@@ -83,7 +83,7 @@ export function RunView(props: Readonly<RunViewProps>): React.ReactElement {
     const act = RUN_ACTS.get(target.dataset.act) ?? JOB_ACTS.get(target.dataset.act);
     const ctx: ActContext = {
       store, repoPath, page, host, repo, canWrite, run, entryData: runEntry?.data || null,
-      repaint, loadStepLog: readers.loadStepLog, confirm, review, saveLog, saveArtifact,
+      repaint, loadStepLog: readers.loadStepLog, ask, review, saveLog, saveArtifact,
     };
     act?.(ctx, target);
   };

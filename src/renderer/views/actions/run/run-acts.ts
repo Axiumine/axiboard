@@ -54,13 +54,13 @@ const rerunMenu: Act = ({ host, run, entryData }, target) => {
 };
 
 /** What "…" offers those who may write: stopping a run that goes on, deleting one that is over. */
-function writeItems({ canWrite, confirm, host }: ActContext, run: RunInfo, active: boolean): MenuItem[] {
+function writeItems({ canWrite, ask, host }: ActContext, run: RunInfo, active: boolean): MenuItem[] {
   if (!canWrite) return [];
-  if (active) return [{ sep: true }, { label: 'Force cancel workflow', danger: true, onClick: () => { confirm(forceCancelRequest(run)); } }];
+  if (active) return [{ sep: true }, { label: 'Force cancel workflow', danger: true, onClick: () => { ask(forceCancelRequest(run)); } }];
   return [
     { sep: true },
-    { label: 'Delete all logs', danger: true, onClick: () => { confirm(deleteLogsRequest(run)); } },
-    { label: 'Delete workflow run', danger: true, onClick: () => { confirm(deleteRunRequest(run, () => { host.back(); })); } },
+    { label: 'Delete all logs', danger: true, onClick: () => { ask(deleteLogsRequest(run)); } },
+    { label: 'Delete workflow run', danger: true, onClick: () => { ask(deleteRunRequest(run, () => { host.back(); })); } },
   ];
 }
 
@@ -97,12 +97,12 @@ export const RUN_ACTS: ReadonlyMap<string | undefined, Act> = new Map<string | u
   ['zoom', zoom],
   ['attempt-menu', attemptMenu],
   ['rerun-menu', rerunMenu],
-  ['cancel-run', ({ run, confirm }) => { if (run) confirm(cancelRequest(run)); }],
+  ['cancel-run', ({ run, ask }) => { if (run) ask(cancelRequest(run)); }],
   ['run-more', runMore],
-  ['approve-fork', ({ run, confirm }) => { if (run) confirm(approveForkRequest(run)); }],
+  ['approve-fork', ({ run, ask }) => { if (run) ask(approveForkRequest(run)); }],
   ['review-deployments', ({ run, entryData, review }) => { if (run && entryData) review(run, entryData.pendingDeployments || []); }],
   ['artifact-download', ({ run, saveArtifact }, target) => { if (run) void saveArtifact(run.id, String(target.dataset.name)); }],
-  ['artifact-delete', ({ confirm }, target) => { confirm(deleteArtifactRequest(target.dataset.name, Number(target.dataset.id))); }],
+  ['artifact-delete', ({ ask }, target) => { ask(deleteArtifactRequest(target.dataset.name, Number(target.dataset.id))); }],
   ['open-commit', ({ host, repo }, target) => { openCommit(host, repo, target.dataset.sha); }],
   ['open-pr', openPullRequest],
   ['open-annotation', (ctx, target) => { void showAnnotation(ctx, target.dataset); }],

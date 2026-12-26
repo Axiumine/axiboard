@@ -17,7 +17,7 @@ export interface ActContext {
   readonly entryData: RunAnswer | null;
   readonly repaint: () => void;
   readonly loadStepLog: (jobId: number, step: number) => Promise<void>;
-  readonly confirm: (request: ConfirmRequest) => void;
+  readonly ask: (request: ConfirmRequest) => void;
   readonly review: (run: RunInfo, pending: PendingDeployment[]) => void;
   readonly saveLog: (extra: Record<string, unknown>) => Promise<void>;
   readonly saveArtifact: (runId: number, name: string) => Promise<void>;

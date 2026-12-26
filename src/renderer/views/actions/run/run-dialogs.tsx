@@ -71,7 +71,7 @@ interface RunDialog {
   readonly dialog: OpenDialog | null;
   readonly handle: React.RefObject<DialogHandle | null>;
   readonly close: () => void;
-  readonly confirm: (request: DialogRequest) => void;
+  readonly ask: (request: DialogRequest) => void;
   readonly review: (run: RunInfo, pending: PendingDeployment[]) => void;
 }
 
@@ -89,14 +89,14 @@ export function useRunDialog(latest: React.RefObject<{ props: RunViewProps }>): 
   }, [dialogShown, latest]);
 
   const close = React.useCallback(() => { setDialog(null); }, []);
-  const confirm = React.useCallback((request: DialogRequest) => {
+  const ask = React.useCallback((request: DialogRequest) => {
     setDialog({ key: Date.now(), request });
   }, []);
   const review = (run: RunInfo, pending: PendingDeployment[]): void => {
     const mine = pending.filter(p => p.canApprove);
-    if (mine.length) confirm(reviewRequest(run, mine, () => { handle.current?.submit(); }));
+    if (mine.length) ask(reviewRequest(run, mine, () => { handle.current?.submit(); }));
   };
-  return { dialog, handle, close, confirm, review };
+  return { dialog, handle, close, ask, review };
 }
 
 /** Where a yes goes. */

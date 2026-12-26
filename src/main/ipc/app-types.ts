@@ -60,7 +60,7 @@ export interface AppDeps {
   fs: Pick<typeof FsModule, 'existsSync' | 'readFileSync' | 'writeFileSync' | 'readdirSync' | 'statSync'>;
   getSetting(key: 'global'): GlobalSettings | null | undefined;
   harnessEnabled(id: string): boolean;
-  indexOpenedFiles(state: OpenedFilesState): void;
+  indexOpenedFiles(state: OpenedFilesState): unknown;
   licenseDocuments: ReturnType<typeof createLicenseDocuments>;
   linkPlans: typeof PlansSourceModule.linkPlans;
   log: { error(...args: unknown[]): void; warn(...args: unknown[]): void };

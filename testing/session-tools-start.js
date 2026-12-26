@@ -90,7 +90,7 @@ function createStart({
       app.events.push(event);
       app.onEvent?.(...event);
     }));
-    const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
+    const context = vm.createContext({ ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P), ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
       URL, bypassLoopbackProxy, SettingsModel: require(P.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
       require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
       path, os, process: Object.create(process, { platform: { value: platform } }), console: { log: quiet, error: quiet }, log,
@@ -169,7 +169,8 @@ function createStart({
           isDestroyed: () => false, on: (name, fn) => { listeners[`window ${name}`] = fn; },
           webContents: { id: 1, isDestroyed: () => false, send: (...args) => app.sent.push(args) },
         };
-        vm.runInContext('listenToWindow()', context);
+        const { mainWindowClosed } = require(P.file('src/main/app/main-window.ts')); // what the window's close does
+        context.mainWindow.on('closed', () => mainWindowClosed({ ...context, stoppedSessions: vm.runInContext('stoppedSessions', context), setMainWindow: win => { context.mainWindow = win; } }));
       },
       sessionWindows: load('session-windows').createSessionWindows({
         getMainWindow: () => context.mainWindow, activeSessions: app.activeSessions, emit: broadcast.emit, log,
@@ -186,6 +187,7 @@ function createStart({
       remoteTunnels: { stop: quiet }, voice: { speech: { dispose: quiet }, listening: { start: quiet, dispose: quiet }, leaving: { begin: quiet } }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
+    context.state = context; // what changes while the app runs is read and written as main.ts's state
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
     // What main.js takes from its app/ modules is a const, not a property of the context.

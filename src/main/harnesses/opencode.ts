@@ -29,7 +29,8 @@ import { buildLaunchArgs, canFork, matchesLaunch, needsIdDetection } from './ope
 import { entriesWithQuestion, messagesMark } from './opencode-question';
 import { newSessionId } from './opencode-session-id';
 import { iso, parseData, partsOf, toViewerEntries, type MessageData, type Part } from './opencode-viewer';
-import type { Harness, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
+import type { Harness, EntriesSince, SessionRow } from './types';
+import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
 // --- Local types ---
 

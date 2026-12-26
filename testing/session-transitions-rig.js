@@ -88,7 +88,7 @@ function startApp(root, db = null) {
   const { encodeProjectPath } = require(P.file('encode-project-path'));
   const { getHarness, DEFAULT_HARNESS } = require(P.file('harnesses'));
 
-  const main = P.code('main.ts');
+  const main = require(path.join(root, 'testing', 'main-startup.js')).startupCode(P);
   const cut = (from, to) => {
     const start = main.indexOf(from);
     const end = main.indexOf(to, start);
@@ -96,11 +96,18 @@ function startApp(root, db = null) {
     return main.slice(start, end);
   };
   const code = [
-    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '// The startup files through which a terminal sources'),
-    // The launch's helpers, through the close of open-terminal's register call (app/open-terminal.ts).
-    cut("// The helpers open-terminal uses for a session's launch", "require('./app/open-terminal').register(ipcMain")
-      + cut("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
-    cut('// Session transitions → session-transitions.js', "// --- fs.watch on each non-Claude harness's sessions directory ---"),
+    // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
+    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
+    cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),
+    cut("// A session's PTY, in herdr-core or node-pty", '\n  return {'),
+    cut('// The sessions herdr-core kept running (app/hc-adopt.ts)', '\n  return {'),
+    // The launch's helpers, through the close of open-terminal's register call (app/launch-boot.ts).
+    cut("// The helpers open-terminal uses for a session's launch", '\n  return {'),
+    cut('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
+    // Session transitions, the projects watcher and the pending launches (app/watch-boot.ts).
+    cut('// Session transitions → session-transitions.js', '\n  return {'),
+    cut('// --- fs.watch on projects directory ---', '\n  return {'),
+    cut('// Pending launches (app/pending-launch.ts)', '\n  return {'),
   ].join('\n');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-claims-'));
@@ -127,6 +134,7 @@ function startApp(root, db = null) {
   let flush = null;
 
   const context = vm.createContext({
+    ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P),
     require: name => (name.startsWith('./app/') ? require(P.fromMain(name)) : transitions),
     // Read by the command guard's getter (app/open-terminal-launch.ts); called only with the guard on, which it is not here.
     sessionMcpDir: () => { throw new ReferenceError('sessionMcpDir is not defined'); },
@@ -177,6 +185,7 @@ function startApp(root, db = null) {
     copySessionAssignment: () => false, moveSessionAssignment() {}, rekeyPlanLinks() {},
     rekeySessionLaunch, dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch },
   });
+  context.state = context; // what changes while the app runs is read and written as main.ts's state
   vm.runInContext(code, Object.assign(context, { activity: { get scheduling() { return context.projects; } } }));
   // What main.js takes from its app/ modules is a const, not a property of the context.
   for (const name of ['resolvePendingLaunches', 'pendingLaunchTags', 'adoptHcSessions']) context[name] = vm.runInContext(name, context);

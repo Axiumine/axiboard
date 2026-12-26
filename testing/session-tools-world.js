@@ -58,7 +58,7 @@ function createWorld(root, base, coreCode) {
   const { buildPtyEnv, bypassLoopbackProxy } = load('pty-env');
   const fakeCore = new Function('PassThrough', 'frameBytes', 'KIND', `${coreCode}; return fakeCore;`)(PassThrough, hc.frameBytes, hc.KIND);
 
-  const main = P.code('main.ts');
+  const main = require(path.join(root, 'testing', 'main-startup.js')).startupCode(P);
   const cut = (from, to) => {
     const start = main.indexOf(from);
     const end = main.indexOf(to, start);
@@ -78,15 +78,26 @@ function createWorld(root, base, coreCode) {
     cut('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
     // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
     registerCall("require('./ipc/sessions').register(ipcMain, {"),
-    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '// The startup files through which a terminal sources'),
-    // The launch's helpers, through the close of open-terminal's register call (app/open-terminal.ts).
-    cut("// The helpers open-terminal uses for a session's launch", "require('./app/open-terminal').register(ipcMain")
-      + cut("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
-    cut('const sessionLauncher = createSessionLauncher({', 'const remoteAuth = createRemoteAuth('),
-    cut('// Session transitions → session-transitions.js', "// --- fs.watch on each non-Claude harness's sessions directory ---"),
-    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
+    // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
+    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
+    cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),
+    cut("// A session's PTY, in herdr-core or node-pty", '\n  return {'),
+    cut('/**\n   * Start herdr-core unless', '\n  return {'),
+    cut('// The sessions herdr-core kept running (app/hc-adopt.ts)', '\n  return {'),
+    // The launch's helpers, through the close of open-terminal's register call (app/launch-boot.ts).
+    cut("// The helpers open-terminal uses for a session's launch", '\n  return {'),
+    cut('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
+    // The launcher and Axiboard's tools for sessions (app/session-boot.ts).
+    cut('const sessionLauncher = createSessionLauncher({', '\n  return {'),
+    cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
+    cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),
+    cut('/** At the quit: the sessions', '\n  return {'),
+    // Session transitions, the projects watcher and the pending launches (app/watch-boot.ts).
+    cut('// Session transitions → session-transitions.js', '\n  return {'),
+    cut('// --- fs.watch on projects directory ---', '\n  return {'),
+    cut('// Pending launches (app/pending-launch.ts)', '\n  return {'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', '\n}\n'),
     cut("app.on('window-all-closed'", '// Close SQLite after all windows are closed'),
-    `function listenToWindow() {\n${cut("  mainWindow.on('closed', () => {", '\n}\n\n/** The explicit way out')}\n}`,
   ].join('\n');
 
   // --- What stays between one start and the next ---

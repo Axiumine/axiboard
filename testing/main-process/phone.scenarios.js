@@ -135,8 +135,8 @@ test('a phone runs a schedule, lists and makes folders, and edits the plan throu
   const made = await methods['create-folder'](client, base, 'brand-new');
   assert.equal(fs.existsSync(path.join(base, 'brand-new')), true);
   assert.ok(made);
-  assert.deepEqual(methods['set-plan-item'](client, 'p1', 'todos', 3, 1, 'old text'), { planLine: ['p1', 'todos', 3, 'old text', { done: true }] });
-  assert.deepEqual(methods['edit-plan-item'](client, 'p1', 'todos', 4, 'new text', 'old'), { planLine: ['p1', 'todos', 4, 'old', { text: 'new text' }] });
+  assert.deepEqual(methods['set-plan-item'](client, 'p1', 'todos', 3, 1, 'old text'), { planLine: ['p1', { kind: 'todos', lineNo: 3, expected: 'old text' }, { done: true }] });
+  assert.deepEqual(methods['edit-plan-item'](client, 'p1', 'todos', 4, 'new text', 'old'), { planLine: ['p1', { kind: 'todos', lineNo: 4, expected: 'old' }, { text: 'new text' }] });
   const added = h.list(h.record(methods['add-project-file-bytes'](client, 'p1', 'a.bin', Buffer.from('hi').toString('base64'))).added);
   assert.equal(added[0], 'p1');
   assert.equal(String(added[2]), 'hi');

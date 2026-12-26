@@ -20,7 +20,8 @@ import { isSubagentMeta, ROLLOUT_RE, sessionIdFromPath } from './codex-rollout';
 import type { RolloutEntry } from './codex-rollout';
 import { readSessionFile } from './codex-session';
 import { toViewerEntries } from './codex-viewer';
-import type { Harness, PendingLaunch, SessionRow } from './types'; import { fieldsIn, isList, isObject } from '../../common/unknown-values';
+import type { Harness, PendingLaunch, SessionRow } from './types';
+import { fieldsIn, isList, isObject } from '../../common/unknown-values';
 
 // --- Shapes of what codex writes and what this file returns (local, not exported) ---
 

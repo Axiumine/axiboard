@@ -44,7 +44,7 @@ import { attachFolder, detachFolder, moveFolderPath, registerWorktreeFolder, wor
 import { assignSession, claudeAccountOf, launchContext, mergeAddDirs, recordLaunchAssignment, recordSessionLaunch } from './projects-launch';
 import { createTrack, deleteTrack, normalizeTrackCli, updateTrack } from './projects-tracks';
 import { startPlans } from './projects-plan-state';
-import { appendPlanItem, applyPlanOps, editPlanItem, migrateAllPlans, readProjectPlan, retryPlanMigration, setPlanItem } from './projects-plan';
+import { appendPlanItem, applyPlanOps, editPlanItem, migrateAllPlans, readProjectPlan, retryPlanMigration, setPlanItem, type PlanLine } from './projects-plan';
 import { changeLine, planFileAt, readPlanFile, savePlanFile } from './projects-plan-phone';
 import { adoptPlan, planTools, recordPlanLink } from './projects-plan-sessions';
 import { exportPlanFiles, planBackupFolder } from './projects-plan-export';
@@ -101,8 +101,8 @@ function init(ctx: ProjectsInitCtx) {
 }
 
 /** A phone's change to one line of the plan, with the text it saw there. */
-function changePlanLine(projectId: string, kind: string, lineNo: unknown, expected: unknown, change: { done: boolean } | { text: unknown }) {
-  return changeLine(projectId, { kind, lineNo, expected }, change);
+function changePlanLine(projectId: string, line: PlanLine, change: { done: boolean } | { text: unknown }) {
+  return changeLine(projectId, line, change);
 }
 
 export {

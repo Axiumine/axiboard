@@ -107,7 +107,10 @@ function changesCalls(db: HgDb) {
     }),
     ignoreProjectGitPaths: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.ignorePaths(dir, pathList(paths) ?? [], { untrack: !!fieldsOf(how)['untrack'] })) })),
     readProjectGitEditFile: onFolder(db, async (dir, file) => ({ ok: true, ...(await hg.readEditableFile(dir, String(file))) })),
-    saveProjectGitEditFile: onFolder(db, (dir, file, content, version) => hg.saveEditedFile(dir, String(file), content, isText(version) && version ? version : undefined)),
+    saveProjectGitEditFile: onFolder(db, (dir, edit) => {
+      const { filePath, content, version } = fieldsOf(edit);
+      return hg.saveEditedFile(dir, String(filePath), content, isText(version) && version ? version : undefined);
+    }),
   };
 }
 

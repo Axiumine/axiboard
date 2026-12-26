@@ -10534,9 +10534,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 3
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 2
     }
@@ -10552,17 +10549,6 @@
       "count": 1
     },
     "no-unsanitized/property": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/worktrees/worktrees-actions.tsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },
@@ -10583,9 +10569,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 6
@@ -10691,9 +10674,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 3
     },
@@ -10764,15 +10744,6 @@
   "src/renderer/views/worktrees/worktrees-tab.tsx": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
       "count": 2

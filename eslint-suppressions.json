@@ -3534,16 +3534,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
-    },
-    "max-depth": {
-      "count": 4
+      "count": 1
     },
     "no-empty": {
       "count": 3
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/different-types-comparison": {
       "count": 1
@@ -3834,12 +3831,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 6
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-control-regex": {
       "count": 1
     },
@@ -3865,22 +3856,13 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 1
     }
   },
   "src/main/stats-refresh.ts": {
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "no-control-regex": {
       "count": 3
@@ -3889,9 +3871,6 @@
       "count": 1
     },
     "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-control-regex": {
@@ -3914,24 +3893,15 @@
   },
   "src/main/task-config.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 6
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "no-empty": {
       "count": 1
     },
     "preserve-caught-error": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/function-return-type": {

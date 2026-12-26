@@ -1019,12 +1019,6 @@
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     }
@@ -2173,12 +2167,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 3
     }
   },
   "src/main/ipc/github.ts": {
@@ -3280,9 +3268,6 @@
     "complexity": {
       "count": 1
     },
-    "max-params": {
-      "count": 4
-    },
     "no-control-regex": {
       "count": 1
     },
@@ -3416,18 +3401,6 @@
   },
   "src/main/repo-scan.ts": {
     "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "max-depth": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {

@@ -188,7 +188,7 @@ export interface OpenTerminalDeps {
     /** The Claude account chosen for the project, or null. */
     claudeAccountOf(projectId: string): string | null;
     recordLaunchAssignment(sessionId: string, sessionOptions: LaunchOptions): { projectId: string; trackId: string | null } | null;
-    recordPlanLink(projectId: string, file: string | undefined, itemText: string, sessionId: string, how: string): unknown;
+    recordPlanLink(projectId: string, link: { kind: string | undefined; itemText: string; sessionId: string; linkKind: string }): unknown;
     recordScheduleRun(scheduleId: string, sessionId: string): unknown;
   };
   DEFAULT_HARNESS: string;

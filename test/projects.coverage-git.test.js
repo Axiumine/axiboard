@@ -66,10 +66,10 @@ test('the working tree of an attached repository: stage and unstage, the message
   const edit = await projects.readProjectGitEditFile(id, repo, 'a.txt');
   assert.equal(edit.ok, true);
   assert.equal(typeof edit.version, 'string');
-  const saved = await projects.saveProjectGitEditFile(id, repo, 'a.txt', 'one\ntwo\nthree\n', edit.version);
+  const saved = await projects.saveProjectGitEditFile(id, repo, { filePath: 'a.txt', content: 'one\ntwo\nthree\n', version: edit.version });
   assert.equal(saved.ok, true);
   assert.equal(fs.readFileSync(path.join(repo, 'a.txt'), 'utf8'), 'one\ntwo\nthree\n');
-  const changed = await projects.saveProjectGitEditFile(id, repo, 'a.txt', 'again\n', 'a version that is not the one on disk');
+  const changed = await projects.saveProjectGitEditFile(id, repo, { filePath: 'a.txt', content: 'again\n', version: 'a version that is not the one on disk' });
   assert.equal(changed.code, 'CHANGED');
 
   // A row that stood for a whole folder is not taken without saying so: the refusal is the answer, not an ok.
@@ -91,10 +91,10 @@ test('the working tree of an attached repository: stage and unstage, the message
 test('the lines of a diff that are staged: one whose diff changed meanwhile is stale, any other failure is the caller\'s', { skip }, async (t) => {
   const { id, repo } = await projectWith(t);
   fs.writeFileSync(path.join(repo, 'README.md'), '# hello\nmore\n');
-  const stale = await projects.stageProjectGitLines(id, repo, 'README.md', 'unstaged', 'a-diff-id-that-is-not-current', [1]);
+  const stale = await projects.stageProjectGitLines(id, repo, { filePath: 'README.md', side: 'unstaged', diffId: 'a-diff-id-that-is-not-current', lines: [1] });
   if (stale.ok === false) assert.equal(stale.code, 'STALE');
-  await assert.rejects(projects.stageProjectGitLines(id, repo, 'README.md', 'sideways', 'x', [1]));
-  await assert.rejects(projects.stageProjectGitLines(id, '/not/attached', 'README.md', 'unstaged', 'x', [1]), /not attached/);
+  await assert.rejects(projects.stageProjectGitLines(id, repo, { filePath: 'README.md', side: 'sideways', diffId: 'x', lines: [1] }));
+  await assert.rejects(projects.stageProjectGitLines(id, '/not/attached', { filePath: 'README.md', side: 'unstaged', diffId: 'x', lines: [1] }), /not attached/);
 });
 
 test('the host of the avatars is set for the repository, and a name that is no host is refused', { skip }, async (t) => {

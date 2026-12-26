@@ -1064,8 +1064,8 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.equal('revision' in read || 'straggler' in read, false, 'the plan has no text');
     assert.equal(read.planPath, path.join(project.root, 'plan.md'));
 
-    assert.match(projects.setPlanItem(project.id, 'plan', 0, true).error, /not a checkbox/);
-    assert.match(projects.setPlanItem(project.id, 'notes', 0, true).error, /Unknown file/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 0 }, true).error, /not a checkbox/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'notes', lineNo: 0 }, true).error, /Unknown file/);
 
     // The tracker's first item, as "- [ ] text" appended to an empty tracker was: a phase of its own.
     assert.equal(projects.appendPlanItem(project.id, 'plan', 'Phase 1: Start').ok, true);
@@ -1084,11 +1084,11 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.deepEqual(read.plan.phases.map(p => [p.line, p.items.map(i => i.line)]), [[0, [1, 2]], [4, [5]]]);
     assert.ok(read.plan.phases.every(p => typeof p.id === 'string' && p.items.every(i => typeof i.id === 'string')));
 
-    const ticked = projects.setPlanItem(project.id, 'plan', 1, true);
+    const ticked = projects.setPlanItem(project.id, { kind: 'plan', lineNo: 1 }, true);
     assert.deepEqual(ticked, { ok: true, text: 'one' });
     assert.equal(projects.readProjectPlan(project.id).plan.phases[0].ticked, 1);
-    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /not a checkbox/, 'a blank line');
-    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 4, true), { ok: true, text: 'Phase 2: Finish' }, "a phase's heading");
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 3 }, true).error, /not a checkbox/, 'a blank line');
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 4 }, true), { ok: true, text: 'Phase 2: Finish' }, "a phase's heading");
     assert.equal(projects.readProjectPlan(project.id).plan.phases[1].done, true);
 
     assert.match(projects.appendPlanItem(project.id, 'todos', '   ').error, /Nothing/);
@@ -1101,14 +1101,14 @@ test('readProjectPlan, setPlanItem, appendPlanItem, editPlanItem and links work 
     assert.deepEqual(projects.readProjectPlan(project.id).plan.phases.map(p => p.items.map(i => i.text)), [['one', 'two', 'four'], ['three']], 'into the last active phase');
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `no ${name}`);
 
-    const edited = projects.editPlanItem(project.id, 'todos', 0, '  Call the client back ');
+    const edited = projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, '  Call the client back ');
     assert.deepEqual(edited, { ok: true, text: 'Call the client back', previous: 'Call back' });
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, '   ').error, /Nothing/);
-    assert.match(projects.editPlanItem(project.id, 'todos', 5, 'x').error, /not a checkbox/);
-    assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, '   ').error, /Nothing/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 5 }, 'x').error, /not a checkbox/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'notes', lineNo: 0 }, 'x').error, /Unknown file/);
 
-    assert.equal(projects.recordPlanLink(project.id, 'plan', 'Phase 1: Start', 'sess-1', 'started'), true);
-    assert.equal(projects.recordPlanLink(project.id, 'plan', '', 'sess-1', 'started'), false);
+    assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'Phase 1: Start', sessionId: 'sess-1', linkKind: 'started' }), true);
+    assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: '', sessionId: 'sess-1', linkKind: 'started' }), false);
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.links.map(l => [l.file, l.itemText, l.sessionId, l.kind]), [['plan', 'Phase 1: Start', 'sess-1', 'started']]);
     assert.equal(projects.readProjectPlan('nope').error, 'Project not found');
@@ -1335,7 +1335,7 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
     assert.deepEqual(projects.migrateAllPlans().waiting, [project.id]);
     let read = projects.readProjectPlan(project.id);
     assert.deepEqual([read.store, read.migrationError], ['files', null]);
-    assert.match(projects.setPlanItem(project.id, 'plan', 3, true).error, /still in its files/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 3 }, true).error, /still in its files/);
     assert.equal(projects.readProjectPlan(project.id).store, 'files', 'read only');
     fs.renameSync(away, project.root);
 
@@ -1363,7 +1363,7 @@ test('a project of 1.5 or earlier keeps its plan files until the move, which rea
     assert.equal(read.backupDir, backup);
     assert.deepEqual(fs.readdirSync(backup).sort(), ['README.md', 'plan-tracker.md', 'plan.md', 'todos.md']);
     for (const name of ['plan.md', 'plan-tracker.md', 'todos.md']) assert.equal(fs.existsSync(path.join(project.root, name)), false, `${name} moved`);
-    assert.deepEqual(projects.setPlanItem(project.id, 'plan', 2, true), { ok: true, text: 'Store' });
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 2 }, true), { ok: true, text: 'Store' });
 
     // Back to the 1.4 files, on request.
     const exported = projects.exportPlanFiles(project.id);
@@ -1427,7 +1427,7 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
 
       // A tick made through setPlanItem is the page's, not a session's.
       const before = read.links.length;
-      projects.setPlanItem(project.id, 'plan', 2, true);
+      projects.setPlanItem(project.id, { kind: 'plan', lineNo: 2 }, true);
       assert.equal(projects.readProjectPlan(project.id).links.length, before);
     } finally {
       projects.stopPlanWatchers();
@@ -1738,22 +1738,22 @@ test('editPlanItem rewrites a todo and keeps its tick and its place', async () =
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Edited' });
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'x').error, /not a checkbox/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0 }, 'x').error, /not a checkbox/);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Call back').ok, true);
     assert.equal(projects.appendPlanItem(project.id, 'todos', 'Send invoice').ok, true);
     let read = projects.readProjectPlan(project.id);
     const first = read.todos[0];
-    assert.equal(projects.setPlanItem(project.id, 'todos', first.line, true).ok, true);
+    assert.equal(projects.setPlanItem(project.id, { kind: 'todos', lineNo: first.line }, true).ok, true);
 
-    const edited = projects.editPlanItem(project.id, 'todos', first.line, '  Call the client back ');
+    const edited = projects.editPlanItem(project.id, { kind: 'todos', lineNo: first.line }, '  Call the client back ');
     assert.equal(edited.ok, true);
     assert.equal(edited.text, 'Call the client back');
     assert.equal(edited.previous, 'Call back');
     read = projects.readProjectPlan(project.id);
     assert.deepEqual(read.todos.map(x => [x.text, x.done]), [['Call the client back', true], ['Send invoice', false]], 'text changes, tick and order stay');
 
-    assert.match(projects.editPlanItem(project.id, 'todos', first.line, '   ').error, /Nothing/);
-    assert.match(projects.editPlanItem(project.id, 'notes', 0, 'x').error, /Unknown file/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: first.line }, '   ').error, /Nothing/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'notes', lineNo: 0 }, 'x').error, /Unknown file/);
   } finally {
     t.cleanup();
   }
@@ -2184,7 +2184,7 @@ test('every Git Graph projects.js wrapper rejects a folderPath not attached to t
       () => projects.projectGitGraphCommitDetail(id, other, 'deadbeef'),
       () => projects.projectGitGraphCompareDetail(id, other, 'deadbeef', 'beefdead'),
       () => projects.projectGitGraphFileAtRevision(id, other, 'HEAD', 'README.md'),
-      () => projects.projectGitGraphFileDiffBetween(id, other, 'HEAD', null, 'README.md'),
+      () => projects.projectGitGraphFileDiffBetween(id, other, { fromRev: 'HEAD', toRevOrNull: null, filePath: 'README.md' }),
       () => projects.projectGitGraphRepoConfig(id, other),
       () => projects.setProjectGitGraphRepoConfig(id, other, { showTags: false }),
       () => projects.trustProjectGitGraphRepoConfig(id, other, true),
@@ -2241,7 +2241,7 @@ test('projectGitGraphCommitDetail/CompareDetail/FileAtRevision/FileDiffBetween a
     assert.equal(atRevision.ok, true);
     assert.match(atRevision.content, /hello/);
 
-    const diffBetween = await projects.projectGitGraphFileDiffBetween(id, repo, head, null, 'README.md');
+    const diffBetween = await projects.projectGitGraphFileDiffBetween(id, repo, { fromRev: head, toRevOrNull: null, filePath: 'README.md' });
     assert.equal(diffBetween.ok, true);
   } finally {
     rm(repo);
@@ -2430,12 +2430,12 @@ test('the line-based calls change a line only while it holds the text the caller
     projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'First' }, { op: 'add_todo', text: 'Second' }]);
     // Another window adds a todo at the top: line 0 now holds "Zero".
     projects.applyPlanOps(project.id, [{ op: 'add_todo', text: 'Zero', after: null }]);
-    assert.match(projects.setPlanItem(project.id, 'todos', 0, true, 'First').error, /changed meanwhile/);
-    assert.match(projects.editPlanItem(project.id, 'todos', 0, 'Renamed', 'First').error, /changed meanwhile/);
+    assert.match(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, true).error, /changed meanwhile/);
+    assert.match(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 0, expected: 'First' }, 'Renamed').error, /changed meanwhile/);
     assert.deepEqual(projects.readProjectPlan(project.id).todos.map(x => [x.text, x.done]), [['Zero', false], ['First', false], ['Second', false]]);
-    assert.deepEqual(projects.setPlanItem(project.id, 'todos', 1, true, 'First'), { ok: true, text: 'First' });
-    assert.deepEqual(projects.editPlanItem(project.id, 'todos', 2, 'Second one', 'Second'), { ok: true, text: 'Second one', previous: 'Second' });
+    assert.deepEqual(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 1, expected: 'First' }, true), { ok: true, text: 'First' });
+    assert.deepEqual(projects.editPlanItem(project.id, { kind: 'todos', lineNo: 2, expected: 'Second' }, 'Second one'), { ok: true, text: 'Second one', previous: 'Second' });
     // Without the text, as callers made before it.
-    assert.equal(projects.setPlanItem(project.id, 'todos', 0, true).ok, true);
+    assert.equal(projects.setPlanItem(project.id, { kind: 'todos', lineNo: 0 }, true).ok, true);
   } finally { t.cleanup(); }
 });

@@ -105,7 +105,7 @@ function recordAssignment({ deps }: Launch, sessionId: string, session: Launched
     session.trackId = assignment.trackId;
     // Started from a phase or a todo on the project page.
     const item = sessionOptions.planItem;
-    if (item?.itemText) projects.recordPlanLink(assignment.projectId, item.file, item.itemText, sessionId, 'started');
+    if (item?.itemText) projects.recordPlanLink(assignment.projectId, { kind: item.file, itemText: item.itemText, sessionId, linkKind: 'started' });
   } catch (err) {
     log.error('[projects] could not record launch assignment', err);
   }

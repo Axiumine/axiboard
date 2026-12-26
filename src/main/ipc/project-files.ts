@@ -50,10 +50,10 @@ export function register(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, 'guar
   // project-plan-changed after each change); the window redraws only what moved.
   // `expected`, when given: the text the window saw on that line; a line that holds another one is not changed.
   ipcMain.handle('set-plan-item', guarded((...[id, kind, line, done, expected]: [id: unknown, kind: unknown, line: unknown, done: unknown, expected?: unknown]) =>
-    get().projects.setPlanItem(id, kind, line, done, expected)));
+    get().projects.setPlanItem(id, { kind, lineNo: line, expected }, done)));
   ipcMain.handle('append-plan-item', guarded((id: unknown, kind: unknown, text: unknown) => get().projects.appendPlanItem(id, kind, text)));
   ipcMain.handle('edit-plan-item', guarded((...[id, kind, line, text, expected]: [id: unknown, kind: unknown, line: unknown, text: unknown, expected?: unknown]) =>
-    get().projects.editPlanItem(id, kind, line, text, expected)));
+    get().projects.editPlanItem(id, { kind, lineNo: line, expected }, text)));
   ipcMain.handle('adopt-plan', guarded((id: unknown, filename: unknown, opts: unknown) => get().projects.adoptPlan(id, filename, opts || {})));
   // The Plan tab's own changes: the phases, items and todos by id, the plan's
   // text from the revision it read, the plan.md a session wrote after the move,

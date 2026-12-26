@@ -4466,9 +4466,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/renderer/editor/context-menu.ts": {
@@ -4492,9 +4489,6 @@
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }
@@ -4506,16 +4500,13 @@
   },
   "src/renderer/editor/env.ts": {
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
       "count": 2
     },
     "security/detect-unsafe-regex": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/different-types-comparison": {
       "count": 1
@@ -4534,7 +4525,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
@@ -4542,22 +4533,10 @@
     "@typescript-eslint/unbound-method": {
       "count": 1
     },
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
     "no-unsanitized/property": {
       "count": 2
     },
     "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-unenclosed-multiline-block": {
@@ -4617,28 +4596,11 @@
       "count": 1
     }
   },
-  "src/renderer/editor/menu.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/renderer/editor/minimap.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
@@ -4672,9 +4634,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 1
     }
@@ -4696,9 +4655,6 @@
     },
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
     },
     "security/detect-unsafe-regex": {
       "count": 2

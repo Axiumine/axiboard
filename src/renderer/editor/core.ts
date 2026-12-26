@@ -159,6 +159,40 @@ type CodeEditorView = EditorView & { _wrapCompartment?: Compartment };
 /** Where an editor goes. */
 type EditorParent = Element | DocumentFragment;
 
+/** What a read-only editor has in place of what edits. */
+function readOnlyExtensions(): Extension[] {
+  return [
+    EditorView.editable.of(false),
+    EditorState.readOnly.of(true),
+    focusableText,
+    // Moving acts on every cursor, as in an editable editor.
+    keymap.of([...foldKeymap, ...standardKeymap]),
+  ];
+}
+
+/** What edits: undo, indentation and brackets on typing, suggestions, the commands on lines and case. */
+function editableExtensions(language: string, onChange: ChangeHandler | null): Extension[] {
+  return [
+    history(),
+    indentOnInput(),
+    closeBrackets(),
+    dropCursor(),
+    autocompletion({ activateOnTyping: language !== 'Markdown', maxRenderedOptions: 80, override: [mergedCompletions] }),
+    wordCompletions,
+    keymap.of([
+      ...closeBracketsKeymap,
+      { key: 'Tab', run: acceptCompletion },
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+      ...foldKeymap,
+    ]),
+    textCommandsKeymap,
+    formatKeymap,
+    docChangeListener(onChange),
+  ];
+}
+
 /**
  * Everything an editor has. `filename` picks the language (`language`
  * 'markdown' forces Markdown, as the Plans and Notes editors do); `doc` is
@@ -215,35 +249,7 @@ function editorExtensions({
     themeExtensions(),
     wrapCompartment.of(wrap ? EditorView.lineWrapping : []),
   ] as Extension[];
-  if (readOnly) {
-    extensions.push(
-      EditorView.editable.of(false),
-      EditorState.readOnly.of(true),
-      focusableText,
-      // Moving acts on every cursor, as in an editable editor.
-      keymap.of([...foldKeymap, ...standardKeymap]),
-    );
-  } else {
-    extensions.push(
-      history(),
-      indentOnInput(),
-      closeBrackets(),
-      dropCursor(),
-      autocompletion({ activateOnTyping: name !== 'Markdown', maxRenderedOptions: 80, override: [mergedCompletions] }),
-      wordCompletions,
-      keymap.of([
-        ...closeBracketsKeymap,
-        { key: 'Tab', run: acceptCompletion },
-        indentWithTab,
-        ...defaultKeymap,
-        ...historyKeymap,
-        ...foldKeymap,
-      ]),
-      textCommandsKeymap,
-      formatKeymap,
-      docChangeListener(onChange),
-    );
-  }
+  extensions.push(...(readOnly ? readOnlyExtensions() : editableExtensions(name, onChange)));
   return { extensions, wrapCompartment };
 }
 

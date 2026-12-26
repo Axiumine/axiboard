@@ -509,8 +509,6 @@
     "src/renderer/views/transcript/entries.ts::file::-": 519,
     "src/renderer/views/transcript/entries.ts::function::describeEntry": 96,
     "src/renderer/views/transcript/message-search.tsx::function::createMessageFindEngine": 71,
-    "src/renderer/views/web/WebPage.tsx::function::WebPage": 102,
-    "src/renderer/views/web/WebPage.tsx::params::WebPage.btn": 5,
     "src/renderer/views/worktrees/RepoTabs.tsx::function::RepoTabs": 68,
     "src/renderer/views/worktrees/WtCreateParts.tsx::function::CreateDialogBody": 58,
     "src/renderer/views/worktrees/WtFormDialog.tsx::function::WtFormDialog": 108,

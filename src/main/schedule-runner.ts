@@ -135,6 +135,17 @@ function loadFolderMetaMap(): Map<string, string> {
   }
 }
 
+/** The cwd of the first row of a transcript's head that has one; a row cut in two has none. */
+function cwdIn(head: string): string | null {
+  for (const line of head.split('\n').filter(Boolean)) {
+    try {
+      const entry = JSON.parse(line) as { cwd?: string };
+      if (entry.cwd) return entry.cwd;
+    } catch {}
+  }
+  return null;
+}
+
 /** Read a project folder's first JSONL just enough to extract its cwd. */
 function readProjectPathFromJsonl(folderPath: string): string | null {
   try {
@@ -142,16 +153,45 @@ function readProjectPathFromJsonl(folderPath: string): string | null {
     for (const jf of jsonlFiles) {
       // Head only: legacy schedule import scans every project folder, and a
       // session .jsonl can be hundreds of MB.
-      const head = readHead(join(folderPath, jf), 4096);
-      for (const line of head.split('\n').filter(Boolean)) {
-        try {
-          const entry = JSON.parse(line) as { cwd?: string };
-          if (entry.cwd) return entry.cwd;
-        } catch {}
-      }
+      const cwd = cwdIn(readHead(join(folderPath, jf), 4096));
+      if (cwd) return cwd;
     }
   } catch {}
   return null;
+}
+
+/** A schedule-*.md file as a schedule; null when it has no time or nothing to ask. */
+function readSchedule(commandsDir: string, file: string, at: { projectPath: string; folder: string }): LegacySchedule | null {
+  const content = readFileSync(join(commandsDir, file), 'utf8');
+  const { meta, body } = parseFrontmatter(content);
+  if (!meta.cron || !body) return null;
+  // Disabled files are imported too, as schedules that are off.
+  return {
+    file, filePath: join(commandsDir, file),
+    projectPath: at.projectPath, folder: at.folder,
+    name: meta.name || file, cron: meta.cron, enabled: meta.enabled !== 'false',
+    slug: meta.slug || file.replace(/^schedule-/, '').replace(/\.md$/, ''),
+    cli: meta.cli || {}, prompt: body,
+  };
+}
+
+/** The schedules of the .claude/commands of one project; what cannot be read of it is left out. */
+function schedulesOf(projectPath: string, folder: string, log?: ScanLog | null): LegacySchedule[] {
+  const schedules: LegacySchedule[] = [];
+  const commandsDir = join(projectPath, '.claude', 'commands');
+  try {
+    if (!existsSync(commandsDir)) return schedules;
+    const files = readdirSync(commandsDir).filter(f => f.startsWith('schedule-') && f.endsWith('.md'));
+    for (const file of files) {
+      try {
+        const schedule = readSchedule(commandsDir, file, { projectPath, folder });
+        if (schedule) schedules.push(schedule);
+      } catch (err) {
+        if (log) log.warn(`[schedule] Failed to parse ${file}:`, messageOf(err));
+      }
+    }
+  } catch {}
+  return schedules;
 }
 
 /** Scan all projects for schedule-*.md files and return parsed schedule objects. */
@@ -168,35 +208,8 @@ function scanSchedules(log?: ScanLog | null): LegacySchedule[] {
     const folderMeta = loadFolderMetaMap();
 
     for (const folder of folders) {
-      const folderPath = join(PROJECTS_DIR, folder.name);
-      let projectPath = folderMeta.get(folder.name) || null;
-      if (!projectPath) {
-        projectPath = readProjectPathFromJsonl(folderPath);
-      }
-      if (!projectPath) continue;
-
-      const commandsDir = join(projectPath, '.claude', 'commands');
-      try {
-        if (!existsSync(commandsDir)) continue;
-        const files = readdirSync(commandsDir).filter(f => f.startsWith('schedule-') && f.endsWith('.md'));
-        for (const file of files) {
-          try {
-            const content = readFileSync(join(commandsDir, file), 'utf8');
-            const { meta, body } = parseFrontmatter(content);
-            if (!meta.cron || !body) continue;
-            // Disabled files are imported too, as schedules that are off.
-            schedules.push({
-              file, filePath: join(commandsDir, file),
-              projectPath, folder: folder.name,
-              name: meta.name || file, cron: meta.cron, enabled: meta.enabled !== 'false',
-              slug: meta.slug || file.replace(/^schedule-/, '').replace(/\.md$/, ''),
-              cli: meta.cli || {}, prompt: body,
-            });
-          } catch (err) {
-            if (log) log.warn(`[schedule] Failed to parse ${file}:`, messageOf(err));
-          }
-        }
-      } catch {}
+      const projectPath = folderMeta.get(folder.name) || readProjectPathFromJsonl(join(PROJECTS_DIR, folder.name));
+      if (projectPath) schedules.push(...schedulesOf(projectPath, folder.name, log));
     }
   } catch (err) {
     if (log) log.error('[schedule] Error scanning schedules:', err);

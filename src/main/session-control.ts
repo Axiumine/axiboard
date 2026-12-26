@@ -331,7 +331,7 @@ export function createSessionControl({
   function claimFiles(caller: FollowedSession, { paths, minutes }: { paths: string[]; minutes: number }) {
     const folder = callerFolder(caller);
     const { squadId, name } = ownSquad(caller.id);
-    const result = squads.claim(squadId, name, folder, paths, minutes);
+    const result = squads.claim(squadId, name, { folder, paths, minutes });
     storyAfterChange(squadId);
     return result;
   }

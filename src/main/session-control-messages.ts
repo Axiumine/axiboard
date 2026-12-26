@@ -6,6 +6,7 @@
 export const NOT_OPEN = 'This session is not open in Axiboard. Open it there to use these tools.';
 export const TURNED_OFF = 'Starting sessions is turned off for this folder.';
 export const STOP_NOT_CONFIRMED = 'Axiboard could not confirm that this session stopped.';
+export const NOT_IN_SQUAD = 'That session is not in your squad.';
 export const CANCELLED = 'The call was cancelled.';
 export const FAILED = 'Axiboard could not complete this call.';
 

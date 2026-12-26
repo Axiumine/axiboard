@@ -170,8 +170,8 @@ export function parseCommands(md: string | undefined): CommandEntry[] {
   return out;
 }
 
-/** The `claude` commands and flags of cli-reference.md. */
-export function parseCliReference(md: string | undefined): CommandEntry[] {
+/** The `claude` commands of the "Command" table of cli-reference.md. */
+function cliCommands(md: string | undefined): CommandEntry[] {
   const out: CommandEntry[] = [];
   const commands = findTable(md, ['Command', 'Description', 'Example']);
   for (const [cell, descMd = '', exampleMd = ''] of commands ? commands.rows : []) {
@@ -196,39 +196,57 @@ export function parseCliReference(md: string | undefined): CommandEntry[] {
       docUrl: `${DOCS}/cli-reference#cli-commands`,
     }));
   }
+  return out;
+}
+
+/** One row of a flag table; null for one with no flag, a removed flag, or one met already. */
+function flagRow(row: string[], heading: string | undefined, seen: Set<unknown>): CommandEntry | null {
+  const [cell, descMd = '', exampleMd = ''] = row;
+  const spans = codeSpans(cell).filter((s) => s.startsWith('-'));
+  if (!spans.length) return null;
+  const text = inlineText(descMd);
+  if (/^Removed in v/.test(text)) return null;
+  const [flag, ...rest] = spans[0].split(/\s+/);
+  if (seen.has(flag)) return null;
+  seen.add(flag);
+  return compact({
+    id: `${CLI}:flag:${slug(flag)}`,
+    cli: CLI,
+    kind: 'flag',
+    command: flag,
+    name: flag,
+    aliases: spans.slice(1).map((s) => s.split(/\s+/)[0]),
+    inputArgs: rest.join(' '),
+    acceptedValues: valuesFromProse(descMd),
+    description: firstSentences(text, 2),
+    example: codeSpans(exampleMd)[0],
+    requires: requiresOf(text),
+    group: heading === 'System prompt flags' ? 'System prompt flags' : undefined,
+    source: 'official-docs',
+    docUrl: `${DOCS}/cli-reference#${slug(heading || 'cli-flags')}`,
+  });
+}
+
+/** The `claude` flags of the "Flag" tables of cli-reference.md. */
+function cliFlags(md: string | undefined): CommandEntry[] {
+  const out: CommandEntry[] = [];
   // "CLI flags", then "System prompt flags", which repeats a few of them with
   // more detail: the first one met is kept.
   const flagTables = tables(md).filter((t) => t.headers[0] === 'Flag' && t.headers.length >= 3);
   const seen = new Set();
   for (const table of flagTables) {
-    for (const [cell, descMd = '', exampleMd = ''] of table.rows) {
-      const spans = codeSpans(cell).filter((s) => s.startsWith('-'));
-      if (!spans.length) continue;
-      const text = inlineText(descMd);
-      if (/^Removed in v/.test(text)) continue;
-      const [flag, ...rest] = spans[0].split(/\s+/);
-      if (seen.has(flag)) continue;
-      seen.add(flag);
-      const args = rest.join(' ');
-      out.push(compact({
-        id: `${CLI}:flag:${slug(flag)}`,
-        cli: CLI,
-        kind: 'flag',
-        command: flag,
-        name: flag,
-        aliases: spans.slice(1).map((s) => s.split(/\s+/)[0]),
-        inputArgs: args,
-        acceptedValues: valuesFromProse(descMd),
-        description: firstSentences(text, 2),
-        example: codeSpans(exampleMd)[0],
-        requires: requiresOf(text),
-        group: table.headings[table.headings.length - 1] === 'System prompt flags' ? 'System prompt flags' : undefined,
-        source: 'official-docs',
-        docUrl: `${DOCS}/cli-reference#${slug(table.headings[table.headings.length - 1] || 'cli-flags')}`,
-      }));
+    const heading = table.headings[table.headings.length - 1];
+    for (const row of table.rows) {
+      const entry = flagRow(row, heading, seen);
+      if (entry) out.push(entry);
     }
   }
   return out;
+}
+
+/** The `claude` commands and flags of cli-reference.md. */
+export function parseCliReference(md: string | undefined): CommandEntry[] {
+  return [...cliCommands(md), ...cliFlags(md)];
 }
 
 /** The keyboard shortcuts of interactive-mode.md ("Keyboard shortcuts"), by section. */

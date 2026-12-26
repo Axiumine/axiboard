@@ -24,11 +24,12 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
+import { classifyNotification, parseStatusReport, parseTitleState, titleFromTerminal } from './opencode-activity';
+import { buildLaunchArgs, canFork, matchesLaunch, needsIdDetection } from './opencode-launch';
 import { entriesWithQuestion, messagesMark } from './opencode-question';
-import { toolCall } from './opencode-tool-names';
-import { decodeField, statusFields } from './status-record';
 import { newSessionId } from './opencode-session-id';
-import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
+import { iso, parseData, partsOf, toViewerEntries, type MessageData, type Part } from './opencode-viewer';
+import type { Harness, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
 // --- Local types ---
 
@@ -72,49 +73,6 @@ interface MessageRow {
   seq: number;
   time_created: number;
   data: unknown;
-}
-
-/** One part of a message's content (also what a session_part row holds). */
-interface Part {
-  type?: string;
-  text?: string;
-  id?: string;
-  name?: string;
-  state?: {
-    input?: unknown;
-    status?: string;
-    error?: { message?: string };
-    content?: unknown;
-  };
-}
-
-/** A message's `data` column, parsed. */
-interface MessageData {
-  text?: unknown;
-  content?: unknown;
-  time?: { created?: number; completed?: number };
-  shellID?: string;
-  command?: string;
-  status?: string;
-  output?: unknown;
-  exit?: unknown;
-  error?: { message?: unknown };
-}
-
-/** A message row as toViewerEntries takes it (data raw or already parsed). */
-interface ViewerRow {
-  id?: string;
-  type: string;
-  seq: number;
-  time_created: number;
-  data: unknown;
-}
-
-interface ViewerEntry {
-  type: string;
-  timestamp: string | null;
-  message: { role: string; content: unknown[] };
-  isApiErrorMessage?: boolean;
 }
 
 const id = 'opencode';
@@ -255,10 +213,6 @@ function projectIdOf(folder: unknown): string {
   return key.startsWith(folderPrefix) ? key.slice(folderPrefix.length) : key;
 }
 
-function iso(ms: unknown): string | null {
-  return Number.isFinite(Number(ms)) ? new Date(Number(ms)).toISOString() : null;
-}
-
 // --- Folders ---
 
 function listFolders(): string[] {
@@ -315,18 +269,13 @@ function sessionStamp(row: Partial<SessionRow> | null | undefined): string | nul
 
 // --- Messages ---
 
-function parseData<T extends object>(data: unknown): T; function parseData(data: unknown): unknown { // `T` is what OpenCode keeps in that column
-  if (typeof data !== 'string') return data || {};
-  try { return JSON.parse(data); } catch { return {}; }
-}
-
 /** The parts stored as rows for these messages, by message id. Empty unless OpenCode's part_rows option is on. */
 function partRowsFor(sessionId: string): Map<string, Part[]> {
   const byMessage = new Map<string, Part[]>();
   if (!getDb()?.hasParts) return byMessage;
   for (const r of all<{ message_id: string; data: unknown }>('SELECT message_id, data FROM session_part WHERE session_id = ? ORDER BY message_id, ordinal', sessionId)) {
     const parts = byMessage.get(r.message_id) || []; byMessage.set(r.message_id, parts);
-    parts.push(parseData<Part>(r.data));
+    parts.push(parseData(r.data) as Part);
   }
   return byMessage;
 }
@@ -334,15 +283,11 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
 /** Message rows as toViewerEntries takes them: parts stored as rows first, then the inline content. */
 function withParts(rows: MessageRow[], parts: Map<string, Part[]>) {
   return rows.map(r => {
-    const data = parseData<MessageData>(r.data);
+    const data = parseData(r.data) as MessageData;
     const extra = parts.get(r.id);
     if (extra?.length) data.content = [...extra, ...(isList(data.content) ? data.content : [])];
     return { id: r.id, type: r.type, seq: r.seq, time_created: r.time_created, data };
   });
-}
-
-function partsOf(data: MessageData | null | undefined): Array<Part | null | undefined> {
-  const content = data?.content; return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
 }
 
 function assistantText(data: MessageData): string {
@@ -421,76 +366,6 @@ function readSessionRow(locator: string, folder: string) {
 
 // --- Viewer ---
 
-function resultText(content: unknown): string {
-  if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  return (content as Array<Part | null | undefined>).map(c => (c && c.type === 'text' && typeof c.text === 'string' ? c.text : '')).join('');
-}
-
-function entry(type: string, timestamp: string | null, content: unknown, extra?: { isApiErrorMessage?: boolean }): ViewerEntry {
-  return { type, timestamp, message: { role: type, content: [content] }, ...extra };
-}
-
-/**
- * Message rows ({ type, seq, time_created, data }) rewritten as the records the
- * viewer renders, the same way codex.toViewerEntries maps rollouts: one entry
- * per part, a tool call as a tool_use and its outcome as a tool_result keyed by
- * the same call id. What the CLI adds for the model (synthetic and system
- * messages, skills, compaction notes, turn ends) is left out.
- */
-function toViewerEntries(rows: Array<ViewerRow | null | undefined> | null | undefined): ViewerEntry[] {
-  const out: ViewerEntry[] = [];
-  for (const row of rows || []) {
-    if (!row) continue;
-    const data = parseData<MessageData>(row.data);
-    const timestamp = iso(data.time?.created ?? row.time_created);
-
-    if (row.type === 'user') {
-      const text = typeof data.text === 'string' ? data.text : '';
-      if (text) out.push(entry('user', timestamp, { type: 'text', text }));
-      continue;
-    }
-
-    if (row.type === 'shell') {
-      const callId = data.shellID || `shell-${row.seq}`;
-      out.push(entry('assistant', timestamp, { type: 'tool_use', id: callId, name: 'Bash', input: { command: data.command || '' } }));
-      if (data.status && data.status !== 'running') {
-        out.push(entry('user', timestamp, {
-          type: 'tool_result', tool_use_id: callId, content: typeof data.output === 'string' ? data.output : '',
-          is_error: data.status === 'error' || (Number.isFinite(data.exit) && data.exit !== 0),
-        }));
-      }
-      continue;
-    }
-
-    if (row.type !== 'assistant') continue;
-    for (const part of partsOf(data)) {
-      if (!part) continue;
-      if (part.type === 'text' && part.text) {
-        out.push(entry('assistant', timestamp, { type: 'text', text: part.text }));
-      } else if (part.type === 'reasoning' && part.text) {
-        out.push(entry('assistant', timestamp, { type: 'thinking', thinking: part.text }));
-      } else if (part.type === 'tool') {
-        const callId = part.id || null;
-        const { name, input } = toolCall(part);
-        out.push(entry('assistant', timestamp, { type: 'tool_use', id: callId, name, input }));
-        const status = part.state?.status;
-        if (status === 'completed' || status === 'error') {
-          const failed = status === 'error';
-          const text = failed ? (part.state?.error?.message || resultText(part.state?.content)) : resultText(part.state?.content);
-          out.push(entry('user', timestamp, { type: 'tool_result', tool_use_id: callId, content: text || '', is_error: failed }));
-        }
-      }
-    }
-    // A turn the provider refused (limit, auth, outage) ends with an error and
-    // often no content: show why, as Claude's transcripts do.
-    if (data.error?.message) {
-      out.push(entry('assistant', timestamp, { type: 'text', text: String(data.error.message) }, { isApiErrorMessage: true }));
-    }
-  }
-  return out;
-}
-
 const CONVERSATION = new Set<string>(['user', 'assistant']);
 
 /**
@@ -538,71 +413,6 @@ function readContextMessages(sessionId: string | undefined): { type: string; dat
     .map(r => ({ type: r.type, data: parseData(r.data) }));
 }
 
-// --- Activity signalling ---
-//
-// OpenCode's terminal title says nothing about activity: it is "OpenCode", or
-// "OC | <session title>" (cut at 40 characters), and never animates. What it
-// does send is OSC 7501, a "program status" record per pending session plus a
-// root record summing them up:
-//
-//   ESC ] 7501 ; state=working:id=ses_…:app=opencode:title=<base64> ESC \
-//
-// state is idle | working | blocked | clear, kind (when blocked) permission or
-// question, and title / msg are base64 UTF-8. `clear` drops a session's record
-// when it stops being pending, and the root's when the TUI quits. The TUI's
-// tabs share a folder's sessions, so the root record can be about another
-// session: only a session's own records say what it does (main.js).
-
-const TITLE_RE = /^OC \| (.+)$/;
-
-/** The title never says busy or idle, so it never decides the state. */
-function parseTitleState(): TitleState | null {
-  return null;
-}
-
-/** The session title from "OC | <title>", for the lists before the session is indexed. */
-function titleFromTerminal(title: unknown): string | null {
-  const m = TITLE_RE.exec(String(title || '').trim());
-  return m ? m[1].trim() : null; // the title was trimmed: (.+) ends in a non-blank, so it is never empty
-}
-
-/**
- * OpenCode's system notifications are off unless the user turns them on, and
- * then say "Permission needs input", "Input needs response", or that the
- * session is done (or why it failed).
- */
-function classifyNotification(message: unknown): string | null {
-  const text = String(message || '').trim();
-  if (!text) return null;
-  if (/needs (input|response)/i.test(text)) return 'attention';
-  return 'idle';
-}
-
-const STATUS_STATES: Record<string, 'busy' | 'attention' | 'idle'> = { working: 'busy', blocked: 'attention', idle: 'idle', clear: 'idle' };
-
-/**
- * One OSC 7501 payload (what follows "7501;") as { state, id, kind, title,
- * message }, with state already in Axiboard's terms: 'busy', 'attention'
- * or 'idle'. Null for the TUI's capability query ('?'), for another program's
- * records and for anything unreadable. `id` is null on the root record.
- */
-function parseStatusReport(payload: unknown) {
-  const fields = statusFields(payload);
-  const state = STATUS_STATES[fields.state ?? ''];
-  if (!state) return null;
-  if (fields.app && fields.app !== 'opencode') return null;
-  const kind = fields.kind || null;
-  // The message comes last in a record, and a long one can be cut off with it.
-  const fallback = state === 'attention' ? (kind === 'question' ? 'Input needs response' : 'Permission needs input') : null;
-  return {
-    state,
-    id: fields.id || null,
-    kind,
-    title: decodeField(fields.title),
-    message: decodeField(fields.msg) || fallback,
-  };
-}
-
 /**
  * The id OpenCode's TUI puts in a session's status records: the session's own
  * when it is up to 32 letters, digits and _ . + -, else ses_ and 16 hex digits
@@ -624,11 +434,6 @@ function statusId(sessionId: unknown): string | null {
 // is re-keyed when the row appears, through the same path as a Codex launch,
 // with the chosen id as the tag to match.
 
-/** Only a new session has to wait for its row; a resume already has its id. */
-function needsIdDetection({ isNew }: PendingLaunch): boolean {
-  return !!isNew;
-}
-
 /** What resolvePendingLaunches compares: the session, once OpenCode has created it. */
 function readLaunchSignals(sessionId: string): { sessionId: string } | null {
   try {
@@ -636,11 +441,6 @@ function readLaunchSignals(sessionId: string): { sessionId: string } | null {
   } catch {
     return null; // not readable now: the next pass looks again
   }
-}
-
-/** The row is ours when it carries the id the launch chose (its tag). */
-function matchesLaunch(signals: { sessionId?: string } | null | undefined, pending: PendingLaunch | null | undefined): boolean {
-  return !!signals?.sessionId && signals.sessionId === pending?.tag;
 }
 
 // --- Who calls Axiboard's tools (opencode-caller.js) ---
@@ -667,24 +467,6 @@ function childSessionIds(sessionId: string): string[] {
 /** The folder a session is in now, as OpenCode has it, or null when there is no such session. */
 function sessionFolder(sessionId: string): string | null {
   return sessionColumn(sessionId, 'directory');
-}
-
-// The root command has no --fork; forking goes through OpenCode's background
-// service, which Axiboard does not talk to yet.
-const canFork = false;
-
-/**
- * Argv for the opencode binary. The project directory is the PTY's cwd, so it
- * is not repeated. Claude's and Codex's options (permission modes, extra
- * directories, model) have no OpenCode flag at the root and are ignored.
- * OpenCode's own model and effort have no flag either: the app sets them through its service first (opencode-tools.js).
- */
-function buildLaunchArgs({ sessionId, options }: LaunchArgsInput): string[] {
-  const args = ['--session', String(sessionId)];
-  const prompt = options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
-  if (prompt) args.push(...(prompt.startsWith('-') ? [`--prompt=${prompt}`] : ['--prompt', prompt]));
-  if (options?.dangerouslySkipPermissions) args.push('--auto');
-  return args;
 }
 
 const harness = {

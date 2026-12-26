@@ -15,7 +15,7 @@ import { PROJECT_FILES_SEARCH_GLOBALS, PROJECT_FILES_SEARCH_VALUES, installProje
 
 const GOLDENS = path.join(import.meta.dirname, 'golden/r13a/__goldens__');
 
-export type Target = typeof search;
+type Target = typeof search;
 export type Json = Record<string, unknown>;
 export const w: Record<string, unknown> = Object.assign(window, Object.fromEntries<unknown>([]));
 
@@ -41,7 +41,7 @@ export const call = (m: Target, name: string, ...args: unknown[]): unknown => in
 
 // --- The page around the view: stand-ins for what other files give it (they record) ---
 
-export interface Project { id: string; root: string; name?: string }
+interface Project { id: string; root: string; name?: string }
 type Ui = Json & { root: string; roots: Map<string, Json> };
 const uiStore = new Map<string, Ui>();
 

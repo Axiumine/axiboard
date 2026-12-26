@@ -3,7 +3,7 @@
 // The reader of icon markup (HtmlNodes.tsx): a string into a tree of elements and text.
 import { present } from '../../../common/present';
 
-export interface TextNode { text: string }
+interface TextNode { text: string }
 export interface ElementNode { tag: string; attrs: [string, string][]; children: Tree[] }
 export type Tree = TextNode | ElementNode;
 

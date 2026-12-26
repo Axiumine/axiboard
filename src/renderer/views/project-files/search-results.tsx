@@ -30,7 +30,7 @@ export interface ResultActions {
 }
 
 /** The results being painted. */
-export interface ResultsContext { list: HTMLElement; s: SearchState; root: string; actions: ResultActions }
+interface ResultsContext { list: HTMLElement; s: SearchState; root: string; actions: ResultActions }
 
 /** What the results element shows: its rows, the next page's button and the match picked. */
 interface ResultsPaint extends SearchResultsView { selectedKey: string | null }

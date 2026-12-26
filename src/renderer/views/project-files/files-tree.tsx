@@ -22,7 +22,7 @@ export const FILES_LIST_TTL_MS = 10 * 1000;
 /** A row of a tree, or (entry null) its empty part, which stands for the folder itself. */
 export interface ExplorerTarget { project: Project; root: string; entry: DirEntry | null }
 
-export interface TreeRowActions {
+interface TreeRowActions {
   /** A right click on a row. */
   menu(target: ExplorerTarget, at: { x: number; y: number }): void;
   /** A key pressed on a row, which `activate` opens. */

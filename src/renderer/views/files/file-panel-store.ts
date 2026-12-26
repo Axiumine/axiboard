@@ -6,6 +6,7 @@
 import { present } from '../../../common/present';
 import { messageOf } from '../../../common/unknown-values';
 import type { FileReadAnswer, WindowApi } from '../../../common/ipc/types';
+import type { ViewerPanel } from '../viewer/viewer-panel';
 import type { page } from './file-panel-page';
 import type { CurrentTab, SessionState } from './file-panel-types';
 
@@ -27,7 +28,7 @@ export interface PanelCalls {
   page: typeof page;
   renderPanel: (sessionId: string) => void;
   renderTabContent: (sessionId: string, tab: CurrentTab | null) => void;
-  openFileInPanel: (sessionId: string, filePath: string, location?: Location) => Promise<unknown>;
+  openFileInPanel: (sessionId: string, filePath: string, location?: Location) => Promise<ViewerPanel | null>;
   openProjectFile: (sessionId: string, relativePath: string) => Promise<void>;
   refreshBrowser: () => void;
   toggleBrowser: () => void;

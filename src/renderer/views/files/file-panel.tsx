@@ -34,7 +34,9 @@ import type { CurrentTab, SessionState } from './file-panel-types';
 export type { SessionState };
 export type { PanelFileData } from './file-panel-store';
 export { toggleProjectBrowser, getProjectPathForSession } from './file-panel-browser';
-export { closeAllDiffs, closeDiffByDiffId, handleDiffAction, handleDiffSave, openDiffTab } from './file-panel-diff';
+export { closeAllDiffs, handleDiffAction, handleDiffSave, openDiffTab } from './file-panel-diff';
+// Used here too, so exported from the import above.
+export { closeDiffByDiffId };
 export { openFileInPanel, openFileTab } from './file-panel-open';
 export { basename, currentPanel, filePanelState, fileTabsKey, getSessionState } from './file-panel-store';
 

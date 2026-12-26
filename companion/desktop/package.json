@@ -166,5 +166,9 @@
         "libsecret"
       ]
     }
+  },
+  "overrides": {
+    "tar": "^8.1.8",
+    "node-gyp": "^13.2.0"
   }
 }

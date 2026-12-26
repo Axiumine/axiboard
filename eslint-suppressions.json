@@ -6545,32 +6545,8 @@
     }
   },
   "src/renderer/views/git-graph/dialogs/dialogs.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 68
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 10
     }
   },
   "src/renderer/views/git-graph/equiv-golden.ts": {

@@ -161,9 +161,9 @@ test('the viewer of a file is the read-only one at a revision, a diff otherwise,
   expect(gitGraphCreateFileViewer(host, fileOf())).toBeNull();
   editor('createUnifiedMergeViewer', merge);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
   expect(gitGraphCreateFileViewer(host, fileOf({ result: null }))).toBe('merge');
-  expect(merge).toHaveBeenLastCalledWith(host, '', '', 'a.ts', { readOnly: true });
+  expect(merge).toHaveBeenLastCalledWith(host, '', '', { filename: 'a.ts', readOnly: true });
   editor('createReadOnlyViewer', readOnly);
   expect(gitGraphCreateFileViewer(host, fileOf({ kind: 'revision', result: { content: 'x' } }))).toBe('ro');
   expect(readOnly).toHaveBeenCalledWith(host, 'x', 'a.ts');

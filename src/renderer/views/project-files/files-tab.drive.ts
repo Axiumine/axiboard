@@ -287,7 +287,7 @@ export function pageGlobals(opts: PageOpts, log: unknown[]): Record<string, unkn
     applyFilesViewFileAction: rec('applyFilesViewFileAction'),
     applyBrowserFileAction: rec('applyBrowserFileAction'),
     canManageBrowserEntry: (root: string, rel: string) => !(root === ROOT && rel === 'docs/busy.md'),
-    createUnifiedMergeViewer: (host: HTMLElement, before: string, after: string, path: string, options: unknown) => {
+    createUnifiedMergeViewer: (host: HTMLElement, before: string, after: string, { filename: path, ...options }: { filename: string }) => {
       log.push(['createUnifiedMergeViewer', path, before, after, options]);
       host.innerHTML = `<div class="viewer-stub" data-kind="diff" data-path="${path}"></div>`;
       return { destroy: () => log.push(['viewer:destroy', path]) };

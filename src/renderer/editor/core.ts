@@ -341,15 +341,25 @@ function createMergeViewer(parent: EditorParent, originalContent: string, modifi
   return createCodeEditor(parent, { doc: modifiedContent, filename, merge: { original: originalContent, layout: 'split' } });
 }
 
+/** What createUnifiedMergeViewer is given besides the two texts. */
+interface UnifiedMergeOptions {
+  /** Picks the language. */
+  filename?: string;
+  readOnly?: boolean;
+  mergeControls?: boolean;
+  onDocChange?: ChangeHandler | null;
+  collapse?: boolean;
+}
+
 /**
  * The changes from `originalContent` to `modifiedContent` in one column. With
  * `readOnly` false the text can be edited; `mergeControls` (on by default when
  * editable) puts accept and reject buttons on each change, and `onDocChange`
  * hears every edit. `collapse` false shows the unchanged lines too.
  */
-function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, filename?: string, {
-  readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
-}: { readOnly?: boolean; mergeControls?: boolean; onDocChange?: ChangeHandler | null; collapse?: boolean } = {}): CodeEditorView {
+function createUnifiedMergeViewer(parent: EditorParent, originalContent: string, modifiedContent: string, {
+  filename, readOnly = false, mergeControls = !readOnly, onDocChange = null, collapse = true,
+}: UnifiedMergeOptions = {}): CodeEditorView {
   return createCodeEditor(parent, {
     doc: modifiedContent,
     filename,

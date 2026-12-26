@@ -87,7 +87,7 @@ function installStandIns(page: Record<string, unknown>, project: GgProject): voi
   page.openCommitDialog = (...args: unknown[]) => { calls.push({ openCommitDialog: args }); };
   page.launchTerminalSession = (...args: unknown[]) => { calls.push({ launchTerminalSession: args }); };
   // CodeMirror's viewers (not loaded in jsdom): a marker with what they were asked to show.
-  page.createUnifiedMergeViewer = (host: HTMLElement, before: string, after: string, path: string, opts: unknown) => {
+  page.createUnifiedMergeViewer = (host: HTMLElement, before: string, after: string, { filename: path, ...opts }: { filename: string }) => {
     calls.push({ createUnifiedMergeViewer: [path, before, after, opts] });
     host.innerHTML = `<div class="viewer-stub" data-kind="diff" data-path="${path}"></div>`;
     return null;

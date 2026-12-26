@@ -4387,9 +4387,6 @@
     "@typescript-eslint/no-base-to-string": {
       "count": 1
     },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
       "count": 1
     }
@@ -4488,9 +4485,6 @@
     },
     "complexity": {
       "count": 2
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "src/renderer/editor/cursors.ts": {
@@ -6277,7 +6271,7 @@
       "count": 1
     },
     "max-params": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/no-nested-conditional": {
       "count": 1
@@ -6564,9 +6558,6 @@
     },
     "max-lines-per-function": {
       "count": 2
-    },
-    "max-params": {
-      "count": 1
     },
     "no-unsanitized/property": {
       "count": 2
@@ -7779,7 +7770,7 @@
       "count": 5
     },
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "no-unsanitized/property": {
       "count": 2
@@ -7826,7 +7817,7 @@
       "count": 4
     },
     "max-params": {
-      "count": 2
+      "count": 1
     },
     "no-empty": {
       "count": 4
@@ -11389,9 +11380,6 @@
   "test/project-git-view.test.js": {
     "max-lines": {
       "count": 1
-    },
-    "max-params": {
-      "count": 2
     }
   },
   "test/project-knowledge-settings-follow.test.js": {
@@ -11809,9 +11797,6 @@
   },
   "test/viewer-golden.test.js": {
     "max-lines": {
-      "count": 1
-    },
-    "max-params": {
       "count": 1
     },
     "no-loss-of-precision": {

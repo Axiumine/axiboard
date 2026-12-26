@@ -158,7 +158,7 @@ function makeStubs() {
       open: () => rec('previewFind.open'), close: () => rec('previewFind.close'),
       refresh: () => rec('previewFind.refresh'), findNext: dir => rec('previewFind.next', { dir }),
     }),
-    createUnifiedMergeViewer: (host, original, modified, file, options) => {
+    createUnifiedMergeViewer: (host, original, modified, { filename: file, ...options }) => {
       const el = host.ownerDocument.createElement('div');
       el.className = 'stub-merge';
       el.setAttribute('data-file', file);

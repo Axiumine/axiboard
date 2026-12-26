@@ -130,7 +130,7 @@ function fakeDiffView(kind, parent, oldContent, newContent, filePath) {
   return view;
 }
 window.createMergeViewer = (parent, oldContent, newContent, filePath) => fakeDiffView('side-by-side', parent, oldContent, newContent, filePath);
-window.createUnifiedMergeViewer = (parent, oldContent, newContent, filePath) => fakeDiffView('inline', parent, oldContent, newContent, filePath);
+window.createUnifiedMergeViewer = (parent, oldContent, newContent, { filename }) => fakeDiffView('inline', parent, oldContent, newContent, filename);
 `;
 
 /** The page's lexical globals the TypeScript twin reads by bare name (renderReact's `lexical`). */

@@ -189,7 +189,8 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
   host.className = 'git-edit-editor';
   const filePath = gitEditFilePath(repo, item.change.path);
   const { base = '', content = '' } = result;
-  const view = editor.createUnifiedMergeViewer(host, base, content, item.change.path, {
+  const view = editor.createUnifiedMergeViewer(host, base, content, {
+    filename: item.change.path,
     readOnly: false, mergeControls: false, collapse: false,
     onDocChange: () => {
       gitEditChanged(session);

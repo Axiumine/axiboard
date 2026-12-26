@@ -136,7 +136,7 @@ export interface FilesEnv {
   gitGraphState(projectId: string): GgState;
   gitGraphSaveUiPrefs(projectId: string, state: GgState): void;
   gitGraphFocusPending(project: FilesProject, state: GgState, body: HTMLElement): void;
-  createUnifiedMergeViewer(host: HTMLElement, before: string, after: string, filename: string, options: object): ViewLike | null | undefined;
+  createUnifiedMergeViewer(host: HTMLElement, before: string, after: string, options: { filename: string } & Record<string, unknown>): ViewLike | null | undefined;
   createReadOnlyViewer(host: HTMLElement, content: string, filename: string): ViewLike | null | undefined;
   applyFilesViewFileAction(change: FileActionChange): unknown;
   applyBrowserFileAction(change: FileActionChange): unknown;
@@ -201,7 +201,7 @@ export const filesEnv: FilesEnv = {
   gitGraphState: projectId => gitGraphState(projectId),
   gitGraphSaveUiPrefs: (projectId, state) => gitGraphSaveUiPrefs(projectId, state),
   gitGraphFocusPending: (project: PProject, state, body) => gitGraphFocusPending(project, state, body),
-  createUnifiedMergeViewer: (host, before, after, filename, options) => editor.createUnifiedMergeViewer(host, before, after, filename, options),
+  createUnifiedMergeViewer: (host, before, after, options) => editor.createUnifiedMergeViewer(host, before, after, options),
   createReadOnlyViewer: (host, content, filename) => editor.createReadOnlyViewer(host, content, filename),
   applyFilesViewFileAction: change => applyFilesViewFileAction(change),
   applyBrowserFileAction: change => applyBrowserFileAction(change),
@@ -588,7 +588,7 @@ export function showDiffView(
   const body = present(el.querySelector<HTMLElement>('.ws-diff-body'), 'diff body');
   let view: ViewLike | null | undefined = null;
   if (oldContent !== newContent) {
-    view = env.createUnifiedMergeViewer(body, oldContent, newContent, filename, { readOnly: true });
+    view = env.createUnifiedMergeViewer(body, oldContent, newContent, { filename, readOnly: true });
   }
   projectDiffView = { projectId: project.id, el, view };
   host.replaceChildren(el);

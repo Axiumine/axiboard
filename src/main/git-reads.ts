@@ -199,7 +199,7 @@ export async function stashList(dir: string): Promise<(StashEntry & { baseCommit
     const [hash, gd, message, date] = line.split(GG_FIELD_SEP) as [string, string, string, string];
     const indexMatch = /stash@\{(\d+)}/.exec(gd || '');
     const branchMatch = STASH_MESSAGE_BRANCH_RE.exec(message || '');
-    return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch ? branchMatch[1] : null, message: message || '', date };
+    return { hash, index: indexMatch ? Number(indexMatch[1]) : null, branch: branchMatch?.[1] ?? null, message: message || '', date };
   });
   const bases = await Promise.all(entries.map(entry => runOr(['--no-optional-locks', 'rev-parse', `${entry.hash}^1`], dir, '')));
   return entries.map((entry, i) => ({ ...entry, baseCommitHash: bases[i]?.trim() || null }));

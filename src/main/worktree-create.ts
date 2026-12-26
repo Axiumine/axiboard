@@ -36,7 +36,7 @@ export function renderPathTemplate(template: string, vars: Record<string, string
  */
 export function suggestPathFor(template: string, { mainPath, ref, projectRoot }: { mainPath: string; ref: unknown; projectRoot: string }): string {
   const base = mainPath.replace(/\.git$/i, '') || mainPath;
-  const vars: Record<string, string> = {
+  const vars = {
     BASE_PATH: base,
     BASE_ROOT: path.dirname(base),
     BASE_NAME: path.basename(base),

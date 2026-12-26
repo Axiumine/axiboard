@@ -400,39 +400,43 @@ function storedLayout(value: unknown): StoredLayout | null {
   return { tree, scope, updatedAt: Number(value.updatedAt) || 0 };
 }
 
+// The saved layouts that are good ones; a storage that throws or holds something unreadable counts as empty.
+function readLayouts(storage: TileStorage): Record<string, StoredLayout> {
+  let saved: unknown;
+  try { saved = JSON.parse(storage.getItem(TILE_LAYOUTS_KEY) || 'null'); } catch { return {}; }
+  const layouts = isObject(saved) && saved.layouts;
+  if (!isObject(layouts) || Array.isArray(layouts)) return {};
+  const valid: Record<string, StoredLayout> = {};
+  for (const [id, value] of Object.entries(layouts)) {
+    const layout = storedLayout(value);
+    if (layout) valid[id] = layout;
+  }
+  return valid;
+}
+
+// A layout given a new tree: kept with two sessions or more, dropped below.
+function putLayout(layouts: Record<string, StoredLayout>, id: string, tree: unknown, scope: string): void {
+  const valid = parseTileTree(tree);
+  if (valid && tileIds(valid).length >= 2) layouts[id] = { tree: valid, scope, updatedAt: Date.now() };
+  else delete layouts[id];
+}
+
 // A layout holds two sessions at least: a set, a re-key or a forget that leaves
 // it with fewer drops it. A session is in one layout per scope at most: a set
 // takes its sessions out of the scope's other layouts. Every call reads the
 // storage again (another window may have written it), and a storage that throws
 // or holds something unreadable counts as empty.
 export function createTileStore(storage: TileStorage): TileStore {
-  const read = (): Record<string, StoredLayout> => {
-    let saved: unknown;
-    try { saved = JSON.parse(storage.getItem(TILE_LAYOUTS_KEY) || 'null'); } catch { return {}; }
-    const layouts = isObject(saved) && saved.layouts;
-    if (!isObject(layouts) || Array.isArray(layouts)) return {};
-    const valid: Record<string, StoredLayout> = {};
-    for (const [id, value] of Object.entries(layouts)) {
-      const layout = storedLayout(value);
-      if (layout) valid[id] = layout;
-    }
-    return valid;
-  };
+  const read = (): Record<string, StoredLayout> => readLayouts(storage);
   const write = (layouts: Record<string, StoredLayout>): void => {
     try { storage.setItem(TILE_LAYOUTS_KEY, JSON.stringify({ v: 1, layouts })); } catch {}
-  };
-  // A layout given a new tree: kept with two sessions or more, dropped below.
-  const put = (layouts: Record<string, StoredLayout>, id: string, tree: unknown, scope: string): void => {
-    const valid = parseTileTree(tree);
-    if (valid && tileIds(valid).length >= 2) layouts[id] = { tree: valid, scope, updatedAt: Date.now() };
-    else delete layouts[id];
   };
   const entry = (id: string, layout: StoredLayout): TileLayout => ({ id, tree: tileCopy(layout.tree), scope: layout.scope, updatedAt: layout.updatedAt });
   // Applies `change(tree)` to every layout that holds `id`, and saves when one changed.
   const each = (id: string, change: (tree: TileNode) => TileNode | null): void => {
     const layouts = read();
     const touched = Object.entries(layouts).filter(([, layout]) => tileHasSession(layout.tree, id));
-    for (const [layoutId, layout] of touched) put(layouts, layoutId, change(layout.tree), layout.scope);
+    for (const [layoutId, layout] of touched) putLayout(layouts, layoutId, change(layout.tree), layout.scope);
     if (touched.length) write(layouts);
   };
 
@@ -449,9 +453,9 @@ export function createTileStore(storage: TileStorage): TileStore {
       const ids = new Set(valid ? tileIds(valid) : []);
       for (const [id, layout] of Object.entries(layouts)) {
         if (id === layoutId || layout.scope !== scope || !tileIds(layout.tree).some(sid => ids.has(sid))) continue;
-        put(layouts, id, pruneTiles(layout.tree, sid => !ids.has(sid)), scope);
+        putLayout(layouts, id, pruneTiles(layout.tree, sid => !ids.has(sid)), scope);
       }
-      put(layouts, layoutId, valid, scope);
+      putLayout(layouts, layoutId, valid, scope);
       write(layouts);
     },
     drop(layoutId) {

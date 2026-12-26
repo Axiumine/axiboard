@@ -10011,15 +10011,6 @@
     "@typescript-eslint/unbound-method": {
       "count": 13
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -10033,9 +10024,6 @@
     },
     "complexity": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "no-empty": {
       "count": 1
@@ -10053,18 +10041,6 @@
   "src/renderer/views/tiles/tile-tree.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "src/renderer/views/tiles/tile-view.ts": {
@@ -10072,28 +10048,19 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
+      "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
     "complexity": {
-      "count": 7
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     },
     "no-unsanitized/property": {
       "count": 2
     },
     "sonarjs/no-nested-conditional": {
-      "count": 2
+      "count": 1
     }
   },
   "src/renderer/views/transcript/Transcript.tsx": {

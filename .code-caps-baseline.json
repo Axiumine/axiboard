@@ -588,8 +588,6 @@
     "testing/golden/r16/project-flows.fixtures.ts::file::-": 992,
     "testing/golden/r16/schedules.fixtures.ts::file::-": 993,
     "testing/golden/r20a/helpers.fixtures.ts::file::-": 932,
-    "testing/golden/r20b/project-page.js::file::-": 648,
-    "testing/golden/r20b/scenarios.js::file::-": 1875,
     "testing/golden/r9/knowledge.fixtures.ts::file::-": 1866,
     "testing/renderer-classic.js::file::-": 684
   }

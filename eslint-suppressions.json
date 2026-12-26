@@ -7875,59 +7875,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/project-files/files-tab.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 15
-    },
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 11
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 21
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 4
-    },
-    "max-params": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 4
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 6
-    },
-    "sonarjs/different-types-comparison": {
-      "count": 2
-    },
-    "sonarjs/no-inverted-boolean-check": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 7
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 1
-    }
-  },
   "src/renderer/views/project-files/search-island.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

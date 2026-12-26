@@ -11,6 +11,7 @@ export const logs = new Map<string, { text: string; truncated: boolean }>(); // 
 export const files = new Map<string, { text: string; parsed: ParsedWorkflow }>(); // a workflow file at a commit → { text, parsed }
 let rate: Rate | null = null; // the REST budget as GitHub last gave it
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export function resetCaches() {
   for (const map of [cache, logs, files]) map.clear();
   rate = null;

@@ -118,6 +118,7 @@ function extraReads(target: Target, base: string, result: Result): Promise<void>
 /**
  * One run as its summary page shows it. With `attempt`, that attempt and its
  * jobs; `attempts` says how many there are.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function run(dir: string, { remote = null, runId, attempt = null }: { remote?: string | null; runId?: unknown; attempt?: unknown } = {}) {
   const id = validId(runId);

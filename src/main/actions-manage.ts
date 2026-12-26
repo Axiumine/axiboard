@@ -68,7 +68,10 @@ function cachesIn(json: CacheList | null) {
 
 const usageOf = (usage: CacheUsage) => ({ count: orElse(usage.active_caches_count, 0), size: orElse(usage.active_caches_size_in_bytes, 0) });
 
-/** One page of the repository's caches, with what they take together, as the Caches page lists them. */
+/**
+ * One page of the repository's caches, with what they take together, as the Caches page lists them.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function caches(dir: string, asked: CacheAsk = {}) {
   const query = cacheQuery(asked);
   const pageNo = validInt(query.page, 1, 1000) ?? 0;
@@ -110,7 +113,10 @@ export function normalizeRunner(r: GhRunner) {
   };
 }
 
-/** The repository's self-hosted runners: GitHub shows them to its admins only. */
+/**
+ * The repository's self-hosted runners: GitHub shows them to its admins only.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function runners(dir: string, { remote = null }: { remote?: string | null } = {}) {
   const { target, failure } = await withTarget(dir, remote);
   if (failure) return failure;
@@ -205,6 +211,7 @@ async function readDeployments(target: Target, environment: string | null, after
  * The Deployments page: the environments, each with its latest active
  * deployment among those read, and the deployments newest first (of one
  * environment, or all), 30 at a time.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function deployments(dir: string, asked: DeploymentsAsk = {}) {
   const { remote, environment, after } = deploymentsQuery(asked);

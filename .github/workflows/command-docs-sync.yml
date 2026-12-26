@@ -80,11 +80,26 @@ jobs:
       - name: Open or update the pull request
         if: steps.build.outputs.status == 'changed'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$SYNC_BRANCH"
-          git commit -am "Update the command catalog from the CLIs' docs"
-          git push --force origin "HEAD:refs/heads/$SYNC_BRANCH"
+          # main takes signed commits only. GitHub signs a commit made through its API, not one made here with git. It is
+          # made on a branch of its own, and the sync branch is then moved to it in one step: a sync branch set back to
+          # main first would close its pull request.
+          next="$SYNC_BRANCH-next"
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$next" >/dev/null 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$next" -f sha="$GITHUB_SHA" >/dev/null
+          # shellcheck disable=SC2016 # $input below is a variable of GraphQL, not one of the shell
+          node -e '
+            const [repositoryNameWithOwner, branchName, expectedHeadOid, path] = process.argv.slice(1);
+            const contents = require("node:fs").readFileSync(path).toString("base64");
+            const headline = "chore(catalog): take the command catalog from the CLI docs again";
+            process.stdout.write(JSON.stringify({
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: { input: { branch: { repositoryNameWithOwner, branchName }, expectedHeadOid, message: { headline }, fileChanges: { additions: [{ path, contents }] } } },
+            }));
+          ' "$GITHUB_REPOSITORY" "$next" "$GITHUB_SHA" src/main/harnesses/commands/command-catalog.generated.json > commit.json
+          sha="$(gh api graphql --input commit.json --jq .data.createCommitOnBranch.commit.oid)"
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$SYNC_BRANCH" -f sha="$sha" -F force=true >/dev/null 2>&1 ||
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$SYNC_BRANCH" -f sha="$sha" >/dev/null
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$next" >/dev/null
           title="Update the command catalog from the CLIs' docs"
           {
             echo "The CLIs' documentation changed: \`src/main/harnesses/commands/command-catalog.generated.json\` is built again from it."

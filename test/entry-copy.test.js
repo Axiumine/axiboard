@@ -151,9 +151,9 @@ test('two pastes of one entry into one folder made at once get two names, and a 
   const dir = folder(t);
   tree(dir, { 'src/a.txt': 'a', 'target/.keep': '' });
   const [first, second, third] = await Promise.all([
-    pasteProjectEntry(dir, 'src', dir, 'target', 'copy'),
-    pasteProjectEntry(dir, 'src', dir, 'target', 'copy'),
-    pasteProjectEntry(dir, 'src/a.txt', dir, 'target', 'move'),
+    pasteProjectEntry({ projectPath: dir, relativePath: 'src' }, { projectPath: dir, folderRelative: 'target' }, 'copy'),
+    pasteProjectEntry({ projectPath: dir, relativePath: 'src' }, { projectPath: dir, folderRelative: 'target' }, 'copy'),
+    pasteProjectEntry({ projectPath: dir, relativePath: 'src/a.txt' }, { projectPath: dir, folderRelative: 'target' }, 'move'),
   ]);
   assert.deepEqual([first.newRelativePath, second.newRelativePath, third.newRelativePath], [path.join('target', 'src'), path.join('target', 'src copy'), path.join('target', 'a.txt')]);
   assert.deepEqual(names(path.join(dir, 'target')), ['.keep', 'a.txt', 'src', 'src copy']);

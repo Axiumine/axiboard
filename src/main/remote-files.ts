@@ -443,7 +443,7 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       if (!known(projectPath)) return refused;
       if (action !== 'rename' && action !== 'trash') return { ok: false, error: 'Unknown file action' };
       try {
-        const result = await manageProjectEntry(projectPath, relativePath, action, newName, { shell, confirmTrash: async () => true });
+        const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, { shell, confirmTrash: async () => true });
         return { ok: true, ...result };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
@@ -473,10 +473,10 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
     create: (projectPath, folderRelative, name, kind) => guard([projectPath], () => createProjectEntry(projectPath, folderRelative, name, kind)),
     duplicate: (projectPath, relativePath) => guard([projectPath], () => duplicateProjectEntry(projectPath, relativePath)),
     paste: (sourcePath, sourceRelative, targetPath, targetRelative, mode) => guard([sourcePath, targetPath],
-      () => pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode)),
+      () => pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode)),
     timeline: (projectPath, relativePath) => guard([projectPath], () => fileTimeline.getFileTimeline(projectPath, relativePath)),
     timelineDiff: (projectPath, relativePath, hash, repoPath, oldPath) => guard([projectPath],
-      () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, repoPath, oldPath)),
+      () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })),
     // Search and replace across one of the folders; a phone's new search stops its previous one.
     search: (projectPath, options, client) => (known(projectPath)
       ? projectSearch.search(projectPath, options, { caller: `phone:${client?.device?.id || 'phone'}` }) : refused),

@@ -11,21 +11,12 @@ import path from 'path';
 import crypto from 'crypto';
 import { createDraftIndex } from './draft-index';
 import { fileLookup, type FileLookup } from './file-lookup';
-import { fieldsOf, messageOf } from '../common/unknown-values';
+import { messageOf } from '../common/unknown-values';
+import { isFilePath, parseDraft, readDraft, readDrafts, type Draft } from './file-drafts-files';
+import { createDraftFollow, type FileActionResult } from './file-drafts-follow';
 
-const MAX_PATH_LENGTH = 4096;
-
-interface Draft { filePath: string; content: string; base: string; updatedAt?: string }
 interface DraftListEntry { filePath: string; updatedAt: string | undefined; exists: boolean; unreachable?: true }
 type DraftSetResult = { ok: true } | { ok: false; error: string };
-/** What a file action of the explorers (file-management.js) answers. */
-interface FileActionResult {
-  cancelled?: boolean;
-  action?: string;
-  filePath?: string;
-  newFilePath?: string;
-  changes?: Array<{ filePath?: string }>;
-}
 interface DraftStore {
   get(filePath: unknown): Draft | null;
   set(filePath: unknown, input?: { content?: unknown; base?: unknown }): DraftSetResult;
@@ -35,24 +26,6 @@ interface DraftStore {
   removeUnder(target: unknown): void;
   follow(result: FileActionResult | null | undefined): void;
   failed(): string[];
-}
-
-function isFilePath(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= MAX_PATH_LENGTH && path.isAbsolute(value);
-}
-
-/** The draft a file's text holds, or null when it is not one. */
-function parseDraft(text: string): Draft | null {
-  try {
-    const { filePath, content, base, updatedAt } = fieldsOf(JSON.parse(text));
-    if (!isFilePath(filePath) || typeof content !== 'string' || typeof base !== 'string') return null;
-    return { filePath, content, base, ...(typeof updatedAt === 'string' ? { updatedAt } : {}) };
-  } catch { return null; }
-}
-
-/** The draft a file holds, or null when it is not one. */
-function readDraft(file: string): Draft | null {
-  try { return parseDraft(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
 function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: FileLookup }): DraftStore {
@@ -95,50 +68,8 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
     } catch {}
   }
 
-  function all(): Draft[] {
-    let names: string[] = [];
-    try { names = fs.readdirSync(dir); } catch { return []; }
-    return names.filter(name => name.endsWith('.json')).map(name => readDraft(path.join(dir, name))).filter((draft): draft is Draft => draft !== null);
-  }
-
-  /** The drafts of `target`, or of the files under it when it is a folder, among `drafts` (all of them when none are given). */
-  function under(target: unknown, drafts: Draft[] = all()): Draft[] {
-    return isFilePath(target) ? drafts.filter(d => d.filePath === target || d.filePath.startsWith(target + path.sep)) : [];
-  }
-
-  /** A file or folder was renamed or moved: its drafts go with it. */
-  function move(from: string, to: unknown): void {
-    if (!isFilePath(to)) return;
-    for (const draft of under(from)) {
-      if (set(to + draft.filePath.slice(from.length), draft).ok) remove(draft.filePath);
-    }
-  }
-
-  /** A file or folder went to the Trash: its unsaved edits are dropped, as the question said. */
-  function removeUnder(target: unknown): void {
-    removeAmong(target, all());
-  }
-
-  function removeAmong(target: unknown, drafts: Draft[]): void {
-    for (const draft of under(target, drafts)) remove(draft.filePath);
-  }
-
-  /** What a file action of the explorers (file-management.js) means for the drafts. */
-  function follow(result: FileActionResult | null | undefined): void {
-    if (!result || result.cancelled) return;
-    if (result.action === 'rename' || result.action === 'move') {
-      if (result.filePath && result.newFilePath) move(result.filePath, result.newFilePath);
-    } else if (result.action === 'trash') {
-      removeUnder(result.filePath);
-    } else if (result.action === 'trash-many') {
-      // The drafts are read once for all the changes, not once for each.
-      const changes = result.changes || [];
-      const drafts = changes.length ? all() : [];
-      for (const change of changes) removeAmong(change.filePath, drafts);
-    }
-  }
-
-  return { get, set, remove, list: index.list, move, removeUnder, follow, failed: () => [...failed] };
+  const following = createDraftFollow({ all: () => readDrafts(dir), set, remove });
+  return { get, set, remove, list: index.list, ...following, failed: () => [...failed] };
 }
 
 export { createDraftStore };

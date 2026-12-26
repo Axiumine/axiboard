@@ -70,8 +70,8 @@ test('a log that fails for a reason other than having no commits is not hidden, 
 test('a path that is not text, or holds a null character, names no file of the repository', async (t) => {
   const { dir, git } = await repo(t);
   const commit = await git('rev-parse', 'HEAD');
-  await assert.rejects(getFileTimelineDiff(dir, 'docs/a.md', commit, 5), /Invalid path/);
-  await assert.rejects(getFileTimelineDiff(dir, 'docs/a.md', commit, 'docs/a.md', 'docs/\0a.md'), /Invalid path/);
+  await assert.rejects(getFileTimelineDiff(dir, 'docs/a.md', commit, { repoPath: 5 }), /Invalid path/);
+  await assert.rejects(getFileTimelineDiff(dir, 'docs/a.md', commit, { repoPath: 'docs/a.md', oldPath: 'docs/\0a.md' }), /Invalid path/);
   await assert.rejects(getFileAtCommit(dir, 'docs/a.md', commit, 'docs/\0a.md'), /Invalid path/);
 });
 

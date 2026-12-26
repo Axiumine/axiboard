@@ -1556,17 +1556,8 @@
     }
   },
   "src/main/file-drafts.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-empty": {
       "count": 2
-    },
-    "no-useless-assignment": {
-      "count": 1
     }
   },
   "src/main/file-management.ts": {
@@ -1574,9 +1565,6 @@
       "count": 1
     },
     "complexity": {
-      "count": 2
-    },
-    "max-params": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
@@ -1605,9 +1593,6 @@
   },
   "src/main/file-timeline.ts": {
     "complexity": {
-      "count": 1
-    },
-    "max-params": {
       "count": 1
     },
     "no-empty": {
@@ -2545,14 +2530,6 @@
       "count": 5
     },
     "sonarjs/redundant-type-aliases": {
-      "count": 1
-    }
-  },
-  "src/main/lsp/project-servers.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },

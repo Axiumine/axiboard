@@ -45,7 +45,7 @@ export interface FilesDeps {
   readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
   stagedVersion(filePath: unknown): Promise<unknown>;
   listProjectDirectory(projectPath: unknown, relativePath: unknown): unknown;
-  manageProjectEntry(projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown, options: {
+  manageProjectEntry(projectPath: unknown, relativePath: unknown, request: { action: unknown; newName?: unknown }, options: {
     shell: Shell;
     confirmTrash(filePath: string, isDirectory: boolean): Promise<boolean>;
   }): Promise<Done>;
@@ -60,10 +60,10 @@ export interface FilesDeps {
   FileSelection: { trashQuestion(entries: unknown, options: { platform: string }): TrashQuestion };
   createProjectEntry(projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown): Done;
   duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Promise<Done>;
-  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Promise<Done>;
+  pasteProjectEntry(source: { projectPath: unknown; relativePath: unknown }, target: { projectPath: unknown; folderRelative: unknown }, mode: unknown): Promise<Done>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
-    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown): Done;
+    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, names: { repoPath?: unknown; oldPath?: unknown }): Done;
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
   resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
@@ -143,7 +143,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('manage-project-entry', async (_event: unknown, projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown) => {
     const { manageProjectEntry, shell, dialog, mainWindow, path, drafts } = get();
     try {
-      const result = await manageProjectEntry(projectPath, relativePath, action, newName, {
+      const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, {
         shell,
         confirmTrash: async (filePath, isDirectory) => {
           const destination = process.platform === 'win32' ? 'Recycle Bin' : 'Trash';
@@ -204,12 +204,12 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('duplicate-project-entry', explorerAction((projectPath: unknown, relativePath: unknown) => get().duplicateProjectEntry(projectPath, relativePath)));
   ipcMain.handle('paste-project-entry', explorerAction(async (sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
     const { pasteProjectEntry, drafts } = get();
-    const result = await pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
+    const result = await pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode);
     drafts.follow(result);
     return result;
   }));
   ipcMain.handle('get-file-timeline', explorerAction((projectPath: unknown, relativePath: unknown) => get().fileTimeline.getFileTimeline(projectPath, relativePath)));
-  ipcMain.handle('get-file-timeline-diff', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown) => get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, repoPath, oldPath)));
+  ipcMain.handle('get-file-timeline-diff', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown) => get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })));
   ipcMain.handle('get-file-at-commit', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown) => get().fileTimeline.getFileAtCommit(projectPath, relativePath, hash, repoPath)));
 
   // "Open With…": a file of a project in an application the user picks (macOS),

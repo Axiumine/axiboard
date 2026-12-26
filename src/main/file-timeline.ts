@@ -118,12 +118,25 @@ function checkRepoPath(repoRoot: string, value: unknown): string {
   return git.safeRelativePath(repoRoot, value).relative;
 }
 
+/** The names of a file in one commit of its timeline: its name there, and the one before a rename. */
+export interface TimelineNames {
+  repoPath: string | undefined;
+  oldPath: string | undefined;
+}
+
+/** The working copy of `file`; empty when there is none. */
+function workingContent(repoRoot: string, file: string): string {
+  let content = '';
+  try { content = fs.readFileSync(path.join(repoRoot, file), 'utf8'); } catch {}
+  return content;
+}
+
 /**
  * The file before and after one commit of its timeline (`hash` null: the
  * working copy against HEAD). `repoPath` is its name in that commit and
  * `oldPath` the name it had before, for a rename.
  */
-export async function getFileTimelineDiff(projectPath: string, relativePath: string, hash: string | null | undefined, repoPath?: string, oldPath?: string): Promise<{ ok: true; oldContent: string; newContent: string; path: string }> {
+export async function getFileTimelineDiff(projectPath: string, relativePath: string, hash: string | null | undefined, { repoPath, oldPath }: TimelineNames = { repoPath: undefined, oldPath: undefined }): Promise<{ ok: true; oldContent: string; newContent: string; path: string }> {
   const where = await locate(projectPath, relativePath);
   if (!where) return getHgFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath });
   const { repoRoot } = where;
@@ -131,8 +144,7 @@ export async function getFileTimelineDiff(projectPath: string, relativePath: str
   const before = oldPath ? checkRepoPath(repoRoot, oldPath) : current;
   const show = (rev: string, file: string): Promise<string> => git.blobAtRevision(repoRoot, rev, file).catch(() => '');
   if (hash === null || hash === undefined) {
-    let newContent = '';
-    try { newContent = fs.readFileSync(path.join(repoRoot, current), 'utf8'); } catch {}
+    const newContent = workingContent(repoRoot, current);
     return { ok: true, oldContent: await show('HEAD', current), newContent, path: git.toGitPath(current) };
   }
   if (typeof hash !== 'string' || !HASH.test(hash)) throw new Error('Invalid commit');

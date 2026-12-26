@@ -354,5 +354,7 @@ export function createHcAdopt(get: GetDeps) {
 }
 
 // Finding hc.
-export { locateHc, parseVersion, versionAtLeast } from './hc-adopt-locate';
+export { locateHc } from './hc-adopt-locate';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { parseVersion, versionAtLeast } from './hc-adopt-locate';
 export type { HcLocation } from './hc-adopt-locate';

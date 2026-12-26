@@ -23,7 +23,9 @@ import type { Client, ClientHandle, Logger, RemoteProtocol } from './remote-serv
 import { closeAll, createClientEvents } from './remote-server-clients';
 import { handleConnection, type ConnectionContext } from './remote-server-connection';
 
-export { CLOSE, type ClientHandle } from './remote-server-client';
+export { type ClientHandle } from './remote-server-client';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { CLOSE } from './remote-server-client';
 
 export const WS_PATH = '/remote';
 const MAX_FRAME_BYTES = 16 * 1024 * 1024;

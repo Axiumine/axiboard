@@ -13,9 +13,11 @@ import type { FolderPlan, Harness, HarnessRegistry, SessionCacheContext, Session
 import { backgroundFolders, pendingRead, populateCacheViaWorker, resetBackgroundFailure, startBackgroundRead } from './session-cache-workers';
 
 export {
-  buildProjectsFromCache, indexFoldersInWorker, initializeHiddenProjectTimestamps, notifyRendererProjectsChanged,
-  populateCacheViaWorker, refreshHarnessTitles, sendStatus,
+  buildProjectsFromCache, indexFoldersInWorker, initializeHiddenProjectTimestamps,
+  populateCacheViaWorker, refreshHarnessTitles, sendStatus
 };
+/** @public The tests read these from here, by a path knip does not follow. */
+export { notifyRendererProjectsChanged };
 export type { SessionCacheDb };
 
 // harnesses/index keeps a CommonJS module.exports object (tests reassign its

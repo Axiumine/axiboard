@@ -5,7 +5,7 @@
 
 import { messageIn } from '../../common/unknown-values';
 import type { AppDeps, MdFile } from './app-types';
-import type { IpcMainLike } from './handler-types';
+import type { IpcMainLike, Saved } from './handler-types';
 
 type MemoryFile = MdFile & { displayPath: string; source?: string };
 
@@ -185,7 +185,7 @@ function readMemory(ctx: AppDeps, filePath: string): string {
   }
 }
 
-function saveMemory(ctx: AppDeps, filePath: string, content: string): { ok: boolean; error?: string } {
+function saveMemory(ctx: AppDeps, filePath: string, content: string): Saved {
   const { console, fs, path } = ctx;
   try {
     const resolved = path.resolve(filePath);

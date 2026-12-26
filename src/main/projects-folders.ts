@@ -115,7 +115,18 @@ function bringEnvFiles(source: string, target: string, names: unknown): string[]
  * the branch and worktree registration; Axiboard writes no instruction files
  * or ignore rules in the repository.
  */
-export async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { notify = true } = {}) {
+/** What attachWorktree answers: what the other answer holds is there as undefined. */
+type WorktreeResult =
+  | { error: string; ok?: undefined; project?: undefined; folder?: undefined; copiedEnv?: undefined }
+  | {
+    ok: boolean;
+    project: ReturnType<typeof loadProjectNode>;
+    folder: { path: string; mode: string; sourcePath: string; branch: string };
+    copiedEnv: string[];
+    error?: undefined;
+  };
+
+export async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { notify = true } = {}): Promise<WorktreeResult> {
   const asked = await worktreeSource(project, spec);
   if (asked.error !== undefined) return { error: asked.error };
   const { source, branch } = asked;

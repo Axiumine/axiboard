@@ -22,7 +22,7 @@ import type {
 } from './open-terminal-types';
 import { nothingMade, undoLaunch } from './open-terminal-undo';
 
-export type { LaunchedSession, OpenTerminalDeps, SessionPtyOptions, SpawnSessionPtyDeps } from './open-terminal-types';
+export type { OpenTerminalDeps, SessionPtyOptions, SpawnSessionPtyDeps } from './open-terminal-types';
 
 /** The labels of a session's process, and its token when it has one. */
 type LabelsAndToken = [labels: Record<string, unknown>, privateToken?: string];

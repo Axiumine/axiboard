@@ -435,8 +435,14 @@ export function info(...args: unknown[]): void {
   log.info(...args);
 }
 
-export { ACTIONS, actionArgs, MERGE_METHODS, repoArg, validNumber } from './pull-requests-actions';
-export { cleanGhText, ghFailure, thrownFailure } from './pull-requests-errors';
+export { repoArg, validNumber } from './pull-requests-actions';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { ACTIONS, actionArgs, MERGE_METHODS } from './pull-requests-actions';
+export { ghFailure, thrownFailure } from './pull-requests-errors';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { cleanGhText } from './pull-requests-errors';
 export { parseFileLines } from './pull-requests-files';
-export { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
+export { repositoryInfo } from './pull-requests-normalize';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { normalizePullRequest } from './pull-requests-normalize';
 export type * from './pull-requests-types';

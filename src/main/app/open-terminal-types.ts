@@ -269,7 +269,7 @@ export interface ChosenAccount {
   conversation: { account: string; transcript: string } | null;
   launchAccount: string | null;
   /** The one it should have, for what is decided before it runs. */
-  expectedAccount: string | null;
+  expectedAccount: string;
 }
 
 /** The shell it runs in. */

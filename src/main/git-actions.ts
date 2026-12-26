@@ -199,6 +199,6 @@ useRunners({ execGit, spawnGit, commitFromStdin });
 /** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export const ACTIONS: Record<string, ActionDefinition> = { ...branchActions, ...commitActions, ...stashActions, ...remoteActions };
 
+/** @public The tests read these from here, by a path knip does not follow. */
 export { assertSafePositionalArg, fullyQualifyBranch, fullyQualifyRemoteBranch, fullyQualifyTag, qualifyRef } from './git-actions-refs';
-export type { QualifyTarget } from './git-actions-refs';
-export type { ActionContext, ActionDefinition, GitCommandOptions, GitSpawnOptions } from './git-actions-run';
+export type { ActionContext } from './git-actions-run';

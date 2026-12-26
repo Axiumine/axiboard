@@ -195,7 +195,6 @@ export async function jobLog(dir: string, { remote = null, jobId }: { remote?: s
   return reword(answer, 'GitHub has no log of this job, or not yet: a log comes once the job has finished.');
 }
 
-
 // --- Workflow files ---
 
 /** A workflow file as the run's "Workflow file" page or "View workflow file" shows it. */
@@ -266,12 +265,25 @@ export async function refs(dir: string, { remote = null, query = null }: { remot
   return { ok: true, defaultBranch, branches, tags: names(repository.tags) };
 }
 
-export { isRef, validId, validInt, workflowArg } from './actions-checks';
+export { isRef } from './actions-checks';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { validId, validInt, workflowArg } from './actions-checks';
+/** @public The tests read these from here, by a path knip does not follow. */
 export { ANNOTATIONS_QUERY } from './actions-annotations';
-export { caches, deployments, DEPLOYMENTS_QUERY, normalizeCache, normalizeDeployment, normalizeRunner, runners } from './actions-manage';
+export { caches, deployments, runners } from './actions-manage';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { DEPLOYMENTS_QUERY, normalizeCache, normalizeDeployment, normalizeRunner } from './actions-manage';
+/** @public The tests read these from here, by a path knip does not follow. */
 export { normalizeAnnotation, normalizeArtifact, normalizeJob, normalizePending, normalizeRun } from './actions-normalize';
-export { parseHttp, repoPath, restGet, restJson, restPages, reword } from './actions-rest';
-export { RUN_RETRY, run } from './actions-run';
+export { repoPath, restJson, restPages, reword } from './actions-rest';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { parseHttp, restGet } from './actions-rest';
+export { run } from './actions-run';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { RUN_RETRY } from './actions-run';
 export { rateNow, resetCaches } from './actions-state';
-export { REPO_QUERY, withTarget } from './actions-target';
+export { withTarget } from './actions-target';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { REPO_QUERY } from './actions-target';
+/** @public The tests read these from here, by a path knip does not follow. */
 export { parseWorkflow } from './actions-yaml';

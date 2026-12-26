@@ -42,7 +42,9 @@ import { createWindowSinks } from './session-windows-sinks';
 import { createWindowOpener } from './session-windows-opening';
 import { createWindowRequests } from './session-windows-requests';
 
-export { RETURNING, ROUTED_CHANNELS, SESSION_WINDOW_EVENTS, SESSION_WINDOW_SPEC };
+export { RETURNING };
+/** @public The tests read these from here, by a path knip does not follow. */
+export { ROUTED_CHANNELS, SESSION_WINDOW_EVENTS, SESSION_WINDOW_SPEC };
 export type { SessionWindowsDeps, WindowedSession };
 
 /** A window with its sessions that still run, the one it was opened for first; that one alone when it has taken none yet. */

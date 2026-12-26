@@ -25,7 +25,9 @@ import { ownWrite } from './agent-setup/own-writes';
 import { locatePath, type LocateResult } from './remote-locate';
 import { uploadProjectFileChunk, type UploadPiece, type UploadResult } from './remote-uploads';
 
-export { uploadProjectFileChunk, type UploadResult, type UploadTarget } from './remote-uploads';
+export { type UploadResult } from './remote-uploads';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { uploadProjectFileChunk } from './remote-uploads';
 
 /** The code of a caught error, when it has one. */
 const errorCode = codeOf;
@@ -37,6 +39,13 @@ interface Failure {
   error: string;
   code?: string;
   version?: string;
+}
+
+/** A file that could not be read: its code is there also when the error has none. */
+interface ReadFailure {
+  ok: false;
+  error: string;
+  code: string | undefined;
 }
 
 interface FolderEntry {
@@ -65,7 +74,7 @@ interface PhoneClient {
 /** The files a phone may reach, each action answering { ok, ... } or { ok: false, error }. */
 export interface PhoneFiles {
   list(projectPath: string, relativePath: string): Promise<Failure | { ok: true; entries: ProjectEntry[] }>;
-  read(projectPath: string, relativePath: string): Failure | ({ ok: true } & object);
+  read(projectPath: string, relativePath: string): Failure | ReadFailure | ({ ok: true } & object);
   chunk(projectPath: string, relativePath: string, offset?: number): Failure | { ok: true; size: number; modified: number; base64: string };
   save(projectPath: string, relativePath: string, content: string, expectedVersion?: string): Failure | { ok: true; version: string };
   locate(filePath: string, cwd?: string): Promise<LocateResult>;
@@ -212,7 +221,7 @@ export function saveProjectFile(projectPath: string, relativePath: string, conte
 }
 
 /** read-project-file without the desktop's own URLs, and with media small enough to send. */
-export function readProjectFileForPhone(projectPath: string, relativePath: string, { maxMediaBytes = MAX_PHONE_MEDIA_BYTES }: { maxMediaBytes?: number } = {}): ({ ok: true } & object) | Failure {
+export function readProjectFileForPhone(projectPath: string, relativePath: string, { maxMediaBytes = MAX_PHONE_MEDIA_BYTES }: { maxMediaBytes?: number } = {}): ({ ok: true } & object) | Failure | ReadFailure {
   try {
     const { filePath, fileUrl, previewUrl, ...file } = readProjectFile(projectPath, relativePath, { withVersion: true });
     if (file.base64 && file.base64.length * 0.75 > maxMediaBytes) {

@@ -432,4 +432,6 @@ export async function renderMarkdown(dir: string, { remote = null, text }: { rem
 
 // for actions.js: readLog, validJobId. Exported for tests: timelineItem, thread, pullRequestHead,
 // reviewers, checkOf, checkBucket, latestChecks, cleanLog, reactions and the constants below.
-export { timelineItem, thread, pullRequestHead, reviewers, reactions, CONVERSATION_QUERY, COMMITS_QUERY, CHECKS_QUERY, TIMELINE_TYPES, MAX_LOG_BYTES, MAX_MARKDOWN };
+export { timelineItem, thread, pullRequestHead, CONVERSATION_QUERY, COMMITS_QUERY, CHECKS_QUERY, MAX_LOG_BYTES, MAX_MARKDOWN };
+/** @public The tests read these from here, by a path knip does not follow. */
+export { reviewers, reactions, TIMELINE_TYPES };

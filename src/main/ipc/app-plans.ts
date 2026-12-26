@@ -5,7 +5,7 @@
 import type * as PlansSourceModule from '../plans-source';
 import { messageIn } from '../../common/unknown-values';
 import type { AppDeps } from './app-types';
-import type { IpcMainLike } from './handler-types';
+import type { IpcMainLike, Saved } from './handler-types';
 
 /** A plan of the list; `dir` when it is not in the app's own plans folder. */
 type ListedPlan = ReturnType<typeof PlansSourceModule.readPlans>[number] & { dir?: string };
@@ -70,7 +70,7 @@ function readPlan(ctx: AppDeps, filename: string, dir: unknown): { content: stri
   }
 }
 
-function savePlan(ctx: AppDeps, filePath: string, content: string): { ok: boolean; error?: string } {
+function savePlan(ctx: AppDeps, filePath: string, content: string): Saved {
   const { console, fs, path } = ctx;
   try {
     const resolved = path.resolve(filePath);

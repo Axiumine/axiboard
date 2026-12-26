@@ -4,14 +4,14 @@ import { loadProjectTasks } from './task-config';
 import type { LoadProjectTasksOptions, NormalizedTask } from './task-config';
 import type { ShellProfile } from './shell-profiles';
 import { createRunEnds, createRunStore, taskKey } from './task-runs';
-import type { PtySpawnOptions, Run, SerializedRun, TaskLogger, TaskProcess, TaskPty } from './task-runs';
+import type { Run, SerializedRun, TaskLogger, TaskProcess, TaskPty } from './task-runs';
 import { createSpawner } from './task-spawn';
 import { createLauncher } from './task-launch';
 import { createControls } from './task-controls';
 import { createListing } from './task-listing';
 
 export { taskKey };
-export type { PtySpawnOptions, SerializedRun, TaskLogger, TaskProcess, TaskPty };
+export type { SerializedRun, TaskLogger, TaskProcess, TaskPty };
 
 // node-pty is native and stays external to the bundle: keep it a runtime require.
 const pty = require('node-pty') as typeof import('node-pty');

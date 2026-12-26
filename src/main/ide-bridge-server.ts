@@ -34,6 +34,7 @@ import { bridgeFiles, controlAddress } from './ide-bridge-protocol';
 import { createServers } from './ide-bridge-servers';
 import { createStore } from './ide-bridge-store';
 
+/** @public The tests read these from here, by a path knip does not follow. */
 export { MCP_TOOLS };
 
 export interface BridgeOptions {

@@ -28,9 +28,13 @@ const { tokensIn, withoutSecrets } = require('./session-mcp-config') as {
 
 // Finding hc is in app/hc-adopt; main.js reaches it through here.
 export { locateHc } from './app/hc-adopt';
-export { APP_LABEL, type HcConnection, type TerminalRecord } from './hc-core';
+export { type HcConnection, type TerminalRecord } from './hc-core';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { APP_LABEL } from './hc-core';
 export { HcPty, type ExitInfo, type HcLog } from './hc-pty';
-export { KIND, createWire, frameBytes, type Frame, type HcError, type Wire, type WireInput, type WireOutput } from './hc-wire';
+export { type Frame, type HcError, type Wire } from './hc-wire';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { KIND, createWire, frameBytes } from './hc-wire';
 
 /**
  * Axiboard's own hc session (core, terminals and state), apart from the

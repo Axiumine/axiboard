@@ -322,14 +322,21 @@ export function stopAllRepoWatches(): void {
   if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null; }
 }
 
+/** @public The tests read these from here, by a path knip does not follow. */
 export { DEFAULT_GLOBAL_PREFS, DEFAULT_REPO_CONFIG } from './git-graph-defaults';
-export { interleavePseudoCommits, synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
+export { interleavePseudoCommits } from './git-graph-pseudo';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { synthesizeStashPseudoCommit, synthesizeUncommittedPseudoCommit } from './git-graph-pseudo';
 export {
   getGitGraphCommitDetail, getGitGraphCompareDetail, getGitGraphFileAtRevision, getGitGraphFileDiffBetween, getGitGraphRemotes,
   getGitGraphTagDetails, getGitGraphUserDetails, getProjectGitGraph,
 } from './git-graph-reads';
 export {
-  exportGitGraphRepoConfig, getGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig,
+  exportGitGraphRepoConfig, setGitGraphAvatarsSelfHostedGitLabHost, setGitGraphRepoConfig, trustGitGraphRepoConfig
 } from './git-graph-config';
-export { getGitGraphGlobalPreferences, setGitGraphGlobalPreferences } from './git-graph-preferences';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { getGitGraphRepoConfig } from './git-graph-config';
+export { setGitGraphGlobalPreferences } from './git-graph-preferences';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { getGitGraphGlobalPreferences } from './git-graph-preferences';
 export type * from './git-graph-types';

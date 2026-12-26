@@ -20,10 +20,8 @@
 
 import os from 'os';
 import path from 'path';
-import { ENV_FILE_NAME } from '../../shared/src/env-files-model';
 import { listEnvFiles } from './env-files';
 import { isInside, realOrResolved } from './real-path';
-import { ADDED_FILES_DIR } from './project-layout';
 import {
   createSchedule, deleteSchedule, dueSchedules, importLegacySchedules, initSchedules, listSchedules, missedSchedules,
   recordScheduleRun, resolveScheduleLaunch, updateSchedule,
@@ -33,10 +31,10 @@ import { isDirectory } from './projects-fs';
 import { projectsRoot, slugify, uniqueSlug } from './projects-root';
 import { onFolderChange, onProjectCreated, onProjectDeleted } from './projects-events';
 import { addBriefSection, defaultBrief, managedBlock, saveBrief, syncAllProjectBriefs, syncProjectBrief } from './projects-brief';
-import { createEnvFile, ensureProjectEnvFile, envFilesFor, envFilesState, excludeEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath } from './projects-env';
+import { createEnvFile, envFilesFor, envFilesState, excludeEnvFile, phoneEnvFilePath } from './projects-env';
 import { copyEnvFiles, defaultEnvSelection } from './projects-env-copy';
 import { listTemplates, renderTemplateText, templatesRoot } from './projects-templates';
-import { addProjectFileBytes, addProjectFiles, createProjectFile, listAddedFiles, listRecentProjectFiles, PROJECT_FILES } from './projects-files';
+import { addProjectFileBytes, addProjectFiles, createProjectFile, listAddedFiles, listRecentProjectFiles } from './projects-files';
 import { buildProjectTree, projectForCwd } from './projects-tree';
 import { createProject } from './projects-create';
 import { deleteProject, projectIcon, setProjectIcon, setStarredOrder, updateProject } from './projects-manage';
@@ -51,7 +49,7 @@ import { exportPlanFiles, planBackupFolder } from './projects-plan-export';
 import { initPlanWatch, refreshPlanWatchers, stopPlanWatchers } from './projects-plan-watch';
 import {
   ensureProjectGitignore, folderGitInfo, folderGitStatus, initProjectGit, projectFolderGit, projectGitFolders, projectGitInfo,
-  projectRootIsRepo, requireAttachedFolder, requireGitFolder,
+  requireAttachedFolder, requireGitFolder
 } from './projects-git-folders';
 import {
   discardProjectGitFiles, ignoreProjectGitPaths, projectGitCommitMessage, projectGitDiff, readProjectGitEditFile,
@@ -107,10 +105,10 @@ function changePlanLine(projectId: string, line: PlanLine, change: { done: boole
 
 export {
   init,
-  projectsRoot, slugify, uniqueSlug, defaultBrief, managedBlock, addBriefSection, onFolderChange, onProjectCreated, onProjectDeleted,
+  addBriefSection, onFolderChange, onProjectCreated, onProjectDeleted,
   createProject, updateProject, setStarredOrder, setProjectIcon, projectIcon, deleteProject, attachFolder, detachFolder, requireAttachedFolder,
-  projectGitFolders, requireGitFolder, projectRootIsRepo, projectFolderGit, initProjectGit, ensureProjectGitignore,
-  folderGitStatus, folderGitInfo, projectGitInfo, projectGitDiff, stageProjectGitFiles, stageProjectGitLines, projectGitCommitMessage, discardProjectGitFiles, ignoreProjectGitPaths, readProjectGitEditFile, saveProjectGitEditFile,
+  projectGitFolders, initProjectGit,
+  folderGitStatus, projectGitInfo, projectGitDiff, stageProjectGitFiles, stageProjectGitLines, projectGitCommitMessage, discardProjectGitFiles, ignoreProjectGitPaths, readProjectGitEditFile, saveProjectGitEditFile,
   projectGitGraph, projectGitGraphCommitDetail, projectGitGraphCompareDetail,
   projectGitGraphFileAtRevision, projectGitGraphFileDiffBetween,
   projectGitGraphRepoConfig, setProjectGitGraphRepoConfig, trustProjectGitGraphRepoConfig,
@@ -127,23 +125,28 @@ export {
   projectPullRequestJobLog, projectPullRequestViewed, projectPullRequestBranches, projectPullRequestCandidates, renderProjectPullRequestMarkdown,
   projectPullRequestTexts,
   editProjectPullRequest,
-  syncProjectBrief, syncAllProjectBriefs, saveBrief, createProjectFile, addProjectFiles, addProjectFileBytes, listAddedFiles, listRecentProjectFiles,
+  syncAllProjectBriefs, saveBrief, createProjectFile, addProjectFiles, addProjectFileBytes, listAddedFiles, listRecentProjectFiles,
   launchContext, mergeAddDirs, worktreeParentFor,
-  claudeAccountOf, envFilesFor, envFilesState, createEnvFile, excludeEnvFile, ensureProjectEnvFile, migrateLegacyEnvFiles, phoneEnvFilePath, ENV_FILE_NAME,
-  PROJECT_FILES, ADDED_FILES_DIR,
-  readProjectPlan, setPlanItem, appendPlanItem, recordPlanLink, adoptPlan,
+  claudeAccountOf, envFilesFor, envFilesState, createEnvFile, excludeEnvFile, phoneEnvFilePath,
+  appendPlanItem, recordPlanLink, adoptPlan,
   applyPlanOps, exportPlanFiles, planBackupFolder, retryPlanMigration,
   changePlanLine, planFileAt, readPlanFile, savePlanFile,
   migrateAllPlans, planTools,
-  initPlanWatch, refreshPlanWatchers, stopPlanWatchers,
-  listTemplates, templatesRoot, renderTemplateText, editPlanItem,
-  listEnvFiles, defaultEnvSelection, copyEnvFiles,
-  registerWorktreeFolder, moveFolderPath, realOrResolved, isInside,
+  initPlanWatch, stopPlanWatchers,
+  listTemplates,
+  listEnvFiles, defaultEnvSelection,
+  registerWorktreeFolder, moveFolderPath,
   createTrack, updateTrack, deleteTrack,
   listSchedules, createSchedule, updateSchedule, deleteSchedule, resolveScheduleLaunch,
   dueSchedules, missedSchedules, recordScheduleRun, importLegacySchedules,
   assignSession, recordLaunchAssignment, recordSessionLaunch,
   projectForCwd, buildProjectTree,
+};
+/** @public The tests read these from here, by a path knip does not follow. */
+export {
+  projectsRoot, slugify, uniqueSlug, defaultBrief, managedBlock, requireGitFolder, projectFolderGit,
+  ensureProjectGitignore, folderGitInfo, syncProjectBrief, readProjectPlan, setPlanItem, refreshPlanWatchers,
+  templatesRoot, renderTemplateText, editPlanItem, copyEnvFiles, realOrResolved, isInside,
 };
 // What callers ask of the scheduled tasks and this module never calls itself.
 export * from './project-schedules';

@@ -334,12 +334,17 @@ export async function worktreeFileDiff(projectId: string, worktreePath: unknown,
 
 export { runPostCreate, hookFailure, runUserCommand } from './worktree-command';
 export { copyMatchingFiles } from './worktree-copy';
-export { createWorktree, listRepoBranches, refFolderName, renderPathTemplate, suggestPathFor, suggestWorktreePath } from './worktree-create';
+export { createWorktree, listRepoBranches, suggestPathFor, suggestWorktreePath } from './worktree-create';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { refFolderName, renderPathTemplate } from './worktree-create';
 export {
-  createdAt, lastModifiedAt, listProjectWorktrees, mapLimit, requireProjectRepository, requireProjectWorktree, worktreeKind,
+  createdAt, lastModifiedAt, listProjectWorktrees, mapLimit, requireProjectRepository, worktreeKind
 } from './worktree-repos';
+/** @public The tests read these from here, by a path knip does not follow. */
+export { requireProjectWorktree } from './worktree-repos';
 export { init, resolveUserPath } from './worktree-state';
 export type {
-  CreateWorktreeSpec, GitWorktree, RepositoryContext, UserCommandResult, WorktreeInitContext,
+  CreateWorktreeSpec, GitWorktree, WorktreeInitContext
 } from './worktree-types';
+/** @public The tests read these from here, by a path knip does not follow. */
 export { findNestedRepos };

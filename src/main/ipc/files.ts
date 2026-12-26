@@ -15,6 +15,7 @@ import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { Dialogs, IpcMainLike } from './handler-types';
 import { fieldOf, messageIn } from '../../common/unknown-values';
+import type { TimelineNames } from '../file-timeline';
 import { savePanelFile } from '../panel-save';
 import type { PanelSaveOptions } from '../panel-save';
 import { listFileNames } from '../quick-open';
@@ -63,7 +64,7 @@ export interface FilesDeps {
   pasteProjectEntry(source: { projectPath: unknown; relativePath: unknown }, target: { projectPath: unknown; folderRelative: unknown }, mode: unknown): Promise<Done>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
-    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, names: { repoPath?: unknown; oldPath?: unknown }): Done;
+    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, names: TimelineNames): Done;
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
   resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
@@ -169,7 +170,7 @@ function registerExplorer(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   }));
   ipcMain.handle('get-file-timeline', explorerAction((projectPath: unknown, relativePath: unknown) => get().fileTimeline.getFileTimeline(projectPath, relativePath)));
   ipcMain.handle('get-file-timeline-diff', explorerAction((...[projectPath, relativePath, hash, repoPath, oldPath]: [projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown]) =>
-    get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })));
+    get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath } as TimelineNames)));
   ipcMain.handle('get-file-at-commit', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown) => get().fileTimeline.getFileAtCommit(projectPath, relativePath, hash, repoPath)));
 }
 

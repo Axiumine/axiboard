@@ -37,7 +37,7 @@ import { createSquadTools } from './session-control-squad';
 import { createUiTools } from './session-control-ui';
 import { present } from '../common/present';
 
-export type { CallOutcome, CallerCheck };
+export type { CallOutcome };
 
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';

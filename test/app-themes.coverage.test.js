@@ -77,6 +77,10 @@ test('a colour that cannot be read is null, in every form it may be written', ()
   assert.deepEqual(A.parseColor('hsl(0.5turn, 100%, 50%)'), A.parseColor('hsl(180deg, 100%, 50%)'));
   assert.deepEqual(A.parseColor('hsl(200grad, 100%, 50%)'), A.parseColor('hsl(180, 100%, 50%)'));
   assert.deepEqual(A.parseColor('#abcd'), { r: 170, g: 187, b: 204, a: 221 / 255 });
+  // A number may have an exponent, one alone, and its digits may end or start with the point.
+  assert.deepEqual(A.parseColor('rgb(1e2, 1.e1, .5e+1)'), { r: 100, g: 10, b: 5, a: 1 });
+  assert.equal(A.parseColor('rgb(1e2e3, 0, 0)'), null);
+  assert.equal(A.parseColor('rgb(1ex, 0, 0)'), null);
 });
 
 test('the contrast and the readable text colour fall back on plain answers for unreadable colours', () => {

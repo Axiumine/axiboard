@@ -16,6 +16,9 @@ const render = require(srcPaths.file('src/renderer/views/git-graph/render.ts'));
 const compareModule = require(srcPaths.file('src/renderer/views/git-graph/compare/compare.ts'));
 
 const view = require(GG_VIEW);
+
+// What these tests ran with when they shared one file: no project on screen, so no load paints by itself.
+global.selectedProject = () => null;
 const {
   gitGraphSingleCommitHeaderHtml, gitGraphRowHtml, gitGraphHeaderHtml, gitGraphControlBarHtml,
 } = require('../testing/git-graph/markup.tsx');

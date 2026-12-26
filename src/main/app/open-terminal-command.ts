@@ -23,7 +23,9 @@ interface CliArguments {
  * syntax. Only this code and the folder's own arguments give --settings: no option of a window, a phone or a schedule can.
  */
 function cliArguments({ deps, sessionId, projectPath, launchId, startFresh, sessionOptions }: Launch, cli: LaunchHarness, { given }: Made): CliArguments {
-  const launchInput: LaunchInput = { sessionId: launchId, isNew: startFresh, options: given ? { ...sessionOptions, ...given.options } : sessionOptions };
+  const options = given ? { ...sessionOptions, ...given.options } : sessionOptions;
+  const launchInput: LaunchInput = { sessionId: launchId, isNew: startFresh };
+  if (options !== undefined) launchInput.options = options;
   const launchedSettings = deps.launchedSessionSettings(cli.id, sessionOptions, projectPath, sessionId);
   if (launchedSettings) launchInput.settings = launchedSettings;
   const cliArgs = present(cli.buildLaunchArgs?.(launchInput), 'launch arguments'); // a harness without them was refused above

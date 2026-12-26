@@ -17,7 +17,7 @@ function launchTag(harness: LaunchHarness, launchId: string, sessionId: string):
  * does; cleared by resolvePendingLaunches when the transcript is matched.
  */
 function pendingLaunchOf({ harness, sessionId, launchId, startFresh, sessionOptions, projectPath }: Launch): LaunchedSession['pendingLaunch'] {
-  if (!harness?.needsIdDetection?.({ isNew: startFresh, options: sessionOptions })) return null;
+  if (!harness?.needsIdDetection?.({ isNew: startFresh, ...(sessionOptions !== undefined && { options: sessionOptions }) })) return null;
   return {
     tag: launchTag(harness, launchId, sessionId),
     // A fork is identified by its parent, not by our env tag — codex copies
@@ -129,12 +129,20 @@ function fileResumed({ deps, isPlainTerminal }: Launch, sessionId: string, sessi
   if (meta?.projectId) { session.projectId = meta.projectId; session.trackId = meta.trackId || null; }
 }
 
+/** Started by another session: which one, and its squad. And what the window asked for it, and the engine of its process (only herdr-core's outlives the app). */
+function linkLaunch({ deps, startFresh, isPlainTerminal, sessionOptions }: Launch, sessionId: string, session: LaunchedSession, asked: Options): void {
+  deps.recordLaunchLink(sessionId, {
+    startFresh, isPlainTerminal, engine: launchEngineOf(session.pty),
+    ...(sessionOptions !== undefined && { sessionOptions }),
+    ...(asked !== undefined && { asked }),
+  });
+}
+
 /** Records where a started session belongs and who asked for it. `asked` is what the window gave. */
 export function fileSession(launch: Launch, sessionId: string, session: LaunchedSession, asked: Options): void {
-  const { deps, startFresh, isPlainTerminal, sessionOptions } = launch;
+  const { startFresh, isPlainTerminal, sessionOptions } = launch;
   if (startFresh && !isPlainTerminal && sessionOptions?.projectId) recordAssignment(launch, sessionId, session, sessionOptions);
   if (startFresh && !isPlainTerminal && sessionOptions?.scheduleId) recordSchedule(launch, sessionId, sessionOptions.scheduleId);
-  // Started by another session: which one, and its squad. And what the window asked for it, and the engine of its process (only herdr-core's outlives the app).
-  deps.recordLaunchLink(sessionId, { startFresh, isPlainTerminal, sessionOptions, asked, engine: launchEngineOf(session.pty) });
+  linkLaunch(launch, sessionId, session, asked);
   fileResumed(launch, sessionId, session);
 }

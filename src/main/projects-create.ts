@@ -121,10 +121,10 @@ function newRow({ name, branchName, sharedBranch }: Asked): ProjectInput | { err
   return { id: crypto.randomUUID(), name, slug, root, status: 'active', sharedBranch, branchName, created: now, modified: now };
 }
 
-/** What createProject answers, in the shape its callers read: what the other answer holds is there as undefined. */
+/** What createProject answers, in the shape its callers read: what only the other answer holds is never there. */
 type CreateResult =
-  | { error: string; ok?: undefined; project?: undefined; errors?: undefined }
-  | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; error?: undefined };
+  | { error: string; ok?: never; project?: never; errors?: never }
+  | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; error?: never };
 
 export async function createProject(spec?: CreateProjectSpec | null): Promise<CreateResult> {
   const asked = askedProject(spec);

@@ -65,14 +65,14 @@ export interface LaunchHarness {
   buildLaunchArgs?(input: LaunchInput): string[];
   newSessionId?(): string;
   launchEnv?(sessionId: string): Record<string, string>;
-  needsIdDetection?(launch: { isNew: boolean; options: Options }): boolean;
+  needsIdDetection?(launch: { isNew: boolean; options?: LaunchOptions | null }): boolean;
   originatorTag?(sessionId: string): string | null;
 }
 
 export interface LaunchInput {
   sessionId: string;
   isNew: boolean;
-  options: Options;
+  options?: LaunchOptions | null;
   settings?: unknown;
 }
 
@@ -165,7 +165,7 @@ export interface OpenTerminalDeps {
   launchedSessionError(sessionOptions: Options): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: Options, projectPath: string, sessionId: string): unknown;
   guardAgain: (shell: string, sessionOptions: Options, sessionId: string, settings: unknown) => string;
-  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions: Options; asked: Options; engine?: 'hc' | 'inside' }): void;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside' }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
   sessionsReady: PromiseLike<unknown> | null;

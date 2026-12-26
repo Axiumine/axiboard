@@ -16,36 +16,20 @@ import childProcess from 'child_process';
 import type { ExecFileOptions } from 'child_process';
 import fs from 'fs';
 import os from 'os';
-import path from 'path';
-import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import { readDisks } from './process-disks';
 import type { DfRow, Disk } from './process-disks';
+import type { Exec, MeasuredOwner, MonitorContext } from './process-monitor-context';
+import {
+  group, parseCommandLines, parseEnvironmentValue, parseFootprint, parseMeminfo, parsePsTable, parseVmStat, parseWindowsTable,
+} from './process-monitor-parsers';
+import { collectTree, friendlyName, killOrder, summarizeTree } from './process-monitor-tree';
+import { claudeConfigDir, snapshot, systemMemory } from './process-monitor-read';
+import { usage } from './process-monitor-usage';
+import { killInTree, killTree, stopTree } from './process-monitor-stop';
 
-/** One process of a snapshot. rssBytes is its memory (footprint on macOS once read). */
-export interface ProcessInfo {
-  pid: number;
-  ppid: number;
-  rssBytes: number;
-  cpu: number | null;
-  name: string;
-}
-
-/** A process of a tree, with its depth below the root. */
-export interface TreeProcess extends ProcessInfo {
-  depth: number;
-  command?: string | null;
-  label?: string;
-}
-
-export type ProcessTable = Map<number, ProcessInfo>;
-
-export interface TreeSummary {
-  rssBytes: number;
-  cpu: number | null;
-  processCount: number;
-}
-
-export type Exec = (file: string, args: string[], options?: ExecFileOptions) => Promise<string>;
+export type { ProcessInfo, ProcessTable } from './process-monitor-parsers';
+export type { TreeProcess, TreeSummary } from './process-monitor-tree';
+export type { Exec, MeasuredOwner, Usage, KillResult, StopResult } from './process-monitor-context';
 
 export interface ProcessMonitorOptions {
   /** process.platform by default */
@@ -60,109 +44,6 @@ export interface ProcessMonitorOptions {
   readFile?: (file: string) => Promise<string>;
   totalmem?: () => number;
   freemem?: () => number;
-}
-
-/** An owner measured: its own fields plus its tree's summary and processes. */
-export type MeasuredOwner<O extends { pid?: number | null }> = O & TreeSummary & { processes: TreeProcess[]; found: boolean };
-
-export interface Usage<O extends { pid?: number | null }> {
-  owners: MeasuredOwner<O>[];
-  app: TreeSummary;
-  total: { rssBytes: number; processCount: number };
-  measure: 'working-set' | 'footprint' | 'rss';
-}
-
-export type KillResult = { ok: true } | { ok: false; error: string };
-export type StopResult = { ok: true; terminated: number; killed: number } | { ok: false; error: string };
-
-// A footprint is read again once it is this old; reading it costs far more than `ps`.
-const FOOTPRINT_MAX_AGE_MS = 5000;
-
-// Interpreters whose own name says little: "node" is more useful as "node claude".
-const SCRIPT_HOSTS = new Set(['node', 'bun', 'deno', 'python', 'python3', 'ruby', 'perl', 'php', 'java']);
-// Flags after which an interpreter runs inline code, not a file.
-const INLINE_CODE_FLAGS = new Set(['-e', '--eval', '-p', '--print', '-c']);
-const group = (match: readonly (string | undefined)[], index: number): string => String(match[index]); // one that every match has
-
-/**
- * The table `ps -A -o pid=,ppid=,rss=,pcpu=,stat=,comm=` prints, as pid → process.
- * rss is in KiB; the command name is last because it may contain spaces.
- * Zombies (state Z) have already exited and hold no memory, so they are left out.
- */
-function parsePsTable(stdout: unknown): ProcessTable {
-  const table: ProcessTable = new Map();
-  for (const line of String(stdout || '').split('\n')) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+([\d.,]+)\s+(\S+)\s+(.+?)\s*$/.exec(line);
-    if (!match || match[5].startsWith('Z')) continue;
-    const pid = Number(match[1]);
-    table.set(pid, {
-      pid,
-      ppid: Number(match[2]),
-      rssBytes: Number(match[3]) * 1024,
-      cpu: Number(match[4].replace(',', '.')) || 0,
-      name: path.basename(match[6]),
-    });
-  }
-  return table;
-}
-
-/** The tab-separated table the Windows query prints: pid, ppid, working set in bytes, name. */
-function parseWindowsTable(stdout: unknown): ProcessTable {
-  const table: ProcessTable = new Map();
-  for (const line of String(stdout || '').split(/\r?\n/)) {
-    const [pid, ppid, rss, ...name] = line.split('\t');
-    if (!/^\d+$/.test(pid || '') || !/^\d+$/.test(ppid || '')) continue;
-    table.set(Number(pid), {
-      pid: Number(pid),
-      ppid: Number(ppid),
-      rssBytes: Number(rss) || 0,
-      cpu: null,
-      name: name.join('\t').trim(),
-    });
-  }
-  return table;
-}
-
-/** `footprint --noCategories -f bytes -p …` output, as pid → footprint in bytes. */
-function parseFootprint(stdout: unknown): Map<number, number> {
-  const sizes = new Map<number, number>();
-  for (const match of String(stdout || '').matchAll(/\[(\d+)]:\s+\d+-bit\s+Footprint:\s+(\d+)\s*B\b/g)) {
-    sizes.set(Number(match[1]), Number(match[2]));
-  }
-  return sizes;
-}
-
-/**
- * The memory in use on a Mac, from `vm_stat`, as Activity Monitor's "Memory
- * Used" counts it: app memory (anonymous pages that are not purgeable), wired
- * memory and what the compressor holds. Files kept in cache are left out: the
- * system hands them back as soon as anything needs the room. Null when the
- * output is not understood.
- */
-function parseVmStat(stdout: unknown): number | null {
-  const text = String(stdout || '');
-  const pageSize = Number(/page size of (\d+) bytes/.exec(text)?.[1]);
-  const pages = (label: string): number | null => {
-    const match = new RegExp(`^${label}:\\s+(\\d+)`, 'm').exec(text);
-    return match ? Number(match[1]) : null;
-  };
-  const anonymous = pages('Anonymous pages');
-  const wired = pages('Pages wired down');
-  if (!pageSize || anonymous === null || wired === null) return null;
-  const purgeable = pages('Pages purgeable') || 0;
-  const compressed = pages('Pages occupied by compressor') || 0;
-  return (Math.max(0, anonymous - purgeable) + wired + compressed) * pageSize;
-}
-
-/** The memory in use on Linux, from /proc/meminfo: all of it but what is available. Null when unknown. */
-function parseMeminfo(text: unknown): number | null {
-  const kib = (label: string): number | null => {
-    const match = new RegExp(`^${label}:\\s+(\\d+) kB`, 'm').exec(String(text || ''));
-    return match ? Number(match[1]) * 1024 : null;
-  };
-  const total = kib('MemTotal');
-  const available = kib('MemAvailable');
-  return total === null || available === null ? null : Math.max(0, total - available);
 }
 
 /**
@@ -227,89 +108,6 @@ function parseWindowsDisks(stdout: unknown, homeDrive: string = 'C:'): Disk[] {
   return disks;
 }
 
-/** `ps -o pid=,args=` output, as pid → full command line. */
-function parseCommandLines(stdout: unknown): Map<number, string> {
-  const lines = new Map<number, string>();
-  for (const line of String(stdout || '').split('\n')) {
-    const match = /^\s*(\d+)\s+(.*?)\s*$/.exec(line);
-    if (match) lines.set(Number(match[1]), group(match, 2));
-  }
-  return lines;
-}
-
-/**
- * The process at `rootPid` and every descendant, root first, each with its
- * depth below the root. Empty when the root is gone.
- */
-function collectTree(table: ProcessTable, rootPid: number | null | undefined): TreeProcess[] {
-  const root = rootPid ? table.get(rootPid) : undefined;
-  if (!root) return [];
-  const children = new Map<number, ProcessInfo[]>();
-  for (const proc of table.values()) {
-    if (proc.pid === proc.ppid) continue;
-    const siblings = children.get(proc.ppid);
-    if (siblings) siblings.push(proc); else children.set(proc.ppid, [proc]);
-  }
-  const out: TreeProcess[] = [];
-  const seen = new Set<number>();
-  const visit = (proc: ProcessInfo, depth: number): void => {
-    if (seen.has(proc.pid)) return;
-    seen.add(proc.pid);
-    out.push({ ...proc, depth });
-    const kids = (children.get(proc.pid) || []).slice().sort((a, b) => b.rssBytes - a.rssBytes);
-    for (const kid of kids) visit(kid, depth + 1);
-  };
-  visit(root, 0);
-  return out;
-}
-
-/** "node" alone hides which program it runs; name the script too when there is one. */
-function friendlyName(name: string | null | undefined, commandLine: string | null | undefined): string {
-  const base = String(name || '').replace(/\.exe$/i, '');
-  if (!name || !SCRIPT_HOSTS.has(base.toLowerCase()) || !commandLine) return name || '';
-  // The first argument that looks like a file, skipping flags; inline code (-e, -c) has none.
-  for (const arg of String(commandLine).split(/\s+/).slice(1)) {
-    if (INLINE_CODE_FLAGS.has(arg)) return name;
-    if (!arg || arg.startsWith('-')) continue;
-    if (/[/.]/.test(arg) || /^[A-Za-z]:\\/.test(arg)) return `${base} ${path.win32.basename(arg)}`;
-  }
-  return name;
-}
-
-// Claude Code as npm installs it: Node running its script.
-const CLAUDE_SCRIPT = /[\\/](?:claude-code[\\/]cli\.m?js|bin[\\/]claude)(?:\s|$)/;
-
-/**
- * One variable of what `ps eww` prints for a process: its arguments (`args`,
- * printed alone), then its environment, all on one line. The arguments are
- * taken off first, as a prompt may have the same text in it; a value ends
- * where the next variable starts. Null when the variable is not set.
- */
-function parseEnvironmentValue(stdout: unknown, args: unknown, name: string): string | null {
-  const line = String(stdout || '').trim();
-  const command = String(args || '').trim();
-  const environment = line.startsWith(command) ? line.slice(command.length) : line;
-  const match = new RegExp(`(?:^|\\s)${name}=(.*?)(?=\\s[A-Za-z_][A-Za-z0-9_]*=|\\s*$)`, 's').exec(environment);
-  return match?.[1] || null;
-}
-
-/** Total memory, CPU and process count of one tree. */
-function summarizeTree(procs: ReadonlyArray<{ rssBytes?: number; cpu?: number | null }>): TreeSummary {
-  let rssBytes = 0;
-  let cpu = 0;
-  let hasCpu = false;
-  for (const proc of procs) {
-    rssBytes += proc.rssBytes || 0;
-    if (typeof proc.cpu === 'number') { cpu += proc.cpu; hasCpu = true; }
-  }
-  return { rssBytes, cpu: hasCpu ? Math.round(cpu * 10) / 10 : null, processCount: procs.length };
-}
-
-/** Deepest first, so nothing gets a chance to respawn or be reparented midway. */
-function killOrder<P extends { depth: number }>(procs: P[]): P[] {
-  return procs.slice().sort((a, b) => b.depth - a.depth);
-}
-
 function run(file: string, args: string[], options: ExecFileOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options, encoding: 'utf8' }, (err, stdout) => {
@@ -318,272 +116,50 @@ function run(file: string, args: string[], options: ExecFileOptions = {}): Promi
   });
 }
 
+/** What a monitor uses of the computer: the real one, or what a test gives. */
+function contextOf(options: ProcessMonitorOptions): MonitorContext {
+  return {
+    platform: options.platform || process.platform,
+    exec: options.exec || run,
+    kill: options.kill || ((pid: number, signal: NodeJS.Signals | string) => process.kill(pid, signal)),
+    sleep: options.sleep || ((ms: number) => new Promise(resolve => setTimeout(resolve, ms))),
+    now: options.now || Date.now,
+    readFile: options.readFile || ((file: string) => fs.promises.readFile(file, 'utf8')),
+    totalmem: options.totalmem || os.totalmem,
+    freemem: options.freemem || os.freemem,
+    // Numbers printed the C way, whatever the user's locale.
+    env: { ...process.env, LC_ALL: 'C' },
+    footprintCache: new Map(),
+    footprintMissing: false,
+  };
+}
+
 /** See ProcessMonitorOptions: platform, exec, kill and sleep are for tests. */
 function createProcessMonitor(options: ProcessMonitorOptions = {}) {
-  const platform = options.platform || process.platform;
-  const exec: Exec = options.exec || run;
-  const kill = options.kill || ((pid: number, signal: NodeJS.Signals | string) => process.kill(pid, signal));
-  const sleep = options.sleep || ((ms: number) => new Promise(resolve => setTimeout(resolve, ms)));
-  const now = options.now || Date.now;
-  const readFile = options.readFile || ((file: string) => fs.promises.readFile(file, 'utf8'));
-  const totalmem = options.totalmem || os.totalmem;
-  const freemem = options.freemem || os.freemem;
-  // Numbers printed the C way, whatever the user's locale.
-  const env = { ...process.env, LC_ALL: 'C' };
-  // pid → { bytes, name, at }: footprints read lately, so a refresh every few
-  // seconds (and two viewers at once) does not read them all every time.
-  const footprintCache = new Map<number, { bytes: number; name: string; at: number }>();
-  let footprintMissing = false;
-
-  async function snapshot(): Promise<ProcessTable> {
-    if (platform === 'win32') {
-      const script = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.WorkingSetSize)`t$($_.Name)" }';
-      return parseWindowsTable(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script]));
-    }
-    return parsePsTable(await exec('ps', ['-A', '-o', 'pid=,ppid=,rss=,pcpu=,stat=,comm='], { env }));
-  }
-
-  /** Full command lines, only for the processes on screen. Best effort. */
-  async function commandLines(pids: number[]): Promise<Map<number, string>> {
-    if (!pids.length) return new Map();
-    if (platform === 'win32') {
-      const filter = pids.map(pid => `ProcessId=${Number(pid)}`).join(' OR ');
-      const script = `Get-CimInstance Win32_Process -Filter "${filter}" | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }`;
-      try { return parseCommandLines(await exec('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script])); } catch { return new Map(); }
-    }
-    try {
-      return parseCommandLines(await exec('ps', ['-o', 'pid=,args=', '-p', pids.map(Number).join(',')], { env }));
-    } catch (err) {
-      // ps exits 1 when one of the pids ended in between, but still prints the rest.
-      return parseCommandLines(fieldsOf(err).stdout);
-    }
-  }
-
-  /**
-   * The footprint of each process on macOS (pid → bytes), from the cache when
-   * it was read in the last few seconds by the same program. Empty elsewhere,
-   * or when the `footprint` tool is missing: the caller keeps the RSS then.
-   */
-  async function footprints(procs: ProcessInfo[]): Promise<Map<number, number>> {
-    const sizes = new Map<number, number>();
-    if (platform !== 'darwin' || footprintMissing || !procs.length) return sizes;
-    const at = now();
-    const stale: ProcessInfo[] = [];
-    for (const proc of procs) {
-      const cached = footprintCache.get(proc.pid);
-      if (cached && cached.name === proc.name && at - cached.at < FOOTPRINT_MAX_AGE_MS) sizes.set(proc.pid, cached.bytes);
-      else stale.push(proc);
-    }
-    if (stale.length) {
-      let stdout: unknown;
-      try {
-        stdout = await exec('footprint', ['--noCategories', '-f', 'bytes', ...stale.flatMap(proc => ['-p', String(proc.pid)])], { env });
-      } catch (err) {
-        // A process that ended in between makes it fail, after printing the others.
-        if (codeOf(err) === 'ENOENT') footprintMissing = true;
-        stdout = fieldsOf(err).stdout;
-      }
-      const read = parseFootprint(stdout);
-      for (const proc of stale) {
-        const bytes = read.get(proc.pid);
-        if (bytes === undefined) continue;
-        sizes.set(proc.pid, bytes);
-        footprintCache.set(proc.pid, { bytes, name: proc.name, at });
-      }
-    }
-    const live = new Set(procs.map(proc => proc.pid));
-    for (const pid of footprintCache.keys()) if (!live.has(pid)) footprintCache.delete(pid);
-    return sizes;
-  }
-
-  /**
-   * CLAUDE_CONFIG_DIR as the Claude Code under `rootPid` runs with it: null when
-   * it is not set, undefined while there is no Claude process or its
-   * environment cannot be read (Windows). Only this variable is ever taken out
-   * of the environment: the others may be secrets.
-   */
-  async function claudeConfigDir(rootPid: number | null | undefined): Promise<string | null | undefined> {
-    if (!rootPid || platform === 'win32') return undefined;
-    const name = 'CLAUDE_CONFIG_DIR';
-    try {
-      const tree = collectTree(await snapshot(), rootPid).sort((a, b) => a.depth - b.depth);
-      let claude = tree.find(proc => proc.name === 'claude');
-      if (!claude) {
-        const lines = await commandLines(tree.filter(proc => proc.name === 'node').map(proc => proc.pid));
-        claude = tree.find(proc => CLAUDE_SCRIPT.test(lines.get(proc.pid) || ''));
-      }
-      if (!claude) return undefined;
-      const pid = String(claude.pid);
-      if (platform === 'linux') {
-        const entry = (await readFile(`/proc/${pid}/environ`)).split('\0').find(item => item.startsWith(`${name}=`));
-        return entry?.slice(name.length + 1) || null;
-      }
-      const [args, all] = await Promise.all([
-        exec('ps', ['-ww', '-o', 'args=', '-p', pid], { env }),
-        exec('ps', ['eww', '-o', 'args=', '-p', pid], { env }),
-      ]);
-      return parseEnvironmentValue(all, args, name);
-    } catch {
-      return undefined;
-    }
-  }
-
-  /** The name of the measure: what each process's memory number is. */
-  function measureName(sizes: Map<number, number>): Usage<{ pid?: number | null }>['measure'] {
-    if (platform === 'win32') return 'working-set';
-    return platform === 'darwin' && sizes.size ? 'footprint' : 'rss';
-  }
-
-  /**
-   * What everything Axiboard runs costs. Each owner ({ pid, ...anything })
-   * is measured over its process tree and comes back with rssBytes (its
-   * memory, see measureName), cpu, processCount and its processes; owners are
-   * heaviest first, and one whose pid is unknown or gone measures zero.
-   *
-   * `appPid` is the app's own process: its tree, less the owners in it (PTYs
-   * started by the app), is the app (window, GPU, helpers). Terminal hosts
-   * that run sessions outside the app's tree (herdr-core), named in
-   * `hostNames`, count as the app too, but not the other programs they run.
-   * `total` is the app and every owner together.
-   */
-  async function usage<O extends { pid?: number | null }>(owners: O[], { appPid = null, hostNames = [] }: { appPid?: number | null; hostNames?: string[] } = {}): Promise<Usage<O>> {
-    const table = await snapshot();
-    const trees = owners.map(owner => ({ owner, tree: collectTree(table, owner.pid) }));
-    const ownerProcs = trees.flatMap(({ tree }) => tree);
-    const ownerPids = new Set(ownerProcs.map(proc => proc.pid));
-    // The `ps` of this very snapshot is a child of the app too.
-    const appProcs: TreeProcess[] = appPid
-      ? collectTree(table, appPid).filter(proc => !ownerPids.has(proc.pid) && !(proc.name === 'ps' && proc.ppid === appPid))
-      : [];
-    const appPids = new Set(appProcs.map(proc => proc.pid));
-    for (const { tree } of trees) {
-      let parent = tree[0] ? table.get(tree[0].ppid) : null;
-      while (parent && hostNames.includes(parent.name) && !ownerPids.has(parent.pid) && !appPids.has(parent.pid)) {
-        appProcs.push({ ...parent, depth: 0 });
-        appPids.add(parent.pid);
-        parent = table.get(parent.ppid);
-      }
-    }
-
-    const sizes = await footprints([...ownerProcs, ...appProcs]);
-    for (const proc of [...ownerProcs, ...appProcs]) {
-      proc.rssBytes = sizes.get(proc.pid) ?? proc.rssBytes;
-    }
-
-    const measured: MeasuredOwner<O>[] = trees.map(({ owner, tree }) => ({ ...owner, ...summarizeTree(tree), processes: tree, found: tree.length > 0 }));
-    const lines = await commandLines([...ownerPids]);
-    for (const proc of ownerProcs) {
-      proc.command = lines.get(proc.pid) || null;
-      proc.label = friendlyName(proc.name, proc.command);
-    }
-    measured.sort((a, b) => b.rssBytes - a.rssBytes);
-
-    const app = summarizeTree(appProcs);
-    const ownersBytes = measured.reduce((sum, owner) => sum + owner.rssBytes, 0);
-    const ownersCount = measured.reduce((sum, owner) => sum + owner.processCount, 0);
-    return {
-      owners: measured,
-      app: { rssBytes: app.rssBytes, cpu: app.cpu, processCount: app.processCount },
-      total: { rssBytes: app.rssBytes + ownersBytes, processCount: app.processCount + ownersCount },
-      measure: measureName(sizes),
-    };
-  }
+  const ctx = contextOf(options);
+  const { platform, exec, env } = ctx;
 
   /** Free space on the computer's disks (process-disks.ts). */
-  function disks(options?: { paths?: string[]; home?: string }): Promise<Disk[]> {
-    return readDisks({ platform, exec, env, parseDf, parseMountFlags, macDisks, parseWindowsDisks }, options);
+  function disks(wanted?: { paths?: string[]; home?: string }): Promise<Disk[]> {
+    return readDisks({ platform, exec, env, parseDf, parseMountFlags, macDisks, parseWindowsDisks }, wanted);
   }
 
   /** The owners alone, measured as usage() measures them. */
   async function measure<O extends { pid?: number | null }>(owners: O[]): Promise<MeasuredOwner<O>[]> {
-    return (await usage(owners)).owners;
+    return (await usage(ctx, owners)).owners;
   }
 
-  /**
-   * The memory installed and in use on the whole computer. On macOS
-   * os.freemem() counts only the pages nobody has touched, so it would show a
-   * Mac nearly full: vm_stat counts it as Activity Monitor does instead.
-   */
-  async function systemMemory(): Promise<{ totalBytes: number; usedBytes: number }> {
-    const totalBytes = totalmem();
-    let usedBytes: number | null = null;
-    try {
-      if (platform === 'darwin') usedBytes = parseVmStat(await exec('vm_stat', [], { env }));
-      else if (platform === 'linux') usedBytes = parseMeminfo(await readFile('/proc/meminfo'));
-    } catch {}
-    if (usedBytes === null) usedBytes = Math.max(0, totalBytes - freemem());
-    return { totalBytes, usedBytes: Math.min(totalBytes, usedBytes) };
-  }
-
-  /**
-   * Signal one process, but only one that is still under `rootPid` right now:
-   * a pid from an older snapshot may since have been reused by anything.
-   */
-  async function killInTree(rootPid: number, pid: number, signal: NodeJS.Signals | string = 'SIGTERM'): Promise<KillResult> {
-    const tree = collectTree(await snapshot(), rootPid);
-    if (!tree.some(proc => proc.pid === pid)) return { ok: false, error: 'That process is no longer part of this session' };
-    try {
-      kill(pid, signal);
-      return { ok: true };
-    } catch (err) {
-      return { ok: false, error: messageOf(err) };
-    }
-  }
-
-  /** SIGKILL the whole tree under `rootPid`, root included. */
-  async function killTree(rootPid: number): Promise<{ ok: false; error: string } | { ok: true; killed: number }> {
-    const tree = collectTree(await snapshot(), rootPid);
-    if (!tree.length) return { ok: false, error: 'The process has already ended' };
-    let killed = 0;
-    for (const proc of killOrder(tree)) {
-      try { kill(proc.pid, 'SIGKILL'); killed++; } catch {}
-    }
-    return { ok: true, killed };
-  }
-
-  /**
-   * Stop an owner and make sure nothing of it is left behind. `stop` is its
-   * own way out (the PTY hangup, the task stop); a child that ignores the
-   * hangup, or runs in the background, would otherwise outlive the session as
-   * an orphan nobody sees. So whatever of the tree taken before the stop is
-   * still there after `graceMs` gets SIGTERM, and after `termMs` more SIGKILL.
-   * A survivor must still carry its name, so a reused pid is never hit.
-   */
-  async function stopTree(rootPid: number, stop: () => unknown, { graceMs = 2500, termMs = 1500 }: { graceMs?: number; termMs?: number } = {}): Promise<StopResult> {
-    let tree: TreeProcess[];
-    try {
-      tree = collectTree(await snapshot(), rootPid);
-    } catch (err) {
-      // Without the table of processes only the owner's own stop can be done; the window is told the rest was not.
-      await stop();
-      return { ok: false, error: `Stopped it, but could not list what it started: ${messageOf(err)}` };
-    }
-    await stop();
-    if (!tree.length) return { ok: true, terminated: 0, killed: 0 };
-    const unchecked: string[] = [];
-    const survivors = async () => {
-      try {
-        const now = await snapshot();
-        return tree.filter(proc => now.get(proc.pid)?.name === proc.name);
-      } catch (err) {
-        // Nothing says which of them are the same processes now: the root, which the user asked to stop, is all that is signalled.
-        unchecked.push(messageOf(err));
-        return tree.filter(proc => proc.pid === rootPid);
-      }
-    };
-    await sleep(graceMs);
-    let left = await survivors();
-    for (const proc of killOrder(left)) { try { kill(proc.pid, 'SIGTERM'); } catch {} }
-    const terminated = left.length;
-    if (!left.length) return { ok: true, terminated: 0, killed: 0 };
-    await sleep(termMs);
-    left = await survivors();
-    for (const proc of killOrder(left)) { try { kill(proc.pid, 'SIGKILL'); } catch {} }
-    if (unchecked.length) return { ok: false, error: `Stopped it, but could not check what was left of it: ${unchecked[0]}` };
-    return { ok: true, terminated, killed: left.length };
-  }
-
-  return { snapshot, claudeConfigDir, measure, usage, systemMemory, disks, killInTree, killTree, stopTree };
+  return {
+    snapshot: () => snapshot(ctx),
+    claudeConfigDir: (rootPid: number | null | undefined) => claudeConfigDir(ctx, rootPid),
+    measure,
+    usage: <O extends { pid?: number | null }>(owners: O[], app?: { appPid?: number | null; hostNames?: string[] }) => usage(ctx, owners, app),
+    systemMemory: () => systemMemory(ctx),
+    disks,
+    killInTree: (rootPid: number, pid: number, signal?: NodeJS.Signals | string) => killInTree(ctx, rootPid, pid, signal),
+    killTree: (rootPid: number) => killTree(ctx, rootPid),
+    stopTree: (rootPid: number, stop: () => unknown, times?: { graceMs?: number; termMs?: number }) => stopTree(ctx, rootPid, stop, times),
+  };
 }
 
 export type ProcessMonitor = ReturnType<typeof createProcessMonitor>;

@@ -148,8 +148,6 @@
     "src/main/plan-migration.ts::function::createPlanMigration.straggledOps": 56,
     "src/main/plan-migration.ts::params::createPlanMigration.readStraggler": 5,
     "src/main/plan-store.ts::function::createPlanStore": 123,
-    "src/main/process-monitor.ts::file::-": 608,
-    "src/main/process-monitor.ts::function::createProcessMonitor": 266,
     "src/main/projects.ts::file::-": 2932,
     "src/main/projects.ts::function::buildProjectTree": 68,
     "src/main/projects.ts::function::createProject": 71,

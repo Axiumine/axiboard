@@ -9,6 +9,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
+import type { MaybeText } from './commits-checks-helpers';
 
 export type PrOverlayHandle = { close(): void };
 
@@ -62,7 +63,7 @@ export function PrReviewBody({ mine = false, form }: { mine?: boolean; form?: Re
 
 // --- Delete comment ---
 
-export function PrDeleteBody({ author }: { author?: string | null }): ReactElement {
+export function PrDeleteBody({ author }: { author: MaybeText }): ReactElement {
   return <p className="gg-dialog-hint">{'The comment by '}<b>{author}</b>{' is deleted on GitHub. It cannot be brought back.'}</p>;
 }
 

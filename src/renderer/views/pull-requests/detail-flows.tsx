@@ -6,7 +6,7 @@
 import { FormDialog } from '../../ui/FormDialog';
 import type { JobLog } from './commits-checks-helpers';
 import type { PrMessage } from './conversation';
-import { api, prdAfterChange, prdEdit, prdLoad, prdRefresh } from './detail-data';
+import { api, prdAfterChange, prdEdit, prdLoad, prdRefresh, said } from './detail-data';
 import { PrChangeBaseBody, PrDeleteBody, PrReviewBody, openPrOverlay } from './detail-dialogs';
 import type { BranchesResult, PrOverlayHandle, ReviewForm } from './detail-dialogs';
 import { prBaseChoices, prdCommentType, type DetailCtx, type DetailPr, type Head, type TabState } from './detail-model';
@@ -16,7 +16,6 @@ import type { PrTarget } from './tab-dialogs';
 import { host } from './tab-host';
 import { prDetails, prRemoteOpts, prRepoState, type FilesEntry, type PrFile, type Project } from './tab-model';
 import { prLoad } from './tab-reading';
-
 
 export function prdDeleteDialog(ctx: DetailCtx, message: PrMessage): PrOverlayHandle {
   return openPrOverlay(close => (
@@ -30,10 +29,10 @@ export function prdDeleteDialog(ctx: DetailCtx, message: PrMessage): PrOverlayHa
         const result = await prdEdit(ctx, { kind: 'comment-delete', type: prdCommentType(message), id: message.id });
         if (!result.ok) throw new Error(result.error || 'GitHub did not delete it.');
         close();
-        prdAfterChange(ctx, { tabs: ['conversation'], notice: result.message ?? '' });
+        prdAfterChange(ctx, { tabs: ['conversation'], notice: said(result) });
       }}
     >
-      <PrDeleteBody author={message.author ?? null} />
+      <PrDeleteBody author={message.author} />
     </FormDialog>
   ));
 }
@@ -54,7 +53,7 @@ async function submitReview(ctx: DetailCtx, form: ReviewForm, close: () => void)
   const result = await prdEdit(ctx, reviewParams(ctx, form));
   if (!result.ok) throw new Error(result.error || 'GitHub did not take the review.');
   close();
-  prdAfterChange(ctx, { tabs: ['conversation'], notice: result.message ?? '' });
+  prdAfterChange(ctx, { tabs: ['conversation'], notice: said(result) });
 }
 
 export function prdReviewDialog(ctx: DetailCtx): PrOverlayHandle {
@@ -132,7 +131,7 @@ async function saveChosen(ctx: DetailCtx, side: string, head: Head, { current, c
     : { kind: side, pullRequestId: head.id, add, remove };
   const result = await prdEdit(ctx, params);
   if (!result.ok) { host().setNotice(ctx.project, ctx.state, { kind: 'error', text: result.error || 'GitHub did not take the change.' }); return; }
-  prdAfterChange(ctx, { tabs: ['conversation'], list: side === 'reviewers', notice: result.message ?? '' });
+  prdAfterChange(ctx, { tabs: ['conversation'], list: side === 'reviewers', notice: said(result) });
 }
 
 /**
@@ -147,13 +146,14 @@ export function prdOpenSidePicker(ctx: DetailCtx, side: string, button: HTMLElem
   if (!head) return;
   const kind = side === 'labels' ? 'labels' : 'users';
   const current = chosenNow(side, head);
-  openPrSidePicker({
-    side, anchor: button, current, ...(head.author ? { author: head.author } : {}),
+  const picker: Parameters<typeof openPrSidePicker>[0] = {
+    side, anchor: button, current,
     read: (query) => api<Answer & { items?: PickItem[] }>('getPullRequestCandidates', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { kind, query: query || null })),
     onClose: chosen => saveChosen(ctx, side, head, { current, chosen }),
-  });
+  };
+  // A head may name no author: the popover then leaves nobody out.
+  openPrSidePicker(Object.assign(picker, { author: head.author }));
 }
-
 
 export async function prdLoadCommitFiles(ctx: DetailCtx, oid: string): Promise<void> {
   const { d } = ctx;

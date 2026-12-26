@@ -106,7 +106,7 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
     state.detailsLoading = false;
     if (result && result.ok) {
       state.detailsData = { mode: 'single', hash: row.hash, kind: row.kind, ...own, commit: result.commit, files: result.files || [] };
-      if (result.commit && result.commit.authorEmail) gitGraphQueueAvatarFetch(project, state, body, result.commit.authorEmail, repoPath());
+      if (result.commit && result.commit.authorEmail) gitGraphQueueAvatarFetch({ project, state, body }, result.commit.authorEmail, repoPath());
     } else {
       state.detailsData = { mode: 'single', hash: row.hash, kind: row.kind, ...own, error: (result && result.error) || 'Could not load commit details.' };
     }

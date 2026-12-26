@@ -89,7 +89,7 @@ test('opening a commit shows it loading, reads it, and keeps its files, asking f
   await flush();
   expect(mocks.api).toHaveBeenCalledWith('getGitGraphCommitDetail', 'p1', SHOP.path, 'h1');
   expect(state.detailsData).toMatchObject({ mode: 'single', hash: 'h1', commit, files: [{ path: 'a.ts' }] });
-  expect(mocks.queueAvatar).toHaveBeenCalledWith(project, state, host, 'a@x.org', SHOP.path);
+  expect(mocks.queueAvatar).toHaveBeenCalledWith(expect.objectContaining({ project, state, body: host }), 'a@x.org', SHOP.path);
   mocks.api.mockResolvedValue({ ok: true, commit: { hash: 'h2' } });
   gitGraphOpenDetails(project, state, host, { hash: 'h2' });
   await flush();

@@ -13,7 +13,7 @@
 // exists: the state holds the repository's data itself, as always.
 import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState } from './types';
 import {
-  gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphResolveLayoutFn, gitGraphSplitKey,
+  gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphPlainHash, gitGraphResolveLayoutFn, gitGraphSplitKey,
 } from './render';
 import { GG_INITIAL_LOAD, GG_LOAD_MORE, gitGraphComputeChildren } from './data-answers';
 import { pageDeps } from './page-deps';
@@ -338,6 +338,40 @@ export function gitGraphDetailsView(state: GgState): GgView {
 /** Whether ticked or named commits are of different repositories. */
 export function gitGraphMixedRepos(keys: string[] | null | undefined): boolean {
   return new Set((keys || []).map(key => gitGraphSplitKey(key).tag)).size > 1;
+}
+
+// --- What the table and its menus read ---
+
+/** Whether `hash` is the commit whose record is open (a comparison is not one commit's record). */
+export function gitGraphIsOpenRecord(state: GgState, hash: string): boolean {
+  const data = state.detailsData;
+  return !!(data && data.mode === 'single' && data.hash === hash);
+}
+
+/** The ticks, as none while a History has not made them. */
+const ticksOf = (state: { checkedHashes?: ReadonlySet<string> }): Iterable<string> => state.checkedHashes || [];
+
+/** The rows, as none while a History has none. */
+const rowsOf = (state: { rows?: readonly GgRow[] }): readonly GgRow[] => state.rows || [];
+
+/** The ticked commits that are still loaded. */
+export function gitGraphCheckedCount(state: GgState): number {
+  return pageDeps.gitGraphCompareOrder(state.rows, ticksOf(state)).length;
+}
+
+/** The commit a two-commit comparison starts from: the open one, or else the
+ * only one ticked. Null when there is none. */
+export function gitGraphCompareBase(state: GgState): { hash: string; label: string } | null {
+  let hash = state.selectedHash;
+  if (!hash) {
+    const ticked = pageDeps.gitGraphCompareOrder(state.rows, ticksOf(state));
+    const only = ticked.length === 1 ? ticked.at(0) : undefined;
+    if (only === undefined) return null;
+    hash = only;
+  }
+  if (gitGraphPlainHash(hash) === '#uncommitted') return { hash, label: 'Uncommitted Changes' };
+  const row = rowsOf(state).find(r => r.hash === hash);
+  return { hash, label: (row && row.shortHash) || gitGraphPlainHash(hash).slice(0, 8) };
 }
 
 // --- Layout / row assembly ---

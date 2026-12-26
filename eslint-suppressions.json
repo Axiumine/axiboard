@@ -6718,9 +6718,6 @@
     }
   },
   "src/renderer/views/git-graph/paint.tsx": {
-    "@typescript-eslint/no-deprecated": {
-      "count": 2
-    },
     "@typescript-eslint/no-misused-promises": {
       "count": 3
     },
@@ -6737,12 +6734,6 @@
       "count": 2
     },
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
@@ -6899,43 +6890,25 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 14
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
+      "count": 9
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 3
-    },
-    "security/detect-non-literal-regexp": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 3
     },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 8
+      "count": 4
     }
   },
   "src/renderer/views/git-graph/types.ts": {

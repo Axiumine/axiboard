@@ -1014,7 +1014,7 @@ test('Ctrl-clicking a commit with another open closes the open one and compares 
   const capture = capturePopups();
   try {
     const el = { dataset: { ggHash: 'older' } }; // ctrl-clicked second
-    view.gitGraphHandleRowClick(project, state, body, el, { ctrlKey: true });
+    view.gitGraphHandleRowClick({ project, state, body }, el, { ctrlKey: true });
     assert.equal(state.detailsData, null, 'the open record closes');
     assert.equal(state.selectedHash, null);
     assert.equal(capture.popups.length, 1);
@@ -1532,9 +1532,9 @@ test('a click on the open commit closes its record and it stays closed; the seco
   const project = { id: 'proj-toggle-1' };
   const body = fakeScrollBody();
   const el = { dataset: { ggHash: 'c2' } };
-  view.gitGraphHandleRowClick(project, state, body, el, { detail: 2 });
+  view.gitGraphHandleRowClick({ project, state, body }, el, { detail: 2 });
   assert.equal(state.detailsData.hash, 'c2', 'a double-click (checkout) does not close it');
-  view.gitGraphHandleRowClick(project, state, body, el, { detail: 1 });
+  view.gitGraphHandleRowClick({ project, state, body }, el, { detail: 1 });
   assert.equal(state.detailsData, null, 'clicked again, the record closes');
   assert.equal(state.selectedHash, null);
 });
@@ -1544,7 +1544,7 @@ test('a click on another commit opens that one instead', () => {
   const project = { id: 'proj-toggle-2' };
   const body = fakeScrollBody();
   global.window = { api: { getGitGraphCommitDetail: () => new Promise(() => {}) } };
-  view.gitGraphHandleRowClick(project, state, body, { dataset: { ggHash: 'c1' } }, { detail: 1 });
+  view.gitGraphHandleRowClick({ project, state, body }, { dataset: { ggHash: 'c1' } }, { detail: 1 });
   assert.equal(state.detailsData.hash, 'c1');
   assert.equal(state.selectedHash, 'c1');
 });

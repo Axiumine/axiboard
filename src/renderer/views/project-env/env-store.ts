@@ -42,9 +42,9 @@ export function envTabState(project: Project): TabState {
 }
 
 /** The folders that main knows a file of, in `roots`' order and with their labels. */
-export function knownEntries(roots: readonly Root[], state: Pick<TabState, 'entries'>): Entry[] {
+export function knownEntries(roots: readonly Root[] | undefined, state: Pick<TabState, 'entries'>): Entry[] {
   const known = new Map((state.entries || []).map(entry => [entry.path, entry]));
-  return roots
+  return (roots ?? [])
     .map(root => ({ ...root, ...(known.get(root.path) || {}), label: root.label }))
     .filter(entry => known.has(entry.path));
 }

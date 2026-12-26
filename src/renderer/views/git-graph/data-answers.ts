@@ -4,8 +4,7 @@
 // an answer put on the tab's state or on a repository's slice. Pure: what calls window.api or paints is
 // data.ts, which re-exports what other modules use of this.
 import { isList } from '../../../common/unknown-values';
-import type { GgUiPrefs } from './state';
-import type { GgApiResult, GgProject, GgRepo, GgRow, GgSlice, GgState } from './types';
+import type { GgApiResult, GgProject, GgRepo, GgRow, GgSlice, GgState, GgUiPrefs } from './types';
 
 export const GG_INITIAL_LOAD = 300;
 export const GG_LOAD_MORE = 100;

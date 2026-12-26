@@ -7,8 +7,7 @@ import { flushSync } from 'react-dom';
 import { present } from '../../../common/present';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { gitGraphDrawCount, gitGraphNotify } from './root';
-import type { GgView } from './state';
-import type { GgRow, GgState } from './types';
+import type { GgRow, GgState, GgView } from './types';
 import { closestFrom } from './view-values';
 
 // --- Columns ---

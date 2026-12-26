@@ -109,8 +109,9 @@ function gitGraphRowElements(state: GgState, showCols: GgShowCols, live: GgRowsL
   const out: ReactElement[] = [];
   for (const [index, row] of state.rows.entries()) {
     const checked = !!(state.checkedHashes && state.checkedHashes.has(row.hash));
+    const layoutEntry = state.layout.at(index);
     out.push(
-      <GitGraphRowLive key={`row:${row.hash}`} row={row} layoutEntry={state.layout[index]} state={state} showCols={showCols} index={index}
+      <GitGraphRowLive key={`row:${row.hash}`} row={row} {...(layoutEntry && { layoutEntry })} state={state} showCols={showCols} index={index}
         checked={checked} drawnChecked={live.drawnChecks ? live.drawnChecks.has(row.hash) : checked}
         findMark={live.marks ? live.marks.get(index) : undefined} flash={!!live.flash && live.flash === row.hash} draw={live.draw ?? 0} />,
     );

@@ -5,8 +5,7 @@
 import type { ChangeEvent } from 'react';
 import { usePainter } from '../../theme/react';
 import { repoColorStyle } from './view-values';
-import type { GgView } from './state';
-import type { GgState } from './types';
+import type { GgState, GgView } from './types';
 
 /** One repository's part of the dropdown. */
 export interface GgBranchesSection {

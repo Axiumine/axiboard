@@ -11,7 +11,9 @@
 // page helpers it uses (escapeAttr, PICONS, computeGitGraphLayout) come
 // through page-deps.ts, looked up when called.
 import * as RepoSelection from '../../../../shared/src/repo-selection';
-import type { GgLayoutEntry, GgRefEntry, GgRow, GgStash, GgUncommitted } from './types';
+import type { GgLayoutEntry, GgPillOptions, GgRefEntry, GgRow, GgStash, GgUncommitted } from './types';
+
+export type { GgPillOptions } from './types';
 
 import { pageDeps } from './page-deps';
 import { gitGraphSvg } from './graph-svg';
@@ -311,11 +313,6 @@ type RefName = string | null | undefined;
 
 export function gitGraphRefName(entry: GgRefEntry): RefName {
   return typeof entry === 'string' ? entry : (entry && entry.name);
-}
-
-export interface GgPillOptions {
-  combineLocalAndRemote?: boolean;
-  headBranchName?: string | null;
 }
 
 /**

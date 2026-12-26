@@ -6,8 +6,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { usePainter } from '../../theme/react';
 import { Icon } from '../../ui/Icon';
-import type { GgPillOptions } from './render';
-import type { GgRefEntry, GgRemoteRef, GgRow } from './types';
+import type { GgPillOptions, GgRefEntry, GgRemoteRef, GgRow } from './types';
 import { repoColorStyle } from './view-values';
 
 /** The graph's SVG (gitGraphRenderGraphSvg) beside the rows, clipped to their height. */

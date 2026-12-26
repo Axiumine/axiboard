@@ -11,7 +11,7 @@
 // the repository it belongs to; a row's key is "<tag>:<hash>" (see
 // gitGraphRepoKey in render.ts). With one repository shown, none of that
 // exists: the state holds the repository's data itself, as always.
-import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState } from './types';
+import type { GgApiResult, GgRepo, GgRow, GgSlice, GgState, GgUiPrefs, GgView } from './types';
 import {
   gitGraphBuildLayoutInput, gitGraphMergeSlices, gitGraphNamespaceRows, gitGraphPlainHash, gitGraphResolveLayoutFn, gitGraphSplitKey,
 } from './render';
@@ -22,13 +22,12 @@ import { present } from '../../../common/present';
 
 export { GG_INITIAL_LOAD, GG_LOAD_MORE };
 
+export type { GgUiPrefs, GgView } from './types';
+
 export interface GgSelection {
   primary: string | null;
   paths: string[];
 }
-
-/** Either place the data of a repository lives: the state itself, or its slice. */
-export type GgView = GgState | GgSlice;
 
 export const gitGraphTabState = new Map<string, GgState>();
 
@@ -172,20 +171,6 @@ const isApiCall = (member: unknown): member is (...args: unknown[]) => Promise<G
 // — resets are acceptable, matching the existing tab-memory idiom. ---
 
 export function gitGraphUiKey(projectId: string): string { return `gitGraph.ui.${projectId}`; }
-
-/** What gitGraphSaveUiPrefs remembers of a project's tab. */
-export interface GgUiPrefs {
-  selectedRepo?: string | null;
-  selectedRepos?: unknown;
-  columns?: Record<string, boolean>;
-  columnWidths?: Record<string, number>;
-  branchSelection?: string | string[];
-  tagSelection?: string | string[];
-  refSort?: string;
-  showRemoteBranches?: boolean;
-  order?: string;
-  findOpen?: boolean;
-}
 
 export function gitGraphLoadUiPrefs(projectId: string): GgUiPrefs {
   try {

@@ -7,9 +7,6 @@ import { isRecentVersion } from './opencode-service';
 import { NOT_CHECKED, SESSION_ID } from './opencode-sessions';
 import { folderOf, isOpen, linkFor, realOrNull, sessionWith, type Link, type OpencodeOwn, type StopResult, type ToolsContext, type ToolsSession } from './opencode-tools-context';
 
-// One deadline for a Stop, under the phone's 20 s: then its requests are aborted, and the terminal closes.
-export const STOP_DEADLINE_MS = 15_000;
-
 /** Does the app ask the service about this session? Only with the tools or a chosen model, and where they can work. */
 const usesService = (own: OpencodeOwn | null | undefined): own is OpencodeOwn => !!own && own.canHaveTools && !own.isTooOld && (own.tools || own.usesModel);
 
@@ -77,7 +74,7 @@ function stopThere(ctx: ToolsContext, { stateHome, openCodeId, folder }: { state
   if (!ctx.hasRegistration(stateHome)) return null;
   const link = linkFor(ctx, stateHome);
   const deadline = new AbortController();
-  const timer = ctx.timers.setTimeout(() => deadline.abort(), STOP_DEADLINE_MS);
+  const timer = ctx.timers.setTimeout(() => deadline.abort(), ctx.stopDeadlineMs);
   const notConfirmed: StopResult = { stopped: false, automations: NOT_CHECKED };
   // Asked again after each wait: it may have come meanwhile.
   const isLate = (): boolean => deadline.signal.aborted;

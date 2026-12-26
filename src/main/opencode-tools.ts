@@ -51,6 +51,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { SERVER_NAME } from './session-mcp-config';
+import { INSTRUCTIONS } from './session-control-tools';
 import { createOpencodeService } from './opencode-service';
 import { createOpencodeMcpHost } from './opencode-mcp-host';
 import { createOpencodeGraph } from './opencode-graph';
@@ -67,16 +68,14 @@ import {
 } from './opencode-launch';
 import type { PrepareLink, PrepareResult } from './opencode-launch';
 import {
-  callerFor, instructionsFor, linkFor, realOrNull, tooOld,
+  callerFor, linkFor, realOrNull, tooOld,
   type HostOptions, type OpencodeOwn, type OpencodeToolsOptions, type ToolsContext, type ToolsSession,
 } from './opencode-tools-context';
 import { attach, attachLater, ensureGraph, giveTools, graphLater, hasRecordedText, isOver, makeOwn, setText, takeAwayOldText } from './opencode-tools-holds';
 import { adopted, checkMoves, close, exited, graphOff, rekey, removeOldLaunches, settingsChanged } from './opencode-tools-life';
 import { findPrompt, hasTools, prompt, state, stop, stopEnded } from './opencode-tools-service';
 
-export { instructionsFor, NEED_VERSION } from './opencode-tools-context';
-export { STOP_DEADLINE_MS } from './opencode-tools-service';
-export type { OpencodeOwn, ToolsSession } from './opencode-tools-context';
+export type { ToolsSession } from './opencode-tools-context';
 
 // Loaded when the caller gives none: `require` declares nothing about it.
 const isSocketClass = (value: unknown): value is HostOptions['WebSocket'] => typeof value === 'function';
@@ -124,6 +123,9 @@ interface ChoiceRequest {
 type PlanRequest = ChoiceRequest & { choice?: PlanChoice | null; graph?: unknown };
 
 export const NOT_STARTED = 'Axiboard could not set the model for this OpenCode session, so it was not started.';
+export const NEED_VERSION = "Axiboard's tools need OpenCode 2.4.1 or newer.";
+// One deadline for a Stop, under the phone's 20 s: then its requests are aborted, and the terminal closes.
+export const STOP_DEADLINE_MS = 15_000;
 
 /**
  * The name the sessions see the tools under. Another data folder is another
@@ -133,6 +135,11 @@ export const NOT_STARTED = 'Axiboard could not set the model for this OpenCode s
 export function serverName(dataDir: string, home: string): string {
   if (path.resolve(dataDir) === path.join(home, '.axiboard')) return SERVER_NAME;
   return `${SERVER_NAME}_${crypto.createHash('sha1').update(dataDir).digest('hex').slice(0, 6)}`;
+}
+
+/** The text that comes with the tools, with the name they are under in this folder. */
+export function instructionsFor(name: string): string {
+  return `${INSTRUCTIONS}\n- In OpenCode's Code Mode, these tools are under tools.${name}; otherwise their names start with ${name}_.`;
 }
 
 // --- The launch ---
@@ -302,6 +309,9 @@ function contextOf({
     endedIds: new Map(),
     isClosed: false,
     holders: 0,
+    needVersion: NEED_VERSION,
+    stopDeadlineMs: STOP_DEADLINE_MS,
+    instructionsFor,
   });
 }
 

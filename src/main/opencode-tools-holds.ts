@@ -3,7 +3,7 @@
 // What an OpenCode session of the app holds in its service (opencode-tools.ts): the connections of its
 // folders, its instructions and the code graph's server, taken and let go.
 
-import { instructionsFor, linkFor, realOrNull, tooOld, type Link, type OpencodeOwn, type ToolsContext, type ToolsSession } from './opencode-tools-context';
+import { linkFor, realOrNull, tooOld, type Link, type OpencodeOwn, type ToolsContext, type ToolsSession } from './opencode-tools-context';
 
 // How long a session resumed with the tools off looks for its service, to take its old text away.
 const TAKE_AWAY_EVERY_MS = 500;
@@ -78,7 +78,7 @@ export async function attachLater(ctx: ToolsContext, session: ToolsSession, own:
   }
   // A new session has no row in OpenCode yet: its text comes at its re-key (rekey).
   if (own.hasText || (session.pendingLaunch && !session.realSessionId)) return;
-  await writeText(ctx, own, instructionsFor(link.host.serverName(folder) ?? ctx.name));
+  await writeText(ctx, own, ctx.instructionsFor(link.host.serverName(folder) ?? ctx.name));
 }
 
 /**

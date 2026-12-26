@@ -3,7 +3,6 @@
 // What the parts of OpenCode's tools (opencode-tools.ts) share: their types, the state of one run of the
 // app, and how a session, its caller and its service's connection are found.
 
-import { INSTRUCTIONS } from './session-control-tools';
 import type { createOpencodeService } from './opencode-service';
 import { createOpencodeSessions } from './opencode-sessions';
 import { createOpencodeCaller } from './opencode-caller';
@@ -117,15 +116,12 @@ export type ToolsContext = Required<OpencodeToolsOptions> & {
   endedIds: Map<string, string>;
   isClosed: boolean;
   holders: number;
+  /** What opencode-tools.ts says and waits, for its parts. */
+  needVersion: string;
+  stopDeadlineMs: number;
+  instructionsFor: (name: string) => string;
   caller: ReturnType<typeof createOpencodeCaller>;
 };
-
-export const NEED_VERSION = "Axiboard's tools need OpenCode 2.4.1 or newer.";
-
-/** The text that comes with the tools, with the name they are under in this folder. */
-export function instructionsFor(name: string): string {
-  return `${INSTRUCTIONS}\n- In OpenCode's Code Mode, these tools are under tools.${name}; otherwise their names start with ${name}_.`;
-}
 
 export function realOrNull(ctx: ToolsContext, folder: string): string | null {
   try {
@@ -191,7 +187,7 @@ export function tooOld(ctx: ToolsContext, link: Link, session: ToolsSession): vo
   if (session.opencode) session.opencode.isTooOld = true;
   if (link.isTold) return;
   link.isTold = true;
-  ctx.log.info(`[opencode] ${NEED_VERSION}`);
+  ctx.log.info(`[opencode] ${ctx.needVersion}`);
   const key = [...ctx.sessions].find(([, value]) => value === session)?.[0];
-  if (key) ctx.emit('terminal-notification', currentId(session, key), NEED_VERSION, null);
+  if (key) ctx.emit('terminal-notification', currentId(session, key), ctx.needVersion, null);
 }

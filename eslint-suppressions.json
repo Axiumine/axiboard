@@ -2668,9 +2668,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "no-empty": {
-      "count": 1
-    },
     "no-useless-escape": {
       "count": 1
     }

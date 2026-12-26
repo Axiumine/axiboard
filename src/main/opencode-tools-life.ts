@@ -5,7 +5,7 @@
 
 import path from 'path';
 import { removeLaunchFolder, removeLaunchFolders } from './opencode-launch';
-import { instructionsFor, linkFor, liveSessions, realOrNull, sessionWith, type OpencodeOwn, type ToolsContext, type ToolsSession } from './opencode-tools-context';
+import { linkFor, liveSessions, realOrNull, sessionWith, type OpencodeOwn, type ToolsContext, type ToolsSession } from './opencode-tools-context';
 import { attach, attachLater, giveTools, graphLater, hasRecordedText, letGo, letGraphGo, makeOwn, takeAwayOldText, takeTools, writeText } from './opencode-tools-holds';
 
 const MOVE_TIME_LIMIT_MS = 30_000;
@@ -57,7 +57,7 @@ export function rekey(ctx: ToolsContext, from: string, to: string): void {
   const own = session?.opencode;
   if (!own || own.key !== from) return;
   own.key = to;
-  if (own.tools && !own.hasText && own.folders.length) void writeText(ctx, own, instructionsFor(linkFor(ctx, own.stateHome).host.serverName(String(own.folders.at(-1))) ?? ctx.name));
+  if (own.tools && !own.hasText && own.folders.length) void writeText(ctx, own, ctx.instructionsFor(linkFor(ctx, own.stateHome).host.serverName(String(own.folders.at(-1))) ?? ctx.name));
 }
 
 /** The settings changed somewhere: a session whose folder turned the tools on or off follows. */

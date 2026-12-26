@@ -398,10 +398,10 @@ jobs:
             os: macos-latest
             args: --mac --arm64
             signing: macos-signing
-          # windows-latest has Visual Studio 2026, which the node-gyp that
-          # rebuilds node-pty does not find yet.
+          # Our own Windows Server 2022 machine (a virtual machine on runner3), with
+          # Visual Studio 2022: the node-gyp that rebuilds node-pty does not find 2026 yet.
           - name: Windows
-            os: windows-2022
+            os: [self-hosted, Windows, X64, winvm]
             args: --win --x64 --arm64
           # node-pty has no prebuild for Linux: it is compiled on the runner
           # and needs the glibc it was compiled against. ubuntu-latest is

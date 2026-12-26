@@ -86,15 +86,13 @@ interface CreateOptions {
   signal?: AbortSignal;
 }
 
-interface ChooseOptions {
+type ChooseOptions = {
   id: unknown;
   directory: string;
-  isNew?: boolean;
   model?: unknown;
   variant?: unknown;
   waitMs?: number;
-  signal?: AbortSignal;
-}
+} & Partial<{ isNew: boolean | undefined; signal: AbortSignal | undefined }>;
 
 const sleep = ({ timers }: Sessions, ms: number): Promise<void> => new Promise<void>((resolve) => { timers.setTimeout(resolve, ms); });
 /** A wait that ends early when `signal` is aborted, and at once when it already is. */

@@ -22,18 +22,24 @@ const MAX_STATE_BYTES = 4096;
 
 // --- What the app does meanwhile ---
 
-// Why nothing is prepared when the script does not wait (see the top of this file).
-const NOT_WAITING: Record<string, string> = {
+// Why nothing is prepared when the script does not wait (see the top of opencode-launch.ts).
+const NOT_WAITING = {
   unknown: 'the launch script could not tell the version of OpenCode',
   unstarted: "the launch script did not start OpenCode's service",
   plain: "the user's shell runs its own opencode, without the launch script",
-};
+} as const;
+
+/** What the script says it did. */
+type Kind = 'recent' | 'old' | keyof typeof NOT_WAITING;
+type LaunchState = { stateHome: string; kind: Kind };
+
+const isKind = (kind: string): kind is Kind => kind === 'recent' || kind === 'old' || Object.hasOwn(NOT_WAITING, kind);
 
 /** What the script (or the command, for `plain`) wrote: { stateHome, kind }, or null when it is not that. */
-function parseState(text: unknown): { stateHome: string; kind: string } | null {
+function parseState(text: unknown): LaunchState | null {
   if (typeof text !== 'string' || text.length > MAX_STATE_BYTES) return null;
   const [stateHome = '', kind = ''] = text.split('\n');
-  if (!path.isAbsolute(stateHome) || stateHome.includes('\0') || !(kind === 'recent' || kind === 'old' || Object.hasOwn(NOT_WAITING, kind))) return null;
+  if (!path.isAbsolute(stateHome) || stateHome.includes('\0') || !isKind(kind)) return null;
   return { stateHome, kind };
 }
 
@@ -57,6 +63,9 @@ export type StepResult = { ok: true } | { ok: false; error: string; refusal?: st
 
 export type ChooseResult = Choice;
 
+/** A model and effort, given or not. */
+type Wanted = { model: string | undefined; variant: string | undefined };
+
 /** The part of the connection (opencode-service, opencode-sessions, opencode-mcp-host) that is used here. */
 export interface PrepareLink {
   service: {
@@ -64,12 +73,10 @@ export interface PrepareLink {
     supportsClientMcp: () => Promise<string> | string;
   };
   sessions: {
-    choose: (options: {
-      id: string; directory: string; isNew?: boolean; model?: string; variant?: string; waitMs?: number; signal?: AbortSignal;
-    }) => Promise<ChooseResult>;
+    choose: (options: { id: string; directory: string } & Partial<Wanted & { isNew: boolean | undefined; waitMs: number; signal: AbortSignal | undefined }>) => Promise<ChooseResult>;
     state: (id: string, directory: string) => Promise<string> | string;
-    setModel: (id: string, directory: string, choice: { model?: string; variant?: string }) => Promise<StepResult>;
-    create: (options: { id: string; directory: string; model?: string; variant?: string }) => Promise<StepResult>;
+    setModel: (id: string, directory: string, choice: Partial<Wanted>) => Promise<StepResult>;
+    create: (options: { id: string; directory: string } & Partial<Wanted>) => Promise<StepResult>;
     setInstructions: (id: string, directory: string, text: string) => Promise<StepResult>;
   };
   attach: (directory: string) => string | null;
@@ -94,8 +101,6 @@ export interface PrepareDeps {
 
 export type PrepareFailure = { ok: false; error: string; refusal?: string };
 export type PrepareResult = { ok: true } | PrepareFailure;
-
-type LaunchState = { stateHome: string; kind: string };
 
 /** The file's text; null while it cannot be read. */
 function written(files: Pick<typeof fs, 'readFileSync'>, file: string): string | null {
@@ -188,7 +193,6 @@ async function connectFolder(preparation: Preparation, realpath: (path: string) 
   return { ok: true, folder, graphDone };
 }
 
-type Wanted = { model: string | undefined; variant: string | undefined };
 type Chosen = ({ ok: true } & Wanted) | PrepareFailure;
 
 /** The new model of a resumed session, set while it is idle. */

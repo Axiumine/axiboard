@@ -1021,52 +1021,12 @@
       "count": 1
     }
   },
-  "src/main/app/harness-watchers.ts": {
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 21
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    }
-  },
-  "src/main/app/hc-adopt.ts": {
-    "@typescript-eslint/unbound-method": {
-      "count": 12
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 4
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/main/app/open-terminal-launch.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "@typescript-eslint/unbound-method": {
       "count": 8
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "no-empty": {
       "count": 1

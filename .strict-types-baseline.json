@@ -61,8 +61,6 @@
     "shared/src/text-search.ts::TS2532": 4,
     "shared/src/usage-chart.ts::TS18048": 8,
     "shared/src/usage-chart.ts::TS2538": 2,
-    "src/main/app/harness-watchers.ts::TS2345": 1,
-    "src/main/app/harness-watchers.ts::TS2532": 1,
     "src/main/app/open-terminal.ts::TS2375": 1,
     "src/main/app/open-terminal.ts::TS2379": 2,
     "src/main/app/open-windows.ts::TS2379": 2,

@@ -96,7 +96,7 @@ test('a file is opened under the commit with what the list knows of it, marked a
   await flush();
   expect(file.loading).toBe(false);
   expect(file.result).toMatchObject({ ok: true });
-  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', 'a.ts', { readOnly: true });
+  expect(Reflect.get(window, 'createUnifiedMergeViewer')).toHaveBeenCalledWith(slot, 'a', 'b', { filename: 'a.ts', readOnly: true });
 });
 
 test('a file that cannot be opened says nothing when no record, repository, path or revision is there, or the record is still loading', () => {

@@ -27,25 +27,18 @@ export const TIMEOUT = 60_000;
 
 const functions = unchecked<Record<string, (...args: unknown[]) => unknown>>(PROJECT_LIST_FUNCTIONS);
 
-export async function runTwin(name: string, scenario: Scenario, prefix: string): Promise<void> {
-  const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true } });
-  // The classic scripts' globals the shared helpers read (utils.js reads ICONS; icons.js reads ActionIcons).
-  Object.assign(env.window, { ActionIcons, ICONS });
-  Object.assign(globalThis, { ICONS });
-  env.document.body.insertAdjacentHTML('beforeend', '<select id="projects-group-select"><option value="time">Time</option><option value="track">Track</option><option value="state">State</option><option value="launcher">Launched by</option></select>');
-  const world = createWorld(env.document);
-  const before = setListEnv(unchecked<ListEnv>(world));
-  wireGroupSelect();
-  const steps: unknown[] = [];
-  const fire = (type: string, init: Record<string, unknown> = {}) => (w: Window & typeof globalThis, el: Element): Event => {
-    const event = new w.Event(type, { bubbles: true, cancelable: true });
-    for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
-    el.dispatchEvent(event);
-    return event;
-  };
+type Env = Awaited<ReturnType<typeof golden.renderReact>>;
 
-  const driver: Driver = {
-    world,
+const fire = (type: string, init: Record<string, unknown> = {}) => (w: Window & typeof globalThis, el: Element): Event => {
+  const event = new w.Event(type, { bubbles: true, cancelable: true });
+  for (const [key, value] of Object.entries(init)) Object.defineProperty(event, key, { value, configurable: true });
+  el.dispatchEvent(event);
+  return event;
+};
+
+/** The calls of the list's functions, by their names. */
+function functionCalls(env: Env): Pick<Driver, 'call' | 'start'> {
+  return {
     async call(fn, ...args) {
       let out: unknown;
       await env.run(() => { out = must(functions[fn], fn)(...args); });
@@ -56,6 +49,12 @@ export async function runTwin(name: string, scenario: Scenario, prefix: string):
       await env.run(() => { box.done = Promise.resolve(must(functions[fn], fn)(...args)); });
       return box;
     },
+  };
+}
+
+/** What the pointer and the keys do to the list. */
+function inputCalls(env: Env): Pick<Driver, 'click' | 'contextmenu' | 'keydown' | 'change' | 'drag'> {
+  return {
     click: async (sel) => { await env.click(sel); },
     async contextmenu(sel) {
       let prevented = false;
@@ -77,6 +76,23 @@ export async function runTwin(name: string, scenario: Scenario, prefix: string):
       });
       return { prevented, data };
     },
+  };
+}
+
+export async function runTwin(name: string, scenario: Scenario, prefix: string): Promise<void> {
+  const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true } });
+  // The classic scripts' globals the shared helpers read (utils.js reads ICONS; icons.js reads ActionIcons).
+  Object.assign(env.window, { ActionIcons, ICONS });
+  Object.assign(globalThis, { ICONS });
+  env.document.body.insertAdjacentHTML('beforeend', '<select id="projects-group-select"><option value="time">Time</option><option value="track">Track</option><option value="state">State</option><option value="launcher">Launched by</option></select>');
+  const world = createWorld(env.document);
+  const before = setListEnv(unchecked<ListEnv>(world));
+  wireGroupSelect();
+  const steps: unknown[] = [];
+  const driver: Driver = {
+    world,
+    ...functionCalls(env),
+    ...inputCalls(env),
     tick: (ms) => env.tick(ms),
     settle: () => golden.settle(),
     snap(label, extra, selector = '#projects-content') {

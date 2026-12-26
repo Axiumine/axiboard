@@ -74,20 +74,9 @@ function givenFolder(folder: string | undefined): string {
   return folder;
 }
 
-export function createDocsRefresher({
-  cacheDir,
-  fetchImpl = (url, init) => fetch(url, init),
-  packed = () => null,
-  versionOf = () => null,
-  emit = () => {},
-  now = Date.now,
-  ttlMs = DAY_MS,
-  timeoutMs = 10000,
-  catalog = commands,
-}: DocsRefresherOptions = {}) {
+/** What was kept of each CLI, in memory and in <cacheDir>/<cli>.json. */
+function savedParts(cacheDir: string | undefined) {
   const state = new Map<string, Saved>(); // cli → { checkedAt, part }
-  const running = new Map<string, Promise<RefreshResult>>(); // cli → Promise
-
   const file = (cli: string) => path.join(givenFolder(cacheDir), `${cli}.json`);
 
   function load(cli: string): Saved {
@@ -110,64 +99,102 @@ export function createDocsRefresher({
     } catch {}
   }
 
-  /** A newer part than the packed one for a CLI, read by this parser; null otherwise. */
-  function current(cli: string): DocsPart | null {
-    const { part } = load(cli);
-    if (!part || part.parser !== catalog.parserHash(cli)) return null;
-    const base = packed(cli);
-    if (base && base.generatedAt && part.generatedAt && part.generatedAt <= base.generatedAt) return null;
-    return part;
-  }
+  return { load, save };
+}
 
-  async function fetchText(url: string | null | undefined): Promise<string> {
-    if (!url) throw new Error('no version for this source');
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetchImpl(url, { signal: controller.signal, redirect: 'follow' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.text();
-    } finally {
-      clearTimeout(timer);
-    }
-  }
+/** What a refresh works with. */
+type Refresher = Required<Omit<DocsRefresherOptions, 'cacheDir' | 'ttlMs'>> & { store: ReturnType<typeof savedParts> };
 
-  async function refresh(cli: string, mod: CliModule): Promise<RefreshResult> {
-    const known = load(cli);
-    const pages: Record<string, string> = {};
-    const base = current(cli) || packed(cli);
-    const version = versionOf(cli) || (base && base.cliVersion) || undefined;
-    try {
-      for (const source of mod.SOURCES) {
-        if (source.buildOnly || !source.url) continue;
-        pages[source.id] = await fetchText(catalog.sourceUrl(cli, source, version));
-      }
-    } catch {
-      // Offline or refused: try again tomorrow, not at every opening.
-      save(cli, { ...known, checkedAt: now() });
-      return 'failed';
-    }
-    if (base && catalog.samePages(base, cli, pages)) {
-      save(cli, { ...known, checkedAt: now() });
-      return 'unchanged';
-    }
-    let part: DocsPart;
-    try {
-      part = catalog.buildCli(cli, pages, { now: new Date(now()), ...(version ? { version } : {}), ...(base ? { previous: base } : {}) });
-    } catch {
-      save(cli, { ...known, checkedAt: now() });
-      return 'failed';
-    }
-    const before = base && Array.isArray(base.entries) ? base.entries.length : 0;
-    if (before && part.entries.length < before * MIN_SHARE) {
-      save(cli, { ...known, checkedAt: now() });
-      return 'failed';
-    }
-    part.refreshedAt = new Date(now()).toISOString();
-    save(cli, { checkedAt: now(), part });
-    emit('command-catalog-updated', { cli });
-    return 'updated';
+/** A newer part than the packed one for a CLI, read by this parser; null otherwise. */
+function currentPart({ store, catalog, packed }: Refresher, cli: string): DocsPart | null {
+  const { part } = store.load(cli);
+  if (!part || part.parser !== catalog.parserHash(cli)) return null;
+  const base = packed(cli);
+  if (base && base.generatedAt && part.generatedAt && part.generatedAt <= base.generatedAt) return null;
+  return part;
+}
+
+async function fetchText({ fetchImpl, timeoutMs }: Refresher, url: string | null | undefined): Promise<string> {
+  if (!url) throw new Error('no version for this source');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(url, { signal: controller.signal, redirect: 'follow' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    clearTimeout(timer);
   }
+}
+
+/** The pages of a CLI's sources that are fetched, by the source's id. */
+async function fetchPages(refresher: Refresher, cli: string, mod: CliModule, version: string | undefined): Promise<Record<string, string>> {
+  const pages: Record<string, string> = {};
+  for (const source of mod.SOURCES) {
+    if (source.buildOnly || !source.url) continue;
+    pages[source.id] = await fetchText(refresher, refresher.catalog.sourceUrl(cli, source, version));
+  }
+  return pages;
+}
+
+/** The part the pages give; null when they do not parse, or give too little of what the base has. */
+function partFrom({ catalog, now }: Refresher, cli: string, pages: Record<string, string>, { version, base }: { version: string | undefined; base: DocsPart | null | undefined }): DocsPart | null {
+  let part: DocsPart;
+  try {
+    part = catalog.buildCli(cli, pages, { now: new Date(now()), ...(version ? { version } : {}), ...(base ? { previous: base } : {}) });
+  } catch {
+    return null;
+  }
+  const before = base && Array.isArray(base.entries) ? base.entries.length : 0;
+  if (before && part.entries.length < before * MIN_SHARE) return null;
+  return part;
+}
+
+async function refresh(refresher: Refresher, cli: string, mod: CliModule): Promise<RefreshResult> {
+  const { store, catalog, packed, versionOf, emit, now } = refresher;
+  const known = store.load(cli);
+  const lookedAt = () => store.save(cli, { ...known, checkedAt: now() });
+  const base = currentPart(refresher, cli) || packed(cli);
+  const version = versionOf(cli) || (base && base.cliVersion) || undefined;
+  let pages: Record<string, string>;
+  try {
+    pages = await fetchPages(refresher, cli, mod, version);
+  } catch {
+    // Offline or refused: try again tomorrow, not at every opening.
+    lookedAt();
+    return 'failed';
+  }
+  if (base && catalog.samePages(base, cli, pages)) {
+    lookedAt();
+    return 'unchanged';
+  }
+  const part = partFrom(refresher, cli, pages, { version, base });
+  if (!part) {
+    lookedAt();
+    return 'failed';
+  }
+  part.refreshedAt = new Date(now()).toISOString();
+  store.save(cli, { checkedAt: now(), part });
+  emit('command-catalog-updated', { cli });
+  return 'updated';
+}
+
+export function createDocsRefresher({
+  cacheDir,
+  fetchImpl = (url, init) => fetch(url, init),
+  packed = () => null,
+  versionOf = () => null,
+  emit = () => {},
+  now = Date.now,
+  ttlMs = DAY_MS,
+  timeoutMs = 10000,
+  catalog = commands,
+}: DocsRefresherOptions = {}) {
+  const store = savedParts(cacheDir);
+  const refresher: Refresher = { store, fetchImpl, packed, versionOf, emit, now, timeoutMs, catalog };
+  const running = new Map<string, Promise<RefreshResult>>(); // cli → Promise
+
+  const current = (cli: string): DocsPart | null => currentPart(refresher, cli);
 
   /**
    * Fetch a CLI's docs again if the last look is older than a day: resolves
@@ -179,8 +206,8 @@ export function createDocsRefresher({
     if (!mod) return Promise.resolve('skipped');
     const active = running.get(cli);
     if (active) return active;
-    if (now() - load(cli).checkedAt < ttlMs) return Promise.resolve('fresh');
-    const job = refresh(cli, mod).catch((): RefreshResult => 'failed').finally(() => running.delete(cli));
+    if (now() - store.load(cli).checkedAt < ttlMs) return Promise.resolve('fresh');
+    const job = refresh(refresher, cli, mod).catch((): RefreshResult => 'failed').finally(() => running.delete(cli));
     running.set(cli, job);
     return job;
   }

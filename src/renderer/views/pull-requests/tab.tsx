@@ -66,7 +66,7 @@ export {
 export type { PrAction };
 
 export { makeActions, prSetRemote, rowLiveFor, prFocusTitle, prSaveTitle } from './tab-actions';
-export { prConfirmDialog, prMergeDialog, prMergeParams, prOpenActionDialog, prRunAction, type ActionDialogOptions } from './tab-dialogs';
+export { prConfirmDialog, prMergeDialog, prMergeParams, prOpenActionDialog, prRunAction } from './tab-dialogs';
 export { prCloseFilterMenu, prOpenCheckMenu, prOpenFilterMenu, prOpenPeopleMenu, prOpenPromptMenu, prRemotesMenuItems, prSetFilter, prSetPeople } from './tab-menus';
 export {
   PR_FILE_VIEW_KEY, PR_STALE_MS, PR_STATUS_LETTERS, PR_TEXTS_BATCH, PR_TEXTS_PARALLEL, PR_TEXT_DIFFS_PARALLEL,
@@ -75,8 +75,7 @@ export {
   prTextDiffQueue, prViewKey, setPrFileView,
 } from './tab-model';
 export type {
-  FilesEntry, Notice, Pr, PrDetailEntry, PrEntry, PrFile, PrFileRow, PrMerged, PrMergedRow, PrPage, PrRepoData, PrTabState, PrTextsState, PrView,
-  Project, Remote, Repository, TextDiff,
+  FilesEntry, Pr, PrEntry, PrFile, PrFileRow, PrMerged, PrRepoData, PrTabState, PrView, Project, Remote, Repository, TextDiff,
 } from './tab-model';
 export { prOpenOnHits, prPaintList, prPaintMultiList, prQueueRepaint, prRepaint, prRepaintDetail, prRepaintItem, prRepaintNow, prToggle } from './tab-paint';
 export {

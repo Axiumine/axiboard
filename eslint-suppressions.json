@@ -3027,19 +3027,10 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 9
+      "count": 7
     },
     "complexity": {
-      "count": 14
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
+      "count": 9
     },
     "no-control-regex": {
       "count": 1
@@ -3048,10 +3039,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
+      "count": 3
     }
   },
   "src/main/pull-request-edits.ts": {
@@ -3097,9 +3085,6 @@
     }
   },
   "src/main/pull-requests.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 4
-    },
     "@typescript-eslint/no-require-imports": {
       "count": 2
     },
@@ -3107,31 +3092,19 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 4
     },
     "@typescript-eslint/unbound-method": {
       "count": 2
     },
     "complexity": {
-      "count": 8
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
+      "count": 4
     },
     "no-empty": {
       "count": 2
@@ -3140,15 +3113,12 @@
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/no-redundant-optional": {
       "count": 2
     },
     "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
-    "sonarjs/super-linear-regex": {
       "count": 1
     }
   },

@@ -33,7 +33,7 @@ export function prdDeleteDialog(ctx: DetailCtx, message: PrMessage): PrOverlayHa
         prdAfterChange(ctx, { tabs: ['conversation'], notice: result.message ?? '' });
       }}
     >
-      <PrDeleteBody author={message.author} />
+      <PrDeleteBody author={message.author ?? null} />
     </FormDialog>
   ));
 }
@@ -116,9 +116,9 @@ export function prChangeBaseDialog(project: Project, state: TabState, repoPath: 
 
 /** What a sidebar section has chosen now, by the key its popover uses. */
 function chosenNow(side: string, head: Head): Map<string, PickItem> {
-  if (side === 'labels') return new Map(((head.labels || []) as PickItem[]).map(l => [String(l.id), l]));
-  if (side === 'assignees') return new Map(((head.assignees || []) as PickItem[]).map(a => [String(a.id), a]));
-  return new Map(((head.reviewers || []) as PickItem[]).filter(r => r.kind !== 'team').map(r => [String(r.login), r]));
+  if (side === 'labels') return new Map<string, PickItem>(((head.labels || []) as PickItem[]).map(l => [String(l.id), l]));
+  if (side === 'assignees') return new Map<string, PickItem>(((head.assignees || []) as PickItem[]).map(a => [String(a.id), a]));
+  return new Map<string, PickItem>(((head.reviewers || []) as PickItem[]).filter(r => r.kind !== 'team').map(r => [String(r.login), r]));
 }
 
 /** Save what changed in a sidebar section; teams asked for a review stay asked. */

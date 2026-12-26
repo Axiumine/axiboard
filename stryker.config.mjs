@@ -73,5 +73,6 @@ export default {
   clearTextReporter: { reportTests: false, reportMutants: false, skipFull: true },
   htmlReporter: { fileName: 'reports/mutation/mutation.html' },
   thresholds: { high: 85, low: 76, break: 76 },
-  dryRunTimeoutMinutes: 20,
+  // The dry run is the whole suite under coverage in one test runner: over 20 minutes on a 10-core runner.
+  dryRunTimeoutMinutes: 60,
 };

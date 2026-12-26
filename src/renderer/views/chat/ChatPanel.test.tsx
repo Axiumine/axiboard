@@ -31,8 +31,8 @@ vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) =>
 
 import { ChatPanel } from './ChatPanel';
 import { chatEventHub } from './chat-test-events';
-import { GEN_UI, call, fakeApi, ids, message, result, text } from './chat-panel-fixtures';
-import type { Api } from './chat-panel-fixtures';
+import { GEN_UI, call, fakeApi, ids, message, result, text } from './chat-panel.scenarios';
+import type { Api } from './chat-panel.scenarios';
 
 let api: Api;
 

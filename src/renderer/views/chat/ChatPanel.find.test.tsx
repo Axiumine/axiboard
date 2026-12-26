@@ -28,8 +28,8 @@ import { ChatPanel } from './ChatPanel';
 import { chatEventHub } from './chat-test-events';
 import { instance, must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
-import { fakeApi, ids, message, text } from './chat-panel-fixtures';
-import type { Api } from './chat-panel-fixtures';
+import { fakeApi, ids, message, text } from './chat-panel.scenarios';
+import type { Api } from './chat-panel.scenarios';
 
 let api: Api;
 

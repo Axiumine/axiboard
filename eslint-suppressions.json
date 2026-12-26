@@ -11343,26 +11343,8 @@
     }
   },
   "test/project-git-graph-view.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "no-undef": {
-      "count": 41
-    },
-    "no-unused-vars": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 7
-    },
-    "sonarjs/no-dead-store": {
-      "count": 1
-    },
-    "sonarjs/no-duplicate-test-title": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "test/project-git-view.test.js": {

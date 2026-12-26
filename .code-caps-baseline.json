@@ -545,7 +545,6 @@
     "src/renderer/views/worktrees/worktrees-list.ts::file::-": 599,
     "src/renderer/views/worktrees/worktrees-list.ts::params::wtVisibleRepositories": 5,
     "src/renderer/views/worktrees/worktrees-tab.tsx::function::WorktreesTab": 111,
-    "test/project-git-graph-view.test.js::file::-": 2615,
     "testing/golden/r13b/file-panel.fixtures.ts::file::-": 572,
     "testing/golden/r13b/files.fixtures.ts::file::-": 937,
     "testing/golden/r15/transcript.fixtures.ts::file::-": 752,

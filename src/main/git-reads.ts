@@ -44,7 +44,8 @@ const LOG_FIELD_ESCAPE = '%x00';
 const LOG_RECORD_ESCAPE = '%x1e';
 const FOR_EACH_REF_FIELD_ESCAPE = '%00';
 
-const LOG_ORDER_FLAGS: Record<string, string> = { date: '--date-order', 'author-date': '--author-date-order', topo: '--topo-order' };
+const DATE_ORDER = '--date-order';
+const LOG_ORDER_FLAGS: Record<string, string> = { date: DATE_ORDER, 'author-date': '--author-date-order', topo: '--topo-order' };
 
 // A revspec entry starting with '-' is only ever accepted from this fixed
 // list (or one of the prefixes below) — anything else risks being read as
@@ -114,7 +115,7 @@ function addCount(args: string[], flag: string, count: unknown): void {
 }
 
 export async function logWithParents(dir: string, { revspec, order = 'date', skip, limit, useMailmap = false }: LogOptions = {}): Promise<LogWithParents[]> {
-  const orderFlag = LOG_ORDER_FLAGS[order] || LOG_ORDER_FLAGS.date;
+  const orderFlag = LOG_ORDER_FLAGS[order] || DATE_ORDER;
   const revArgs = ([] as string[]).concat(revspec == null ? ['HEAD'] : revspec).map(assertSafeRevspecEntry);
   const args = ['--no-optional-locks', 'log', '--no-color', '--no-show-signature', orderFlag];
   addCount(args, '--skip', skip);

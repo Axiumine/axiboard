@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard runs on Electron 43.10.1, and Axiboard Remote on Electron 45.8.2.
 
+### Fixed
+
+- Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
+
 ## [1.34.1] - 2026-12-26
 
 Everything listed under 1.34.0, with what the code checks of a release stopped put right. The app does the same.

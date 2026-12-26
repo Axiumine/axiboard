@@ -1815,44 +1815,26 @@
     }
   },
   "src/main/git.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 5
-    },
     "@typescript-eslint/no-require-imports": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 8
+      "count": 1
     },
     "complexity": {
-      "count": 8
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
+      "count": 2
     },
     "no-empty": {
-      "count": 4
+      "count": 2
     },
     "preserve-caught-error": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/hashing": {
       "count": 2
-    },
-    "sonarjs/prefer-regexp-exec": {
-      "count": 2
-    },
-    "sonarjs/super-linear-regex": {
-      "count": 3
     }
   },
   "src/main/harnesses/claude.ts": {

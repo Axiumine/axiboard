@@ -19,17 +19,13 @@ import { pageApi } from '../shared/page-api';
 import { encoded, isMenuIcon } from './menu-values';
 import {
   gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
-  type TargetAttrs,
 } from './menu-rules';
 import type { GgMenuItem, GgCommit, GgFile, GgTag, IssueLinking, PullRequestProvider, MenuCtx } from './menu-types';
 
 export {
   gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
 };
-export type { TargetAttrs };
-export type {
-  GgMenuItem, GgRemote, GgHead, GgCommit, GgFile, GgTag, SelectedBranchKeys, IssueLinking, PullRequestProvider, MenuCtx,
-} from './menu-types';
+export type { GgFile, GgMenuItem, MenuCtx } from './menu-types';
 
 type Api = ReturnType<typeof pageApi>;
 type DialogName = Extract<keyof typeof pageDeps, `gitGraphShow${string}Dialog`>;

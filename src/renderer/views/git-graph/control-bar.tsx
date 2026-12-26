@@ -29,10 +29,10 @@ import { GitGraphCompareSlot, GitGraphSelectedCount, gitGraphSelectionMenuItems 
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { usePainter } from '../../theme/react';
 import { gitGraphHeadName, gitGraphHeadUpstream } from './head-view';
-import { GitGraphBranchesSection, type GgBranchesMenuActions, type GgBranchesSection, type GgMenuDom, type GgMenuHost } from './branches-section';
+import { GitGraphBranchesSection, type GgBranchesSection, type GgMenuDom, type GgMenuHost } from './branches-section';
 
 export { gitGraphHeadName, gitGraphHeadUpstream, GitGraphBranchesSection };
-export type { GgBranchesMenuActions, GgBranchesSection };
+export type { GgBranchesSection };
 
 type GgBody = HTMLElement;
 

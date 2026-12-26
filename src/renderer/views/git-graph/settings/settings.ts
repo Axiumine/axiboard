@@ -48,7 +48,7 @@ export {
   GG_EXTERNAL_CONFIG_FIELDS, GG_EXTERNAL_CONFIG_FILENAME, gitGraphAdvancedPrefsJson, gitGraphApplyOnLoadSelection, gitGraphGlobalPreferencesProps,
   gitGraphSummarizeExternalConfig, gitGraphVisibleRemotes,
 };
-export type { GgProject, GgRepo, GlobalActions, RepoSlice, RepositoryActions, ReviewDetails, SettingsState };
+export type { GgRepo, GlobalActions, RepositoryActions, SettingsState };
 
 export {
   GG_DATE_FORMAT_OPTIONS, GG_DATE_TYPE_OPTIONS, GG_GRAPH_STYLE_OPTIONS, GG_UNCOMMITTED_STYLE_OPTIONS, GG_ORDER_OPTIONS, GG_FILE_VIEW_OPTIONS,

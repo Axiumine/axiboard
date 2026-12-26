@@ -8,14 +8,6 @@ import { Icon } from '../../ui/Icon';
 import { issueUrlOf } from './view-values';
 import type { GgCommitDetail, GgOpenFile } from './types';
 
-export function GgLoading(): ReactElement {
-  return <div className="gg-loading"><span className="gg-loading-dot"></span>Loading…</div>;
-}
-
-export function GgDetailsDiffNone({ message }: Readonly<{ message: ReactNode }>): ReactElement {
-  return <div className="gg-details-diff-none">{message}</div>;
-}
-
 type UncommittedProps = Readonly<{
   repoPath: string;
   repoName: string;

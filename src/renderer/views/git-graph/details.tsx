@@ -40,7 +40,6 @@ import {
 import { gitGraphMaybeAutoCenterDetails } from './details-scroll';
 
 export { gitGraphMaybeAutoCenterDetails };
-export type { GgFileListOpts };
 
 /** escapeHtml(x) of the legacy: nothing for null and undefined, else the text of x. */
 const text = (value: unknown): string => (value == null ? '' : String(value));

@@ -221,7 +221,7 @@ function gitGraphScrollsBefore(body: GgBody, state: GgState, preserve: boolean):
 function gitGraphPickRepo(state: GgState, repos: GgRepo[]): { repo: GgRepo; multi: boolean } {
   const shown = gitGraphShownRepos(state);
   const multi = shown.length > 1;
-  const repo = (multi ? shown.find(r => r.path === state.selectedRepo) : null) || repos.find(r => r.path === state.selectedRepo) || repos[0];
+  const repo = present((multi ? shown.find(r => r.path === state.selectedRepo) : null) || repos.find(r => r.path === state.selectedRepo) || repos[0], 'repository shown');
   state.selectedRepo = repo.path;
   return { repo, multi };
 }

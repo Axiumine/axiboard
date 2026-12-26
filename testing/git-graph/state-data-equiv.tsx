@@ -151,14 +151,15 @@ function recorded(a: unknown): unknown {
 }
 
 function installApi(setup: Setup, calls: unknown[]): void {
-  const responders = setup.responders || {};
+  const responders = new Map(Object.entries(setup.responders || {}));
   const api: Record<string, Fn> = {};
   for (const name of ['getProjectGitInfo', 'getProjectGitGraph', 'getGitGraphRemotes', 'getGitGraphRepoConfig', 'getGitGraphGlobalPreferences', 'openFileExternally']) {
     if (setup.noApi?.includes(name)) continue;
     api[name] = (...args: unknown[]) => {
       const sent: unknown = JSON.parse(JSON.stringify(args));
       if (isList(sent)) calls.push([name, ...sent]);
-      return Promise.resolve(Object.hasOwn(responders, name) ? responders[name](...args) : { ok: true });
+      const responder = responders.get(name);
+      return Promise.resolve(responder ? responder(...args) : { ok: true });
     };
   }
   Reflect.set(window, 'api', api);

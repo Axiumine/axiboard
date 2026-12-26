@@ -5,6 +5,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { present } from '../common/present';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { git, given, isDirectory, messageOf, requireProject, samePath, settingsFor } from './worktree-state';
 import type {
@@ -88,12 +89,10 @@ export function worktreeKind(worktree: GitWorktree, mainPath: string, project: P
 
 export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
-  let next = 0;
+  // One iterator for all the workers: each takes the next item.
+  const queue = items.entries();
   async function worker() {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index], index);
-    }
+    for (const [index, item] of queue) results[index] = await fn(item, index);
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
@@ -165,18 +164,25 @@ export function repositoryName(mainPath: string): string {
   return path.basename(mainPath).replace(/\.git$/i, '') || mainPath;
 }
 
+/** The first folder a repository was found in: a group has at least one. */
+const firstDir = (group: RepoGroup): string => present(group.dirs[0], 'repository folder');
+
+/** The main worktree, which git lists first. */
+export const mainOf = (list: GitWorktree[]): GitWorktree => present(list[0], 'main worktree');
+
 async function describeRepository(project: ProjectRow, folders: ProjectFolder[], group: RepoGroup) {
   let list: GitWorktree[];
   try {
-    list = await git.worktreeList(group.dirs[0]);
+    list = await git.worktreeList(firstDir(group));
   } catch (err) {
     return {
       id: group.commonDir, commonDir: group.commonDir, name: repositoryName(path.dirname(group.commonDir)),
-      mainPath: group.dirs[0], bare: false, nested: group.nested, attachedFolders: group.attachedFolders,
+      mainPath: firstDir(group), bare: false, nested: group.nested, attachedFolders: group.attachedFolders,
       error: messageOf(err), worktrees: [] as Awaited<ReturnType<typeof describeWorktree>>[],
     };
   }
-  const mainPath = list[0].path;
+  const main = mainOf(list);
+  const mainPath = main.path;
   const worktrees = await mapLimit(list, STATUS_CONCURRENCY, item => describeWorktree(project, folders, mainPath, item));
   // The project folder's own repository goes by "project", as in the other Git views.
   const isProject = isProjectFolder(project, mainPath);
@@ -186,7 +192,7 @@ async function describeRepository(project: ProjectRow, folders: ProjectFolder[],
     name: isProject ? PROJECT_REPO_NAME : repositoryName(mainPath),
     ...(isProject ? { project: true } : {}),
     mainPath,
-    bare: list[0].bare,
+    bare: main.bare,
     nested: group.nested,
     attachedFolders: group.attachedFolders,
     worktrees,
@@ -218,9 +224,9 @@ export async function requireProjectRepository(projectId: string, somePath: unkn
   const folders = given.db.listProjectFolders(projectId);
   for (const group of await discoverRepos(discoveryFolders(project, folders))) {
     let list: GitWorktree[];
-    try { list = await git.worktreeList(group.dirs[0]); } catch { continue; }
+    try { list = await git.worktreeList(firstDir(group)); } catch { continue; }
     const worktree = list.find(item => samePath(item.path, target));
-    if (worktree) return { project, folders, group, list, mainPath: list[0].path, worktree };
+    if (worktree) return { project, folders, group, list, mainPath: mainOf(list).path, worktree };
   }
   throw new Error('That folder is not a worktree of this project\'s repositories');
 }

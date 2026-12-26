@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { postCreateOf } from './worktree-options';
 import { copyMatchingFiles } from './worktree-copy';
-import { requireProjectRepository } from './worktree-repos';
+import { mainOf, requireProjectRepository } from './worktree-repos';
 import { git, given, isDirectory, messageOf, resolveUserPath, settingsFor } from './worktree-state';
 import { byText, withoutTrailing } from './worktree-text';
 import type { CreateWorktreeSpec, RepositoryContext, WorktreeAddOptions } from './worktree-types';
@@ -71,7 +71,7 @@ export async function listRepoBranches(projectId: string, repoPath: unknown) {
     remote: branches.remote,
     checkedOut,
     defaultBranch: await git.defaultBranch(context.mainPath),
-    mainBranch: context.list[0].branch || '',
+    mainBranch: mainOf(context.list).branch || '',
   };
 }
 

@@ -7,7 +7,7 @@ import { GitGraphView } from '@/components/git/GitGraphView';
 import { InitGit } from '@/components/git/InitGit';
 import { useGitlabRepo } from '@/components/gitlab/useGitlabRepo';
 import { GithubIssues } from '@/components/issues/GithubIssues';
-import { forgesOf, olderForges, useProjectForges } from '@/git/forges';
+import { forgesOf, mayBeGitlab, missingGlab, olderForges, useProjectForges } from '@/git/forges';
 import { carryRepoPatch, repoColors, selectionPatch, selectOnlyRepo, type RepoRef, type RepoSelection } from '@/git/repo-choice';
 import { repoRow } from '@/git/repo-row';
 import { mercurialProject, vcsOf } from '@/git/vcs';
@@ -41,14 +41,24 @@ export function HgTab({ project, active = true }: { project: Project; active?: b
 
 /**
  * The services of a project's repositories. A computer from before get-project-forges does not tell them: there the
- * views of GitHub are always shown, and GitLab's when glab says the shown repository is on it.
+ * views of GitHub are always shown, and GitLab's when glab says the shown repository is on it. A repository whose
+ * server only glab could name says so where the computer has none (`noGlab`).
  */
 function useForges(project: Project, primary: string | null, active: boolean) {
   const { supported, data, reading, readAgain } = useProjectForges(project.id, active);
-  const gitlab = useGitlabRepo(project, primary, active && (!supported || !!forgesOf(data, primary)?.gitlab));
+  const found = supported ? forgesOf(data, primary) : null;
+  const isUnnamed = mayBeGitlab(found);
+  const gitlab = useGitlabRepo(project, primary, active && (!supported || !!found?.gitlab || isUnnamed));
   const onGitlab = gitlabOffered(gitlab.status.data);
+  const noGlab = isUnnamed ? missingGlab(gitlab.status.data) : null;
+  const { refetch } = gitlab.status;
+  /** Asks the computer's glab again, and its status where it had none: it may have been installed meanwhile. */
+  const readServers = useCallback(async () => {
+    await readAgain();
+    if (noGlab !== null) await refetch();
+  }, [readAgain, refetch, noGlab]);
   const of = useCallback((path: string | null) => (supported ? forgesOf(data, path) : olderForges(path, onGitlab && path === primary)), [supported, data, onGitlab, primary]);
-  return { of, gitlab, reading, readAgain };
+  return { of, gitlab, reading, readServers, noGlab };
 }
 
 /**
@@ -113,7 +123,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
       />
       {hg ? null : <InitGit projectId={pid} />}
       <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
-      {!hg && on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} reading={forges.reading} onRead={() => { forges.readAgain().catch(() => {}); }} /> : null}
+      {!hg && on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} why={forges.noGlab} reading={forges.reading} onRead={() => { forges.readServers().catch(() => {}); }} /> : null}
       <View style={styles.body}>
         {views.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
           <View key={key} style={[styles.body, key !== view && styles.hidden]}>{body(key)}</View>

@@ -5,8 +5,6 @@ import type { FileEntryAnswer, FileReadAnswer } from '../../../common/ipc/types'
 import { messageIn } from '../../../common/unknown-values';
 import { showContextMenu } from '../../ui/context-menu';
 import { isFocusable } from '../../ui/event-target';
-import { filesRootFor } from '../files-common/paths';
-import type { FilesProject } from '../files-common/paths';
 import type { EditorTabData } from '../viewer/editor-tab-data';
 import type { EditorTabPanel, EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
 import type { ViewerPanel as ViewerPanelClass } from '../viewer/viewer-panel';
@@ -57,12 +55,4 @@ export function showMenu(items: MenuItemSpec[], at: { x?: number; y?: number; an
 
 export function focusElement(element: Element | null | undefined): void {
   if (element && isFocusable(element)) element.focus();
-}
-
-/** The data of a tab opened for a file in one of a project's folders; none for a file outside them. */
-export function folderTabData(project: FilesProject | null | undefined, filePath: string): EditorTabData {
-  const root = project ? filesRootFor(project, filePath) : null;
-  if (!project || !root) return {};
-  const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/';
-  return { projectId: project.id, root, rel: filePath.slice(root.length + 1).split(sep).join('/') };
 }

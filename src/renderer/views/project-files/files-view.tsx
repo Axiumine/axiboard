@@ -9,9 +9,7 @@ import * as FileSelection from '../../../../shared/src/file-selection';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { FICONS, goToFileIcon } from '../files-common/icons';
 import { filesKeyHint } from '../files-common/keys';
-import { filesRoots, parentRelative } from '../files-common/paths';
 import type { FilesProject as Project, FilesRoot } from '../files-common/paths';
-import { bindFileList } from './file-list-events';
 import { filesHeadMarkup, FilesTabView, rootTabsMarkup } from './FilesParts';
 import type { FilesHeadProps, RootTab } from './FilesParts';
 import { explorerNewEntry, explorerPaste } from './files-actions';
@@ -76,7 +74,7 @@ function rootIcon(kind: FilesRoot['kind']): string {
 
 /** The folders' tabs: the project folder, then each attached folder, the current one active. */
 function filesRootTabs(project: Project, current: string): RootTab[] {
-  return filesRoots(project).map(r => ({ path: r.path, label: r.label, icon: rootIcon(r.kind), active: r.path === current }));
+  return env.filesRoots(project).map(r => ({ path: r.path, label: r.label, icon: rootIcon(r.kind), active: r.path === current }));
 }
 
 /** The folders' tabs as markup, for the callers that ask for it; the tab is drawn live by FilesTabView. */
@@ -152,9 +150,9 @@ export function setFilesSideView(project: Project, body: HTMLElement, view: stri
 export function selectedFolderOf(state: FilesState): string {
   const rel = state.selected;
   if (!rel) return '';
-  const entries = state.cache.get(parentRelative(rel))?.entries || [];
+  const entries = state.cache.get(env.parentRelative(rel))?.entries || [];
   const entry = entries.find(e => e.relativePath === rel);
-  return entry?.type === 'directory' ? rel : parentRelative(rel);
+  return entry?.type === 'directory' ? rel : env.parentRelative(rel);
 }
 
 export function explorerHeadHandlers(project: Project, root: string, body: ParentNode, state: FilesState): Record<string, () => unknown> {
@@ -277,7 +275,7 @@ function restoreEditors(projectId: string, body: HTMLElement): ProjectEditor {
 async function drawExplorer({ project, body, root, state }: FilesTab): Promise<void> {
   const list = present(body.querySelector<HTMLElement>('#ws-files-list'), 'file list');
   // The empty part of the tree acts on the folder itself; files dropped from outside move in.
-  bindFileList(list, {
+  env.bindFileList(list, {
     menu: at => { showMenu(explorerMenuItems(project, root, null), at); },
     key: event => { onExplorerKey(event, { project, root, entry: null }, null); },
     paste: (folder, source) => explorerPaste(project, root, folder, source),

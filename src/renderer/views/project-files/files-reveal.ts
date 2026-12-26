@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Reveal in Explorer View: a tab's file shown in the tree of its project's Files tab.
 import { app } from '../../app/shell/state';
-import { filesRootFor, filesRoots } from '../files-common/paths';
 import type { FilesProject as Project } from '../files-common/paths';
 import { queryInPage } from '../sidebar/owner-document';
 import { editorProjectRoot, editorRelativePath } from '../viewer/editor-tabs';
@@ -14,8 +13,8 @@ import { rerenderFilesTree } from './files-tree';
 
 /** The folder a tab was opened from while the project still has it, else one that holds its file. */
 function openedRoot(project: Project, path: string, from: string | null | undefined): string | null {
-  const still = editorRelativePath(from, path) !== null && filesRoots(project).some(r => r.path === from);
-  return still ? String(from) : filesRootFor(project, path);
+  const still = editorRelativePath(from, path) !== null && env.filesRoots(project).some(r => r.path === from);
+  return still ? String(from) : env.filesRootFor(project, path);
 }
 
 /** The project and folder whose tree has a tab's file; null for a file outside every project's folders. */

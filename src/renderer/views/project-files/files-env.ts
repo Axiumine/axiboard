@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Files tab reads of the rest of the page. files-tab.tsx fills it in with the imports
-// (`bindFilesEnv`), and the tab's other modules read `env` when used: so none of them imports the
-// page, and a test that replaces an entry of `filesEnv` is heard by all of them.
+// (`bindFilesEnv`), and the tab's other modules read `env` when used: so none of them imports
+// anything that leads back to the tab (an import cycle), and a test that replaces an entry of
+// `filesEnv` is heard by all of them.
 import type { ICONS, PICONS } from '../../ui/icons';
-import type { FilesProject } from '../files-common/paths';
+import type { FilesProject, FilesRoot } from '../files-common/paths';
 import type { GgState } from '../git-graph/types';
 import type { EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
 import type { FileActionChange } from '../viewer/file-actions';
 import type { ViewerPanel as ViewerPanelClass } from '../viewer/viewer-panel';
+import type { FileListActions } from './file-list-events';
 import type { FilesUi, ViewLike } from './files-tab-state';
 import type { SearchOptions } from './search';
 
@@ -33,6 +35,12 @@ export interface FilesEnv {
   selectedProject(): FilesProject | null | undefined;
   findTreeProject(id: string | undefined | null): FilesProject | null | undefined;
   pathBasename(path: string): string;
+  // files-common/paths.ts and the tree's own events, which reach the project helpers.
+  filesRoots(project: FilesProject): FilesRoot[];
+  filesRootFor(project: FilesProject, path: string): string | null;
+  relativeIn(root: string, path: string): string;
+  parentRelative(rel: string): string;
+  bindFileList(list: HTMLElement, actions: FileListActions): void;
   fileKey(project: FilesProject, name: string): string;
   renderPlanMeta(project: FilesProject): void;
   renderOverview(): void;

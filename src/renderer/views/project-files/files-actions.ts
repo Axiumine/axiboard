@@ -8,7 +8,6 @@ import * as FileSelection from '../../../../shared/src/file-selection';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { showPromptDialog } from '../../ui/prompt-dialog';
 import { rememberOpenWithApp } from '../files-common/open-with';
-import { parentRelative } from '../files-common/paths';
 import type { FilesProject as Project } from '../files-common/paths';
 import { projectEntryPath } from '../viewer/file-actions';
 import type { PasteSource } from './file-list-events';
@@ -91,7 +90,7 @@ export function explorerClip(_project: Project, root: string, entry: DirEntry, m
 /** The folder an action on a row works in: the folder itself, or a file's; the root for no row. */
 export function targetFolder(entry: DirEntry | null): string {
   if (!entry) return '';
-  return entry.type === 'directory' ? entry.relativePath : parentRelative(entry.relativePath);
+  return entry.type === 'directory' ? entry.relativePath : env.parentRelative(entry.relativePath);
 }
 
 export async function explorerPaste(project: Project, root: string, entry: DirEntry | null, dropped?: PasteSource): Promise<void> {

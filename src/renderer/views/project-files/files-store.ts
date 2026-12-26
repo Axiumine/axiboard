@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Files tab keeps for the page's lifetime, and each project's trees: its roots (the
 // project folder, then every attached folder) and the root whose tab is showing.
-import { filesRoots } from '../files-common/paths';
 import type { FilesProject as Project } from '../files-common/paths';
 import { env } from './files-env';
 import type { Clip, CompareSource, DiffView, FilesState, FilesUi, ProjectEditor, SideEditor } from './files-tab-state';
@@ -43,7 +42,7 @@ export function filesUi(project: Project): FilesUi {
 export function currentFilesRoot(project: Project): string {
   const ui = filesUi(project);
   // Not overwritten: a folder missing from one refresh comes back with the next.
-  return filesRoots(project).some(r => r.path === ui.root) ? ui.root : project.root;
+  return env.filesRoots(project).some(r => r.path === ui.root) ? ui.root : project.root;
 }
 
 export function filesState(project: Project, root: string = currentFilesRoot(project)): FilesState {

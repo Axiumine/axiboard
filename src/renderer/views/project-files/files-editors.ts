@@ -10,6 +10,7 @@ import { present } from '../../../common/present';
 import { alertOnTarget } from '../../ui/overlay-target';
 import type { FilesProject as Project } from '../files-common/paths';
 import { editorProjectName } from '../viewer/editor-tabs';
+import type { EditorTabData } from '../viewer/editor-tab-data';
 import type { EditorTab, EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
 import { openUnsupportedFile, projectEntryPath } from '../viewer/file-actions';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
@@ -19,7 +20,7 @@ import { closeDiffView, editorMessage } from './files-diff';
 import { env } from './files-env';
 import { markSelectedRow } from './files-rows';
 import { currentFilesRoot, filesState, inProjectWindow, kept, projectEditors } from './files-store';
-import { asked, folderTabData, viewerOf } from './files-tab-state';
+import { asked, viewerOf } from './files-tab-state';
 import type { FilesState, ProjectEditor, ReadResult, SaveTarget } from './files-tab-state';
 
 // Files the brief names and the agent creates on demand; opening one from a
@@ -277,6 +278,14 @@ export async function openFileInProjectEditor(
   if (!at.current()) return;
   if (result?.code === 'PREVIEW_UNAVAILABLE') await keepOutOfEditor(at, result, allowExternal);
   else showReadFile(at, tab, result);
+}
+
+/** The data of a tab opened for a file in one of a project's folders; none for a file outside them. */
+function folderTabData(project: Project | null | undefined, filePath: string): EditorTabData {
+  const root = project ? env.filesRootFor(project, filePath) : null;
+  if (!project || !root) return {};
+  const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/';
+  return { projectId: project.id, root, rel: filePath.slice(root.length + 1).split(sep).join('/') };
 }
 
 /** Go to Definition into another file: its tab, at { line, column }. Resolves to the tab's viewer. */

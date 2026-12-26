@@ -29,7 +29,9 @@ import { FILES_SEARCH_DEBOUNCE_MS, FILES_SEARCH_PAGE, paintSearchSummary, search
 import type { Container, SearchFile, SearchMatch, SearchOptions, SearchResults, SearchState } from './search-model';
 import { paintResultList, pickResult, searchResultKey } from './search-results';
 import type { ResultActions } from './search-results';
+import { parentRelative } from '../files-common/paths';
 import type { FilesProject } from '../files-common/paths';
+import { pathBasename } from '../projects/helpers';
 import { showProjectTab } from '../project-page/routing';
 import { projectHelpers } from '../projects/helpers-island';
 import { projectViewerEl } from '../project-page/shell-state';
@@ -212,6 +214,8 @@ export function searchActionButton(act: string, label: string, icon: string): st
   return `<button type="button" class="ws-ghost ws-search-act" data-act="${act}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon}</button>`;
 }
 
+const nameOf = (path: string): { name: string; dir: string } => ({ name: pathBasename(path), dir: parentRelative(path) });
+
 function resultActions(project: FilesProject, root: string, container: HTMLElement): ResultActions {
   return {
     repaint: () => { paintSearchResults(project, root, container); },
@@ -227,7 +231,7 @@ export function paintSearchResults(project: FilesProject, root: string, containe
   const s = filesSearchState(project, root);
   paintSearchSummary(s, container);
   const list = container.querySelector<HTMLElement>('.ws-search-results');
-  if (list) paintResultList({ list, s, root, actions: resultActions(project, root, container) });
+  if (list) paintResultList({ list, s, root, actions: resultActions(project, root, container), nameOf });
 }
 
 export async function openSearchMatch(project: FilesProject, root: string, { file, match }: { file: { path: string }; match: SearchMatch }, row?: HTMLElement | null): Promise<void> {

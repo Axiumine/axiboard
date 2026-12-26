@@ -3,7 +3,6 @@
 // After a file action anywhere (this tab, a session's file browser): the listings are dropped,
 // every tab's selection, open folders, Timeline and editors follow a renamed or moved entry,
 // and what was deleted is closed.
-import { filesRootFor, relativeIn } from '../files-common/paths';
 import type { FilesProject as Project } from '../files-common/paths';
 import type { EditorTab } from '../viewer/editor-tabs';
 import { projectEntryPath, remapFileActionPath, remapFileActionRelative } from '../viewer/file-actions';
@@ -67,8 +66,8 @@ async function followTab(ed: ProjectEditor, tab: EditorTab, change: ActionResult
   // To the Trash: the tab goes, and its unsaved edits with it, as the question said.
   if (!next) { ed.tabs.remove(tab, { discard: true }); return; }
   const project = env.findTreeProject(tab.data.projectId);
-  const root = project ? filesRootFor(project, next) : null;
-  await ed.tabs.relocate(tab, next, root ? { root, rel: relativeIn(root, next) } : { root: null, rel: null });
+  const root = project ? env.filesRootFor(project, next) : null;
+  await ed.tabs.relocate(tab, next, root ? { root, rel: env.relativeIn(root, next) } : { root: null, rel: null });
 }
 
 async function followSide(change: ActionResult): Promise<void> {
@@ -77,10 +76,10 @@ async function followSide(change: ActionResult): Promise<void> {
   const next = remapFileActionPath(side.panel.filePath, change);
   if (next === side.panel.filePath) return;
   const project = env.findTreeProject(side.projectId);
-  const root = next && project ? filesRootFor(project, next) : null;
+  const root = next && project ? env.filesRootFor(project, next) : null;
   if (next && root) {
     side.root = root;
-    side.rel = relativeIn(root, next);
+    side.rel = env.relativeIn(root, next);
     await side.panel.relocate(env.pathBasename(side.rel), next);
   } else {
     closeSideEditor({ discard: !next });

@@ -59,6 +59,7 @@ import { applyFilesViewFileAction, openFileInWindow } from '../files/files-view'
 import { applyBrowserFileAction, canManageBrowserEntry } from '../files/file-panel';
 import { filesSearchHeadHandlers, focusFilesSearch, openFilesSearch, renderFilesSearch } from './search';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
+import { bindFileList } from './file-list-events';
 import { bindFilesEnv } from './files-env';
 import type { FilesEnv } from './files-env';
 import { onExplorerKey } from './files-keys';
@@ -91,6 +92,11 @@ export const filesEnv: FilesEnv = {
   selectedProject: () => projectHelpers().selectedProject(),
   findTreeProject: id => projectHelpers().findTreeProject(id),
   pathBasename: path => pathBasename(path),
+  filesRoots: project => filesRoots(project),
+  filesRootFor: (project, path) => filesRootFor(project, path),
+  relativeIn: (root, path) => relativeIn(root, path),
+  parentRelative: rel => parentRelative(rel),
+  bindFileList: (list, actions) => { bindFileList(list, actions); },
   // A method of FilesEnv may take less than the tab gives it: the callee's own type is written on its parameter.
   fileKey: (project: PProject, name) => fileKey(project, name),
   renderPlanMeta: (project: PProject) => renderPlanMeta(project),

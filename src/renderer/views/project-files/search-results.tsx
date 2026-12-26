@@ -10,8 +10,6 @@ import { showContextMenu } from '../../ui/context-menu';
 import { elementOf, isFocusable } from '../../ui/event-target';
 import { fileIconHtml } from '../../ui/file-icons';
 import { PICONS } from '../../ui/icons';
-import { parentRelative } from '../files-common/paths';
-import { pathBasename } from '../projects/helpers';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { projectEntryPath } from '../viewer/file-actions';
 import { SICONS } from './search-icons';
@@ -30,7 +28,11 @@ export interface ResultActions {
 }
 
 /** The results being painted. */
-interface ResultsContext { list: HTMLElement; s: SearchState; root: string; actions: ResultActions }
+interface ResultsContext {
+  list: HTMLElement; s: SearchState; root: string; actions: ResultActions;
+  /** A result's file name and its folder, as the view reads them (their modules lead back to the tab). */
+  nameOf: (path: string) => { name: string; dir: string };
+}
 
 /** What the results element shows: its rows, the next page's button and the match picked. */
 interface ResultsPaint extends SearchResultsView { selectedKey: string | null }
@@ -111,8 +113,7 @@ function showFileMenu({ s, root, actions }: ResultsContext, file: SearchFile, e:
 function fileRow(context: ResultsContext, file: SearchFile): SearchRow {
   const { list, s, actions } = context;
   const collapsed = s.collapsed.has(file.path);
-  const name = pathBasename(file.path);
-  const dir = parentRelative(file.path);
+  const { name, dir } = context.nameOf(file.path);
   const dataKey = `f:${file.path}`;
   const toggle = (): void => {
     if (s.collapsed.has(file.path)) s.collapsed.delete(file.path); else s.collapsed.add(file.path);

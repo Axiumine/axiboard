@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The start of a CLI's session, after its last wait: nothing here is async, so nothing runs between the check that no
+// The start of a CLI's session, after its last wait: nothing here waits, so nothing runs between the check that no
 // other launch has this session and the process that starts.
 
 import { cliCommand, cliEnv } from './open-terminal-command';

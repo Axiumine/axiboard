@@ -117,7 +117,6 @@
     "src/main/knowledge.ts::function::findModules": 51,
     "src/main/knowledge.ts::function::index": 83,
     "src/main/knowledge.ts::nesting::status": 5,
-    "src/main/lsp/manager.ts::function::createLspManager": 294,
     "src/main/main.ts::file::-": 2127,
     "src/main/main.ts::function::createWindow": 155,
     "src/main/main.ts::params::'create-project-entry'": 5,

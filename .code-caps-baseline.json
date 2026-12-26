@@ -8,10 +8,6 @@
     "nesting": 4
   },
   "violations": {
-    "scripts/generate-dmg-background.js::function::draw": 59,
-    "scripts/generate-icons.js::function::main": 54,
-    "scripts/knowledge-routing-check.js::function::main": 65,
-    "scripts/profile-indexing.js::function::<anonymous>": 73,
     "shared/src/actions-model.ts::file::-": 792,
     "shared/src/actions-model.ts::function::graphLayout": 87,
     "shared/src/app-theme-data.ts::file::-": 1288,
@@ -33,9 +29,6 @@
     "shared/src/session-view-model.ts::file::-": 559,
     "shared/src/text-search.ts::params::documentReplacement": 5,
     "shared/src/usage-chart.ts::params::sector": 6,
-    "src/common/project-icon.ts::function::<anonymous>": 134,
-    "src/common/schedule-time.ts::function::<anonymous>": 183,
-    "src/common/squad-presets.ts::function::<anonymous>": 54,
     "src/main/actions.ts::file::-": 1059,
     "src/main/actions.ts::function::run": 75,
     "src/main/app/claude-account-watch.ts::function::createAccountWatch": 57,

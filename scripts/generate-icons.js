@@ -81,14 +81,11 @@ async function writeLinuxIcons(pngFile, dir) {
   }
 }
 
-async function main() {
-  // Drawn at 1024 px whatever size the SVG says it is.
-  const svg = fs.readFileSync(sourcePath, 'utf8').replace(/<svg([^>]*?)\swidth="[^"]*"\s+height="[^"]*"/, `<svg$1 width="${SIZE}" height="${SIZE}"`);
-  const source = await loadImage(Buffer.from(svg));
-
-  fs.writeFileSync(pngPath, await rounded(source, SIZE, SIZE).encode('png'));
-  console.log(`Created ${pngPath}`);
-
+/**
+ * build/icon.icns: the rounded square of `source` inside the macOS margin.
+ * @param {import('@napi-rs/canvas').Image} source
+ */
+async function writeMacIcon(source) {
   const icnsPath = path.join(OUTPUT_DIR, 'icon.icns');
   const macIcon = rounded(source, SIZE, MAC_BODY);
   if (process.platform === 'darwin') {
@@ -112,6 +109,17 @@ async function main() {
     if (icnsBuffer) fs.writeFileSync(icnsPath, icnsBuffer);
   }
   console.log(`Created ${icnsPath} (with the macOS margin)`);
+}
+
+async function main() {
+  // Drawn at 1024 px whatever size the SVG says it is.
+  const svg = fs.readFileSync(sourcePath, 'utf8').replace(/<svg([^>]*?)\swidth="[^"]*"\s+height="[^"]*"/, `<svg$1 width="${SIZE}" height="${SIZE}"`);
+  const source = await loadImage(Buffer.from(svg));
+
+  fs.writeFileSync(pngPath, await rounded(source, SIZE, SIZE).encode('png'));
+  console.log(`Created ${pngPath}`);
+
+  await writeMacIcon(source);
 
   // ICO (Windows): png2icons on every platform.
   const icoBuffer = png2icons.createICO(fs.readFileSync(pngPath), png2icons.BICUBIC2, 0, true);

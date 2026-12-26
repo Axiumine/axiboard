@@ -85,16 +85,6 @@
       "count": 1
     }
   },
-  "scripts/generate-dmg-background.js": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "scripts/generate-icons.js": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "scripts/install-hooks.mjs": {
     "sonarjs/no-os-command-from-path": {
       "count": 2
@@ -102,16 +92,13 @@
   },
   "scripts/knowledge-routing-check.js": {
     "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "no-empty": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 6
@@ -135,15 +122,6 @@
     }
   },
   "scripts/profile-indexing.js": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-os-command-from-path": {
       "count": 1
     }
@@ -860,9 +838,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "security/detect-unsafe-regex": {
       "count": 1
     },
@@ -880,9 +855,6 @@
     "complexity": {
       "count": 3
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     }
@@ -890,9 +862,6 @@
   "src/common/squad-presets.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/actions-edits.ts": {

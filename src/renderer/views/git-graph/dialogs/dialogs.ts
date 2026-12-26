@@ -29,14 +29,14 @@
 // function under its old global name for the pages that still call them.
 import { type DialogContext, type RemoteRef, gitGraphFieldText, gitGraphFieldCheckbox, gitGraphFieldSelect, gitGraphOpenDialog, control } from './dialog-core';
 
-export { GIT_GRAPH_DIALOG_DEFAULTS, gitGraphDefaultsFor, gitGraphCheckoutAlwaysAccept, gitGraphCheckoutAlwaysAcceptKey, gitGraphSubstituteSpaces, gitGraphValidateRefName, gitGraphValidateRemoteName, gitGraphConfirmDestructive, gitGraphRunDialogAction, gitGraphRunDialogActionMulti, gitGraphFieldText, gitGraphFieldTextarea, gitGraphFieldCheckbox, gitGraphFieldSelect, gitGraphFieldRemoteList, gitGraphOpenDialog, type ActionResult, type DialogContext, type RemoteRef, type SelectOption } from './dialog-core';
-export { gitGraphShowAddTagDialog, gitGraphShowTagDetailsDialog, gitGraphShowDeleteTagDialog, gitGraphShowPushTagDialog, type AddTagParams, type TagDetails, type DeleteTagParams } from './tag-dialogs';
-export { gitGraphShowCreateBranchDialog, gitGraphShowCheckoutCommitDialog, gitGraphShowCherryPickDialog, gitGraphShowRevertDialog, gitGraphShowDropCommitDialog, gitGraphShowResetFileToRevisionDialog, type CreateBranchParams, type CheckoutCommitParams, type CherryPickParams, type ResetFileParams } from './commit-dialogs';
-export { gitGraphShowMergeDialog, gitGraphShowRebaseDialog, type MergeParams, type RebaseParams } from './merge-dialogs';
-export { gitGraphShowResetToCommitDialog, gitGraphShowStashPushDialog, gitGraphShowResetUncommittedDialog, gitGraphShowCleanUntrackedDialog, gitGraphShowApplyStashDialog, gitGraphShowStashCreateBranchDialog, gitGraphShowPopStashDialog, gitGraphShowDropStashDialog, type ResetToCommitParams, type StashParams } from './working-tree-dialogs';
-export { gitGraphShowRenameBranchDialog, gitGraphShowDeleteBranchDialog, gitGraphShowPushBranchDialog, gitGraphShowCheckoutRemoteBranchDialog, gitGraphShowDeleteRemoteBranchDialog, gitGraphShowFetchIntoLocalBranchDialog, gitGraphShowPullBranchDialog, type RenameBranchParams, type DeleteBranchParams, type PushBranchParams, type RemoteBranchParams, type FetchIntoLocalBranchParams, type PullBranchParams } from './branch-dialogs';
-export { gitGraphShowAddRemoteDialog, gitGraphShowEditRemoteDialog, gitGraphShowDeleteRemoteDialog, gitGraphShowFetchRemoteDialog, gitGraphDiffUserDetailsField, gitGraphShowUserDetailsDialog, type UserDetailsScope, type UserDetails } from './settings-widget-dialogs';
-export { gitGraphSummarizeTrustFields, gitGraphShowTrustRepoConfigDialog, type TrustSummary } from './trust-dialog';
+export { GIT_GRAPH_DIALOG_DEFAULTS, gitGraphDefaultsFor, gitGraphCheckoutAlwaysAccept, gitGraphCheckoutAlwaysAcceptKey, gitGraphSubstituteSpaces, gitGraphValidateRefName, gitGraphValidateRemoteName, gitGraphConfirmDestructive, gitGraphRunDialogAction, gitGraphRunDialogActionMulti, gitGraphFieldText, gitGraphFieldTextarea, gitGraphFieldCheckbox, gitGraphFieldSelect, gitGraphFieldRemoteList, gitGraphOpenDialog } from './dialog-core';
+export { gitGraphShowAddTagDialog, gitGraphShowTagDetailsDialog, gitGraphShowDeleteTagDialog, gitGraphShowPushTagDialog } from './tag-dialogs';
+export { gitGraphShowCreateBranchDialog, gitGraphShowCheckoutCommitDialog, gitGraphShowCherryPickDialog, gitGraphShowRevertDialog, gitGraphShowDropCommitDialog, gitGraphShowResetFileToRevisionDialog } from './commit-dialogs';
+export { gitGraphShowMergeDialog, gitGraphShowRebaseDialog } from './merge-dialogs';
+export { gitGraphShowResetToCommitDialog, gitGraphShowStashPushDialog, gitGraphShowResetUncommittedDialog, gitGraphShowCleanUntrackedDialog, gitGraphShowApplyStashDialog, gitGraphShowStashCreateBranchDialog, gitGraphShowPopStashDialog, gitGraphShowDropStashDialog } from './working-tree-dialogs';
+export { gitGraphShowRenameBranchDialog, gitGraphShowDeleteBranchDialog, gitGraphShowPushBranchDialog, gitGraphShowCheckoutRemoteBranchDialog, gitGraphShowDeleteRemoteBranchDialog, gitGraphShowFetchIntoLocalBranchDialog, gitGraphShowPullBranchDialog } from './branch-dialogs';
+export { gitGraphShowAddRemoteDialog, gitGraphShowEditRemoteDialog, gitGraphShowDeleteRemoteDialog, gitGraphShowFetchRemoteDialog, gitGraphDiffUserDetailsField, gitGraphShowUserDetailsDialog } from './settings-widget-dialogs';
+export { gitGraphSummarizeTrustFields, gitGraphShowTrustRepoConfigDialog } from './trust-dialog';
 
 // --- Repository Settings Widget: Issue Linking ---
 //

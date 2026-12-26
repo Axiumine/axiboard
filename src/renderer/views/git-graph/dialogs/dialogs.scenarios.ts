@@ -9,12 +9,12 @@
 /// <reference types="node" />
 import { golden, invoke } from '../../../../../testing/git-graph/kit';
 import { fieldsIn, saidBy } from '../../../../common/unknown-values';
-import { REMOTES, call, show, CANCEL, primary, type Scenario, type Dialogs } from './dialogs.scenarios-kit';
+import { REMOTES, call, show, CANCEL, primary, type Scenario, type Dialogs } from './dialogs-kit.scenarios';
 import { REPOSITORY_SCENARIOS } from './dialogs-repository.scenarios';
 
 export { golden };
-export { GOLDENS } from './dialogs.scenarios-kit';
-export type { Ctx, Dialogs, Scenario, Step } from './dialogs.scenarios-kit';
+export { GOLDENS } from './dialogs-kit.scenarios';
+export type { Ctx, Dialogs, Scenario, Step } from './dialogs-kit.scenarios';
 
 export const SCENARIOS: Record<string, Scenario> = {
   // --- Add Tag ---

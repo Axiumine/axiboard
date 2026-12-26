@@ -30,6 +30,17 @@ function normalize(color: unknown): string {
   return typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color.trim()) ? color.trim().toLowerCase() : DEFAULT;
 }
 
+function stored(win: ThemeWindow): string | null {
+  try { return win.localStorage.getItem(KEY); } catch { return null; }
+}
+
+function remember(win: ThemeWindow, c: string): void {
+  try {
+    if (c === DEFAULT) win.localStorage.removeItem(KEY);
+    else win.localStorage.setItem(KEY, c);
+  } catch { /* as before */ }
+}
+
 /** Set window.AccentColor and paint the stored choice. */
 export function installAccent(win: ThemeWindow): AccentColorApi {
   const document = win.document;
@@ -52,18 +63,7 @@ export function installAccent(win: ThemeWindow): AccentColorApi {
     return c;
   }
 
-  function stored(): string | null {
-    try { return win.localStorage.getItem(KEY); } catch { return null; }
-  }
-
-  function remember(c: string): void {
-    try {
-      if (c === DEFAULT) win.localStorage.removeItem(KEY);
-      else win.localStorage.setItem(KEY, c);
-    } catch { /* as before */ }
-  }
-
-  paint(stored());
+  paint(stored(win));
   win.addEventListener('storage', (e) => { if (e.key === KEY) paint(e.newValue); });
 
   const api: AccentColorApi = {
@@ -77,11 +77,11 @@ export function installAccent(win: ThemeWindow): AccentColorApi {
     /** Paint the choice again: the app theme changed (app-theme.ts). */
     refresh: () => paint(chosen),
     /** Show a colour here and in every other window (the caller saves the setting). */
-    apply(color) { const c = paint(color); remember(c); return c; },
+    apply(color) { const c = paint(color); remember(win, c); return c; },
     /** At start: the saved setting wins over the copy. */
     sync(globalSettings) {
       const c = normalize(globalSettings && globalSettings.accentColor);
-      if (c !== normalize(stored())) this.apply(c);
+      if (c !== normalize(stored(win))) this.apply(c);
       return c;
     },
   };

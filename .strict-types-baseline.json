@@ -269,7 +269,6 @@
     "src/renderer/terminal/terminal-manager.ts::TS2322": 1,
     "src/renderer/terminal/terminal-zoom.ts::TS2379": 1,
     "src/renderer/theme/font.ts::TS2345": 1,
-    "src/renderer/theme/inline-paint.equiv.test.tsx::TS18048": 2,
     "src/renderer/theme/inline-paint.equiv.test.tsx::TS2322": 1,
     "src/renderer/theme/inline-paint.equiv.test.tsx::TS2375": 2,
     "src/renderer/theme/inline-paint.equiv.test.tsx::TS2532": 1,

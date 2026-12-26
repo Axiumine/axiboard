@@ -4940,22 +4940,8 @@
       "count": 4
     }
   },
-  "src/renderer/theme/accent.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/renderer/theme/app-theme.ts": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/no-nested-assignment": {
@@ -4971,23 +4957,14 @@
   "src/renderer/theme/font.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/renderer/theme/inline-paint.equiv.test.tsx": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 11
-    },
-    "max-lines": {
-      "count": 1
+      "count": 2
     }
   },
   "src/renderer/theme/inline-paint.harness.ts": {

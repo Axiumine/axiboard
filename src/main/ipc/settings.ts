@@ -62,13 +62,8 @@ function effectiveFor({ effectiveSettings }: Pick<SettingsDeps, 'effectiveSettin
   return projectPath ? effective : { ...fieldsOf(effective), notHere: notHere() };
 }
 
-export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
-  // --- IPC: settings ---
-  ipcMain.handle('get-setting', (_event: unknown, key: string) => {
-    const { getSetting } = ctx;
-    return getSetting(key);
-  });
-
+/** A setting changed field by field, and the global ones as a phone shows and saves them. */
+function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   ipcMain.handle('patch-setting', async (_event: unknown, key: string, patch: unknown) => {
     const { log, settingsPatcher } = ctx;
     try { return await settingsPatcher.patch(key, patch); } catch (err) {
@@ -96,6 +91,36 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
       return { ok: false, error: messageIn(err) };
     }
   });
+}
+
+/** Which CLIs this machine has and which are switched on, their models, the shell profiles, the settings in force. */
+function registerHarnesses(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
+  ipcMain.handle('get-harnesses', () => {
+    const { allHarnesses, disabledHarnessIds } = ctx;
+    const disabled = disabledHarnessIds();
+    return allHarnesses()
+      .filter(h => h.buildLaunchArgs)
+      .map(h => ({ id: h.id, label: h.label, enabled: !disabled.has(h.id) }));
+  });
+
+  // Codex's model catalog, for model suggestions and the per-model reasoning
+  // efforts in session and schedule settings.
+  ipcMain.handle('get-codex-models', () => ctx.getHarness('codex')?.readModelCatalog?.() || []);
+
+  // The list is made again here without stopping the app (wsl.exe is slow); what the app reads at once is kept from it.
+  ipcMain.handle('get-shell-profiles', () => ctx.shellProfileChoices(ctx.getSetting('global'), true));
+
+  ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => effectiveFor(ctx, projectPath));
+}
+
+export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
+  // --- IPC: settings ---
+  ipcMain.handle('get-setting', (_event: unknown, key: string) => {
+    const { getSetting } = ctx;
+    return getSetting(key);
+  });
+
+  registerGlobalSettings(ipcMain, ctx);
 
   ipcMain.handle('set-setting', (_event: unknown, key: string, value: SettingValue) => {
     const { disabledHarnessIds, harnessSetChanged, keepOneHarnessOn, launchableHarnessIds, log, opencodeTools, setSetting } = ctx;
@@ -126,21 +151,6 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     return { ok: true };
   });
 
-  // --- IPC: harnesses --- (which CLIs this machine has, and which are switched on)
-  ipcMain.handle('get-harnesses', () => {
-    const { allHarnesses, disabledHarnessIds } = ctx;
-    const disabled = disabledHarnessIds();
-    return allHarnesses()
-      .filter(h => h.buildLaunchArgs)
-      .map(h => ({ id: h.id, label: h.label, enabled: !disabled.has(h.id) }));
-  });
-
-  // Codex's model catalog, for model suggestions and the per-model reasoning
-  // efforts in session and schedule settings.
-  ipcMain.handle('get-codex-models', () => ctx.getHarness('codex')?.readModelCatalog?.() || []);
-
-  // The list is made again here without stopping the app (wsl.exe is slow); what the app reads at once is kept from it.
-  ipcMain.handle('get-shell-profiles', () => ctx.shellProfileChoices(ctx.getSetting('global'), true));
-
-  ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => effectiveFor(ctx, projectPath));
+  // --- IPC: harnesses ---
+  registerHarnesses(ipcMain, ctx);
 }

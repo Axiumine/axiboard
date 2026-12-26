@@ -4,9 +4,9 @@
 // (session-control-tools.js): start sessions, list and read them, wait for
 // them, stop them, and message its squad and share what each one does and the
 // files it edits. The starts are in session-starts.ts; the ids, states and
-// waits of live sessions in session-control-live.js; the squad's files in
-// squad-store.js, and the lines that wake a session for a message in
-// squad-delivery.js.
+// waits of live sessions in session-control-live.js; what a session does with
+// its squad in session-control-squad.ts, over the squad's files (squad-store.js)
+// and the lines that wake a session for a message (squad-delivery.js).
 //
 // A squad is a first session and the sessions started from it, at any level.
 // The first one gets its squad, and the name "lead", when its first launch
@@ -14,97 +14,32 @@
 // claim); each session it or the others start gets a name of its own.
 
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
-import type { CreateWorktree } from './session-control-worktree';
-import { CLI_NAMES, SessionStarts, checkedPrompt, launchOptions, type FolderSettings, type Launcher, type StartArgs } from './session-starts';
+import { CLI_NAMES, SessionStarts, checkedPrompt, launchOptions, type FolderSettings, type StartArgs } from './session-starts';
 import { LaunchLimits } from './launch-limits';
-import { ABSENT_APP, squadNameOf } from './session-control-guards';
-import { ALL, LEAD, OWNER, PARENT, createSquadLinks } from './manage/squad-link';
+import { ABSENT_APP } from './session-control-guards';
+import { createSquadLinks } from './manage/squad-link';
 import { ResumeSession } from './manage/resume-session';
 import { createDestination } from './manage/destination';
 import { createManageControl } from './manage/manage-control';
-import type { ManageSources, ScheduleStore } from './manage/manage-types';
-import { CANCELLED, FAILED, NOT_OPEN, Refusal, STOP_NOT_CONFIRMED, refuse } from './session-control-messages';
-import { createStopSession, type StopResult } from './manage/stop-session';
+import { CANCELLED, FAILED, NOT_IN_SQUAD, NOT_OPEN, Refusal, STOP_NOT_CONFIRMED, refuse } from './session-control-messages';
+import { createStopSession } from './manage/stop-session';
 import { ReadScope, isGivenBy, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
-import { wakeLine } from './squad-delivery';
 import type { Message } from './session-control-read';
 import { SessionReads } from './session-control-read';
-import type { PlanReadOptions, PlanTools } from './session-control-tools';
+import type { PlanReadOptions } from './session-control-tools';
 import { TOOLS, createPlanControl, readArguments } from './session-control-tools';
-import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
-import type { GenUiRecord } from '../common/genui-types';
-import type { CachedSession, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, Track } from './session-control-types';
-import type { SquadMember, SquadStore } from './squad-store';
-import type { SentNotification } from './notification-center-types';
+import type { ControlLiveState } from './session-control-types';
+import type { CallOutcome, CallerCheck, SessionControlDeps } from './session-control-deps';
+import { createSquadTools } from './session-control-squad';
+import { createUiTools } from './session-control-ui';
+import { present } from '../common/present';
 
-interface SquadMemberRow {
-  sessionId: string;
-  squadName: string;
-}
-
-interface Logger {
-  error: (...args: unknown[]) => void;
-}
-
-/** The result of a call: its value, or the sentence for the agent. */
-/** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON, or as an image when it is an ImageAnswer (tool-image.ts). */
-export type CallOutcome = { ok: true; value: unknown } | { ok: true; text: string } | { ok: false; error: string };
-
-/** Who may call (checkCaller): its current id, or the reason for the agent. */
-export type CallerCheck = { ok: true; callerId: string } | { ok: false; error: string };
-
-/** The dependencies of createSessionControl, as far as they are read here. */
-interface SessionControlDeps {
-  usage?: import('./launch-quota').ReadUsage;
-  launcher: Launcher;
-  db: {
-    getMeta(id: string): SessionMeta | null | undefined;
-    readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
-    setSessionLaunch(id: string, link: { launchedBy: string | null; squadId: string; squadName: string }): unknown;
-    countLaunchedBy(id: string): number;
-    squadMembers(squadId: string): SquadMemberRow[];
-  };
-  projects: {
-    listProjects(): Project[];
-    listProjectFolders(projectId: string): ProjectFolder[];
-    listTracks(projectId: string): Track[];
-    resolveScheduleContext(spec: { projectId?: string | null; trackId: string | null; cwd?: string | null; cli?: string | null }): { target: { projectPath: string }; runtime?: string; error?: string };
-    isInside(folder: string, parent: string): boolean;
-    listProjectSessions(projectId: string, archived?: boolean): ProjectSessionRow[];
-    hasSessions(folder: string): boolean;
-  } & ScheduleStore;
-  liveState: (id: string) => ControlLiveState | null | undefined;
-  liveStates: () => ControlLiveState[];
-  readTail: (id: string, n: number) => Promise<{ messages?: Message[]; error?: string }>;
-  stopSession: (id: string) => Promise<StopResult>;
-  agentState?: (id: string) => Promise<string | null | undefined> | null | undefined;
-  stopEnded?: (id: string, folder?: string | null) => Promise<{ stopped: boolean; automations?: unknown } | null> | null;
-  settingsFor: (folder: string) => FolderSettings;
-  isCliEnabled: (cli: string) => boolean;
-  newId: () => string;
-  log: Logger;
-  setTimer?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
-  clearTimer?: (timer: ReturnType<typeof setTimeout> | undefined) => void;
-  squads: SquadStore;
-  wake: (id: string, line: string) => void;
-  hasTools: (id: string) => boolean;
-  notify: (sessionId: string, sent: SentNotification) => { id: number } | { error: string };
-  createWorktree: CreateWorktree;
-  carryClaudeAnswers?: (from: string, to: string) => Promise<unknown>;
-  /** Where show_ui keeps what it shows (genui-store.ts, the default). */
-  genUi?: { save(input: { sessionId: string; projectId: string | null; title: string; source: string }): GenUiRecord };
-  /** The projects' plans (projects.js planTools), for read_plan and update_plan. */
-  plans?: PlanTools;
-  /** What the tools that look at Axiboard itself read of it (manage/). */
-  app?: ManageSources;
-}
+export type { CallOutcome, CallerCheck };
 
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
-const NOT_IN_SQUAD = 'That session is not in your squad.';
-const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
 
 /**
@@ -169,10 +104,8 @@ const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they 
  *                           or { error }
  *   shared                  what the apps outside Axiboard use of all this (external/)
  */
-export function createSessionControl({
-  launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app, usage,
-}: SessionControlDeps) {
+/** What every part of the core stands on: the live sessions, the launch limits, the squads' links, and who may call. */
+function createCore({ liveState, liveStates, agentState, setTimer, clearTimer, db, usage, settingsFor }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
   const limits = new LaunchLimits({ db, liveStates, usage });
   const squadLinks = createSquadLinks({ db, refuse });
@@ -203,7 +136,15 @@ export function createSessionControl({
     return id;
   }
 
-  const { projectByFolder, placeOf, hasFolder, destination } = createDestination({ db, projects, liveState, liveStates, refuse });
+  return { live, limits, squadLinks, runningSession, checkCaller, reachableId };
+}
+
+type Core = ReturnType<typeof createCore>;
+
+/** Where sessions are, who may read them, and the reading of them. */
+function createViews({ db, projects, squads, liveState, liveStates, readTail, settingsFor, app }: SessionControlDeps, { live }: Core) {
+  const places = createDestination({ db, projects, liveState, liveStates, refuse });
+  const { projectByFolder, placeOf } = places;
 
   // --- The other tools (those that list and read are in session-control-read.ts) ---
 
@@ -212,10 +153,20 @@ export function createSessionControl({
     squadOf: id => db.getMeta(id)?.squadId, projectOf: id => reads.projectOfSession(id)?.id,
     exists: id => !!(liveState(id) ?? db.getCachedSessionInfo(id)), levelOf: id => levelOf(settingsOf(id).agentSessionsRead), isGiven: (callerId, id) => isGivenBy(app, callerId, id),
   });
-  const reads = new SessionReads({
+  const reads: SessionReads = new SessionReads({
     db, projects, squads, liveState, liveStates, readTail, projectByFolder, refuse, scope, currentId: live.currentId,
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
   });
+
+  return { ...places, settingsOf, scope, reads };
+}
+
+type Views = ReturnType<typeof createViews>;
+
+/** Starting and resuming sessions, and the tools that look at Axiboard itself. */
+function createStarting(deps: SessionControlDeps, { live, limits, squadLinks, runningSession }: Core, views: Views) {
+  const { launcher, db, projects, liveState, liveStates, settingsFor, isCliEnabled, newId, log, createWorktree, carryClaudeAnswers = async () => {}, plans, app } = deps;
+  const { projectByFolder, placeOf, hasFolder, destination, settingsOf, scope, reads } = views;
   const resumed = new ResumeSession<FolderSettings>({
     launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled,
     cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse,
@@ -230,6 +181,11 @@ export function createSessionControl({
     squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 
+  return { starts, inTurn, manage };
+}
+
+/** wait_for_sessions and stop_session. */
+function createWaitAndStop({ stopSession, stopEnded = () => null, log }: SessionControlDeps, { live, limits, reachableId }: Core, reads: SessionReads) {
   async function waitForSessions(caller: FollowedSession, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
     const ids = sessionIds.map(id => reachableId(caller, id));
     const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal });
@@ -245,164 +201,16 @@ export function createSessionControl({
     return stop(id);
   }
 
-  // --- Messages (design 8) ---
+  return { waitForSessions, stopOne, stop };
+}
 
-  /**
-   * Where a message from the caller to `to` goes: { to, wakes }, the address it
-   * is stored under and the sessions to wake. Refused when it can reach no one.
-   */
-  function addressed(callerId: string, to: string): { to: string; wakes: SquadMemberRow[] } {
-    if (to === OWNER) return { to, wakes: [] };
-    const { squadId, launchedBy } = db.getMeta(callerId) ?? {};
-    const members = squadId ? db.squadMembers(squadId) : [];
-    if (to === ALL) return { to, wakes: members.filter(member => member.sessionId !== callerId && hasTools(member.sessionId)) };
-    const name = to === PARENT ? members.find(member => member.sessionId === launchedBy)?.squadName : to;
-    const member = name && members.find(one => one.squadName === name);
-    if (!member) refuse(NOT_IN_SQUAD);
-    if (!hasTools(member.sessionId)) refuse(NO_TOOLS);
-    return { to: member.squadName, wakes: [member] };
-  }
+// Each tool's arguments are what readArguments checked against its schema. Tool is written as a method, so each may name its own.
+type Tool = { run(caller: FollowedSession, args: object, signal?: AbortSignal): unknown }['run'];
+const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
 
-  /** The caller's squad and name. A session alone is the lead of a squad of its own from now on. */
-  function ownSquad(callerId: string): { squadId: string; name: string } {
-    const meta = db.getMeta(callerId);
-    if (meta?.squadId) return { squadId: meta.squadId, name: squadNameOf(meta.squadName) };
-    const squadId = newId();
-    db.setSessionLaunch(callerId, { launchedBy: meta?.launchedBy || null, squadId, squadName: LEAD });
-    return { squadId, name: LEAD };
-  }
-
-  /** story.md of a squad, with its members as list_sessions sees them now. */
-  function writeStory(squadId: string): string {
-    const members: SquadMember[] = db.squadMembers(squadId).map(({ sessionId, squadName }) => {
-      const row = reads.rowOf(sessionId);
-      return { name: squadName, cli: row.runtime, project: placeOf(sessionId, row.projectPath).project?.name ?? null, state: live.stateOf(sessionId) };
-    });
-    return squads.writeStory(squadId, members);
-  }
-
-  /** The story follows each change; the change is made even if the story cannot be written. */
-  function storyAfterChange(squadId: string): void {
-    try {
-      writeStory(squadId);
-    } catch (err) {
-      log.error("[session-control] could not write a squad's story", err);
-    }
-  }
-
-  function sendMessage(caller: FollowedSession, { to, subject, body }: { to: string; subject: string; body: string }) {
-    const { to: address, wakes } = addressed(caller.id, to);
-    const { squadId, name } = ownSquad(caller.id);
-    const { number } = squads.post({ squadId, from: name, to: address, subject, body });
-    for (const member of wakes) wake(member.sessionId, wakeLine(number, name));
-    const told = address === OWNER ? notify(caller.id, { kind: 'message', title: subject, body }) : null;
-    storyAfterChange(squadId);
-    return told && 'error' in told ? { number, notNotified: told.error } : { number };
-  }
-
-  /** notify_user: the user hears of it now, and the session goes on. */
-  function notifyUser(caller: FollowedSession, { title: given, message = '' }: { title: string; message?: string }) {
-    const title = given.replace(/\s+/g, ' ').trim();
-    if (!title) refuse('"title" must not be blank.');
-    const told = notify(caller.id, { kind: 'agent', title, body: message.trim() });
-    if ('error' in told) refuse(told.error);
-    return { notified: true };
-  }
-
-  function readMessages(caller: FollowedSession, { peek }: { peek?: boolean }) {
-    const { squadId, squadName }: SessionMeta = db.getMeta(caller.id) ?? {};
-    return squadId ? squads.unread(squadId, squadNameOf(squadName), { peek }) : [];
-  }
-
-  // --- Status and claimed files (design 9) ---
-
-  function setStatus(caller: FollowedSession, fields: { issue?: string; files?: string; next?: string; blocked?: string }) {
-    const { squadId, name } = ownSquad(caller.id);
-    const status = squads.setStatus(squadId, name, fields);
-    storyAfterChange(squadId);
-    return status;
-  }
-
-  /** The folder a caller's paths are from: the one it runs in. */
-  function callerFolder(caller: FollowedSession): string {
-    return runningSession(caller.id)?.projectPath || refuse(NOT_OPEN);
-  }
-
-  function claimFiles(caller: FollowedSession, { paths, minutes }: { paths: string[]; minutes: number }) {
-    const folder = callerFolder(caller);
-    const { squadId, name } = ownSquad(caller.id);
-    const result = squads.claim(squadId, name, folder, paths, minutes);
-    storyAfterChange(squadId);
-    return result;
-  }
-
-  function releaseFiles(caller: FollowedSession, { paths }: { paths?: string[] }) {
-    const folder = callerFolder(caller);
-    const { squadId, squadName }: SessionMeta = db.getMeta(caller.id) ?? {};
-    if (!squadId) return { released: 0 };
-    const released = squads.release(squadId, squadNameOf(squadName), paths ?? null, folder);
-    if (released) storyAfterChange(squadId);
-    return { released };
-  }
-
-  // --- Showing the user an interface (OpenUI Lang) ---
-
-  function uiReference(): string {
-    return uiGuide();
-  }
-
-  /** The text of a call that gives the agent more than a value: the first line is the answer. */
-  function showUi(caller: FollowedSession, { title: given, ui }: { title: string; ui: string }): string {
-    // One line: the first line of the answer is the link and the title.
-    const title = given.replace(/\s+/g, ' ').trim();
-    if (!title) refuse('"title" must not be blank.');
-    const problems = checkUiSource(ui);
-    if (problems.length) {
-      refuse(`The interface was not shown: ${problems.length === 1 ? 'one thing is' : `${problems.length} things are`} wrong with the source. Fix ${problems.length === 1 ? 'it' : 'them'} and call show_ui again.\n${problems.map(problem => `- ${problem}`).join('\n')}`);
-    }
-    const { id } = genUi.save({ sessionId: caller.id, projectId: reads.projectOfSession(caller.id)?.id ?? null, title, source: ui });
-    return `Shown to the user in Axiboard: axiboard-ui://${id} (${title})\nWhat the user does in it reaches you as a new message.`;
-  }
-
-  /** "Squad messages" in a session's menu (main.js get-squad-story). */
-  function squadStory(sessionId: string): { file: string } | { error: string } {
-    const squadId = db.getMeta(sessionId)?.squadId;
-    if (!squadId) return { error: 'This session is not in a squad.' };
-    try {
-      return { file: writeStory(squadId) };
-    } catch (err) {
-      log.error("[session-control] could not write a squad's story", err);
-      return { error: "Axiboard could not write the squad's messages." };
-    }
-  }
-
-  // Each tool's arguments are what readArguments checked against its schema. Tool is written as a method, so each may name its own.
-  const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
-    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
-  });
-  type Tool = { run(caller: FollowedSession, args: object, signal?: AbortSignal): unknown }['run'];
-  const TEXT_TOOLS = new Set(['ui_reference', 'show_ui']);
-  const run: Record<string, Tool> = {
-    list_projects: (_caller, args: Parameters<SessionReads['listProjects']>[0]) => reads.listProjects(args),
-    list_sessions: (caller, args: Parameters<SessionReads['listSessions']>[1]) => reads.listSessions(caller, args),
-    start_session: (caller, args: StartArgs, signal) => starts.start(caller, args, signal),
-    read_session: (caller, args: Parameters<SessionReads['readSession']>[1]) => reads.readSession(caller, args),
-    wait_for_sessions: waitForSessions,
-    stop_session: stopOne,
-    send_message: sendMessage,
-    notify_user: notifyUser,
-    read_messages: readMessages,
-    set_status: setStatus,
-    claim_files: claimFiles,
-    release_files: releaseFiles,
-    ui_reference: uiReference,
-    show_ui: showUi,
-    read_plan: (caller, args: PlanReadOptions) => (args.everyProject ? readEveryPlan(args) : readPlan(caller, args)),
-    update_plan: updatePlan,
-    ...manage,
-  };
-
-  async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {
+/** The call of one tool by its name, for one session. It never throws. */
+function createCall(run: Record<string, Tool>, live: Core['live'], log: SessionControlDeps['log']) {
+  return async function call(callerId: string, name: string, args: unknown, context?: { signal?: AbortSignal }): Promise<CallOutcome> {
     let caller: FollowedSession | null = null;
     try {
       const tool = TOOLS.find(candidate => candidate.name === name);
@@ -411,7 +219,7 @@ export function createSessionControl({
       if ('error' in checked) return { ok: false, error: checked.error };
       // The call is this session's until it ends, whatever id it has by then.
       caller = live.follow(callerId);
-      const result = await run[name](caller, checked.values, context?.signal);
+      const result = await present(run[name], `tool ${name}`)(caller, checked.values, context?.signal);
       return TEXT_TOOLS.has(name) ? { ok: true, text: String(result) } : { ok: true, value: result };
     } catch (err) {
       if (err instanceof Refusal) return { ok: false, error: err.message };
@@ -420,10 +228,57 @@ export function createSessionControl({
     } finally {
       caller?.release();
     }
-  }
+  };
+}
+
+/**
+ * The tools by name. Each names the arguments readArguments checked against its schema.
+ */
+function toolTable(starting: ReturnType<typeof createStarting>, reads: SessionReads, waits: ReturnType<typeof createWaitAndStop>, others: Record<string, Tool>): Record<string, Tool> {
+  const { starts, manage } = starting;
+  return {
+    list_projects: (_caller, args: Parameters<SessionReads['listProjects']>[0]) => reads.listProjects(args),
+    list_sessions: (caller, args: Parameters<SessionReads['listSessions']>[1]) => reads.listSessions(caller, args),
+    start_session: (caller, args: StartArgs, signal) => starts.start(caller, args, signal),
+    read_session: (caller, args: Parameters<SessionReads['readSession']>[1]) => reads.readSession(caller, args),
+    wait_for_sessions: waits.waitForSessions,
+    stop_session: waits.stopOne,
+    ...others,
+    ...manage,
+  };
+}
+
+export function createSessionControl(deps: SessionControlDeps) {
+  const { plans, projects, genUi = genUiStore } = deps;
+  const core = createCore(deps);
+  const views = createViews(deps, core);
+  const starting = createStarting(deps, core, views);
+  const { reads, placeOf, projectByFolder } = views;
+  const waits = createWaitAndStop(deps, core, reads);
+  const { live, limits, runningSession, checkCaller } = core;
+  const squad = createSquadTools(deps, { reads, placeOf, stateOf: live.stateOf, runningSession });
+  const ui = createUiTools(genUi, reads);
+  const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
+    plans, listProjects: () => projects.listProjects(), refuse, projectOf: id => reads.projectOfSession(id),
+  });
+  const run = toolTable(starting, reads, waits, {
+    send_message: squad.sendMessage,
+    notify_user: squad.notifyUser,
+    read_messages: squad.readMessages,
+    set_status: squad.setStatus,
+    claim_files: squad.claimFiles,
+    release_files: squad.releaseFiles,
+    ui_reference: ui.uiReference,
+    show_ui: ui.showUi,
+    read_plan: (caller, args: PlanReadOptions) => (args.everyProject ? readEveryPlan(args) : readPlan(caller, args)),
+    update_plan: updatePlan,
+  });
 
   // `shared` is for the apps outside Axiboard (external/): the same sessions, limits and turns, without a session that calls.
-  return { call, checkCaller, givesImages: true, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
+  return {
+    call: createCall(run, live, deps.log), checkCaller, givesImages: true, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory: squad.squadStory,
+    shared: { live, limits, inTurn: starting.inTurn, stop: waits.stop, placeOf, projectByFolder },
+  };
 }
 
 export type SessionControl = ReturnType<typeof createSessionControl>;
@@ -569,7 +424,7 @@ function lastMessages(entries: (Entry | null | undefined)[] | null | undefined, 
     const key = read?.message?.id || read?.timestamp;
     const previous = messages.at(-1);
     if (key && previous?.key === key) previous.text += `\n\n${turn.text}`;
-    else messages.push({ ...turn, key });
+    else messages.push(key ? { ...turn, key } : turn);
   }
   return n > 0 ? messages.slice(-n).map(({ role, text }) => ({ role, text })) : [];
 }

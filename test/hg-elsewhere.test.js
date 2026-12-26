@@ -38,8 +38,8 @@ test('a file\'s Timeline follows a rename, with the file before and after', { sk
   assert.deepEqual(init.parents, []);
 
   assert.deepEqual(await timeline.getFileTimelineDiff(repo, 'b.txt', null), { ok: true, oldContent: 'two\n', newContent: 'three\n', path: 'b.txt' });
-  assert.deepEqual(await timeline.getFileTimelineDiff(repo, 'b.txt', rename.hash, 'b.txt', 'a.txt'), { ok: true, oldContent: 'one\n', newContent: 'one\n', path: 'b.txt' });
-  assert.deepEqual(await timeline.getFileTimelineDiff(repo, 'b.txt', init.hash, 'a.txt'), { ok: true, oldContent: '', newContent: 'one\n', path: 'a.txt' });
+  assert.deepEqual(await timeline.getFileTimelineDiff(repo, 'b.txt', rename.hash, { repoPath: 'b.txt', oldPath: 'a.txt' }), { ok: true, oldContent: 'one\n', newContent: 'one\n', path: 'b.txt' });
+  assert.deepEqual(await timeline.getFileTimelineDiff(repo, 'b.txt', init.hash, { repoPath: 'a.txt' }), { ok: true, oldContent: '', newContent: 'one\n', path: 'a.txt' });
   assert.deepEqual(await timeline.getFileAtCommit(repo, 'b.txt', init.hash, 'a.txt'), { ok: true, content: 'one\n', path: 'a.txt' });
   fs.rmSync(path.join(repo, 'b.txt'));
   write(repo, { 'b.txt': '' });
@@ -61,7 +61,7 @@ test('a copied file, a removed one and a new one have their Timeline', { skip },
   assert.deepEqual(copy.entries.map((e) => [e.status, e.oldPath]), [['C', 'a.txt'], ['A', null]]);
   const fresh = await timeline.getFileTimeline(repo, 'new.txt');
   assert.deepEqual([fresh.entries, fresh.uncommitted], [[], true]);
-  const gone = await timeline.getFileTimelineDiff(repo, 'new.txt', null, 'gone.txt');
+  const gone = await timeline.getFileTimelineDiff(repo, 'new.txt', null, { repoPath: 'gone.txt' });
   assert.deepEqual([gone.oldContent, gone.newContent], ['', '']);
 });
 

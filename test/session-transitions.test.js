@@ -1356,10 +1356,10 @@ test('an id is claimed in the same step that adds its session to the list, and t
   const hcAdopt = srcPaths.read('src/main/app/hc-adopt.ts');
   const inAdopt = (from, to) => hcAdopt.slice(hcAdopt.indexOf(from), hcAdopt.indexOf(to));
   for (const [where, body, start, call] of [
-    ['launch', inLaunch("ipcMain.handle('open-terminal'", '\n}\n'), 'ptyProcess = spawnSessionPty(',
-      'claimKnownClaudeId(sessionId, session, { resumed: !startFresh });'],
-    ['adoption', inAdopt('async function adoptHcSessions(', '\n  return {'), 'await hcEngine.adopt(',
-      'claimKnownClaudeId(sessionId, session);'],
+    ['launch', inLaunch('async function startSession(', '\n/** One call of open-terminal'), 'startCli(launch, prepared, made)',
+      'deps.claimKnownClaudeId(sessionId, session, { resumed: !launch.startFresh });'],
+    ['adoption', inAdopt('async function pickUp(', 'async function adoptHcSessions('), 'await hcEngine.adopt(',
+      'claimKnownClaudeId(get, sessionId, session);'],
   ]) {
     const claim = body.indexOf(call);
     assert.match(body.slice(0, claim), /\n *activeSessions\.set\(sessionId, session\);\n *$/, where);
@@ -1369,11 +1369,11 @@ test('an id is claimed in the same step that adds its session to the list, and t
     assert.doesNotMatch(body.slice(started + start.length, claim), /\bawait\b/, `${where}: nothing can run in between`);
   }
   assert.equal((main + openTerminal + hcAdopt).split('activeSessions.set(sessionId, session);').length, 3, 'a session is added only there');
-  const adoption = inAdopt('async function adoptHcSessions(', '\n  return {');
-  assert.match(adoption, /\n {4}const records = await hcEngine\.list\(\);\n {4}claimKeptClaudeIds\(records\);\n {4}for \(const record of records\) \{\n/,
+  const adoption = inAdopt('async function adoptHcSessions(', '\nexport function createHcAdopt(');
+  assert.match(adoption, /\n {2}const records = await hcEngine\.list\(\);\n {2}claimKeptClaudeIds\(get, records\);\n {2}for \(const record of records\) \{\n/,
     'the known ids are claimed from the same list, before anything else is waited for');
   assert.equal((main + hcAdopt).split('hcEngine.list()').length, 2, 'the list is asked for once');
-  assert.match(hcAdopt, /\n {2}function claimKeptClaudeIds\(records: [^)]*\): void \{\n/, 'it waits for nothing: not async');
+  assert.match(hcAdopt, /\nfunction claimKeptClaudeIds\(.*\): void \{\n/, 'it waits for nothing: not async');
   assert.equal(main.split('sessionTransitions.init(').length, 2);
   assert.ok(main.includes('\nsessionTransitions.init('), 'while main.js loads, before any session is added');
 });

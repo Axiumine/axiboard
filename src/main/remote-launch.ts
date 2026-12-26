@@ -100,25 +100,98 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
   if (trusted?.continueFrom) options.continueFrom = trusted.continueFrom;
 }
 
-export function createSessionLauncher({ openTerminal, effectiveSettings, sessionConfig, getCachedSession, activeSessions, onLaunched = () => {}, resolveScheduleLaunch = () => null }: SessionLauncherDeps): {
+/** The folder's defaults for every option any CLI reads, as the window resolves them. */
+function folderDefaults(deps: SessionLauncherDeps, projectPath: string): SessionOptions {
+  const { sessionConfig } = deps;
+  const effective = deps.effectiveSettings(projectPath) || {};
+  const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap(runtime =>
+    sessionConfig.fieldsFor(runtime).map(field => field.key)));
+  return Object.fromEntries([...keys].filter(key => sessionConfig.own(effective, key)).map(key => [key, effective[key]]));
+}
+
+function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
+  for (const [key, session] of activeSessions) {
+    if (!session.exited && (key === sessionId || session.realSessionId === sessionId)) return true;
+  }
+  return false;
+}
+
+/** What the terminal is opened with, or the answer when nothing is. */
+type Planned =
+  | { sessionId: string; projectPath: string; isNew: boolean; options: SessionOptions }
+  | { result: LaunchResult };
+
+/** A session gone on with: resumed under its own id, or forked under a new one. */
+function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
+  const row = deps.getCachedSession(spec.sessionId);
+  if (!row || spec.sessionId === undefined) return { result: { error: 'Session not found' } };
+  const projectPath = row.projectPath;
+  const options = { ...(spec.options || folderDefaults(deps, projectPath)) };
+  if (row.runtime) options.runtime = row.runtime;
+  if (spec.mode === 'resume') {
+    if (isRunning(deps.activeSessions, spec.sessionId)) return { result: { sessionId: spec.sessionId, alreadyRunning: true } };
+    return { sessionId: spec.sessionId, projectPath, isNew: false, options };
+  }
+  options.forkFrom = spec.sessionId;
+  return { sessionId: crypto.randomUUID(), projectPath, isNew: true, options };
+}
+
+/** The options of a new session's CLI, or of a plain terminal. */
+function cliOptions(deps: SessionLauncherDeps, spec: LaunchSpec, projectPath: string): SessionOptions {
+  if (spec.runtime === 'terminal') return { type: 'terminal' };
+  const options: SessionOptions = { ...(spec.options || folderDefaults(deps, projectPath)), runtime: spec.runtime || 'claude' };
+  if (spec.scheduleId) options.scheduleId = spec.scheduleId;
+  return options;
+}
+
+function startingNew(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
+  if (!spec.projectPath) return { result: { error: 'A new session needs a folder' } };
+  const projectPath = spec.projectPath;
+  const sessionId = crypto.randomUUID();
+  const options = cliOptions(deps, spec, projectPath);
+  if (spec.projectId) {
+    options.projectId = spec.projectId;
+    if (spec.trackId) options.trackId = spec.trackId;
+    // The project page links the item to the session, as from the window.
+    if (spec.planItem && options.type !== 'terminal') options.planItem = spec.planItem;
+  }
+  return { sessionId, projectPath, isNew: true, options };
+}
+
+function planned(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
+  if (spec.mode === 'resume' || spec.mode === 'fork') return goingOn(deps, spec);
+  if (spec.mode === 'new') return startingNew(deps, spec);
+  return { result: { error: `Unknown launch mode: ${spec.mode}` } };
+}
+
+/** What every session started from here gets, whatever its mode. */
+function finishOptions(options: SessionOptions, spec: LaunchSpec, trusted: TrustedLaunch | null, isNew: boolean): void {
+  if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
+  applyTrusted(options, trusted, isNew);
+
+  // Nobody may be at the desktop to review a diff: Claude asks for
+  // permission in the terminal instead, where the phone can answer.
+  // Nor to answer the desktop's question about trusting attached folders:
+  // Claude's own question shows in the terminal the phone sees.
+  if (options.type !== 'terminal') {
+    options.mcpEmulation = false;
+    options.unattended = true;
+  }
+}
+
+/** The id of the open session: another launch may have been faster, and its session may have another id by now. */
+function openedAs(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string, openBefore: Set<OpenSession>, reattached: boolean | undefined): string {
+  const [openId] = (reattached && (findOpenSession(activeSessions, sessionId, openBefore) as [string, OpenSession] | null)) || ([sessionId] as const);
+  return openId;
+}
+
+export function createSessionLauncher(deps: SessionLauncherDeps): {
   launch(spec: LaunchSpec, trusted?: TrustedLaunch): Promise<LaunchResult>;
   runSchedule(scheduleId: string): Promise<LaunchResult>;
   defaultOptions(projectPath: string): SessionOptions;
 } {
-  /** The folder's defaults for every option any CLI reads, as the window resolves them. */
-  function defaultOptions(projectPath: string): SessionOptions {
-    const effective = effectiveSettings(projectPath) || {};
-    const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap(runtime =>
-      sessionConfig.fieldsFor(runtime).map(field => field.key)));
-    return Object.fromEntries([...keys].filter(key => sessionConfig.own(effective, key)).map(key => [key, effective[key]]));
-  }
-
-  function isRunning(sessionId: string | undefined): boolean {
-    for (const [key, session] of activeSessions) {
-      if (!session.exited && (key === sessionId || session.realSessionId === sessionId)) return true;
-    }
-    return false;
-  }
+  const { activeSessions, sessionConfig, onLaunched = () => {}, resolveScheduleLaunch = () => null } = deps;
+  const defaultOptions = (projectPath: string): SessionOptions => folderDefaults(deps, projectPath);
 
   /**
    * spec: { mode: 'new'|'resume'|'fork', sessionId (resume, fork), projectPath,
@@ -133,65 +206,15 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
    * make a session look like another's child.
    */
   async function launch(spec: LaunchSpec, trusted: TrustedLaunch | null = {}): Promise<LaunchResult> {
-    const mode = spec.mode;
-    let sessionId: string;
-    let projectPath: string;
-    let isNew: boolean;
-    let options: SessionOptions;
-
-    if (mode === 'resume' || mode === 'fork') {
-      const row = getCachedSession(spec.sessionId);
-      if (!row || spec.sessionId === undefined) return { error: 'Session not found' };
-      projectPath = row.projectPath;
-      options = { ...(spec.options || defaultOptions(projectPath)) };
-      if (row.runtime) options.runtime = row.runtime;
-      if (mode === 'resume') {
-        if (isRunning(spec.sessionId)) return { sessionId: spec.sessionId, alreadyRunning: true };
-        sessionId = spec.sessionId;
-        isNew = false;
-      } else {
-        sessionId = crypto.randomUUID();
-        isNew = true;
-        options.forkFrom = spec.sessionId;
-      }
-    } else if (mode === 'new') {
-      if (!spec.projectPath) return { error: 'A new session needs a folder' };
-      projectPath = spec.projectPath;
-      sessionId = crypto.randomUUID();
-      isNew = true;
-      if (spec.runtime === 'terminal') {
-        options = { type: 'terminal' };
-      } else {
-        options = { ...(spec.options || defaultOptions(projectPath)), runtime: spec.runtime || 'claude' };
-        if (spec.scheduleId) options.scheduleId = spec.scheduleId;
-      }
-      if (spec.projectId) {
-        options.projectId = spec.projectId;
-        if (spec.trackId) options.trackId = spec.trackId;
-        // The project page links the item to the session, as from the window.
-        if (spec.planItem && options.type !== 'terminal') options.planItem = spec.planItem;
-      }
-    } else {
-      return { error: `Unknown launch mode: ${mode}` };
-    }
-
-    if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
-    applyTrusted(options, trusted, isNew);
-
-    // Nobody may be at the desktop to review a diff: Claude asks for
-    // permission in the terminal instead, where the phone can answer.
-    // Nor to answer the desktop's question about trusting attached folders:
-    // Claude's own question shows in the terminal the phone sees.
-    if (options.type !== 'terminal') {
-      options.mcpEmulation = false;
-      options.unattended = true;
-    }
+    const plan = planned(deps, spec);
+    if ('result' in plan) return plan.result;
+    const { sessionId, projectPath, isNew, options } = plan;
+    finishOptions(options, spec, trusted, isNew);
 
     const openBefore = new Set(activeSessions.values());
-    const result = await withSetup(sessionId, trusted?.setup, () => openTerminal(sessionId, projectPath, isNew, options));
+    const result = await withSetup(sessionId, trusted?.setup, () => deps.openTerminal(sessionId, projectPath, isNew, options));
     if (!result?.ok) return { error: result?.error || 'Could not start the session' };
-    // Another launch was faster. Its session may have another id by now.
-    const [openId] = (result.reattached && (findOpenSession(activeSessions, sessionId, openBefore) as [string, OpenSession] | null)) || [sessionId];
+    const openId = openedAs(activeSessions, sessionId, openBefore, result.reattached);
     onLaunched(openId);
     return { sessionId: openId, ...(result.reattached && { alreadyRunning: true }) };
   }
@@ -202,7 +225,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
     if (!resolved || resolved.error) return { error: resolved?.error || 'Schedule not found' };
     const { schedule, target } = resolved;
     const runtime = resolved.runtime || 'claude';
-    const options = sessionConfig.resolveOptions(runtime, effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
+    const options = sessionConfig.resolveOptions(runtime, deps.effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
     return launch({
       mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId,
       runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options,

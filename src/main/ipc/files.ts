@@ -45,7 +45,7 @@ export interface FilesDeps {
   readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
   stagedVersion(filePath: unknown): Promise<unknown>;
   listProjectDirectory(projectPath: unknown, relativePath: unknown): unknown;
-  manageProjectEntry(projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown, options: {
+  manageProjectEntry(projectPath: unknown, relativePath: unknown, request: { action: unknown; newName?: unknown }, options: {
     shell: Shell;
     confirmTrash(filePath: string, isDirectory: boolean): Promise<boolean>;
   }): Promise<Done>;
@@ -60,10 +60,10 @@ export interface FilesDeps {
   FileSelection: { trashQuestion(entries: unknown, options: { platform: string }): TrashQuestion };
   createProjectEntry(projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown): Done;
   duplicateProjectEntry(projectPath: unknown, relativePath: unknown): Promise<Done>;
-  pasteProjectEntry(sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown): Promise<Done>;
+  pasteProjectEntry(source: { projectPath: unknown; relativePath: unknown }, target: { projectPath: unknown; folderRelative: unknown }, mode: unknown): Promise<Done>;
   fileTimeline: {
     getFileTimeline(projectPath: unknown, relativePath: unknown): Done;
-    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown): Done;
+    getFileTimelineDiff(projectPath: unknown, relativePath: unknown, hash: unknown, names: { repoPath?: unknown; oldPath?: unknown }): Done;
     getFileAtCommit(projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown): Done;
   };
   resolveProjectEntry(root: unknown, relativePath?: string): { root: string; resolved: string };
@@ -96,8 +96,135 @@ function registerSearch(ipcMain: IpcMainLike, get: () => FilesDeps): void {
   ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
 }
 
-export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
-  ipcMain.handle('mcp-diff-response', (_event: unknown, sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown) =>
+/** Moves one entry of a project to the Trash after a question, renames it, or does the other `action` to it. */
+async function manageEntry(get: () => FilesDeps, ...[projectPath, relativePath, action, newName]: [projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown]): Promise<object> {
+  const { manageProjectEntry, shell, dialog, mainWindow, path, drafts } = get();
+  try {
+    const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, {
+      shell,
+      confirmTrash: async (filePath, isDirectory) => {
+        const destination = process.platform === 'win32' ? 'Recycle Bin' : 'Trash';
+        const choice = await dialog.showMessageBox(mainWindow, {
+          type: 'question',
+          message: `Move "${path.basename(filePath)}" to the ${destination}?`,
+          detail: `${isDirectory ? 'The folder and its contents' : 'The file'} can be restored from the ${destination}. Open previews of this item will close; unsaved edits will be discarded.`,
+          buttons: ['Cancel', `Move to ${destination}`], defaultId: 0, cancelId: 0,
+          noLink: true,
+        });
+        return choice.response === 1;
+      },
+    });
+    drafts.follow(result);
+    return { ok: true, ...result };
+  } catch (err) {
+    return { ok: false, error: messageIn(err) };
+  }
+}
+
+/** Several ticked entries of the Files tab to the Trash, after one question asked over the window that asked (a project window too). */
+async function trashEntries(get: () => FilesDeps, event: IpcEvent | null | undefined, projectPath: unknown, relativePaths: unknown): Promise<object> {
+  const { BrowserWindow, mainWindow, trashProjectEntries, shell, FileSelection, dialog, drafts } = get();
+  try {
+    const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+    const win = sender && !sender.isDestroyed() ? sender : mainWindow;
+    const result = await trashProjectEntries(projectPath, relativePaths, {
+      shell,
+      confirm: async (entries) => {
+        const question = FileSelection.trashQuestion(entries, { platform: process.platform });
+        const choice = await dialog.showMessageBox(win, {
+          type: 'question',
+          message: question.title,
+          detail: question.detail,
+          buttons: ['Cancel', question.confirm], defaultId: 0, cancelId: 0,
+          noLink: true,
+        });
+        return choice.response === 1;
+      },
+    });
+    drafts.follow(result);
+    return { ok: true, ...result };
+  } catch (err) {
+    return { ok: false, error: messageIn(err) };
+  }
+}
+
+/** A handler of the explorer: what `fn` answers with ok, or why it could not. */
+const explorerAction = <A extends unknown[]>(fn: (...args: A) => Done | Promise<Done>) => async (_event: unknown, ...args: A) => {
+  try {
+    return { ok: true, ...await fn(...args) };
+  } catch (err) {
+    return { ok: false, error: messageIn(err) };
+  }
+};
+
+/** The Files tab's explorer: new file or folder, duplicate, paste a copied or cut entry, and a file's timeline. */
+function registerExplorer(ipcMain: IpcMainLike, get: () => FilesDeps): void {
+  ipcMain.handle('create-project-entry', explorerAction((projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown) => get().createProjectEntry(projectPath, folderRelative, name, kind)));
+  ipcMain.handle('duplicate-project-entry', explorerAction((projectPath: unknown, relativePath: unknown) => get().duplicateProjectEntry(projectPath, relativePath)));
+  ipcMain.handle('paste-project-entry', explorerAction(async (...[sourcePath, sourceRelative, targetPath, targetRelative, mode]: [sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown]) => {
+    const { pasteProjectEntry, drafts } = get();
+    const result = await pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode);
+    drafts.follow(result);
+    return result;
+  }));
+  ipcMain.handle('get-file-timeline', explorerAction((projectPath: unknown, relativePath: unknown) => get().fileTimeline.getFileTimeline(projectPath, relativePath)));
+  ipcMain.handle('get-file-timeline-diff', explorerAction((...[projectPath, relativePath, hash, repoPath, oldPath]: [projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown]) =>
+    get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })));
+  ipcMain.handle('get-file-at-commit', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown) => get().fileTimeline.getFileAtCommit(projectPath, relativePath, hash, repoPath)));
+}
+
+/** The file of a project to open: only an existing file, inside the project's folder. */
+function fileToOpen({ path, resolveProjectEntry, fs }: FilesDeps, filePath: unknown, projectRoot: unknown): string {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('File path must be absolute');
+  const root = resolveProjectEntry(projectRoot).root;
+  const { resolved } = resolveProjectEntry(root, path.relative(root, fs.realpathSync(filePath)));
+  if (!fs.statSync(resolved).isFile()) throw new Error('Not a file');
+  return resolved;
+}
+
+/** The application the user picks, or null when they cancel. */
+async function pickApplication({ path, dialog, mainWindow }: FilesDeps, resolved: string): Promise<string | null> {
+  const picked = await dialog.showOpenDialog(mainWindow, {
+    title: `Open ${path.basename(resolved)} with`,
+    defaultPath: '/Applications',
+    buttonLabel: 'Open',
+    properties: ['openFile'],
+    filters: [{ name: 'Applications', extensions: ['app'] }],
+  });
+  if (picked.canceled) return null;
+  return picked.filePaths[0] || null;
+}
+
+const isApplication = ({ path, fs }: FilesDeps, app: unknown): app is string =>
+  typeof app === 'string' && path.isAbsolute(app) && /\.app$/i.test(app) && fs.existsSync(app);
+
+function openIn({ execFile }: FilesDeps, app: string, resolved: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    execFile('open', ['-a', app, resolved], (err, _stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
+  });
+}
+
+/**
+ * "Open With…": a file of a project in an application the user picks (macOS),
+ * or in the one given (a recent pick). Only an existing file, only an .app.
+ */
+async function openWithApp(get: () => FilesDeps, filePath: unknown, projectRoot: unknown, appPath: unknown): Promise<Done> {
+  const deps = get();
+  if (process.platform !== 'darwin') throw new Error('Open With is only available on macOS');
+  const resolved = fileToOpen(deps, filePath, projectRoot);
+  let app = appPath;
+  if (!app) {
+    app = await pickApplication(deps, resolved);
+    if (!app) return { cancelled: true };
+  }
+  if (!isApplication(deps, app)) throw new Error('Not an application');
+  await openIn(deps, app, resolved);
+  return { appPath: app, appName: deps.path.basename(app, '.app') };
+}
+
+/** What the viewer panels and the terminals use: a diff answered, references resolved, a file opened, shared or read. */
+function registerViewers(ipcMain: IpcMainLike, get: () => FilesDeps): void {
+  ipcMain.handle('mcp-diff-response', (_event: unknown, ...[sessionId, diffId, action, editedContent]: [sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown]) =>
     get().resolvePendingDiff(sessionId, diffId, action, editedContent));
 
   ipcMain.handle('resolve-terminal-files', (_event: unknown, references: unknown, context: unknown) => get().resolveTerminalFiles(references, context));
@@ -130,6 +257,10 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
 
   // What the file editor marks changed lines against: git's staged copy, or null.
   ipcMain.handle('get-file-change-base', async (_event: unknown, filePath: unknown) => ({ base: await get().stagedVersion(filePath) }));
+}
+
+export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
+  registerViewers(ipcMain, get);
 
   ipcMain.handle('list-project-directory', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { listProjectDirectory } = get();
@@ -140,105 +271,14 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }
   });
 
-  ipcMain.handle('manage-project-entry', async (_event: unknown, projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown) => {
-    const { manageProjectEntry, shell, dialog, mainWindow, path, drafts } = get();
-    try {
-      const result = await manageProjectEntry(projectPath, relativePath, action, newName, {
-        shell,
-        confirmTrash: async (filePath, isDirectory) => {
-          const destination = process.platform === 'win32' ? 'Recycle Bin' : 'Trash';
-          const choice = await dialog.showMessageBox(mainWindow, {
-            type: 'question',
-            message: `Move "${path.basename(filePath)}" to the ${destination}?`,
-            detail: `${isDirectory ? 'The folder and its contents' : 'The file'} can be restored from the ${destination}. Open previews of this item will close; unsaved edits will be discarded.`,
-            buttons: ['Cancel', `Move to ${destination}`], defaultId: 0, cancelId: 0,
-            noLink: true,
-          });
-          return choice.response === 1;
-        },
-      });
-      drafts.follow(result);
-      return { ok: true, ...result };
-    } catch (err) {
-      return { ok: false, error: messageIn(err) };
-    }
-  });
+  ipcMain.handle('manage-project-entry', (_event: unknown, ...[projectPath, relativePath, action, newName]: [projectPath: unknown, relativePath: unknown, action: unknown, newName: unknown]) =>
+    manageEntry(get, projectPath, relativePath, action, newName));
 
-  // Several ticked entries of the Files tab to the Trash, after one question
-  // asked over the window that asked (a project window too).
-  ipcMain.handle('trash-project-entries', async (event: IpcEvent | null | undefined, projectPath: unknown, relativePaths: unknown) => {
-    const { BrowserWindow, mainWindow, trashProjectEntries, shell, FileSelection, dialog, drafts } = get();
-    try {
-      const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
-      const win = sender && !sender.isDestroyed() ? sender : mainWindow;
-      const result = await trashProjectEntries(projectPath, relativePaths, {
-        shell,
-        confirm: async (entries) => {
-          const question = FileSelection.trashQuestion(entries, { platform: process.platform });
-          const choice = await dialog.showMessageBox(win, {
-            type: 'question',
-            message: question.title,
-            detail: question.detail,
-            buttons: ['Cancel', question.confirm], defaultId: 0, cancelId: 0,
-            noLink: true,
-          });
-          return choice.response === 1;
-        },
-      });
-      drafts.follow(result);
-      return { ok: true, ...result };
-    } catch (err) {
-      return { ok: false, error: messageIn(err) };
-    }
-  });
+  ipcMain.handle('trash-project-entries', (event: IpcEvent | null | undefined, projectPath: unknown, relativePaths: unknown) =>
+    trashEntries(get, event, projectPath, relativePaths));
 
-  // The Files tab's explorer: new file or folder, duplicate, paste a copied or cut entry.
-  const explorerAction = <A extends unknown[]>(fn: (...args: A) => Done | Promise<Done>) => async (_event: unknown, ...args: A) => {
-    try {
-      return { ok: true, ...await fn(...args) };
-    } catch (err) {
-      return { ok: false, error: messageIn(err) };
-    }
-  };
-  ipcMain.handle('create-project-entry', explorerAction((projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown) => get().createProjectEntry(projectPath, folderRelative, name, kind)));
-  ipcMain.handle('duplicate-project-entry', explorerAction((projectPath: unknown, relativePath: unknown) => get().duplicateProjectEntry(projectPath, relativePath)));
-  ipcMain.handle('paste-project-entry', explorerAction(async (sourcePath: unknown, sourceRelative: unknown, targetPath: unknown, targetRelative: unknown, mode: unknown) => {
-    const { pasteProjectEntry, drafts } = get();
-    const result = await pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode);
-    drafts.follow(result);
-    return result;
-  }));
-  ipcMain.handle('get-file-timeline', explorerAction((projectPath: unknown, relativePath: unknown) => get().fileTimeline.getFileTimeline(projectPath, relativePath)));
-  ipcMain.handle('get-file-timeline-diff', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown, oldPath: unknown) => get().fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, repoPath, oldPath)));
-  ipcMain.handle('get-file-at-commit', explorerAction((projectPath: unknown, relativePath: unknown, hash: unknown, repoPath: unknown) => get().fileTimeline.getFileAtCommit(projectPath, relativePath, hash, repoPath)));
-
-  // "Open With…": a file of a project in an application the user picks (macOS),
-  // or in the one given (a recent pick). Only an existing file, only an .app.
-  ipcMain.handle('open-file-with-app', explorerAction(async (filePath: unknown, projectRoot: unknown, appPath: unknown) => {
-    const { path, resolveProjectEntry, fs, dialog, mainWindow, execFile } = get();
-    if (process.platform !== 'darwin') throw new Error('Open With is only available on macOS');
-    if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('File path must be absolute');
-    const root = resolveProjectEntry(projectRoot).root;
-    const { resolved } = resolveProjectEntry(root, path.relative(root, fs.realpathSync(filePath)));
-    if (!fs.statSync(resolved).isFile()) throw new Error('Not a file');
-    let app = appPath;
-    if (!app) {
-      const picked = await dialog.showOpenDialog(mainWindow, {
-        title: `Open ${path.basename(resolved)} with`,
-        defaultPath: '/Applications',
-        buttonLabel: 'Open',
-        properties: ['openFile'],
-        filters: [{ name: 'Applications', extensions: ['app'] }],
-      });
-      if (picked.canceled || !picked.filePaths[0]) return { cancelled: true };
-      app = picked.filePaths[0];
-    }
-    if (typeof app !== 'string' || !path.isAbsolute(app) || !/\.app$/i.test(app) || !fs.existsSync(app)) throw new Error('Not an application');
-    await new Promise<void>((resolve, reject) => {
-      execFile('open', ['-a', app, resolved], (err, _stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
-    });
-    return { appPath: app, appName: path.basename(app, '.app') };
-  }));
+  registerExplorer(ipcMain, get);
+  ipcMain.handle('open-file-with-app', explorerAction((filePath: unknown, projectRoot: unknown, appPath: unknown) => openWithApp(get, filePath, projectRoot, appPath)));
 
   registerSearch(ipcMain, get);
 

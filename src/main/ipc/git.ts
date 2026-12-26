@@ -52,7 +52,7 @@ function registerGitTab(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrapper
   ipcMain.handle('get-project-git-commit-message', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitCommitMessage(id, String(folderPath || ''))));
   ipcMain.handle('stage-project-git-lines', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
     const [filePath, side, diffId, lines] = rest;
-    return get().projects.stageProjectGitLines(id, String(folderPath || ''), filePath, side, String(diffId || ''), Array.isArray(lines) ? lines : []);
+    return get().projects.stageProjectGitLines(id, String(folderPath || ''), { filePath, side, diffId: String(diffId || ''), lines: Array.isArray(lines) ? lines : [] });
   }));
   // Untracked files go to the Trash; the window and the phone ask before calling.
   ipcMain.handle('discard-project-git-files', guarded((id: unknown, folderPath: unknown, paths: unknown) => {
@@ -63,7 +63,7 @@ function registerGitTab(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrapper
   ipcMain.handle('read-project-git-edit-file', guarded((id: unknown, folderPath: unknown, filePath: unknown) => get().projects.readProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''))));
   ipcMain.handle('save-project-git-edit-file', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
     const [filePath, content, version] = rest;
-    return get().projects.saveProjectGitEditFile(id, String(folderPath || ''), String(filePath || ''), content, version);
+    return get().projects.saveProjectGitEditFile(id, String(folderPath || ''), { filePath: String(filePath || ''), content, version });
   }));
   ipcMain.handle('get-folder-git-status', guarded((folderPath: unknown) => get().projects.folderGitInfo(String(folderPath || ''))));
   ipcMain.handle('get-folder-repo-url', guarded((folderPath: unknown) => get().repoWebUrl.folderWebUrl(String(folderPath || ''))));
@@ -82,7 +82,7 @@ function registerGitGraph(ipcMain: IpcMainLike, { guarded }: Wrappers, get: () =
   ipcMain.handle('get-git-graph-file-at-revision', guarded((id: unknown, folderPath: unknown, rev: unknown, filePath: unknown) => get().projects.projectGitGraphFileAtRevision(id, String(folderPath || ''), rev, filePath)));
   ipcMain.handle('get-git-graph-file-diff-between', guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
     const [fromRev, toRevOrNull, filePath] = rest;
-    return get().projects.projectGitGraphFileDiffBetween(id, String(folderPath || ''), fromRev, toRevOrNull, filePath);
+    return get().projects.projectGitGraphFileDiffBetween(id, String(folderPath || ''), { fromRev, toRevOrNull, filePath });
   }));
   ipcMain.handle('get-git-graph-repo-config', guarded((id: unknown, folderPath: unknown) => get().projects.projectGitGraphRepoConfig(id, String(folderPath || ''))));
   ipcMain.handle('set-git-graph-repo-config', guarded((id: unknown, folderPath: unknown, patch: unknown) => get().projects.setProjectGitGraphRepoConfig(id, String(folderPath || ''), patch || {})));

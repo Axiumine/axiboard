@@ -287,12 +287,12 @@ export function resolveOptions(config: { options: PrettierOptions; dir: string }
 
 // ── The formatter ───────────────────────────────────────────────────
 
-export function createFormatter({ folderOf, log = console, appPrettier = null }: FormatterOptions) {
-  const projectPrettiers = new Map<string, Prettier>(); // resolved path → module
-  let app: AppPrettier | null = null;
+type Indentation = NonNullable<FormatRequest['indentation']>;
 
-  /** The project's Prettier for a file in `folder`, or null. */
-  async function projectPrettier(filePath: string, folder: string): Promise<Prettier | null> {
+/** The project's Prettier for a file in `folder`, or null; each module is loaded once. */
+function projectPrettierLoader(): (filePath: string, folder: string) => Promise<Prettier | null> {
+  const projectPrettiers = new Map<string, Prettier>(); // resolved path → module
+  return async (filePath, folder) => {
     let resolved: string;
     try {
       resolved = createRequire(path.join(path.dirname(filePath), 'noop.js')).resolve('prettier');
@@ -305,9 +305,13 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
     const prettier = await importPrettier(resolved);
     projectPrettiers.set(resolved, prettier);
     return prettier;
-  }
+  };
+}
 
-  function appModules(names: string[]) {
+/** The app's Prettier with the plugins of `names`, each loaded the first time. */
+function appModulesLoader(appPrettier: AppPrettier | null) {
+  let app: AppPrettier | null = null;
+  return (names: string[]) => {
     if (!app) app = appPrettier || { standalone: require('prettier/standalone') as AppPrettier['standalone'], plugins: {} };
     const loaded: AppPrettier = app;
     const plugins = names.map((name) => {
@@ -315,7 +319,59 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
       return loaded.plugins[name];
     });
     return { format: loaded.standalone.format, plugins };
+  };
+}
+
+async function formatByProject(prettier: Prettier, folder: string, { filePath, text }: FormatRequest, rangeOptions: PrettierOptions): Promise<FormatResult> {
+  const ignorePath = path.join(folder, '.prettierignore');
+  const info = await prettier.getFileInfo(filePath, { ignorePath: fs.existsSync(ignorePath) ? ignorePath : undefined });
+  if (info.ignored) return { ignored: true, message: 'Ignored by .prettierignore' };
+  if (!info.inferredParser) return { unsupported: true };
+  const options = (await prettier.resolveConfig(filePath, { editorconfig: true })) || {};
+  const formatted = await prettier.format(text, { ...options, filepath: filePath, ...rangeOptions });
+  return { formatted, by: 'project' };
+}
+
+/** Whether the .prettierignore of `dir` names the file; no, when there is none to read. */
+function ignoredIn(dir: string, filePath: string): boolean {
+  try {
+    const lines = fs.readFileSync(path.join(dir, '.prettierignore'), 'utf8').split(/\r?\n/);
+    const rel = path.relative(dir, filePath).split(path.sep).join('/');
+    return ignoreMatcher(lines)(rel);
+  } catch {
+    return false;
   }
+}
+
+/** The app's Prettier options of a file: the editor's own only where nothing configures them. */
+function appOptions(config: Extract<DataConfigResult, { dir: string }> | null, filePath: string, top: string | null, editor: { indentation: Indentation; eol: string }): PrettierOptions {
+  const fromEditorconfig = editorconfigOptions(filePath, top);
+  const fromEditor: PrettierOptions = config || Object.keys(fromEditorconfig).length ? {} : {
+    useTabs: !editor.indentation.insertSpaces,
+    tabWidth: editor.indentation.size,
+    endOfLine: editor.eol === '\r\n' ? 'crlf' : 'lf',
+  };
+  return { ...fromEditor, ...fromEditorconfig, ...(config ? resolveOptions(config, filePath) : {}) };
+}
+
+async function formatByApp(appModules: ReturnType<typeof appModulesLoader>, { filePath, text, indentation = { insertSpaces: true, size: 2 }, eol = '\n' }: FormatRequest, folder: string | null, rangeOptions: PrettierOptions): Promise<FormatResult> {
+  const parser = appParserFor(filePath);
+  if (!parser) return { unsupported: true };
+  const top = folder || null;
+  const config = dataConfig(filePath, top);
+  if (config && 'code' in config) {
+    return { error: 'code-config', message: `The project's Prettier configuration is code (${path.basename(config.code)}): install the project's dependencies to use its own Prettier` };
+  }
+  if (ignoredIn(top || path.dirname(filePath), filePath)) return { ignored: true, message: 'Ignored by .prettierignore' };
+  const options = appOptions(config, filePath, top, { indentation, eol });
+  const { format: run, plugins } = appModules(parser.plugins);
+  const formatted = await run(text, { ...options, parser: parser.parser, plugins, ...rangeOptions });
+  return { formatted, by: 'app' };
+}
+
+export function createFormatter({ folderOf, log = console, appPrettier = null }: FormatterOptions) {
+  const projectPrettier = projectPrettierLoader();
+  const appModules = appModulesLoader(appPrettier);
 
   /**
    * Format `text` of `filePath` ({ from, to } for a selection). `indentation`
@@ -323,47 +379,17 @@ export function createFormatter({ folderOf, log = console, appPrettier = null }:
    * configures them. Returns { formatted, by: 'project' | 'app' },
    * { ignored }, { unsupported } or { error }.
    */
-  async function format({ filePath, text, range = null, indentation = { insertSpaces: true, size: 2 }, eol = '\n' }: FormatRequest): Promise<FormatResult> {
+  async function format(request: FormatRequest): Promise<FormatResult> {
+    const { filePath, range = null } = request;
     const place = folderOf(filePath);
     const folder = place ? place.folder : null;
-    const rangeOptions = range ? { rangeStart: range.from, rangeEnd: range.to } : {};
+    const rangeOptions: PrettierOptions = range ? { rangeStart: range.from, rangeEnd: range.to } : {};
 
     if (folder) {
       const prettier = await projectPrettier(filePath, folder);
-      if (prettier) {
-        const ignorePath = path.join(folder, '.prettierignore');
-        const info = await prettier.getFileInfo(filePath, { ignorePath: fs.existsSync(ignorePath) ? ignorePath : undefined });
-        if (info.ignored) return { ignored: true, message: 'Ignored by .prettierignore' };
-        if (!info.inferredParser) return { unsupported: true };
-        const options = (await prettier.resolveConfig(filePath, { editorconfig: true })) || {};
-        const formatted = await prettier.format(text, { ...options, filepath: filePath, ...rangeOptions });
-        return { formatted, by: 'project' };
-      }
+      if (prettier) return formatByProject(prettier, folder, request, rangeOptions);
     }
-
-    const parser = appParserFor(filePath);
-    if (!parser) return { unsupported: true };
-    const top = folder || null;
-    const config = dataConfig(filePath, top);
-    if (config && 'code' in config) {
-      return { error: 'code-config', message: `The project's Prettier configuration is code (${path.basename(config.code)}): install the project's dependencies to use its own Prettier` };
-    }
-    const ignoreDir = top || path.dirname(filePath);
-    try {
-      const lines = fs.readFileSync(path.join(ignoreDir, '.prettierignore'), 'utf8').split(/\r?\n/);
-      const rel = path.relative(ignoreDir, filePath).split(path.sep).join('/');
-      if (ignoreMatcher(lines)(rel)) return { ignored: true, message: 'Ignored by .prettierignore' };
-    } catch {}
-    const fromEditorconfig = editorconfigOptions(filePath, top);
-    const fromEditor: PrettierOptions = config || Object.keys(fromEditorconfig).length ? {} : {
-      useTabs: !indentation.insertSpaces,
-      tabWidth: indentation.size,
-      endOfLine: eol === '\r\n' ? 'crlf' : 'lf',
-    };
-    const options = { ...fromEditor, ...fromEditorconfig, ...(config ? resolveOptions(config, filePath) : {}) };
-    const { format: run, plugins } = appModules(parser.plugins);
-    const formatted = await run(text, { ...options, parser: parser.parser, plugins, ...rangeOptions });
-    return { formatted, by: 'app' };
+    return formatByApp(appModules, request, folder, rangeOptions);
   }
 
   return {

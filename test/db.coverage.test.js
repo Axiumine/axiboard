@@ -49,8 +49,8 @@ test('the session cache says when it has sessions, takes an AI title for one run
     ]);
     assert.deepEqual(db.searchByType('plan', 'body words').map(hit => hit.id), ['p1']);
     db.updateSearchTitle('p1', 'plan', 'New title');
-    assert.equal(db.searchByType('plan', 'New title', 50, true).length, 1);
-    assert.equal(db.searchByType('plan', 'Old title', 50, true).length, 0);
+    assert.equal(db.searchByType('plan', 'New title', { titleOnly: true }).length, 1);
+    assert.equal(db.searchByType('plan', 'Old title', { titleOnly: true }).length, 0);
     db.deleteSearchType('plan');
     assert.deepEqual(db.searchByType('plan', 'body words'), []);
     assert.deepEqual(db.searchByType('memory', 'body words').map(hit => hit.id), ['m1'], 'another type stays');

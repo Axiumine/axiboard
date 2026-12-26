@@ -42,90 +42,99 @@ export interface ProjectsWatcherDeps {
   console: Pick<Console, 'error'>;
 }
 
-export function createProjectsWatcher(get: () => ProjectsWatcherDeps) {
-  function startProjectsWatcher(): void {
-    const { PROJECTS_DIR, claudeRoots } = get();
-    for (const root of claudeRoots ? claudeRoots() : [PROJECTS_DIR]) watchRoot(root);
+type GetDeps = () => ProjectsWatcherDeps;
+
+/**
+ * The folder, under its root, that a change is about: only .jsonl changes and a top-level folder added or removed.
+ * `filename` is relative, e.g. "folder-name/sessions-index.json" or "folder-name/abc.jsonl".
+ */
+function changedFolder(filename: string, separator: string): string | null {
+  const parts = filename.split(separator);
+  const folder = parts[0];
+  if (!folder || folder === '.git') return null;
+  const basename = parts[parts.length - 1];
+  return parts.length === 1 || basename.endsWith('.jsonl') ? folder : null;
+}
+
+/** Index the folders that changed, and tell the window. */
+function flushChanges(get: GetDeps, pendingFolders: Set<string>): void {
+  const { hasPendingLaunches, claudeHarness, PROJECTS_DIR, resolvePendingLaunches, fs, detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged } = get();
+  const folders = new Set(pendingFolders);
+  pendingFolders.clear();
+
+  // Claim a waiting fork's transcript before indexing it, so the renderer
+  // learns the real id in the same beat the row appears. A Claude fork now
+  // starts with its real id (--fork-session --session-id), so this only
+  // serves forks that an older build started under a temporary id and
+  // herdr-core kept running.
+  if (hasPendingLaunches()) {
+    const candidates: string[] = [];
+    for (const folder of folders) {
+      try { candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder))); } catch {}
+    }
+    resolvePendingLaunches(candidates);
   }
 
-  function watchRoot(root: string): void {
-    const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
-    // An account that has not written a conversation yet has no folder to watch.
-    if (root !== PROJECTS_DIR && fs.mkdirSync) { try { fs.mkdirSync(root, { recursive: true }); } catch {} }
-    if (!fs.existsSync(root)) return;
-    if (!harnessEnabled(DEFAULT_HARNESS)) return;
-    // Another account's folders go by their whole path.
-    const keyOf = (name: string): string => (root === PROJECTS_DIR ? name : path.join(root, name));
+  let changed = false;
+  for (const folder of folders) {
+    const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
+    if (fs.existsSync(folderPath)) {
+      detectSessionTransitions(folder);
+      refreshFolder(folder);
+    } else refreshFolder(folder);
+    changed = true;
+  }
 
-    const pendingFolders = new Set<string>();
-    let debounceTimer: unknown = null;
+  if (changed) {
+    // A transcript folder moved: sessions only, not the projects themselves.
+    notifyRendererProjectsChanged('sessions');
+  }
+}
 
-    function flushChanges() {
-      const { hasPendingLaunches, claudeHarness, PROJECTS_DIR, resolvePendingLaunches, fs, detectSessionTransitions, refreshFolder, notifyRendererProjectsChanged } = get();
-      debounceTimer = null;
-      const folders = new Set(pendingFolders);
-      pendingFolders.clear();
+/** The listener of one root's watcher: what changed is gathered, and flushed half a second after the last change. */
+function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventType: string, filename: string | null) => void {
+  const pendingFolders = new Set<string>();
+  let debounceTimer: unknown = null;
+  const flush = (): void => {
+    debounceTimer = null;
+    flushChanges(get, pendingFolders);
+  };
+  return (_eventType, filename) => {
+    const { path, setTimeout, clearTimeout, console } = get();
+    if (!filename) return;
+    const folder = changedFolder(filename, path.sep);
+    if (folder === null) return;
+    pendingFolders.add(keyOf(folder));
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => { attempt(console, 'projects-watch', 'the pass over the changed folders', flush); }, 500);
+  };
+}
 
-      // Claim a waiting fork's transcript before indexing it, so the renderer
-      // learns the real id in the same beat the row appears. A Claude fork now
-      // starts with its real id (--fork-session --session-id), so this only
-      // serves forks that an older build started under a temporary id and
-      // herdr-core kept running.
-      if (hasPendingLaunches()) {
-        const candidates: string[] = [];
-        for (const folder of folders) {
-          try { candidates.push(...claudeHarness.listTranscripts(claudeFolderPath(PROJECTS_DIR, folder))); } catch {}
-        }
-        resolvePendingLaunches(candidates);
-      }
+function watchRoot(get: GetDeps, root: string): void {
+  const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, setProjectsWatcher, console } = get();
+  // An account that has not written a conversation yet has no folder to watch.
+  if (root !== PROJECTS_DIR && fs.mkdirSync) { try { fs.mkdirSync(root, { recursive: true }); } catch {} }
+  if (!fs.existsSync(root)) return;
+  if (!harnessEnabled(DEFAULT_HARNESS)) return;
+  // Another account's folders go by their whole path.
+  const keyOf = (name: string): string => (root === PROJECTS_DIR ? name : path.join(root, name));
 
-      let changed = false;
-      for (const folder of folders) {
-        const folderPath = claudeFolderPath(PROJECTS_DIR, folder);
-        if (fs.existsSync(folderPath)) {
-          detectSessionTransitions(folder);
-          refreshFolder(folder);
-        } else refreshFolder(folder);
-        changed = true;
-      }
+  try {
+    const projectsWatcher = fs.watch(root, { recursive: true }, gatherChanges(get, keyOf));
+    setProjectsWatcher(projectsWatcher);
 
-      if (changed) {
-        // A transcript folder moved: sessions only, not the projects themselves.
-        notifyRendererProjectsChanged('sessions');
-      }
-    }
+    projectsWatcher.on('error', (err) => {
+      console.error('Projects watcher error:', err);
+    });
+  } catch (err) {
+    console.error('Failed to start projects watcher:', err);
+  }
+}
 
-    try {
-      const projectsWatcher = fs.watch(root, { recursive: true }, (_eventType, filename) => {
-        const { path, setTimeout, clearTimeout, console } = get();
-        if (!filename) return;
-
-        // filename is relative, e.g. "folder-name/sessions-index.json" or "folder-name/abc.jsonl"
-        const parts = filename.split(path.sep);
-        const folder = parts[0];
-        if (!folder || folder === '.git') return;
-
-        // Only care about .jsonl changes or top-level folder add/remove
-        const basename = parts[parts.length - 1];
-        if (parts.length === 1) {
-          pendingFolders.add(keyOf(folder));
-        } else if (basename.endsWith('.jsonl')) {
-          pendingFolders.add(keyOf(folder));
-        } else {
-          return;
-        }
-
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => { attempt(console, 'projects-watch', 'the pass over the changed folders', flushChanges); }, 500);
-      });
-      setProjectsWatcher(projectsWatcher);
-
-      projectsWatcher.on('error', (err) => {
-        console.error('Projects watcher error:', err);
-      });
-    } catch (err) {
-      console.error('Failed to start projects watcher:', err);
-    }
+export function createProjectsWatcher(get: GetDeps) {
+  function startProjectsWatcher(): void {
+    const { PROJECTS_DIR, claudeRoots } = get();
+    for (const root of claudeRoots ? claudeRoots() : [PROJECTS_DIR]) watchRoot(get, root);
   }
 
   return { startProjectsWatcher };

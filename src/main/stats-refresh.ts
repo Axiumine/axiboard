@@ -53,63 +53,76 @@ function selectedTrustOption(output: string): string | undefined {
 // Keep navigation and confirmation in separate writes. Wait for Claude to
 // render the selected Yes before pressing Enter, including on older CLIs that
 // already select Yes. Never confirm an unknown selection.
+function createTrustPrompt(write: (key: string) => void) {
+  let inputTimer: ReturnType<typeof setTimeout> | null | undefined;
+  let output = '';
+  let trustPrompt = false;
+  let moved = false;
+  let confirmed = false;
+
+  function sendAfterRender(key: string, delay: number): void {
+    inputTimer = setTimeout(() => {
+      inputTimer = null;
+      // Recheck in case another render changed the selection while waiting.
+      const selected = selectedTrustOption(stripTerminal(output));
+      if (key === '\r' ? selected !== 'yes' : selected !== 'no') return;
+      if (key === '\r') confirmed = true;
+      else moved = true;
+      output = '';
+      write(key);
+    }, delay);
+  }
+
+  function answer(selected: string | undefined): void {
+    if (inputTimer) return;
+    if (selected === 'no' && !moved) sendAfterRender('\x1b[B', 1000);
+    else if (selected === 'yes') sendAfterRender('\r', moved ? 100 : 1000);
+  }
+
+  /** Takes in what the CLI drew: its text, or null while the trust prompt is being answered. */
+  function read(data: string): string | null {
+    output = (output + data).slice(-65536);
+    const text = stripTerminal(output);
+    if (confirmed) return text;
+    if (/trust[^\r\n]*folder/i.test(text)) trustPrompt = true;
+    if (!trustPrompt) return text;
+    answer(selectedTrustOption(text));
+    return null;
+  }
+
+  return { read, stop: () => { clearTimeout(inputTimer ?? undefined); } };
+}
+
 export function runStatsCommand({ spawn, shell, args, options, timeoutMs = 10000 }: RunStatsCommandOptions): Promise<StatsCommandResult> {
   return new Promise((resolve) => {
     let p: StatsPty | undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
-    let inputTimer: ReturnType<typeof setTimeout> | null | undefined;
-    let output = '';
     let settled = false;
-    let trustPrompt = false;
-    let moved = false;
-    let confirmed = false;
     const subscriptions: Array<Disposable | undefined> = [];
+    const trust = createTrustPrompt((key) => {
+      try { p?.write(key); }
+      catch { finish('Could not confirm the folder trust prompt.'); }
+    });
 
     function finish(error: string | null = null): void {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      clearTimeout(inputTimer ?? undefined);
+      trust.stop();
       for (const subscription of subscriptions) subscription?.dispose();
       try { p?.kill(); } catch {}
       resolve({ error });
     }
 
-    function sendAfterRender(key: string, delay: number): void {
-      inputTimer = setTimeout(() => {
-        inputTimer = null;
-        // Recheck in case another render changed the selection while waiting.
-        const selected = selectedTrustOption(stripTerminal(output));
-        if (key === '\r' ? selected !== 'yes' : selected !== 'no') return;
-        if (key === '\r') confirmed = true;
-        else moved = true;
-        output = '';
-        try { p?.write(key); }
-        catch { finish('Could not confirm the folder trust prompt.'); }
-      }, delay);
-    }
-
     try {
       p = spawn(shell, args, options);
-      timeout = setTimeout(() => finish('Stats refresh timed out.'), timeoutMs);
+      timeout = setTimeout(() => { finish('Stats refresh timed out.'); }, timeoutMs);
       subscriptions.push(p.onData((data: string) => {
         if (settled) return;
-        output = (output + data).slice(-65536);
-        const text = stripTerminal(output);
-        if (!confirmed) {
-          if (/trust[^\r\n]*folder/i.test(text)) trustPrompt = true;
-          if (trustPrompt) {
-            const selected = selectedTrustOption(text);
-            if (!inputTimer) {
-              if (selected === 'no' && !moved) sendAfterRender('\x1b[B', 1000);
-              else if (selected === 'yes') sendAfterRender('\r', moved ? 100 : 1000);
-            }
-            return;
-          }
-        }
-        if (/streak/i.test(text)) finish();
+        const text = trust.read(data);
+        if (text !== null && /streak/i.test(text)) finish();
       }));
-      subscriptions.push(p.onExit(() => finish('Claude exited before stats finished.')));
+      subscriptions.push(p.onExit(() => { finish('Claude exited before stats finished.'); }));
     } catch {
       finish('Could not start Claude to refresh stats.');
     }

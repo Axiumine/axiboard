@@ -12,18 +12,20 @@ import os from 'os';
 import path from 'path';
 import {
   manageProjectEntry, trashProjectEntries, createProjectEntry, duplicateProjectEntry, pasteProjectEntry,
-  checkEntryName, entryExists, resolveTargetFolder,
 } from './file-management';
 import { codeOf, messageOf } from '../common/unknown-values';
 import * as fileTimeline from './file-timeline';
-import { findFilesByName } from './file-name-search';
 import { folderAnswers } from './remote-folder-probe';
-import { FinishedUploads, UPLOAD_ID, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace, partFile, readPiece, writePiece, type ReadPiece } from './file-pieces';
+import { FinishedUploads, readPiece, type ReadPiece } from './file-pieces';
 import * as projectSearch from './project-search';
 import type { ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
 import { saveText } from './versioned-save';
 import { ownWrite } from './agent-setup/own-writes';
+import { locatePath, type LocateResult } from './remote-locate';
+import { uploadProjectFileChunk, type UploadPiece, type UploadResult } from './remote-uploads';
+
+export { uploadProjectFileChunk, type UploadResult, type UploadTarget } from './remote-uploads';
 
 /** The code of a caught error, when it has one. */
 const errorCode = codeOf;
@@ -47,46 +49,6 @@ interface FilesShell {
   showItemInFolder(filePath: string): void;
   openPath(filePath: string): Promise<string> | string;
   trashItem(filePath: string): Promise<void> | void;
-}
-
-/** One piece of an upload, as the phone sends it. */
-interface UploadPiece {
-  upload?: unknown;
-  offset: number;
-  base64?: string;
-  last?: boolean;
-  conflict?: string;
-  abort?: boolean;
-}
-
-export interface UploadResult {
-  ok: boolean;
-  error?: string;
-  aborted?: true;
-  received?: number;
-  relativePath?: string;
-  name?: string;
-  size?: number;
-}
-
-interface LocatedFile {
-  root: string;
-  relativePath: string;
-}
-
-interface LocateResult {
-  ok: boolean;
-  error?: string;
-  root?: string;
-  relativePath?: string;
-  type?: 'directory' | 'file';
-  choices?: LocatedFile[];
-}
-
-/** A folder of the project, with its real path. */
-interface RealFolder {
-  folder: string;
-  real: string;
 }
 
 interface PhoneFilesDeps {
@@ -282,100 +244,14 @@ export function readProjectFileChunk(projectPath: string, relativePath: string, 
   }
 }
 
-// --- Uploads from a phone ---
-
-/** For a `name` that `folder` has an entry of already: "name (1).ext", "name (2).ext"… the first that is free. */
-function freeEntryName(folder: string, name: string): string {
-  // extname is '' for ".env", so a dotfile keeps its whole name as the stem.
-  const ext = path.extname(name);
-  const stem = ext ? name.slice(0, -ext.length) : name;
-  for (let n = 1; n < 10000; n++) {
-    const candidate = `${stem} (${n})${ext}`;
-    if (!entryExists(path.join(folder, candidate))) return candidate;
-  }
-  throw new Error('Could not find a free name for the file');
-}
-
 /**
- * One piece of a file a phone uploads into `folderRelative` of the project,
- * as `name`. `piece` is { upload, offset, base64, last, conflict, abort }:
- * pieces come in order from offset 0, and a piece sent again (its answer got
- * lost) is written again at its offset. With `last` the file goes into the
- * folder: beside an entry of that name ('keep-both', the default, as
- * "name (1).ext") or in its place ('replace': the old file goes to the Trash
- * through `trash`; a folder is never replaced). `abort` drops what came so
- * far. Resolves { ok, received }, with { relativePath, name, size } after the
- * last piece, or { ok: false, error }.
+ * The folders a phone may reach: it manages the files of `roots()`, and may
+ * also open and save those of `readRoots()`.
  */
-export async function uploadProjectFileChunk(projectPath: string, folderRelative: string, name: string, piece: UploadPiece | null | undefined, { uploadsDir, trash }: { uploadsDir: string; trash: (target: string) => Promise<void> | void }): Promise<UploadResult> {
-  try {
-    const { upload, offset, base64 = '', last = false, conflict = 'keep-both', abort = false } = piece || { offset: 0 }; // no piece has no upload
-    if (typeof upload !== 'string' || !UPLOAD_ID.test(upload)) return { ok: false, error: 'Invalid upload' };
-    if (abort) {
-      dropPart(uploadsDir, upload);
-      return { ok: true, aborted: true };
-    }
-    if (!Number.isInteger(offset) || offset < 0) return { ok: false, error: 'Invalid upload' };
-    checkEntryName(name);
-    const { root, folder } = resolveTargetFolder(projectPath, folderRelative);
-    const received = writePiece(uploadsDir, { upload, offset, data: Buffer.from(base64, 'base64') });
-    if (received === null) return { ok: false, error: UPLOAD_INTERRUPTED };
-    if (!last) return { ok: true, received };
-    let target = path.join(folder, name);
-    if (entryExists(target)) {
-      if (conflict === 'replace') {
-        if (fs.lstatSync(target).isDirectory()) return { ok: false, error: `A folder called "${name}" is already there` };
-        await trash(target);
-      } else {
-        target = path.join(folder, freeEntryName(folder, name));
-      }
-    }
-    moveIntoPlace(partFile(uploadsDir, upload), target);
-    return { ok: true, received, relativePath: path.relative(root, target), name: path.basename(target), size: received };
-  } catch (err) {
-    return { ok: false, error: errorMessage(err) };
-  }
-}
-
-/** `child` is `folder` or inside it (both real paths). */
-const isInside = (folder: string, child: string): boolean => child === folder || child.startsWith(folder.endsWith(path.sep) ? folder : folder + path.sep);
-
-/**
- * File access for a phone, inside the folders `roots()` lists (project roots
- * and attached folders) and nowhere else, whatever root the phone names.
- * `readRoots()` are folders whose files a phone may also open and save,
- * without managing them (Claude's plans folder). `shell` (Electron's) moves
- * an item to the Trash. `uploadsDir` holds the files phones are uploading.
- */
-export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDir = null }: PhoneFilesDeps): PhoneFiles {
+function createScope(roots: () => string[], readRoots: () => string[]) {
   const refused: Failure = { ok: false, error: 'Not a folder of a project' };
-  const finishedUploads = new FinishedUploads<UploadResult>();
   const known = (projectPath: unknown): projectPath is string => typeof projectPath === 'string' && roots().includes(projectPath);
   const readable = (projectPath: unknown): projectPath is string => known(projectPath) || (typeof projectPath === 'string' && readRoots().includes(projectPath));
-  /**
-   * The files of the folders whose path ends with `name`, as { root,
-   * relativePath }: the session's folder first (when it is one of them or
-   * inside one), then the folders in the order they are listed.
-   */
-  async function locateByName(name: string, cwd: unknown, folders: RealFolder[]): Promise<LocatedFile[]> {
-    const listed = [...roots(), ...readRoots()];
-    const searched: string[] = [];
-    if (typeof cwd === 'string' && path.isAbsolute(cwd)) {
-      try {
-        const real = fs.realpathSync(cwd);
-        if (folders.some(({ real: folder }) => isInside(folder, real))) searched.push(cwd);
-      } catch {}
-    }
-    for (const folder of listed) if (folders.some(entry => entry.folder === folder)) searched.push(folder);
-    const placed: LocatedFile[] = [];
-    for (const match of await findFilesByName(name, searched)) {
-      let real: string;
-      try { real = fs.realpathSync(match.filePath); } catch { continue; }
-      const owner = folders.find(({ real: folder }) => isInside(folder, real));
-      if (owner) placed.push({ root: owner.folder, relativePath: path.relative(owner.real, real) });
-    }
-    return placed;
-  }
   async function guard<T extends object>(paths: unknown[], fn: () => T | Promise<T>): Promise<Failure | ({ ok: true } & T)> {
     if (!paths.every(known)) return refused;
     try {
@@ -384,7 +260,13 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       return { ok: false, error: errorMessage(err) };
     }
   }
+  return { refused, known, readable, guard, listed: (): string[] => [...roots(), ...readRoots()] };
+}
 
+type Scope = ReturnType<typeof createScope>;
+
+/** Listing, reading, saving and finding files. */
+function readingFiles({ refused, known, readable, listed }: Scope): Pick<PhoneFiles, 'list' | 'read' | 'chunk' | 'save' | 'locate'> {
   return {
     async list(projectPath, relativePath) {
       if (!known(projectPath)) return refused;
@@ -395,45 +277,14 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
     chunk: (projectPath, relativePath, offset) => (readable(projectPath) ? readProjectFileChunk(projectPath, relativePath, offset) : refused),
     save: (projectPath, relativePath, content, expectedVersion) => (readable(projectPath)
       ? saveProjectFile(projectPath, relativePath, content, expectedVersion) : refused),
-    /**
-     * Where a path a session mentions is, for a phone to open it: { ok, root,
-     * relativePath, type } with `root` one of the folders above, as they are
-     * listed. An absolute or ~/ path is taken as is; a relative one is looked
-     * for in the session's folder (`cwd`), then in each folder. A relative
-     * one that is not there (only a file's name, or the end of its path) is
-     * the file whose path ends with it, in those folders; when there are
-     * several, `choices` lists them all ({ root, relativePath }), the first
-     * one being the answer itself.
-     */
-    async locate(filePath, cwd) {
-      if (typeof filePath !== 'string' || !filePath.trim()) return { ok: false, error: 'No path' };
-      const home = os.homedir();
-      const wanted = filePath === '~' ? home : filePath.startsWith('~/') ? path.join(home, filePath.slice(2)) : filePath;
-      const folders: RealFolder[] = [];
-      for (const folder of [...roots(), ...readRoots()]) {
-        try { folders.push({ folder, real: fs.realpathSync(folder) }); } catch {}
-      }
-      // The deepest folder first: a file of an attached folder inside the project opens there.
-      folders.sort((a, b) => b.real.length - a.real.length);
-      const candidates = path.isAbsolute(wanted) ? [wanted] : [
-        ...(typeof cwd === 'string' && path.isAbsolute(cwd) ? [path.resolve(cwd, wanted)] : []),
-        ...folders.map(({ folder }) => path.resolve(folder, wanted)),
-      ];
-      let outside = false;
-      for (const candidate of candidates) {
-        let real: string;
-        try { real = fs.realpathSync(candidate); } catch { continue; }
-        const match = folders.find(({ real: folder }) => isInside(folder, real));
-        if (!match) { outside = true; continue; }
-        const type = fs.statSync(real).isDirectory() ? 'directory' : 'file';
-        return { ok: true, root: match.folder, relativePath: path.relative(match.real, real), type };
-      }
-      if (!path.isAbsolute(wanted) && !wanted.startsWith('~')) {
-        const placed = await locateByName(wanted, cwd, folders);
-        if (placed.length) return { ok: true, ...placed[0], type: 'file', ...(placed.length > 1 ? { choices: placed } : {}) };
-      }
-      return { ok: false, error: outside ? 'This file is outside the folders of your projects' : `${filePath} was not found` };
-    },
+    locate: (filePath, cwd) => locatePath(listed, filePath, cwd),
+  };
+}
+
+/** Renaming, uploading and moving to the Trash. */
+function changingFiles({ refused, known }: Scope, shell: FilesShell, uploadsDir: string | null): Pick<PhoneFiles, 'manage' | 'upload' | 'trashMany'> {
+  const finishedUploads = new FinishedUploads<UploadResult>();
+  return {
     /**
      * Rename or move to the Trash. Revealing in Finder or opening a folder
      * would act on the Mac's screen, so they are not offered. The phone has
@@ -443,7 +294,7 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       if (!known(projectPath)) return refused;
       if (action !== 'rename' && action !== 'trash') return { ok: false, error: 'Unknown file action' };
       try {
-        const result = await manageProjectEntry(projectPath, relativePath, action, newName, { shell, confirmTrash: async () => true });
+        const result = await manageProjectEntry(projectPath, relativePath, { action, newName }, { shell, confirmTrash: async () => true });
         return { ok: true, ...result };
       } catch (err) {
         return { ok: false, error: errorMessage(err) };
@@ -456,7 +307,7 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
       const id = piece?.upload;
       const finished = piece?.abort ? undefined : finishedUploads.get(id);
       if (finished) return finished;
-      const result = await uploadProjectFileChunk(projectPath, folderRelative, name, piece, { uploadsDir, trash: (p) => shell.trashItem(p) });
+      const result = await uploadProjectFileChunk({ projectPath, folderRelative, name }, piece, { uploadsDir, trash: (p) => shell.trashItem(p) });
       if (result.ok && result.relativePath) finishedUploads.keep(id, result);
       return result;
     },
@@ -469,17 +320,34 @@ export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDi
         return { ok: false, error: errorMessage(err) };
       }
     },
-    // The explorer's other actions, as in the window's Files tab.
+  };
+}
+
+/** The explorer's other actions, as in the window's Files tab, and search and replace. */
+function explorerFiles({ refused, known, guard }: Scope): Pick<PhoneFiles, 'create' | 'duplicate' | 'paste' | 'timeline' | 'timelineDiff' | 'search' | 'replace'> {
+  return {
     create: (projectPath, folderRelative, name, kind) => guard([projectPath], () => createProjectEntry(projectPath, folderRelative, name, kind)),
     duplicate: (projectPath, relativePath) => guard([projectPath], () => duplicateProjectEntry(projectPath, relativePath)),
-    paste: (sourcePath, sourceRelative, targetPath, targetRelative, mode) => guard([sourcePath, targetPath],
-      () => pasteProjectEntry(sourcePath, sourceRelative, targetPath, targetRelative, mode)),
+    paste: (...[sourcePath, sourceRelative, targetPath, targetRelative, mode]: Parameters<PhoneFiles['paste']>) => guard([sourcePath, targetPath],
+      () => pasteProjectEntry({ projectPath: sourcePath, relativePath: sourceRelative }, { projectPath: targetPath, folderRelative: targetRelative }, mode)),
     timeline: (projectPath, relativePath) => guard([projectPath], () => fileTimeline.getFileTimeline(projectPath, relativePath)),
-    timelineDiff: (projectPath, relativePath, hash, repoPath, oldPath) => guard([projectPath],
-      () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, repoPath, oldPath)),
+    timelineDiff: (...[projectPath, relativePath, hash, repoPath, oldPath]: Parameters<PhoneFiles['timelineDiff']>) => guard([projectPath],
+      () => fileTimeline.getFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath })),
     // Search and replace across one of the folders; a phone's new search stops its previous one.
     search: (projectPath, options, client) => (known(projectPath)
       ? projectSearch.search(projectPath, options, { caller: `phone:${client?.device?.id || 'phone'}` }) : refused),
     replace: (projectPath, options) => (known(projectPath) ? projectSearch.replace(projectPath, options) : refused),
   };
+}
+
+/**
+ * File access for a phone, inside the folders `roots()` lists (project roots
+ * and attached folders) and nowhere else, whatever root the phone names.
+ * `readRoots()` are folders whose files a phone may also open and save,
+ * without managing them (Claude's plans folder). `shell` (Electron's) moves
+ * an item to the Trash. `uploadsDir` holds the files phones are uploading.
+ */
+export function createPhoneFiles({ roots, readRoots = () => [], shell, uploadsDir = null }: PhoneFilesDeps): PhoneFiles {
+  const scope = createScope(roots, readRoots);
+  return { ...readingFiles(scope), ...changingFiles(scope, shell, uploadsDir), ...explorerFiles(scope) };
 }

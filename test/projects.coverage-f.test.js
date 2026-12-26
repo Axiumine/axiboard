@@ -33,7 +33,7 @@ test('every call on the plan of a project that is not there says so, a phone\'s 
   start(t);
   const calls = [
     () => projects.readProjectPlan(undefined), () => projects.setPlanItem('nobody', { kind: 'plan', lineNo: 1 }, true), () => projects.editPlanItem('nobody', { kind: 'plan', lineNo: 1 }, 'x'),
-    () => projects.appendPlanItem('nobody', 'plan', 'x'), () => projects.applyPlanOps('nobody', []), () => projects.changePlanLine('nobody', 'plan', 1, 'x', { done: true }),
+    () => projects.appendPlanItem('nobody', 'plan', 'x'), () => projects.applyPlanOps('nobody', []), () => projects.changePlanLine('nobody', { kind: 'plan', lineNo: 1, expected: 'x' }, { done: true }),
     () => projects.exportPlanFiles('nobody'), () => projects.planBackupFolder('nobody'), () => projects.adoptPlan('nobody', 'a.md'),
     () => projects.retryPlanMigration('nobody'), () => projects.planTools().read('nobody'),
   ];
@@ -63,7 +63,7 @@ test('a line that is not there, a kind that is not known, a text that is empty o
   assert.deepEqual(projects.appendPlanItem(project.id, 'todos', undefined), { error: 'Nothing to add' });
   assert.match(projects.appendPlanItem(project.id, 'todos', 'x'.repeat(5000)).error, /at most/);
   assert.deepEqual(projects.appendPlanItem(project.id, 'todos', 'a todo'), { ok: true });
-  assert.deepEqual(projects.changePlanLine(project.id, 'memory', line, 'x', { done: true }), { error: 'Unknown file: memory' });
+  assert.deepEqual(projects.changePlanLine(project.id, { kind: 'memory', lineNo: line, expected: 'x' }, { done: true }), { error: 'Unknown file: memory' });
 });
 
 test('a plan in the files of a phone: a path that is not a plan file of a project in the database is none, and the files are read, not saved', async (t) => {

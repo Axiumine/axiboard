@@ -12104,15 +12104,9 @@
       "count": 1
     },
     "@typescript-eslint/require-await": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
+      "count": 2
     },
     "no-unsanitized/property": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 1
     }
   },
@@ -12131,14 +12125,8 @@
     "@typescript-eslint/require-await": {
       "count": 1
     },
-    "max-lines": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 2
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
     }
   },
   "testing/golden/r16/session-config-form.capture.test.ts": {
@@ -12298,16 +12286,10 @@
   },
   "testing/golden/r20a/helpers.fixtures.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/require-await": {
       "count": 5
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 3
     }
   },
   "testing/golden/r20a/launches.capture.test.ts": {
@@ -12533,17 +12515,6 @@
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 2
-    }
-  },
-  "testing/golden/r9/knowledge.fixtures.ts": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
     }
   },
   "testing/golden/r9/knowledge.page.ts": {

@@ -472,7 +472,7 @@ export function prdEditorProps(ctx: DetailCtx, key: string, message?: PrMessage)
         }
         // Close or reopen, with the comment first when there is one.
         const action = act === 'close' ? 'close' : 'reopen';
-        if (!text.trim() && action === 'close') { prConfirmDialog(ctx.project, ctx.state, ctx.repoPath, pr, 'close'); return; }
+        if (!text.trim() && action === 'close') { prConfirmDialog({ project: ctx.project, state: ctx.state, repoPath: ctx.repoPath, pr }, 'close'); return; }
         if (text.trim()) {
           const comment = await prdEdit(ctx, { kind: 'comment', pullRequestId: head.id, body: text });
           if (!comment?.ok) { ui.setError(comment?.error || 'GitHub did not take the comment.'); return; }

@@ -2016,41 +2016,23 @@
     }
   },
   "src/main/harnesses/opencode.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 3
-    },
     "@typescript-eslint/no-require-imports": {
       "count": 3
     },
-    "@typescript-eslint/no-unnecessary-condition": {
+    "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 3
-    },
     "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-return": {
       "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 2
     },
     "no-empty": {
       "count": 1
     },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
-      "count": 2
+      "count": 1
     }
   },
   "src/main/harnesses/types.ts": {

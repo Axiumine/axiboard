@@ -81,8 +81,6 @@
     "src/main/git.ts::params::stageLines": 5,
     "src/main/harnesses/commands/claude.ts::function::parseCliReference": 59,
     "src/main/harnesses/commands/codex.ts::function::parseCompletion": 58,
-    "src/main/harnesses/opencode.ts::file::-": 704,
-    "src/main/harnesses/opencode.ts::function::toViewerEntries": 52,
     "src/main/hc-engine.ts::file::-": 791,
     "src/main/hc-engine.ts::function::createHcEngine": 170,
     "src/main/hc-engine.ts::function::createWire": 137,

@@ -29,6 +29,7 @@ function newBranchArgs(targetPath: string, branch: string, startPoint: string, t
  */
 export interface WorktreeAddOptions { startPoint?: string; createBranch?: boolean; track?: boolean; detach?: boolean }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function worktreeAdd(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions = {}): Promise<void> {
   const { startPoint = '', createBranch, track = false, detach = false } = options;
   refuseOptionLike(startPoint, 'Start point');
@@ -49,6 +50,7 @@ export async function worktreeAdd(repo: string, targetPath: string, branch: stri
  * Remove a worktree. Refuses a dirty one unless force; the branch always stays.
  * prune: false keeps the records of other worktrees whose folder is missing
  * (moved by hand, on a drive that is not mounted) instead of dropping them too.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function worktreeRemove(repo: string, targetPath: string, { force = false, prune = true }: { force?: boolean; prune?: boolean } = {}): Promise<void> {
   const args = ['worktree', 'remove'];
@@ -58,7 +60,10 @@ export async function worktreeRemove(repo: string, targetPath: string, { force =
   if (prune) try { await run(['worktree', 'prune'], repo); } catch { /* the worktree is gone all the same */ }
 }
 
-/** True when git refused to remove a worktree because it has local changes. */
+/**
+ * True when git refused to remove a worktree because it has local changes.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export function isDirtyWorktreeError(err: unknown): boolean {
   return /modified or untracked|use --force|uncommitted|contains modified/i.test(errorMessage(err));
 }
@@ -134,6 +139,7 @@ export async function worktreeList(dir: string): Promise<Worktree[]> {
   return parseWorktreeList(output).map(worktree => ({ ...worktree, path: path.resolve(worktree.path) }));
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function worktreeLock(repo: string, targetPath: string, reason = ''): Promise<void> {
   const args = ['worktree', 'lock'];
   if (reason) args.push('--reason', reason);
@@ -141,11 +147,15 @@ export async function worktreeLock(repo: string, targetPath: string, reason = ''
   await run(args, repo);
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function worktreeUnlock(repo: string, targetPath: string): Promise<void> {
   await run(['worktree', 'unlock', targetPath], repo);
 }
 
-/** Move a worktree. Git refuses a locked one and the main worktree. */
+/**
+ * Move a worktree. Git refuses a locked one and the main worktree.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function worktreeMove(repo: string, fromPath: string, toPath: string, { force = false }: { force?: boolean } = {}): Promise<void> {
   const args = ['worktree', 'move'];
   if (force) args.push('--force');
@@ -157,6 +167,7 @@ export async function worktreeMove(repo: string, fromPath: string, toPath: strin
  * Drop the records of worktrees whose folder is gone. With dryRun nothing
  * changes. Returns what git reported: [{ name, reason }], where name is the
  * worktree's entry under .git/worktrees. Git writes that report to stderr.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function worktreePrune(repo: string, { dryRun = false }: { dryRun?: boolean } = {}): Promise<{ name: string; reason: string }[]> {
   const args = ['worktree', 'prune', '--verbose'];
@@ -167,19 +178,28 @@ export async function worktreePrune(repo: string, { dryRun = false }: { dryRun?:
     .map(([, name = '', reason = '']) => ({ name, reason: reason.trim() }));
 }
 
-/** Fix the links between the repository and its worktrees, e.g. after a manual move. */
+/**
+ * Fix the links between the repository and its worktrees, e.g. after a manual move.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function worktreeRepair(repo: string, paths: string[] = []): Promise<string> {
   const { stdout, stderr } = await runCapture(['worktree', 'repair', ...paths], repo);
   return [stdout, stderr].map(text => text.trim()).filter(Boolean).join('\n');
 }
 
-/** Delete a local branch. Without force git refuses one that is not merged. */
+/**
+ * Delete a local branch. Without force git refuses one that is not merged.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function deleteBranch(repo: string, name: string, { force = false }: { force?: boolean } = {}): Promise<void> {
   refuseOptionLike(name, 'Branch');
   await run(['branch', force ? '-D' : '-d', name], repo);
 }
 
-/** True when git refused to delete a branch because it is not merged. */
+/**
+ * True when git refused to delete a branch because it is not merged.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export function isUnmergedBranchError(err: unknown): boolean {
   return /not fully merged/i.test(errorMessage(err));
 }

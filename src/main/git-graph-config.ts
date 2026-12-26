@@ -208,6 +208,7 @@ const isHostName = (host: string): boolean => host.split('.').every(isHostLabel)
  * this repo's commit-author email addresses may be sent to it for avatar
  * lookup; this function itself only validates the host's shape, it does not
  * (and cannot, from here) confirm anything.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function setGitGraphAvatarsSelfHostedGitLabHost(dir: string, host: unknown) {
   if (host !== null && (typeof host !== 'string' || !isHostName(host))) {
@@ -228,12 +229,14 @@ function validateRepoConfigPatch(patch: Dict | null | undefined): void {
   }
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function setGitGraphRepoConfig(dir: string, patch: Dict = {}) {
   validateRepoConfigPatch(patch);
   const safePatch = Object.fromEntries(Object.entries(patch).filter(([key]) => !REPO_CONFIG_SERVER_MANAGED_FIELDS.has(key)));
   return await changeRepoConfig(dir, safePatch);
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function trustGitGraphRepoConfig(dir: string, trusted: unknown) {
   // Pin trust to the exact content the user is reviewing right now (in
   // gitGraphShowTrustRepoConfigDialog) — not just to this repo's identity —
@@ -253,6 +256,7 @@ export async function trustGitGraphRepoConfig(dir: string, trusted: unknown) {
  * atomic (write to a sibling temp file, then rename over the target) so a
  * reader — including this same process's next getGitGraphRepoConfig() call —
  * never observes a half-written file.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function exportGitGraphRepoConfig(dir: string) {
   const base = await getStoredRepoConfigBase(dir);

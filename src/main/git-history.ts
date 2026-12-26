@@ -10,7 +10,10 @@ import type { ShortStat } from './git-parse';
 /** The fields of a record of `git log`, which writes every one its format names. */
 type Fields = [string, string, string, string, string];
 
-/** { hash, time (ms), subject } of the commit checked out in dir, or null. */
+/**
+ * { hash, time (ms), subject } of the commit checked out in dir, or null.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function lastCommit(dir: string): Promise<{ hash: string; time: number; subject: string } | null> {
   try {
     const out = await run(['log', '-1', '--format=%H%x00%ct%x00%s'], dir);
@@ -68,6 +71,7 @@ async function upstreamOf(dir: string): Promise<string> {
   try { return await run(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], dir); } catch { return ''; }
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function unpushedCommits(dir: string, { fallbackBase = '', limit = UNPUSHED_LIST_LIMIT }: { fallbackBase?: string; limit?: number } = {}): Promise<UnpushedCommits> {
   const empty: UnpushedCommits = { kind: 'none', base: '', total: 0, commits: [], truncated: false };
   // A repository without a commit yet has nothing to push.

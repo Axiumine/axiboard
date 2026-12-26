@@ -54,7 +54,10 @@ export function synthesizeUncommittedPseudoCommit(headHash: string | null | unde
   };
 }
 
-/** Merge stash/uncommitted pseudo-commits into the loaded commit window. */
+/**
+ * Merge stash/uncommitted pseudo-commits into the loaded commit window.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export function interleavePseudoCommits(commits: GraphCommit[], { stashes = [], uncommitted = null, headHash = null }: InterleaveOptions = {}): GraphCommit[] {
   const byHash = new Map(commits.map((c, i) => [c.hash, i]));
   const out = commits.slice();

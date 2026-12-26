@@ -196,6 +196,7 @@ useRunners({ execGit, spawnGit, commitFromStdin });
 
 // --- Action table ----------------------------------------------------------
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export const ACTIONS: Record<string, ActionDefinition> = { ...branchActions, ...commitActions, ...stashActions, ...remoteActions };
 
 export { assertSafePositionalArg, fullyQualifyBranch, fullyQualifyRemoteBranch, fullyQualifyTag, qualifyRef } from './git-actions-refs';

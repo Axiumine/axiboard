@@ -114,6 +114,7 @@ function addCount(args: string[], flag: string, count: unknown): void {
   if (Number(count) > 0) args.push(`${flag}=${Math.floor(Number(count))}`);
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function logWithParents(dir: string, { revspec, order = 'date', skip, limit, useMailmap = false }: LogOptions = {}): Promise<LogWithParents[]> {
   const orderFlag = LOG_ORDER_FLAGS[order] || DATE_ORDER;
   const revArgs = ([] as string[]).concat(revspec == null ? ['HEAD'] : revspec).map(assertSafeRevspecEntry);
@@ -172,6 +173,7 @@ function addRef(refs: Refs, fields: RefFields): void {
   } else if (refname.startsWith('refs/tags/')) refs.tags.push(tagOf(fields));
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function forEachRef(dir: string): Promise<Refs> {
   const output = await runOr(['--no-optional-locks', 'for-each-ref', '--no-color', `--format=${FOR_EACH_REF_FORMAT}`,
     'refs/heads', 'refs/remotes', 'refs/tags'], dir, '');
@@ -190,6 +192,7 @@ const STASH_MESSAGE_BRANCH_RE = /^(?:WIP on|On) (.+):/;
  */
 interface StashEntry { hash: string; index: number | null; branch: string | null; message: string; date: string }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function stashList(dir: string): Promise<(StashEntry & { baseCommitHash: string | null })[]> {
   const output = await runOr(['--no-optional-locks', 'stash', 'list', '--no-color', `--format=${STASH_FORMAT}`], dir, '');
   const entries = output.split('\n').filter(Boolean).map((line): StashEntry => {
@@ -221,7 +224,10 @@ export async function remoteList(dir: string): Promise<Remote[]> {
   return [...byName.values()].map(entry => ({ ...entry, pushUrl: entry.pushUrl || entry.url }));
 }
 
-/** Effective config across all scopes with [include]/[includeIf] expanded, as {key, value} pairs. */
+/**
+ * Effective config across all scopes with [include]/[includeIf] expanded, as {key, value} pairs.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function configListIncludes(dir: string): Promise<{ key: string; value: string }[]> {
   const output = await runOr(['--no-optional-locks', 'config', '--list', '--includes', '-z'], dir, '');
   return output.split('\0').filter(Boolean).map((entry) => {
@@ -243,7 +249,10 @@ export async function blobAtRevision(dir: string, rev: string, relPath: string):
   return runRaw(['--no-optional-locks', 'show', '--no-color', '--no-textconv', `${rev}:${toGitPath(relative)}`], dir);
 }
 
-/** Whether dir is a shallow clone (`git clone --depth=N`). */
+/**
+ * Whether dir is a shallow clone (`git clone --depth=N`).
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function isShallowRepo(dir: string): Promise<boolean> {
   return (await run(['--no-optional-locks', 'rev-parse', '--is-shallow-repository'], dir)) === 'true';
 }
@@ -251,6 +260,7 @@ export async function isShallowRepo(dir: string): Promise<boolean> {
 /** The repo's root commit hash(es) — a cheap repo-identity signal (a path can be reused by a
  * different repo across a worktree remove/add cycle). [] on an unborn HEAD, which has none;
  * any other failure rejects, for a git that cannot answer does not say the repo has no root. */
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function rootCommitHashes(dir: string): Promise<string[]> {
   // An unborn HEAD is the one failure with exit code 1 and no words (--quiet).
   try { await run(['--no-optional-locks', 'rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], dir); } catch (err) {
@@ -270,6 +280,7 @@ export async function rootCommitHashes(dir: string): Promise<string[]> {
  * even exists. A scope with nothing set reads back as null, not an error
  * (`git config --get` exits 1 for a missing key, which runOr's fallback
  * already treats as "no value").
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
  */
 export async function userDetails(dir: string): Promise<{ local: { name: string | null; email: string | null }; global: { name: string | null; email: string | null } }> {
   const readOne = async (scope: 'local' | 'global', key: string): Promise<string | null> => {

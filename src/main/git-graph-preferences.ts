@@ -83,6 +83,7 @@ function validateGlobalPrefsPatch(patch: Dict): void {
   }
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export function setGitGraphGlobalPreferences(patch: Dict = {}) {
   validateGlobalPrefsPatch(patch);
   const current = getGitGraphGlobalPreferences().preferences;

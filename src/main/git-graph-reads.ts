@@ -80,7 +80,10 @@ async function readUncommitted(dir: string, opts: GraphOptions): Promise<GraphUn
   }
 }
 
-/** getProjectGitGraph — assembles commits+refs+stashes+uncommitted, paged. */
+/**
+ * getProjectGitGraph — assembles commits+refs+stashes+uncommitted, paged.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
 export async function getProjectGitGraph(dir: string, opts: GraphOptions = {}) {
   const { limit, skip, order } = pageOf(opts);
   const read = await readRefs(dir, opts);
@@ -212,6 +215,7 @@ async function diffNameStatusAndStat(dir: string, fromRev: unknown, toRevOrNull:
   return [...statusByPath.values()];
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphCommitDetail(dir: string, hash: unknown) {
   const commitHash = assertHash(hash);
   const fields = ['%H', '%h', '%P', '%an', '%ae', '%aI', '%cn', '%ce', '%cI', '%s'].join('%x00');
@@ -236,6 +240,7 @@ export async function getGitGraphCommitDetail(dir: string, hash: unknown) {
   };
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphCompareDetail(dir: string, fromHash: unknown, toHash?: unknown) {
   assertHash(fromHash);
   if (toHash !== null && toHash !== undefined) assertHash(toHash);
@@ -243,6 +248,7 @@ export async function getGitGraphCompareDetail(dir: string, fromHash: unknown, t
   return { ok: true, files };
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPath: unknown) {
   const revision = assertRev(rev, 'rev');
   const { relative } = safeRelative(dir, relPath, 'path');
@@ -250,6 +256,7 @@ export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPa
   return { ok: true, content };
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, toRevOrNull: unknown, relPath: unknown) {
   const fromRevision = assertRev(fromRev, 'fromRev');
   const { relative, absolute } = safeRelative(dir, relPath, 'path');
@@ -271,16 +278,19 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
 // --- User Details — local vs global git identity, read-only here;
 // the write path is setUserDetails in git-actions.js. ---
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphUserDetails(dir: string) {
   return { ok: true, details: await graph.git.userDetails(dir) };
 }
 
 // --- Remotes / tags ---
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphRemotes(dir: string) {
   return { ok: true, remotes: await graph.git.remoteList(dir) };
 }
 
+/** @public Reached by name through the module that re-exports it: knip does not follow it. */
 export async function getGitGraphTagDetails(dir: string, tagName: unknown) {
   const tag = assertRev(tagName, 'tagName');
   const format = ['%(objectname)', '%(*objectname)', '%(taggername)', '%(taggeremail:trim)', '%(taggerdate:iso-strict)', '%(contents)'].join('%00');

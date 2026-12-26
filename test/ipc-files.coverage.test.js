@@ -34,7 +34,7 @@ function filesWorld(over = {}) {
     stagedVersion: async filePath => `staged ${filePath}`,
     listProjectDirectory: log('listProjectDirectory', ['a', 'b']),
     manageProjectEntry: async (...args) => {
-      const [projectPath, relativePath, action, newName, options] = args;
+      const [projectPath, relativePath, { action, newName }, options] = args;
       calls.push(['manageProjectEntry', [projectPath, relativePath, action, newName]]);
       calls.push(['confirmed', await options.confirmTrash('/p/dir/file.txt', false)]);
       calls.push(['confirmedDirectory', await options.confirmTrash('/p/dir', true)]);
@@ -203,10 +203,10 @@ test('the explorer actions answer the result spread into ok, or the error', asyn
   assert.deepEqual(calls, [
     ['createProjectEntry', ['/p', 'dir', 'a.txt', 'file']],
     ['duplicateProjectEntry', ['/p', 'a.txt']],
-    ['pasteProjectEntry', ['/s', 'a', '/t', 'dir', 'copy']],
+    ['pasteProjectEntry', [{ projectPath: '/s', relativePath: 'a' }, { projectPath: '/t', folderRelative: 'dir' }, 'copy']],
     ['follow', { pasted: true }],
     ['getFileTimeline', ['/p', 'a']],
-    ['getFileTimelineDiff', ['/p', 'a', 'h', '/r', 'old']],
+    ['getFileTimelineDiff', ['/p', 'a', 'h', { repoPath: '/r', oldPath: 'old' }]],
     ['getFileAtCommit', ['/p', 'a', 'h', '/r']],
   ]);
   const failing = filesWorld({ deps: { createProjectEntry: () => { throw new Error('exists'); } } });

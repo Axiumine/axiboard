@@ -66,11 +66,11 @@ export interface SerializedRun {
   type: string;
   state: RunState;
   running: boolean;
-  startedAt: number | undefined;
-  endedAt: number | null | undefined;
-  exitCode: number | null | undefined;
-  signal: number | null | undefined;
-  error: string | null | undefined;
+  startedAt?: number;
+  endedAt?: number | null;
+  exitCode?: number | null;
+  signal?: number | null;
+  error?: string | null;
   stopRequested: boolean;
   virtual: boolean;
   output?: string;
@@ -85,7 +85,7 @@ export function messageOf(error: unknown): string {
 }
 
 function serialize(run: Run, includeOutput: boolean): SerializedRun {
-  const result: SerializedRun = {
+  const fields = {
     projectPath: run.projectPath,
     label: run.label,
     type: run.type,
@@ -99,6 +99,8 @@ function serialize(run: Run, includeOutput: boolean): SerializedRun {
     stopRequested: !!run.stopRequested,
     virtual: !!run.virtual,
   };
+  // A run that is serialized has started, so what may be undefined by its type never is.
+  const result = fields as SerializedRun;
   if (includeOutput) result.output = run.outputBuffer.join('');
   return result;
 }

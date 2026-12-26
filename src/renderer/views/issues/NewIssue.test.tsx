@@ -10,6 +10,7 @@ import type { IssuesRepoData, NewIssueDraft } from './model';
 import { NewIssue } from './NewIssue';
 import { pickItems, pickMilestone } from './pickers';
 import type { PickOptions } from './pickers';
+import { instance, must } from '../../../../testing/must';
 
 vi.mock('./pickers', () => ({ pickItems: vi.fn(), pickMilestone: vi.fn() }));
 
@@ -29,8 +30,8 @@ function draw(draft: Partial<NewIssueDraft> | null, extra: Partial<IssuesRepoDat
   const rig = makeCtl({ page: { kind: 'new' }, ...extra });
   if (draft) rig.data.draft = { ...newIssueDraft('R1'), ...draft };
   const view = renderLive(rig.ctl, () => <NewIssue ctl={rig.ctl} repo={rig.repo} data={rig.data} />);
-  const pickEl = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, pickEl, title: (): HTMLInputElement => pickEl('#iss-new-title') as HTMLInputElement, box: (): HTMLTextAreaElement => pickEl('textarea') as HTMLTextAreaElement };
+  const pickEl = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
+  return { ...view, ...rig, pickEl, title: (): HTMLInputElement => instance(pickEl('#iss-new-title'), HTMLInputElement), box: (): HTMLTextAreaElement => instance(pickEl('textarea'), HTMLTextAreaElement) };
 }
 
 const started = (extra: Partial<NewIssueDraft> = {}): Partial<NewIssueDraft> => ({ templates: [], started: true, ...extra });
@@ -88,7 +89,7 @@ describe('the templates', () => {
 
   test('"Get started" opens the form with the template\'s title and text', () => {
     const { container, title, box, data } = draw({ templates: TEMPLATES });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Get started' }).at(0) as HTMLElement);
+    fireEvent.click(must(screen.getAllByRole('button', { name: 'Get started' }).at(0)));
     expect(data.draft?.started).toBe(true);
     expect(container.querySelector('h3')).toBeNull();
     expect(title().value).toBe('[Bug] ');
@@ -114,7 +115,7 @@ describe('the form', () => {
 
   test('Cancel goes back to the list', () => {
     const { container, data } = draw(started());
-    fireEvent.click(container.querySelector('[data-editor-act="cancel"]') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('[data-editor-act="cancel"]')));
     expect(data.page).toEqual({ kind: 'list' });
   });
 

@@ -20,6 +20,8 @@ const real = createRequire(import.meta.url)(${JSON.stringify(require.resolve('es
 export const transformSync = real.transformSync;
 export async function build(options) {
   process.stdout.write('ESBUILD ' + JSON.stringify(options.entryPoints) + ' ' + options.format + ' ' + options.outdir + '\\n');
+  for (const plugin of options.plugins || []) plugin.setup({ onResolve: (_filter, answer) => { process.stdout.write('THEME ' + answer() + '\\n'); }, resolve: (name) => name });
+  if (options.write === false) return { metafile: { inputs: {}, outputs: {} }, outputFiles: process.env.NO_DEVICE_SCRIPT ? [] : [{ text: 'draw("</script>")' }] };
   return { metafile: { inputs: {}, outputs: { 'out/renderer/theme-boot.js': {} } } };
 }
 `;
@@ -54,22 +56,36 @@ test('the build runs Vite, then the theme boot script and the classic copy, and 
   const lines = result.stdout.trim().split('\n');
   assert.equal(lines[0], 'VITE vite.config.mts warn');
   assert.equal(lines[1], 'ESBUILD {"theme-boot":"src/renderer/theme/boot.ts"} iife out/renderer');
-  assert.equal(lines[2], 'renderer: 2 pages (index.html, git.html) and 1 classic script built apart in out/renderer');
+  assert.equal(lines[2], 'ESBUILD ["src/renderer/genui/device-page.tsx"] iife out/renderer');
+  assert.equal(lines[3], 'THEME @openuidev/react-components/theme');
+  assert.equal(lines[4], 'renderer: 2 pages (index.html, git.html) and 1 classic script built apart in out/renderer');
   const written = result.writes.map((w) => path.relative(ROOT, w.file));
   assert.deepEqual(written, [
     path.join('build', 'licenses', 'meta', 'theme-boot.json'),
+    path.join('out', 'renderer', 'genui-device.html'),
+    path.join('build', 'licenses', 'meta', 'genui-device.json'),
     path.join('out', 'renderer', 'project-icon.js'),
     path.join('build', 'licenses', 'meta', 'renderer-common.json'),
   ]);
-  const common = JSON.parse(result.writes[2].text);
+  // The page of a paired device: everything inside, nothing from outside, and a script that cannot end its own tag.
+  const page = result.writes[1].text;
+  assert.ok(page.includes("default-src 'none'"));
+  assert.ok(page.includes('<script>draw("<\\/script>")</script></body></html>'), page.slice(-200));
+  const common = JSON.parse(result.writes[4].text);
   assert.deepEqual(Object.keys(common.outputs), ['out/renderer/project-icon.js']);
-  assert.equal(common.outputs['out/renderer/project-icon.js'].bytes, result.writes[1].bytes);
+  assert.equal(common.outputs['out/renderer/project-icon.js'].bytes, result.writes[3].bytes);
   assert.deepEqual(Object.keys(common.outputs['out/renderer/project-icon.js'].inputs), ['src/common/project-icon.ts']);
   // The copy is the module as a classic script: its types are stripped and its links into node_modules go up one folder more.
-  const copy = result.writes[1].utf8;
+  const copy = result.writes[3].utf8;
   assert.equal(/:\s*(string|number|boolean)\b/.test(copy.split('\n').filter((line) => !line.trim().startsWith('//')).join('\n')), false);
   assert.equal(copy.includes('(../node_modules/'), false);
   assert.equal(copy.includes('export type'), false);
+});
+
+test('a page of a paired device that comes out without a script is still a page', () => {
+  const result = run(metafile(), { NO_DEVICE_SCRIPT: '1' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.writes[1].text.includes('<script></script></body></html>'));
 });
 
 test('a Vite build that fails, or an add-on that is in no chunk, stops the build with the reason', () => {

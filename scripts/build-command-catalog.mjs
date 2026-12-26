@@ -23,6 +23,7 @@
 // (the desktop's packages installed): the weekly workflow
 // (.github/workflows/command-docs-sync.yml) runs it.
 
+import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -31,11 +32,15 @@ import { createRequire } from 'node:module';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
+/** @typedef {import('../src/main/harnesses/commands/index').Snapshot} Snapshot */
+/** @typedef {import('../src/main/harnesses/commands/index').Pages} Pages */
+
+/** @type {typeof import('../src/main/harnesses/commands/index')} */
 const catalog = require(join(root, 'src', 'main', 'harnesses', 'commands'));
 const file = join(root, 'src', 'main', 'harnesses', 'commands', 'command-catalog.generated.json');
 
 const args = process.argv.slice(2);
-const option = (name) => {
+const option = (/** @type {string} */ name) => {
   const at = args.indexOf(name);
   return at >= 0 ? args[at + 1] : undefined;
 };
@@ -44,11 +49,19 @@ const rehash = args.includes('--rehash');
 const from = option('--from');
 const only = option('--cli');
 
+/** What `err.message` reads, of anything that was thrown. @type {(err: unknown) => unknown} */
+const messageOf = (err) => Reflect.get(Object(err), 'message');
+
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
   console.error(message);
   process.exit(1);
 }
 
+/** @type {Snapshot} */
 const current = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { schema: catalog.SCHEMA, clis: {} };
 
 if (check) {
@@ -59,10 +72,11 @@ if (check) {
 }
 
 if (rehash) {
+  /** @type {Snapshot} */
   const next = { ...current, clis: {} };
   for (const [cli, part] of Object.entries(current.clis)) next.clis[cli] = { ...part, parser: catalog.parserHash(cli) };
   const text = catalog.serializeSnapshot(next);
-  if (text === readFileSync(file, 'utf8')) console.log('Parser hashes already current.');
+  if (text === readFileSync(file).toString()) console.log('Parser hashes already current.');
   else {
     writeFileSync(file, text);
     console.log(`Wrote ${file}`);
@@ -70,15 +84,26 @@ if (rehash) {
   process.exit(0);
 }
 
-/** The output of a CLI's command (`codex completion fish`), read whole. */
+/**
+ * The output of a CLI's command (`codex completion fish`), read whole.
+ * @param {string[] | undefined} argv
+ */
 function runCommand(argv) {
+  assert(argv);
   const res = spawnSync(argv[0], argv.slice(1), { encoding: 'utf8', timeout: 60000, maxBuffer: 32 * 1024 * 1024 });
-  if (res.error) throw new Error(`${argv.join(' ')}: ${res.error.code === 'ENOENT' ? `${argv[0]} is not installed` : res.error.message}`);
+  /** @type {NodeJS.ErrnoException | undefined} */
+  const failed = res.error;
+  if (failed) throw new Error(`${argv.join(' ')}: ${failed.code === 'ENOENT' ? `${argv[0]} is not installed` : failed.message}`);
   if (res.status !== 0) throw new Error(`${argv.join(' ')} exited with ${res.status}: ${res.stderr}`);
   return res.stdout;
 }
 
-/** DIR/<cli>/<id>.<any extension>. */
+/**
+ * DIR/<cli>/<id>.<any extension>.
+ * @param {string} dir
+ * @param {string} cli
+ * @param {string} id
+ */
 function readFrom(dir, cli, id) {
   const folder = join(dir, cli);
   const name = readdirSync(folder).find((f) => f === id || f.startsWith(`${id}.`));
@@ -86,21 +111,26 @@ function readFrom(dir, cli, id) {
   return readFileSync(join(folder, name), 'utf8');
 }
 
-async function fetchPage(url) {
+async function fetchPage(/** @type {string} */ url) {
   const res = await fetch(url, { signal: AbortSignal.timeout(30000), redirect: 'follow' });
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return { text: await res.text(), lastModified: res.headers.get('last-modified') || undefined };
 }
 
+/** @type {Snapshot} */
 const next = { schema: catalog.SCHEMA, clis: { ...current.clis } };
 let changed = current.schema !== catalog.SCHEMA;
 for (const cli of catalog.catalogClis()) {
   if (only && cli !== only) continue;
   const mod = catalog.commandsOf(cli);
+  /** @type {Pages} */
   const pages = {};
+  /** @type {Record<string, { lastModified: string | undefined }>} */
   const meta = {};
+  /** @type {string | undefined} */
   let version;
   try {
+    assert(mod);
     const needsVersion = mod.SOURCES.some((s) => s.url && s.url.includes('{tag}'));
     if (needsVersion) {
       const said = from ? readFrom(from, cli, 'version') : runCommand(mod.VERSION_COMMAND);
@@ -113,13 +143,13 @@ for (const cli of catalog.catalogClis()) {
       } else if (source.run) {
         pages[source.id] = runCommand(source.run);
       } else {
-        const page = await fetchPage(catalog.sourceUrl(cli, source, version));
+        const page = await fetchPage(String(catalog.sourceUrl(cli, source, version)));
         pages[source.id] = page.text;
         meta[source.id] = { lastModified: page.lastModified };
       }
     }
   } catch (err) {
-    fail(`${cli}: ${err.message}`);
+    fail(`${cli}: ${messageOf(err)}`);
   }
   if (catalog.samePages(current.clis[cli], cli, pages) && (current.clis[cli].cliVersion || undefined) === version) {
     console.log(`${cli}: docs unchanged`);
@@ -128,7 +158,7 @@ for (const cli of catalog.catalogClis()) {
   try {
     next.clis[cli] = catalog.buildCli(cli, pages, { meta, version });
   } catch (err) {
-    fail(err.message);
+    fail(String(messageOf(err)));
   }
   changed = true;
   console.log(`${cli}: ${next.clis[cli].entries.length} entries${version ? ` (version ${version})` : ''}`);

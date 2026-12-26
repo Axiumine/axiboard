@@ -7,8 +7,10 @@
 // page asks.
 
 import type { BrowserWindow } from 'electron';
+import { registerChatInsert } from './chat-insert-relay';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
+import { present } from '../../common/present';
 
 interface CommandsWindowInfo {
   sessionId?: unknown;
@@ -20,6 +22,7 @@ interface CommandsWindowDeps {
   bringForward(win: BrowserWindow): void;
   createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
   appPaths: { page(name: string): string };
+  mainWindow?: BrowserWindow | null;
 }
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -62,17 +65,21 @@ function createCommandsWindow(
       bringForward(open);
       return true;
     }
-    const title = text(info!.title, 200);
+    const shown = present(info, 'session');
+    const title = text(shown.title, 200);
     const win = createPageWindow('commands', { ...COMMANDS_WINDOW_SPEC, title: title ? `Commands · ${title}` : COMMANDS_WINDOW_SPEC.title }, { offset: 24 * commandsWindows.size });
     commandsWindows.set(sessionId, win);
-    logLoad(win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(info!) } }), 'the commands window');
+    logLoad(win.loadFile(appPaths.page('commands.html'), { query: { session: sessionId, title, ...aboutSession(shown) } }), 'the commands window');
     win.on('closed', () => { if (commandsWindows.get(sessionId) === win) commandsWindows.delete(sessionId); });
     return true;
   }
 
   ipcMain.handle('open-commands-window', (_event: unknown, info: CommandsWindowInfo | null | undefined) => openCommandsWindow(info));
 
-  return { commandsWindows, openCommandsWindow };
+  // Its Insert, for a session the main window shows as a chat.
+  const insertInChat = registerChatInsert(ipcMain, get);
+
+  return { commandsWindows, openCommandsWindow, insertInChat };
 }
 
-module.exports = { createCommandsWindow };
+Object.assign(module, { exports: { createCommandsWindow } }); // module.exports itself would be untyped (`any`)

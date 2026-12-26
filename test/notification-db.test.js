@@ -46,3 +46,19 @@ test('the notifications are in the database, and still there when the app starts
   assert.deepEqual(kept.archived.map(i => [i.kind, i.box]), [['message', 'archived']]);
   assert.equal(kept.gone, null);
 });
+
+test('a database from before the setup warnings gets their column, and keeps what it had', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ax-notifications-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  run(`
+    const { database } = require(${JSON.stringify(srcPaths.file('db.js'))});
+    db.add({ sessionId: 'a', kind: 'agent', title: 'Old', body: '', session: 'T', project: null, at: 1 });
+    database.exec('ALTER TABLE notifications DROP COLUMN setup');
+    console.log(JSON.stringify(1));
+  `, dir);
+  const got = run(`
+    db.add({ sessionId: 'a', kind: 'agent', title: 'New', body: '', session: 'T', project: null, setup: 'p1', at: 2 });
+    console.log(JSON.stringify(db.page('unread').items.map(i => [i.title, i.setup ?? null])));
+  `, dir);
+  assert.deepEqual(got, [['New', 'p1'], ['Old', null]]);
+});

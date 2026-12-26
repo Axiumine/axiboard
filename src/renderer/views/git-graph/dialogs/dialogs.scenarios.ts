@@ -8,10 +8,10 @@
 // against the legacy file to make the goldens.
 /// <reference types="node" />
 import path from 'node:path';
-import { createRequire } from 'node:module';
+import { golden, invoke } from '../../../../../testing/git-graph/kit';
+import { fieldsIn, saidBy } from '../../../../common/unknown-values';
 
-const require = createRequire(import.meta.url);
-export const golden = require('../../../../../testing/golden/index.js');
+export { golden };
 
 export const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');
 
@@ -49,7 +49,7 @@ const REMOTES = [{ name: 'origin' }, { name: 'backup' }];
 const call = (d: Dialogs, name: string, ...args: unknown[]): unknown => {
   const fn = d[name];
   if (typeof fn !== 'function') throw new Error(`no ${name}`);
-  return (fn as (...a: unknown[]) => unknown)(...args);
+  return Reflect.apply(fn, undefined, args);
 };
 const show = (name: string, more: Record<string, unknown> = {}) => (d: Dialogs, ctx: Ctx) => call(d, name, ctx.params(more));
 
@@ -135,10 +135,10 @@ export const SCENARIOS: Record<string, Scenario> = {
     open: (d, ctx) => {
       const first = call(d, 'gitGraphShowCheckoutCommitDialog', ctx.params({ commitHash: 'abc123', commitShortHash: 'abc1' }));
       ctx.log.push('first opened');
-      void (first as Promise<unknown>).then(() => {
+      void Promise.resolve(first).then(() => {
         const second = call(d, 'gitGraphShowCheckoutCommitDialog', ctx.params({ commitHash: 'def456' }));
         ctx.log.push(['second returned', second instanceof Promise]);
-        void (second as Promise<unknown>).then(result => ctx.log.push(['second result', result]));
+        void Promise.resolve(second).then(result => ctx.log.push(['second result', result]));
       });
       return first;
     },
@@ -469,23 +469,23 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'scaffold-handle': {
     open: (d, ctx) => {
-      const handle = call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', onSubmit: () => undefined, onCancel: () => ctx.log.push('cancel') }) as { showError(m: string): void; close(): void; cancel(): void };
-      handle.showError('shown by the caller');
+      const handle = fieldsIn(call(d, 'gitGraphOpenDialog', { title: 'T', bodyHtml: '<input id="f1">', onSubmit: () => undefined, onCancel: () => ctx.log.push('cancel') }));
+      invoke(handle, 'showError', 'shown by the caller');
       ctx.log.push(['keys', Object.keys(handle).sort()]);
       return handle;
     },
     steps: [{ flush: true }],
   },
   'confirm-continue': {
-    open: (d, ctx) => { const p = call(d, 'gitGraphConfirmDestructive', 'Really <do> it?') as Promise<boolean>; void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really <do> it?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
     steps: [{ confirm: true }],
   },
   'confirm-cancel': {
-    open: (d, ctx) => { const p = call(d, 'gitGraphConfirmDestructive', 'Really?') as Promise<boolean>; void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
     steps: [{ confirm: false }],
   },
   'confirm-escape': {
-    open: (d, ctx) => { const p = call(d, 'gitGraphConfirmDestructive', 'Really?') as Promise<boolean>; void p.then(v => ctx.log.push(['answer', v])); return p; },
+    open: (d, ctx) => { const p = Promise.resolve(call(d, 'gitGraphConfirmDestructive', 'Really?')); void p.then(v => ctx.log.push(['answer', v])); return p; },
     steps: [{ key: 'Escape' }],
   },
   'run-action-direct': {
@@ -512,7 +512,7 @@ export const SCENARIOS: Record<string, Scenario> = {
 
 /** The pure helpers as input -> output tables. */
 export function helperTable(d: Dialogs): Record<string, unknown> {
-  const f = (name: string, ...args: unknown[]) => { try { return call(d, name, ...args); } catch (error) { return { threw: String((error as Error).message) }; } };
+  const f = (name: string, ...args: unknown[]) => { try { return call(d, name, ...args); } catch (error) { return { threw: saidBy(error) }; } };
   const refNames = ['', 'ok', 'feature/x', 'a\u0001b', 'a\u007fb', 'a..b', 'a//b', 'a b', 'a~b', 'a^b', 'a:b', 'a?b', 'a*b', 'a[b', 'a\\b', '/a', 'a/', '-a', 'a.', 'a.lock', '@', 'a@{b', 'a@b', 'v1.0.0'];
   const remoteNames = ['', 'origin', '-x', 'a b', 'up_stream-2.x', 'a/b', 'é'];
   return {

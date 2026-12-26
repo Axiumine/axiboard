@@ -15,6 +15,12 @@
 // button, the footer's two spans) stays out of React's props: a card's header
 // and footer are drawn once.
 import type { MouseEvent } from 'react';
+import { ContextMeter } from '../../ui/ContextMeter';
+import { Icon } from '../../ui/Icon';
+import { ICONS } from '../../ui/icons';
+import { LaterMark } from '../../ui/LaterMark';
+import { PullRequestMark } from '../../ui/PullRequestMark';
+import { QuietMark } from '../../ui/QuietMark';
 
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
 type ButtonAction = (button: HTMLButtonElement) => void;
@@ -43,10 +49,30 @@ export interface OverviewHeaderProps {
   nextDisabled: boolean;
   /** A project's page has the project header's New session, and no title of its own. */
   newHidden: boolean;
+  /** None on the page, or a window that opens no other for a session. */
+  popOutHidden: boolean;
   titleHidden: boolean;
   onPrev(): void;
   onNext(): void;
   onNew(button: HTMLButtonElement): void;
+  /** Every session on screen, each in a window of its own. */
+  onPopOut(): void;
+}
+
+const POP_OUT_ALL = 'Open the sessions shown here, each in a window of its own';
+
+/** New session, and after it every session on screen in windows of their own. */
+function SessionButtons(props: Readonly<OverviewHeaderProps>) {
+  return (
+    <>
+      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={e => props.onNew(e.currentTarget)}>
+        + New session
+      </button>
+      <button type="button" className="ov-pop-out-all" title={POP_OUT_ALL} aria-label={POP_OUT_ALL} hidden={props.popOutHidden} onClick={() => props.onPopOut()}>
+        <Icon svg={ICONS.popOut(13)} />
+      </button>
+    </>
+  );
 }
 
 /** The children of `.ov-header`. */
@@ -94,9 +120,7 @@ export function OverviewHeaderBar(props: OverviewHeaderProps) {
           &rsaquo;
         </button>
       </div>
-      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={e => props.onNew(e.currentTarget)}>
-        + New session
-      </button>
+      <SessionButtons {...props} />
     </>
   );
 }
@@ -232,12 +256,19 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
   );
 }
 
-/** The children of a card's `.grid-card-footer`: the status span (the shell fills it) and the time span (the page does). */
-export function OverviewCardFooter() {
+/**
+ * The children of a card's `.grid-card-footer`: the status span (the shell fills it), the time span (the page does) and
+ * the session's context, silence and pull request. The footer is drawn once: `sessionId` says the id the card's session has now.
+ */
+export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => string }>) {
   return (
     <>
       <span />
       <span />
+      <ContextMeter sessionId={sessionId} />
+      <QuietMark sessionId={sessionId} />
+      <PullRequestMark sessionId={sessionId} />
+      <LaterMark sessionId={sessionId} />
     </>
   );
 }

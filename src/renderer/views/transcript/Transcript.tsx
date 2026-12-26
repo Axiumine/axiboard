@@ -22,10 +22,12 @@ export function openScreenshot(src: string): void {
   mountIsland(root, createPortal(<div className="jsonl-screenshot-fullscreen" onClick={close}><img src={src} /></div>, pageBody()), { sync: true });
 }
 
+const isStyled = (element: Element): element is HTMLElement => 'style' in element;
+
 function toggle(event: MouseEvent<HTMLDivElement>): void {
   const header = event.currentTarget;
-  const body = header.nextElementSibling as HTMLElement | null;
-  if (!body) return;
+  const body = header.nextElementSibling;
+  if (!body || !isStyled(body)) return;
   const showing = body.style.display !== 'none';
   body.style.display = showing ? 'none' : '';
   header.classList.toggle('expanded', !showing);
@@ -71,7 +73,7 @@ function Content({ view }: { view: ContentView }): ReactElement {
 function ToolBlock({ block }: { block: ToolBlockView }): ReactElement {
   const painter = usePainter();
   return (
-    <div className="jsonl-tool-block">
+    <div className={`jsonl-tool-block${block.isFound ? ' jsonl-tool-found' : ''}`}>
       <div className="jsonl-tool-header">
         <span className="jsonl-tool-bullet" style={painter.style({ color: block.color })}>●</span>
         <span className="jsonl-tool-name">{block.label}</span>

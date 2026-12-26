@@ -31,7 +31,10 @@
 //    pendingTimers.
 const { loadAppPage, session, folder, project, manyFolders, iso } = require('./app-page');
 
-/** @type {Record<string, (golden: any, variant?: string) => Promise<object>>} */
+/** @import { AppPage, AppPageOptions, AddStep, Scenario, ScenarioBody } from './app-page-types' */
+/** @import { Golden } from '../types' */
+
+/** @type {Record<string, Scenario>} */
 const SCENARIOS = {};
 
 /** The regions most steps take. */
@@ -42,16 +45,17 @@ const TABS = '#sidebar-tabs';
 
 /**
  * Loads the page, runs `body(page, add)` and closes it. `add(name, regions, extra)` takes a step.
- * @param {any} golden
- * @param {string | undefined} variant
- * @param {import('./app-page').AppPageOptions} opts
- * @param {(page: any, add: (name: string, regions?: string[], extra?: object, options?: object) => void) => Promise<void>} body
+ * @param {Golden} golden
+ * @param {AppPageOptions['variant']} variant
+ * @param {AppPageOptions} opts
+ * @param {ScenarioBody} body
  */
 async function run(golden, variant, opts, body) {
-  const page = await loadAppPage(golden, { ...opts, variant: /** @type {any} */ (variant || 'legacy') });
+  const page = await loadAppPage(golden, { ...opts, variant: variant || 'legacy' });
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ name, /** @type {string[]} */ regions = [], /** @type {object} */ extra = {}, /** @type {object} */ options = {}) => {
+  /** @type {AddStep} */
+  const add = (name, regions = [], extra = {}, options = {}) => {
     steps.push({ step: name, ...extra, ...page.snap(regions, options) });
   };
   try {
@@ -62,17 +66,31 @@ async function run(golden, variant, opts, body) {
   return { steps };
 }
 
-/** Defines a scenario. @param {string} name @param {import('./app-page').AppPageOptions | ((golden: any) => import('./app-page').AppPageOptions)} opts @param {(page: any, add: any) => Promise<void>} body */
+/** Defines a scenario. @param {string} name @param {AppPageOptions | ((golden: Golden) => AppPageOptions)} opts @param {ScenarioBody} body */
 const scenario = (name, opts, body) => {
   SCENARIOS[name] = (golden, variant) => run(golden, variant, typeof opts === 'function' ? opts(golden) : opts, body);
 };
 
-/** The display of the main area's pages and the sidebar's panes: which one is on screen. @param {any} page */
+/** @type {(el: HTMLElement) => el is HTMLInputElement} */
+const isInput = el => 'placeholder' in el && 'value' in el;
+
+/** The display of the main area's pages and the sidebar's panes: which one is on screen. @param {AppPage} page */
 const shown = page => {
   const doc = page.doc;
+  const byId = (/** @type {string} */ id) => {
+    const el = doc.getElementById(id);
+    if (!el) throw new TypeError(`no #${id}`);
+    return el;
+  };
+  const searchInput = () => {
+    const el = byId('search-input');
+    if (!isInput(el)) throw new TypeError('#search-input is not an input');
+    return el;
+  };
   const look = (/** @type {string} */ id) => {
     const el = doc.getElementById(id);
     if (!el) return 'absent';
+    /** @type {string[]} */
     const parts = [];
     if (el.style.display) parts.push(`display:${el.style.display}`);
     if (el.hidden) parts.push('hidden');
@@ -81,12 +99,12 @@ const shown = page => {
   return {
     main: Object.fromEntries(['placeholder', 'terminal-area', 'terminal-header', 'grid-viewer', 'stats-viewer', 'memory-viewer', 'plan-viewer', 'project-viewer', 'settings-viewer', 'process-viewer', 'jsonl-viewer', 'stopped-session'].map(id => [id, look(id)])),
     sidebar: Object.fromEntries(['sidebar-content', 'projects-content', 'plans-content', 'stats-content', 'memory-content', 'session-filters', 'search-bar', 'overview-panel', 'files-filters', 'plans-filters', 'donate-bar', 'search-actions'].map(id => [id, look(id)])),
-    sidebarClass: doc.getElementById('sidebar').className,
-    sidebarWidth: doc.getElementById('sidebar').style.width,
-    tabs: [...doc.querySelectorAll('#sidebar-tabs .sidebar-tab')].map((/** @type {any} */ t) => `${t.dataset.tab || t.id}:${[...t.classList].filter((/** @type {string} */ c) => c !== 'sidebar-tab').sort().join('.')}`),
-    searchPlaceholder: doc.getElementById('search-input').placeholder,
-    searchValue: doc.getElementById('search-input').value,
-    searchBar: doc.getElementById('search-bar').className,
+    sidebarClass: byId('sidebar').className,
+    sidebarWidth: byId('sidebar').style.width,
+    tabs: [...doc.querySelectorAll('#sidebar-tabs .sidebar-tab')].map(t => `${t.getAttribute('data-tab') || t.id}:${[...t.classList].filter(c => c !== 'sidebar-tab').sort().join('.')}`),
+    searchPlaceholder: searchInput().placeholder,
+    searchValue: searchInput().value,
+    searchBar: byId('search-bar').className,
   };
 };
 
@@ -95,6 +113,13 @@ const SESSIONS_ONE = () => [folder('/work/alpha', [session('a1', { name: 'Fix th
 // ======================================================================
 // Boot: every window mode
 // ======================================================================
+
+/** The sessions of the page's first folder. @param {import('./app-page-types').AppPage} page */
+const sessionsOf = page => {
+  const [first] = page.cfg.folders;
+  if (!first) throw new Error('app-shell scenarios: the page has no folder');
+  return first.sessions;
+};
 
 scenario('boot-main-empty', { keepLoad: true }, async (page, add) => {
   // Every subscription and call the scripts made while loading, in order, and the whole page.
@@ -232,8 +257,8 @@ scenario('boot-hidden-document', () => ({ folders: SESSIONS_ONE(), hidden: true,
 // Sessions: open, show, stop, dismiss, launch
 // ======================================================================
 
-/** Opens a session the way a Resume button does. @param {any} page @param {string} id */
-const open = (page, id) => page.call((/** @type {any} */ w) => w.openSession(page.sessionOf(id)));
+/** Opens a session the way a Resume button does. @param {AppPage} page @param {string} id */
+const open = (page, id) => page.call(w => w.openSession(page.sessionOf(id)));
 /** The regions of a session shown in the main area. */
 const SHOWN = [HEADER, '#terminals', '#placeholder'];
 
@@ -248,7 +273,7 @@ scenario('open-session-switch', () => ({ folders: manyFolders(), active: ['a1', 
   await open(page, 'a1');
   await open(page, 'b1');
   add('a second session opened: both terminals mounted, the second shown', [...SHOWN, LIST]);
-  await page.call((/** @type {any} */ w) => w.showSession('a1'));
+  await page.call(w => w.showSession('a1'));
   add('the first shown again (already open: no openTerminal)', [...SHOWN]);
 });
 
@@ -260,17 +285,17 @@ scenario('open-session-resume-stopped', () => ({ folders: manyFolders(), active:
 scenario('open-session-error', () => ({ folders: manyFolders(), cfg: { openTerminal: () => ({ ok: false, error: 'No such CLI' }) } }), async (page, add) => {
   await open(page, 'a2');
   add('main could not start it: the error goes into the terminal, the entry is closed', [...SHOWN]);
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a2')));
+  await page.call(w => w.openSession(page.sessionOf('a2')));
   add('opened again: the closed entry is destroyed and made anew', [...SHOWN]);
 });
 
 scenario('open-session-archived-confirmed', () => ({ folders: manyFolders(), active: [] }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a5')));
+  await page.call(w => w.openSession(page.sessionOf('a5')));
   add('an archived session: confirm, unarchive (archiveSession), reload, then opened', [...SHOWN, LIST], { shown: shown(page) });
 });
 
 scenario('open-session-archived-declined', () => ({ folders: manyFolders(), confirm: false }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a5')));
+  await page.call(w => w.openSession(page.sessionOf('a5')));
   add('declined: nothing happens', [...SHOWN]);
 });
 
@@ -294,26 +319,26 @@ scenario('stop-session-unconfirmed', () => ({ folders: manyFolders(), active: ['
 });
 
 scenario('launch-new-session', () => ({ folders: SESSIONS_ONE(), tree: { projects: [project('p1', 'Alpha', '/work/alpha')] } }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }));
   add('a new session: a temporary id, a pending row injected at once, its terminal, openTerminal(new)', [...SHOWN, LIST], { shown: shown(page) });
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha', projectId: 'p1', trackId: 't1' }, { runtime: 'codex', scheduleId: 'sch1' }, { focus: false }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha', projectId: 'p1', trackId: 't1' }, { runtime: 'codex', scheduleId: 'sch1' }, { focus: false }));
   add('a second one from a project track, codex, started by a schedule, not focused', [...SHOWN, LIST]);
 });
 
 scenario('launch-new-session-error', () => ({ folders: SESSIONS_ONE(), cfg: { openTerminal: () => ({ ok: false, error: 'spawn failed' }) } }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }));
   add('openTerminal refused: the error in the terminal, the entry closed, and the terminal shown', [...SHOWN, LIST]);
 });
 
 scenario('dismiss-pending-session', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }));
   add('a pending session that is not running (no PTY in the poll)', [LIST]);
   await page.env.click('.session-dismiss-btn');
   add('Dismiss: the row, the terminal and the pending entry go; the header hides', [...SHOWN, LIST]);
 });
 
 scenario('new-session-then-poll-running', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }));
   page.cfg.active.push('00000000-0000-4000-8000-000000000001');
   await page.tick(3000);
   add('the PTY shows in the poll: a new running session is news (event time), no longer dismissible', [LIST, HEADER, STATUS]);
@@ -336,7 +361,7 @@ scenario('process-exited-crash', () => ({ folders: manyFolders(), active: ['a1']
 });
 
 scenario('process-exited-pending-crash', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }));
   await page.emit('onProcessExited', '00000000-0000-4000-8000-000000000001', 2, null, false);
   add('a pending session that died is marked exited; its row stays', [LIST, ...SHOWN]);
 });
@@ -352,9 +377,9 @@ scenario('process-exited-terminal-session', () => ({
 });
 
 scenario('session-detected-rekey', () => ({ folders: SESSIONS_ONE() }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.launchNewSession({ projectPath: '/work/alpha' }, { runtime: 'codex' }));
+  await page.call(w => w.launchNewSession({ projectPath: '/work/alpha' }, { runtime: 'codex' }));
   page.cfg.active.push('real-1');
-  page.cfg.folders[0].sessions.unshift(session('real-1', { summary: 'The real one', runtime: 'codex' }, 0));
+  sessionsOf(page).unshift(session('real-1', { summary: 'The real one', runtime: 'codex' }, 0));
   add('before: a temporary id', [LIST, HEADER]);
   await page.emit('onSessionDetected', '00000000-0000-4000-8000-000000000001', 'real-1');
   add('onSessionDetected: everything moves to the real id (active session, pending entry, terminal map, header), the sidebar reloads', [LIST, HEADER, '#terminals']);
@@ -367,7 +392,7 @@ scenario('session-detected-unknown', () => ({ folders: SESSIONS_ONE() }), async 
 
 scenario('session-forked-rekey', () => ({ folders: SESSIONS_ONE(), active: ['a1'] }), async (page, add) => {
   await open(page, 'a1');
-  page.cfg.folders[0].sessions.unshift(session('a1-fork', { summary: 'The fork' }, 0));
+  sessionsOf(page).unshift(session('a1-fork', { summary: 'The fork' }, 0));
   page.cfg.active.push('a1-fork');
   await page.emit('onSessionForked', 'a1', 'a1-fork');
   add('onSessionForked: the open session continues under the new id; the header name follows the row', [LIST, HEADER, '#terminals']);

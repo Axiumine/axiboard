@@ -18,18 +18,17 @@ import { NotificationDialogs, SendButton } from './NotificationDialogs';
 import { NotificationsBubble } from './NotificationsBubble';
 import { bellIcon } from './icons';
 import { NotificationsStore, notificationsApi } from './store';
-
-type Settings = { notificationsNumber?: boolean } | null;
+import { fieldOf, fieldsIn } from '../../../common/unknown-values';
 
 /** Keeps the number in the bell: the unread ones, unless Settings hides it. */
 async function followUnread(): Promise<void> {
   let unread = 0;
   let wanted = true;
   const draw = (): void => { setTabFigure('notifications', wanted ? unreadText(unread) : ''); };
-  const follow = (settings: Settings): void => { wanted = settings?.notificationsNumber !== false; draw(); };
+  const follow = (settings: unknown): void => { wanted = fieldsIn(settings).notificationsNumber !== false; draw(); };
   notificationsApi().onNotificationsChanged((counts, own) => { unread = countsFor(counts, own, DESKTOP).unread; draw(); });
-  window.api.onGlobalSettingsChanged((change) => { follow((change as { settings: Settings }).settings); });
-  follow(await window.api.getSetting('global') as Settings);
+  window.api.onGlobalSettingsChanged((change) => { follow(fieldOf(change, 'settings')); });
+  follow(await window.api.getSetting('global'));
   unread = (await notificationsApi().getNotifications('unread')).counts.unread;
   draw();
 }
@@ -39,7 +38,7 @@ export function startNotifications(): void {
   const bell = byIdInPage('notifications-btn');
   if (!bell || projectWindow() || sessionWindow()) return;
   const shown = new ObservableValue(false);
-  mountIsland(bell, <Icon svg={bellIcon(18)} />, { sync: true });
+  mountIsland(bell, <Icon svg={bellIcon(15)} />, { sync: true });
   bell.setAttribute('aria-expanded', 'false');
   bell.addEventListener('click', () => { shown.set(!shown.get()); });
   const host = document.createElement('div');

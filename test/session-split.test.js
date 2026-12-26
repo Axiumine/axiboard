@@ -72,7 +72,7 @@ test('a split keeps CLI, folder, project and track and drops worktree, fork and 
   const { context, calls, place } = load({ sessions: [session] });
   const launched = {
     runtime: 'codex', codexModel: 'gpt-demo', codexSandbox: 'workspace-write', projectId: 'p', trackId: 't',
-    worktree: true, worktreeName: 'wt-1', forkFrom: 'S0', resumeExisting: true,
+    worktree: true, worktreeName: 'wt-1', forkFrom: 'S0', resumeExisting: true, continueFrom: 'S0',
     scheduleId: 'sch-1', unattended: true, initialPrompt: 'Work on the todo', planItem: { line: 3 },
     // Who launched the session belongs to that launch: a split has no parent.
     launch: { launchedBy: 'S0', squadId: 'sq', squadName: 'codex-1' },
@@ -349,7 +349,7 @@ test('the split hooks are in place', () => {
   // (views/projects/menus-items.ts since R20a.)
   const menu = body(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), 'export function sessionMenuItems(');
   const spread = menu.indexOf('...(E.splitMenuItems ? E.splitMenuItems(session) : []),');
-  assert.ok(spread !== -1 && spread < menu.indexOf("session.starred ? 'Unstar session'"), menu);
+  assert.ok(spread !== -1 && spread < menu.indexOf("session.starred ? 'Unpin session'"), menu);
   // The new session dialog takes a filled form and a start of the caller's.
   const dialogs = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/dialogs.tsx'), 'utf8');
   const launch2 = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');

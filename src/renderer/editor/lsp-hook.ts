@@ -12,48 +12,40 @@
 //
 // Go to Definition (F12, Cmd/Ctrl+click): the server's answer when it has
 // one, else the code graph's (codebase-memory-mcp). One place opens at once,
-// several are listed. Go Back and Go Forward return (Ctrl+- and
+// several are listed; on the definition itself, its usages (go-to.ts). Go Back and Go Forward return (Ctrl+- and
 // Ctrl+Shift+- on macOS, Alt+Left and Alt+Right elsewhere) through the
 // editor's host (hooks.back / hooks.forward). Rename Symbol: F2.
 import { StateField, StateEffect, Compartment } from '@codemirror/state';
-import { EditorView, ViewPlugin, keymap, showDialog } from '@codemirror/view';
+import { EditorView, ViewPlugin, keymap } from '@codemirror/view';
+import type { Optional } from '../../common/maybe';
+import { present } from '../../common/present';
+import { messageIn } from '../../common/unknown-values';
+import type { LspOpenAnswer } from '../../common/ipc/types';
 import { loadAddon } from './addons';
+import { effectsOf } from './effects';
 import { editorContext, readPref, onPrefChange } from './prefs';
+import type { EditorContext } from './prefs';
 import { showEditorMenu } from './menu';
+import { flash, isAtCursor, openPlace } from './places';
+import type { Place } from './places';
+import { goToRelated } from './go-to';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
-import type { connect, LspSession, LspState, LspPlace, LspConnection } from './addons/lsp';
+import type { connect, LspState, LspPlace, LspConnection } from './addons/lsp';
 
 /** What the status bar shows of the editor's server. */
-interface LspStatus {
-  label?: string | null;
-  state?: string;
-  message?: string;
-  unavailable?: string;
-  install?: unknown;
-  projectId?: string;
-  sessionId?: string;
-}
+type LspStatus = Optional<{
+  label: string | null;
+  state: string;
+  message: string;
+  unavailable: string;
+  install: string;
+  command: string;
+  projectId: string;
+  sessionId: string;
+}>;
 
-/** A place to go to: a file and a 0-based line, with what the menu says of it. */
-interface Place { file: string; line: number; character?: number; name?: string; label?: string }
-
-/** What the editor's host (ViewerPanel) lends the editor. */
-interface EditorHooks {
-  remember?(): void;
-  openLocation?(file: string, position: { line?: number; column?: number }): Promise<EditorView | null>;
-  back?(): unknown;
-  forward?(): unknown;
-}
-
-/** What the editor knows of itself (prefs.ts editorContext). */
-interface HookContext { file?: string; merge?: boolean; compact?: boolean; readOnly?: boolean; hooks?: EditorHooks }
-
-/** What the code graph answers to editor-find-definition. */
-interface DefinitionResult {
-  error?: string;
-  message?: string;
-  locations: { file: string; line: number; name?: string; label?: string }[];
-}
+/** An answer that refuses says why in `unavailable`; an empty one refuses nothing. */
+const isRefused = (answer: LspOpenAnswer): answer is Extract<LspOpenAnswer, { unavailable: string }> => !!answer.unavailable;
 
 const lspCompartment = new Compartment();
 const setLspStatus = StateEffect.define<LspStatus | null>();
@@ -62,7 +54,7 @@ const setLspStatus = StateEffect.define<LspStatus | null>();
 const lspStatus = StateField.define<LspStatus | null>({
   create: () => null,
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setLspStatus)) return e.value;
+    for (const e of effectsOf(tr)) if (e.is(setLspStatus)) return e.value;
     return value;
   },
 });
@@ -72,7 +64,7 @@ const waitingByFile = new Map<string, Set<LanguageServerLink>>(); // file path �
 
 function waitFor(file: string, plugin: LanguageServerLink) {
   if (!waitingByFile.has(file)) waitingByFile.set(file, new Set());
-  waitingByFile.get(file)!.add(plugin);
+  present(waitingByFile.get(file), 'waiting set').add(plugin);
 }
 
 function wakeNext(file: string) {
@@ -85,7 +77,7 @@ function wakeNext(file: string) {
 
 class LanguageServerLink {
   declare view: EditorView;
-  declare context: HookContext;
+  declare context: EditorContext;
   declare connection: LspConnection | null;
   declare destroyed: boolean;
   declare offPref: () => void;
@@ -94,7 +86,7 @@ class LanguageServerLink {
 
   constructor(view: EditorView) {
     this.view = view;
-    this.context = view.state.facet(editorContext) as HookContext;
+    this.context = view.state.facet(editorContext);
     this.connection = null;
     this.destroyed = false;
     this.offPref = onPrefChange((name: string) => {
@@ -118,7 +110,7 @@ class LanguageServerLink {
 
   async attach() {
     if (this.destroyed || this.connection || this.attaching || !this.usable() || !readPref('languageServers')) return;
-    const file = this.context.file!;
+    const file = present(this.context.file, 'file');
     const primary = primaryByFile.get(file);
     if (primary && primary !== this) {
       waitFor(file, this);
@@ -127,27 +119,26 @@ class LanguageServerLink {
     }
     this.attaching = true;
     primaryByFile.set(file, this);
-    let session: Partial<LspSession> | null;
-    try { session = (await window.api.lspOpen(file)) as Partial<LspSession> | null; } catch (err) { session = { unavailable: 'error', error: (err as Error).message }; }
+    let session: LspOpenAnswer | null;
+    try { session = await window.api.lspOpen(file); } catch (err) { session = { unavailable: 'error', error: messageIn(err) }; }
     if (this.destroyed) { this.attaching = false; this.release(); return; }
-    if (!session || session.unavailable) {
+    if (!session || isRefused(session)) {
       this.attaching = false;
       if (primaryByFile.get(file) === this) primaryByFile.delete(file);
       // Nothing to say for a file no server is for, outside a project, or with the servers switched off.
-      const quiet = !session || ['no-server', 'outside-project', 'switched-off'].includes(session.unavailable!);
-      this.setStatus(quiet ? null : { ...session!, state: session!.unavailable });
+      this.setStatus(!session || ['no-server', 'outside-project', 'switched-off'].includes(session.unavailable) ? null : { ...session, state: session.unavailable });
       return;
     }
     this.setStatus({ ...session });
     let addon: { connect: typeof connect };
     try { addon = await loadAddon<{ connect: typeof connect }>('lsp'); } catch (err) {
       this.attaching = false;
-      this.setStatus({ ...session, state: 'error', message: (err as Error).message });
+      this.setStatus({ ...session, state: 'error', message: messageIn(err) });
       return;
     }
     this.attaching = false;
     if (this.destroyed) { this.release(); return; }
-    this.connection = addon.connect(this.view, session as LspSession, {
+    this.connection = addon.connect(this.view, session, {
       file,
       readOnly: !!this.context.readOnly,
       onState: (state: LspState) => this.setStatus({ ...session, ...state }),
@@ -167,8 +158,10 @@ class LanguageServerLink {
   }
 
   release() {
-    const file = this.context.file!;
-    if (waitingByFile.has(file)) waitingByFile.get(file)!.delete(this);
+    // An editor with no file on disk was never a server's.
+    const { file } = this.context;
+    if (!file) return;
+    waitingByFile.get(file)?.delete(this);
     if (primaryByFile.get(file) === this) {
       primaryByFile.delete(file);
       wakeNext(file);
@@ -191,36 +184,11 @@ function linkOf(view: EditorView | null | undefined): LanguageServerLink | null 
   return view && typeof view.plugin === 'function' ? view.plugin(languageServerLink) : null;
 }
 
-// ── Messages ────────────────────────────────────────────────────────
-
-/** A short message at the top of the editor, gone after a few seconds. */
-function flash(view: EditorView, message: string) {
-  const { close } = showDialog(view, { label: message, top: true, class: 'cm-ax-flash' });
-  setTimeout(() => { try { view.dispatch({ effects: close }); } catch {} }, 3500);
-}
-
 // ── Go to Definition ────────────────────────────────────────────────
-
-/** Open a place: in this editor when it is its file, else through the host. */
-async function openPlace(view: EditorView, place: Place): Promise<void> {
-  const context = view.state.facet(editorContext) as HookContext;
-  const hooks: EditorHooks = context.hooks || {};
-  if (hooks.remember) hooks.remember();
-  if (place.file === context.file) {
-    const doc = view.state.doc;
-    const line = doc.line(Math.min(doc.lines, Math.max(1, place.line + 1)));
-    const pos = Math.min(line.to, line.from + (place.character || 0));
-    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }), userEvent: 'select.definition' });
-    view.focus();
-    return;
-  }
-  if (hooks.openLocation) await hooks.openLocation(place.file, { line: place.line + 1, column: (place.character || 0) + 1 });
-  else if (window.api && window.api.openFileWindow) window.api.openFileWindow(place.file);
-}
 
 /** Several places: a menu at the cursor. */
 function choosePlace(view: EditorView, places: Place[]) {
-  const context = view.state.facet(editorContext) as HookContext;
+  const context = view.state.facet(editorContext);
   const coords = view.coordsAtPos(view.state.selection.main.head) || { left: 100, bottom: 100 };
   const short = (f: string) => (context.file && f.startsWith(context.file.slice(0, context.file.lastIndexOf('/') + 1)) ? f.slice(context.file.lastIndexOf('/') + 1) : f.split('/').slice(-2).join('/'));
   showEditorMenu(places.slice(0, 20).map(p => ({
@@ -230,29 +198,37 @@ function choosePlace(view: EditorView, places: Place[]) {
   })), { x: coords.left, y: coords.bottom + 2 }, { onClose: () => view.focus() });
 }
 
-/** F12: the server's definition, else the code graph's. */
+/** Go to the definitions found; from a definition itself, to its usages. */
+function goToPlaces(view: EditorView, places: Place[], connection: LspConnection | null | undefined): Promise<void> | void {
+  const [first] = places;
+  if (first && places.every(place => isAtCursor(view, place))) return goToRelated(view, 'usages', connection);
+  return first && places.length === 1 ? openPlace(view, first) : choosePlace(view, places);
+}
+
+/** F12: the server's definition, else the code graph's; on the definition itself, its usages. */
 function goToDefinition(view: EditorView): boolean {
-  const context = view.state.facet(editorContext) as HookContext;
-  if (!context.file) return false;
-  (async () => {
-    const link = linkOf(view);
-    let places: Place[] | null = link && link.connection ? await link.connection.definitionAt(view) : null;
+  const context = view.state.facet(editorContext);
+  const { file: here } = context;
+  if (!here) return false;
+  void (async () => {
+    const connection = linkOf(view)?.connection;
+    const places: Place[] | null = connection ? await connection.definitionAt(view) : null;
     if (places && places.length) {
-      if ((link!.connection!.setOpener as LspConnection['setOpener'] | undefined) && context.hooks && context.hooks.openLocation) link!.connection!.setOpener(file => context.hooks!.openLocation!(file, {}));
-      return places.length === 1 ? openPlace(view, places[0]) : choosePlace(view, places);
+      const openLocation = context.hooks?.openLocation?.bind(context.hooks);
+      if (connection?.setOpener && openLocation) connection.setOpener(file => openLocation(file, {}));
+      return goToPlaces(view, places, connection);
     }
     const word = view.state.wordAt(view.state.selection.main.head);
     if (!word) return flash(view, 'No name under the cursor');
     if (!window.api || !window.api.editorFindDefinition) return undefined;
-    const result = (await window.api.editorFindDefinition(context.file, view.state.sliceDoc(word.from, word.to))) as DefinitionResult | null;
+    const result = await window.api.editorFindDefinition(here, view.state.sliceDoc(word.from, word.to));
     if (!result || result.error) {
       const why = result && result.error === 'not-indexed'
         ? 'Not in the code graph: index the project in Node Knowledge'
         : (result && result.message) || 'No definition found';
       return flash(view, places ? 'No definition found' : why);
     }
-    places = result.locations.map(l => ({ file: l.file, line: Math.max(0, l.line - 1), character: 0, name: l.name, label: l.label }));
-    return places.length === 1 ? openPlace(view, places[0]) : choosePlace(view, places);
+    return goToPlaces(view, result.locations.map(l => ({ file: l.file, line: Math.max(0, l.line - 1), ...(l.column ? { character: l.column - 1 } : {}), name: l.name, label: l.label })), connection);
   })();
   return true;
 }
@@ -265,12 +241,12 @@ function renameSymbol(view: EditorView): boolean {
 }
 
 function goBack(view: EditorView): boolean {
-  const hooks = (view.state.facet(editorContext) as HookContext).hooks;
+  const { hooks } = view.state.facet(editorContext);
   return !!(hooks && hooks.back && hooks.back());
 }
 
 function goForward(view: EditorView): boolean {
-  const hooks = (view.state.facet(editorContext) as HookContext).hooks;
+  const { hooks } = view.state.facet(editorContext);
   return !!(hooks && hooks.forward && hooks.forward());
 }
 
@@ -286,7 +262,7 @@ const definitionClick = EditorView.domEventHandlers({
   mousedown(event, view) {
     const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
     if (event.button !== 0 || !(mac ? event.metaKey : event.ctrlKey) || event.altKey || event.shiftKey) return false;
-    if (!(view.state.facet(editorContext) as HookContext).file) return false;
+    if (!view.state.facet(editorContext).file) return false;
     const pos = view.posAtCoords({ x: event.clientX, y: event.clientY });
     if (pos === null) return false;
     event.preventDefault();
@@ -304,7 +280,7 @@ function languageServerSupport() {
 /** The server's link of an editor (for the status bar and the menus). */
 function languageServerOf(view: EditorView | null | undefined) {
   const link = linkOf(view);
-  return link ? { status: view!.state.field(lspStatus, false), connection: link.connection, context: link.context, retry: () => link.attach() } : null;
+  return link ? { status: present(view, 'view').state.field(lspStatus, false), connection: link.connection, context: link.context, retry: () => link.attach() } : null;
 }
 
 export { languageServerSupport, lspStatus, goToDefinition, renameSymbol, goBack, goForward, languageServerOf, linkOf, flash };

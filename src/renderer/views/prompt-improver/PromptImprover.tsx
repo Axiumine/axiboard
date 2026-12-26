@@ -10,10 +10,11 @@
 import * as React from 'react';
 import { PromptImproverController, improverModel } from './controller';
 import { ICONS } from '../../ui/icons';
+import { present } from '../../../common/present';
 import type { Dialog, ImproverHost, ImproverState } from './controller';
 
 type Icons = { sparkle(size: number): string; popOut(size: number): string };
-const icons = (): Icons => ICONS as unknown as Icons;
+const icons = (): Icons => ICONS;
 
 const PI_ICONS = {
   expand: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>',
@@ -47,9 +48,9 @@ function Tools({ d, controller }: { d: Dialog; controller: PromptImproverControl
   return (
     <div className="pi-tools">
       {d.expanded
-        ? <button type="button" className="cmdp-tool on pi-expand" title="Back to its size" aria-label="Back to its size" aria-pressed="true" onClick={() => controller.toggleExpanded(controller.dialog!)} dangerouslySetInnerHTML={{ __html: PI_ICONS.shrink }}></button>
-        : <button type="button" className="cmdp-tool pi-expand" title="Expand" aria-label="Expand" aria-pressed="false" onClick={() => controller.toggleExpanded(controller.dialog!)} dangerouslySetInnerHTML={{ __html: PI_ICONS.expand }}></button>}
-      <button type="button" className="cmdp-tool pi-window" title="Open in a window of its own" aria-label="Open in a window of its own" disabled={d.running} onClick={() => { void controller.openWindow(controller.dialog!); }} dangerouslySetInnerHTML={{ __html: icons().popOut(14) }}></button>
+        ? <button type="button" className="cmdp-tool on pi-expand" title="Back to its size" aria-label="Back to its size" aria-pressed="true" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.shrink }}></button>
+        : <button type="button" className="cmdp-tool pi-expand" title="Expand" aria-label="Expand" aria-pressed="false" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.expand }}></button>}
+      <button type="button" className="cmdp-tool pi-window" title="Open in a window of its own" aria-label="Open in a window of its own" disabled={d.running} onClick={() => { void controller.openWindow(present(controller.dialog, 'dialog')); }} dangerouslySetInnerHTML={{ __html: icons().popOut(14) }}></button>
     </div>
   );
 }
@@ -57,7 +58,7 @@ function Tools({ d, controller }: { d: Dialog; controller: PromptImproverControl
 /** The dialog's content, drawn anew at each render() (the legacy view's innerHTML). */
 function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImproverController; blocker: string | null }) {
   const M = improverModel();
-  const live = controller.dialog!;
+  const live = present(controller.dialog, 'dialog');
   const label = M.cliLabel(d.engine);
   const target = M.cliLabel(d.cli);
   const copyRef = React.useRef<HTMLButtonElement>(null);
@@ -157,7 +158,7 @@ type WindowApi = {
   applyPromptImprovement(request: object): Promise<{ ok: boolean; error?: string } | null>;
   cancelPromptImprovement(sessionId: string): Promise<unknown>;
 };
-const windowApi = (): WindowApi => (window as unknown as { api: WindowApi }).api;
+const windowApi = (): WindowApi => window.api;
 
 /** prompt-improver.html: the state the page handed over, the window as the dialog. */
 export function PromptImproverWindow(): React.ReactElement | null {
@@ -212,12 +213,12 @@ export function PromptImproverWindow(): React.ReactElement | null {
 }
 
 type Golden<V> = {
-  loadLegacy: (opts: object) => Promise<{ window: Record<string, unknown> }>;
-  renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
+  loadLegacy: (opts: Record<string, unknown>) => Promise<object>;
+  renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
 };
 
 /** The harness of the golden tests: prompt-improver.html's helpers, then PromptImproverWindow. */
-export async function renderPromptImproverWindow<V>(golden: Golden<V>, opts: object): Promise<V> {
+export async function renderPromptImproverWindow<V>(golden: Golden<V>, opts: Record<string, unknown>): Promise<V> {
   const env = await golden.loadLegacy({ ...opts, page: 'prompt-improver', scripts: ['action-icons.js', 'icons.js', 'session-config.js', 'utils.js'] });
   return golden.renderReact(<PromptImproverWindow />, { env, container: '#pi-window-root', lexical: true });
 }

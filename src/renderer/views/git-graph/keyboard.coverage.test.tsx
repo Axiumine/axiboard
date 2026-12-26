@@ -25,14 +25,15 @@ import {
   gitGraphScrollToStash,
 } from './keyboard';
 import type { GgProject, GgState } from './types';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p' } as unknown as GgProject;
+const project: GgProject = { id: 'p' };
 const contextMenu = { open: false };
 
 /** Three commits: a (newest) merged from b, with a plain edge from b to c; a stash row in between. */
-function stateOf(extra: Record<string, unknown> = {}): GgState {
-  return {
+function stateOf(extra: object = {}): GgState {
+  return stateWith({
     rows: [{ hash: 'a', isHead: true }, { hash: 'b' }, { hash: 'w', kind: 'stash' }, { hash: 'c' }, { hash: 'z', kind: 'stash' }],
     layout: [
       { edges: [{ style: 'same-lane', parentHash: 'b' }, { style: 'merge-in', parentHash: 'c' }] },
@@ -42,7 +43,7 @@ function stateOf(extra: Record<string, unknown> = {}): GgState {
       {},
     ],
     selectedHash: 'b', detailsData: null, ...extra,
-  } as unknown as GgState;
+  });
 }
 
 interface Tab { body: HTMLElement; state: GgState; wrap: HTMLElement; inner: HTMLElement }
@@ -246,7 +247,7 @@ test('moving the details focus does nothing without a selected commit, a neighbo
   const ok = stateOf({ selectedHash: 'a', compareHash: 'x' });
   gitGraphMoveDetailsFocus(project, ok, body, 1, 'sameBranch');
   expect(ok.selectedHash).toBe('b');
-  expect((ok as unknown as { compareHash: unknown }).compareHash).toBeNull();
+  expect(ok.compareHash).toBeNull();
   expect(mocks.openDetails).toHaveBeenCalledTimes(1);
 });
 

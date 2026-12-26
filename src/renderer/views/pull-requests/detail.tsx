@@ -38,25 +38,26 @@ import { FormDialog } from '../../ui/FormDialog';
 import { Checks, Commits } from './commits-checks';
 import type { Check, ChecksSummary, Commit, Icons, JobLog } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs, prdEditorKey } from './conversation';
-import type { PrConversation, PrDeps, PrdLive, PrHead, PrMessage, PrThread, PrTimelineItem } from './conversation';
+import type { PrConversation, PrDeps, PrdLive, PrdTab, PrHead, PrMessage, PrThread, PrTimelineItem } from './conversation';
+import { blurActive, isInput } from '../../ui/event-target';
 import { PrFiles } from './files';
 import { prEscape, prLinkClick, prQuoteText, prSafeHtml } from './markdown';
 import type { PrEditorPreviewResult, PrEditorProps } from './pr-editor';
 import { PrChangeBaseBody, PrDeleteBody, PrReviewBody, openPrOverlay } from './detail-dialogs';
 import type { BranchesResult, PrOverlayHandle, ReviewForm } from './detail-dialogs';
+import { PullOverlap } from './overlap';
 import { PaintStamp } from './paint-stamp';
 import { prMarkInHtml } from './search';
 import { closeOpenSidePicker, openPrSidePicker } from './side-picker';
 import type { PickItem } from './side-picker';
 import type { Answer, FilesEntry, PrFile, PrRepoData, PrTabState, Pr, Project } from './tab';
+import type { DetailAnswer } from './pr-api';
 import {
   prActiveBody, prApi, prAttr, prConfirmDialog, prFileView, prFilesKey, prIsShown, prItemSelectorFor, prLoad, prLoadFiles, prPaintList, prReadTextDiff,
   prRelative, prRemoteOpts, prRepaint, prRepoState, prSearchOf, prSelectedRepo, prSetNotice, prShownRepos,
 } from './tab';
 
 // --- What the view keeps and is given ---
-
-type ApiResult = Answer & { message?: string };
 
 /** A pull request as the list has it. */
 export type DetailPr = Pr;
@@ -70,7 +71,7 @@ export type CommitsEntryD = Loaded & { list?: Commit[]; totalCount?: number; tru
 export type ChecksEntryD = Loaded & { list?: Check[]; summary?: ChecksSummary; rollup?: string | null; headOid?: string };
 export type ViewedEntry = Loaded & { map?: Record<string, string> };
 
-type LoadKind = 'conversation' | 'commits' | 'checks' | 'viewed';
+type LoadKind = PrdTab;
 
 /** What one open pull request keeps (prdState). */
 export type DetailState = {
@@ -150,8 +151,8 @@ export function prdDeps(): PrDeps {
   };
 }
 
-async function api(name: string, ...args: unknown[]): Promise<ApiResult> {
-  return (await prApi(name, ...args)) as ApiResult;
+function api<A extends Answer = DetailAnswer>(name: string, ...args: unknown[]): Promise<A> {
+  return prApi<A>(name, ...args);
 }
 
 const repoData = (project: Project, state: TabState, repoPath: string): DetailData => prRepoState(project.id, state, repoPath);
@@ -161,7 +162,7 @@ const repoData = (project: Project, state: TabState, repoPath: string): DetailDa
 export function prDetailTab(): string {
   let stored: string | null = null;
   try { stored = localStorage.getItem(PR_DETAIL_TAB_KEY); } catch { /* no storage */ }
-  return PR_DETAIL_TABS.some(([key]) => key === stored) ? (stored as string) : 'conversation';
+  return stored !== null && PR_DETAIL_TABS.some(([key]) => key === stored) ? stored : 'conversation';
 }
 
 export function setPrDetailTab(tab: string): void {
@@ -208,9 +209,9 @@ export function prFindPr(data: { open?: { items?: Pr[] } | null; page?: { items?
 /** True while the focus is in a text field inside `el`: the moment not to paint it again. */
 export function prTypingIn(el: Element | null | undefined): boolean {
   if (!el || typeof document === 'undefined') return false;
-  const active = document.activeElement as HTMLInputElement | null;
+  const active = document.activeElement;
   if (!active || !el.contains(active)) return false;
-  return active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && /^(text|search|)$/i.test(active.type || ''));
+  return active.tagName === 'TEXTAREA' || (isInput(active) && /^(text|search|)$/i.test(active.type || ''));
 }
 
 // --- Small pieces ---
@@ -242,7 +243,7 @@ export function prdDuration(start: string | null | undefined, end: string | null
 
 /** A label's colours on the dark page: its own hue, lightened when it is dark. */
 export function prdLabelStyle(color: string | null | undefined): string {
-  const hex = /^[0-9a-f]{6}$/i.test(color || '') ? (color as string) : '8a8aa0';
+  const hex = color && /^[0-9a-f]{6}$/i.test(color) ? color : '8a8aa0';
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
   const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const mix = light < 0.55 ? 0.5 : 0.1;
@@ -377,21 +378,16 @@ export const PR_LOADERS: Record<LoadKind, string> = {
 
 type AnyEntry = ConversationEntry | CommitsEntryD | ChecksEntryD | ViewedEntry;
 
-export function prdShape(what: LoadKind, result: ApiResult): AnyEntry {
-  const r = result as ApiResult & {
-    pr?: Head; timeline?: { items?: PrTimelineItem[]; hasNextPage?: boolean; endCursor?: string | null }; threads?: PrThread[];
-    commits?: Commit[]; totalCount?: number; truncated?: boolean; checks?: Check[]; summary?: ChecksSummary; rollup?: string | null;
-    headOid?: string; viewed?: Record<string, string>;
-  };
+export function prdShape(what: LoadKind, result: DetailAnswer): AnyEntry {
   if (what === 'conversation') {
-    return { pr: r.pr, items: r.timeline?.items || [], threads: r.threads || [], hasNextPage: !!r.timeline?.hasNextPage, endCursor: r.timeline?.endCursor || null };
+    return { pr: result.pr, items: result.timeline?.items || [], threads: result.threads || [], hasNextPage: !!result.timeline?.hasNextPage, endCursor: result.timeline?.endCursor || null };
   }
-  if (what === 'commits') return { list: r.commits || [], totalCount: r.totalCount || 0, truncated: !!r.truncated };
-  if (what === 'checks') return { list: r.checks || [], summary: r.summary || {}, rollup: r.rollup || null, headOid: r.headOid || '' };
-  return { map: r.viewed || {} };
+  if (what === 'commits') return { list: result.commits || [], totalCount: result.totalCount || 0, truncated: !!result.truncated };
+  if (what === 'checks') return { list: result.checks || [], summary: result.summary || {}, rollup: result.rollup || null, headOid: result.headOid || '' };
+  return { map: result.viewed || {} };
 }
 
-const slots = (d: DetailState): Record<LoadKind, AnyEntry | null> => d as unknown as Record<LoadKind, AnyEntry | null>;
+const slots = (d: DetailState): Record<LoadKind, AnyEntry | null> => d;
 
 /**
  * Read one tab's data. Quietly, what was there stays on screen while it is
@@ -426,11 +422,11 @@ export function prdEnsure(ctx: DetailCtx, what: LoadKind): void {
 export function prdAfterChange(ctx: DetailCtx, { tabs = ['conversation'], list = true, notice = '' }: { tabs?: LoadKind[]; list?: boolean; notice?: string } = {}): void {
   if (notice) prSetNotice(ctx.project, ctx.state, { kind: 'ok', text: notice });
   for (const what of tabs) if (slots(ctx.d)[what]) void prdLoad(ctx, what, { quiet: true });
-  if (list) prLoad(ctx.project, ctx.state, ctx.repoPath, { quiet: true });
+  if (list) void prLoad(ctx.project, ctx.state, ctx.repoPath, { quiet: true });
 }
 
 /** One change through pull-request-edits.js: { ok, message } or { error }. */
-export function prdEdit(ctx: DetailCtx, params: Record<string, unknown>): Promise<ApiResult> {
+export function prdEdit(ctx: DetailCtx, params: Record<string, unknown>): Promise<DetailAnswer> {
   return api('editPullRequest', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, params));
 }
 
@@ -449,8 +445,6 @@ export function prdCloseEditor(ctx: DetailCtx, key: string): void {
   ctx.data.drafts.delete(key);
 }
 
-const blurActive = (): void => { (document.activeElement as HTMLElement | null)?.blur?.(); };
-
 /**
  * What an editor of the conversation is given besides its markup: the drafts
  * (a repaint puts the text back), the preview through GitHub, what its buttons
@@ -460,7 +454,7 @@ const blurActive = (): void => { (document.activeElement as HTMLElement | null)?
 export function prdEditorProps(ctx: DetailCtx, key: string, message?: PrMessage): Partial<PrEditorProps> {
   const { d, data, pr } = ctx;
   const head = (d.conversation?.pr ?? {}) as Head;
-  const preview = (text: string): Promise<PrEditorPreviewResult> => api('renderPullRequestMarkdown', ctx.project.id, ctx.repoPath, prRemoteOpts(data, { text })) as Promise<PrEditorPreviewResult>;
+  const preview = (text: string): Promise<PrEditorPreviewResult> => api('renderPullRequestMarkdown', ctx.project.id, ctx.repoPath, prRemoteOpts(data, { text }));
   const onCancel = (): void => { prdCloseEditor(ctx, key); blurActive(); prdRefresh(ctx); };
   if (key.startsWith('composer:')) {
     return {
@@ -624,7 +618,7 @@ export async function prdLoadMoreTimeline(ctx: DetailCtx): Promise<void> {
   if (ctx.d.conversation !== conv) return;
   conv.loadingMore = false;
   if (result?.ok) {
-    const timeline = result.timeline as { items?: PrTimelineItem[]; hasNextPage?: boolean; endCursor?: string | null } | undefined;
+    const { timeline } = result;
     conv.items = [...(conv.items || []), ...(timeline?.items || [])];
     conv.hasNextPage = !!timeline?.hasNextPage;
     conv.endCursor = timeline?.endCursor || null;
@@ -700,17 +694,17 @@ export function prChangeBaseDialog(project: Project, state: TabState, repoPath: 
         if (!result?.ok) throw new Error(result?.error || 'GitHub did not change the base.');
         close();
         state.dialogOpen = false;
-        prSetNotice(project, state, { kind: 'ok', text: result.message as string });
+        prSetNotice(project, state, { kind: 'ok', text: result.message });
         // New files and commits: what was read for the old base is dropped.
         for (const key of [...data.files.keys()]) if (key.startsWith(`${pr.number}@`)) data.files.delete(key);
         data.detail?.delete(pr.number);
-        prLoad(project, state, repoPath, { quiet: true });
+        void prLoad(project, state, repoPath, { quiet: true });
       }}
     >
       <PrChangeBaseBody
         pr={pr}
         choices={prBaseChoices}
-        read={async query => await api('getPullRequestBranches', project.id, repoPath, prRemoteOpts(data, { query })) as BranchesResult}
+        read={query => api<BranchesResult & Answer>('getPullRequestBranches', project.id, repoPath, prRemoteOpts(data, { query }))}
         onChoose={(name) => { chosen = name; }}
       />
     </FormDialog>
@@ -742,11 +736,11 @@ export function prdOpenSidePicker(ctx: DetailCtx, side: string, button: HTMLElem
   const assignees = (head.assignees || []) as PickItem[];
   const reviewers = (head.reviewers || []) as PickItem[];
   const current = new Map<string, PickItem>(side === 'labels'
-    ? labels.map(l => [l.id as string, l])
-    : side === 'assignees' ? assignees.map(a => [a.id as string, a]) : reviewers.filter(r => r.kind !== 'team').map(r => [r.login as string, r]));
+    ? labels.map(l => [String(l.id), l])
+    : side === 'assignees' ? assignees.map(a => [String(a.id), a]) : reviewers.filter(r => r.kind !== 'team').map(r => [String(r.login), r]));
   openPrSidePicker({
     side, anchor: button, current, author: head.author,
-    read: async (query) => await api('getPullRequestCandidates', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { kind, query: query || null })) as Answer & { items?: PickItem[] },
+    read: (query) => api<Answer & { items?: PickItem[] }>('getPullRequestCandidates', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { kind, query: query || null })),
     onClose: async (chosen) => {
       const add = [...chosen].filter(k => !current.has(k));
       const remove = [...current.keys()].filter(k => !chosen.has(k));
@@ -771,7 +765,7 @@ export async function prdLoadCommitFiles(ctx: DetailCtx, oid: string): Promise<v
   d.commitFiles.set(oid, entry);
   const result = await api('getPullRequestCommitFiles', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { sha: oid }));
   if (d.commitFiles.get(oid) !== entry) return;
-  d.commitFiles.set(oid, result?.ok ? { files: (result.files as PrFile[] | undefined) || [], truncated: !!result.truncated } : { error: result?.error || 'The commit\'s files could not be read.' });
+  d.commitFiles.set(oid, result?.ok ? { files: result.files || [], truncated: !!result.truncated } : { error: result?.error || 'The commit\'s files could not be read.' });
   prdRefresh(ctx);
 }
 
@@ -787,7 +781,7 @@ export async function prdLoadLog(ctx: DetailCtx, jobId: number): Promise<void> {
   d.logs.set(jobId, entry);
   const result = await api('getPullRequestJobLog', ctx.project.id, ctx.repoPath, prRemoteOpts(ctx.data, { jobId }));
   if (d.logs.get(jobId) !== entry) return;
-  d.logs.set(jobId, result?.ok ? { text: (result.text as string | undefined) || '', truncated: !!result.truncated } : { error: result?.error || 'The log could not be read.' });
+  d.logs.set(jobId, result?.ok ? { text: result.text || '', truncated: !!result.truncated } : { error: result?.error || 'The log could not be read.' });
   prdRefresh(ctx);
 }
 
@@ -798,7 +792,7 @@ export async function prdRerun(ctx: DetailCtx, params: Record<string, unknown>):
     prSetNotice(ctx.project, ctx.state, { kind: 'error', text: result?.error || 'GitHub did not start it again.' });
     return false;
   }
-  prSetNotice(ctx.project, ctx.state, { kind: 'ok', text: result.message as string });
+  prSetNotice(ctx.project, ctx.state, { kind: 'ok', text: result.message });
   // GitHub takes a moment to queue the jobs again.
   setTimeout(() => { void prdLoad(ctx, 'checks', { quiet: true }); }, 3000);
   return true;
@@ -893,7 +887,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
       prdRefresh(ctx);
       prdFocusEditor(ctx, `reply:${thread.id}`);
     },
-    change: (params, opts) => prdSimpleChange(ctx, params, opts?.tabs ? { tabs: opts.tabs as LoadKind[] } : {}),
+    change: (params, opts) => prdSimpleChange(ctx, params, opts?.tabs ? { tabs: opts.tabs } : {}),
     timelineMore: () => { void prdLoadMoreTimeline(ctx); },
     sideEdit: (side, anchor) => prdOpenSidePicker(ctx, side, anchor),
     editor: ({ key, message }) => prdEditorProps(ctx, key, message),
@@ -903,7 +897,7 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   if (d.tab === 'files') content = <FilesTab ctx={ctx} repaint={repaint} />;
   else if (d.tab === 'commits') content = <CommitsTab ctx={ctx} />;
   else if (d.tab === 'checks') content = <ChecksTab ctx={ctx} />;
-  else content = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} />;
+  else content = <PrdConversation conv={d.conversation} pr={pr} d={d} drafts={data.drafts} overlap={<PullOverlap projectId={project.id} folder={repoPath} ask={{ forge: 'github', remote: data.remote, number: pr.number }} />} />;
 
   return (
     <PaintStamp stamp={stamp}>
@@ -917,22 +911,28 @@ function PrDetailBody({ project, state, repoPath, pr, stamp = 0 }: PrDetailProps
   );
 }
 
+/** The set `key` has in `sets`, made when it has none. */
+function setIn(sets: Map<string, Set<string>>, key: string): Set<string> {
+  const kept = sets.get(key) ?? new Set<string>();
+  sets.set(key, kept);
+  return kept;
+}
+
 /** The Files changed tab: the pull request's files, read once per head commit, with their Viewed boxes. */
 function FilesTab({ ctx, repaint }: { ctx: DetailCtx; repaint: () => void }): ReactElement {
   const { project, state, repoPath, pr, data, d } = ctx;
   const key = prFilesKey(pr);
   const entry = data.files.get(key);
   if (!entry) return <PrFiles entry={{ loading: true }} />;
-  if (!data.openFiles.has(key)) data.openFiles.set(key, new Set());
-  if (!data.closedFolders.has(key)) data.closedFolders.set(key, new Set());
-  const openPaths = data.openFiles.get(key) as Set<string>;
+  const openPaths = setIn(data.openFiles, key);
+  const closedFolders = setIn(data.closedFolders, key);
   const viewed = pr.id && d.viewed && !d.viewed.error && d.viewed.map ? d.viewed.map : null;
   return (
     <PrFiles
       entry={entry}
       open={openPaths}
       view={prFileView()}
-      closedFolders={data.closedFolders.get(key) as Set<string>}
+      closedFolders={closedFolders}
       viewed={viewed}
       search={prSearchOf(state)}
       live={{
@@ -965,14 +965,14 @@ function CommitsTab({ ctx }: { ctx: DetailCtx }): ReactElement {
         copySha: (commit) => { window.api?.writeClipboard?.(commit.oid); },
         web: (commit) => { window.api?.openExternal?.(commit.url); },
         files: (commit) => {
-          if (!d.commitOpen.has(commit.oid)) d.commitOpen.set(commit.oid, new Set());
-          if (!d.commitFolders.has(commit.oid)) d.commitFolders.set(commit.oid, new Set());
+          const open = setIn(d.commitOpen, commit.oid);
+          const folders = setIn(d.commitFolders, commit.oid);
           return (
             <PrFiles
               entry={d.commitFiles.get(commit.oid) || { loading: true }}
-              open={d.commitOpen.get(commit.oid) as Set<string>}
+              open={open}
               view={prFileView()}
-              closedFolders={d.commitFolders.get(commit.oid) as Set<string>}
+              closedFolders={folders}
               live={{
                 repaint: () => prdRefresh(ctx),
                 retry: () => { d.commitFiles.delete(commit.oid); void prdLoadCommitFiles(ctx, commit.oid); },

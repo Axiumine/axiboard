@@ -21,6 +21,7 @@ import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
 import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
+import { promptArgument } from './prompt-argument';
 import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
 
 /** One block of a message's content array. */
@@ -38,6 +39,7 @@ interface TranscriptEntry {
   slug?: string;
   customTitle?: string;
   aiTitle?: string;
+  prUrl?: string;
   forkedFrom?: { sessionId?: string } | null;
   message?: string | { content?: string | (ContentBlock | null)[] } | null;
 }
@@ -63,6 +65,8 @@ interface ParseState {
   aiTitle: string | null;
   firstTimestamp: string | null;
   lastTimestamp: string | null;
+  /** What this reading found: those of before are kept (session-pull-requests.ts). */
+  pullRequests: Set<string>;
 }
 
 const id = 'claude';
@@ -272,7 +276,7 @@ function matchesLaunch(signals: LaunchSignals | null, { forkFrom, spawnedAt }: P
   if (signals.forkedFrom !== forkFrom) return false;
   if (!signals.startedAt) return false;
   const started = Date.parse(signals.startedAt);
-  return Number.isFinite(started) && started >= (spawnedAt as number) - SPAWN_SKEW_MS;
+  return Number.isFinite(started) && started >= Number(spawnedAt) - SPAWN_SKEW_MS;
 }
 
 // --- Transcript parsing ---
@@ -294,20 +298,18 @@ function hashHead(fd: number, stat: Stats): string {
 /** Accumulator. Every field is either a first-occurrence or a running total,
  *  which is what makes resuming mid-file valid. */
 function emptyState(): ParseState {
-  return { summary: '', messageCount: 0, textParts: [], windows: emptyMessageWindows(), slug: null, customTitle: null, aiTitle: null, firstTimestamp: null, lastTimestamp: null };
+  return { summary: '', messageCount: 0, textParts: [], windows: emptyMessageWindows(), slug: null, customTitle: null, aiTitle: null, firstTimestamp: null, lastTimestamp: null, pullRequests: new Set() };
 }
 
 function stateFrom(prev: SessionRow): ParseState {
   return {
+    ...emptyState(),
     summary: prev.summary || '',
     messageCount: prev.messageCount || 0,
     textParts: prev.textContent ? [prev.textContent] : [],
     windows: parseMessageWindows(prev),
-    slug: prev.slug || null,
-    customTitle: prev.customTitle || null,
-    aiTitle: prev.aiTitle || null,
-    firstTimestamp: prev.firstTimestamp || null,
-    lastTimestamp: prev.lastTimestamp || null,
+    slug: prev.slug || null, customTitle: prev.customTitle || null, aiTitle: prev.aiTitle || null,
+    firstTimestamp: prev.firstTimestamp || null, lastTimestamp: prev.lastTimestamp || null,
   };
 }
 
@@ -323,12 +325,11 @@ function applyLine(line: string, st: ParseState): void {
   if (entry.slug && !st.slug) st.slug = entry.slug;
   if (entry.type === 'custom-title' && entry.customTitle) st.customTitle = entry.customTitle;
   if (entry.type === 'ai-title' && entry.aiTitle) st.aiTitle = entry.aiTitle;
+  if (entry.type === 'pr-link' && entry.prUrl) st.pullRequests.add(entry.prUrl);
 
   const isConversationMessage = entry.type === 'user' || entry.type === 'assistant' ||
     (entry.type === 'message' && (entry.role === 'user' || entry.role === 'assistant'));
-  if (isConversationMessage) {
-    st.messageCount++;
-  }
+  if (isConversationMessage) st.messageCount++;
 
   const msg = entry.message;
   const text = typeof msg === 'string' ? msg :
@@ -374,12 +375,12 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
       && prev.sessionFile === filePath && prev.headHash === headHash
       // A row cached before the message windows existed is read once from the start.
       && typeof prev.headTexts === 'string'
-      && Number.isSafeInteger(prev.indexedBytes) && (prev.indexedBytes as number) > 0
-      && (prev.indexedBytes as number) <= stat.size
+      && Number.isSafeInteger(prev.indexedBytes) && Number(prev.indexedBytes) > 0
+      && Number(prev.indexedBytes) <= stat.size
       // fileMtime is the ISO string here (SessionRow types it as a number).
-      && ((prev.indexedBytes as number) < stat.size || (prev.fileMtime as unknown) === fileMtime);
-    const st = canResume ? stateFrom(prev as SessionRow) : emptyState();
-    const start = canResume ? (prev as SessionRow).indexedBytes as number : 0;
+      && (Number(prev.indexedBytes) < stat.size || prev.fileMtime === fileMtime);
+    const st = canResume ? stateFrom(prev) : emptyState();
+    const start = canResume ? Number(prev.indexedBytes) : 0;
     // Hash and scan the same descriptor and only the size captured above.
     // Concurrent appends are left for the next pass; read errors return null
     // rather than saving partial metadata under a supposedly up-to-date mtime.
@@ -393,10 +394,10 @@ function readSessionFile(filePath: string, folder: string, projectPath: string |
       summary: st.summary, firstPrompt: st.summary,
       created: st.firstTimestamp || stat.birthtime.toISOString(),
       modified: st.lastTimestamp || fileMtime,
-      fileMtime: fileMtime as unknown as number, // an ISO string, see canResume
+      fileMtime, // an ISO string, see canResume
       messageCount: st.messageCount, textContent: st.textParts.join('\n'),
       ...messageWindowColumns(st.windows),
-      slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle,
+      slug: st.slug, customTitle: st.customTitle, aiTitle: st.aiTitle, pullRequests: [...st.pullRequests],
       firstTimestamp: st.firstTimestamp, lastTimestamp: st.lastTimestamp,
       headHash,
       // A complete JSON value without a newline is displayed but cannot be
@@ -451,7 +452,7 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
   }
   // The app's own hooks for a session that another one started (main.js,
   // launched-settings.js), along with the user's settings.
-  if (settings) args.push('--settings', JSON.stringify(settings));
+  if (settings) args.push('--settings', typeof settings === 'string' ? settings : JSON.stringify(settings));
   // --worktree only applies when STARTING a session — it creates a fresh
   // isolated git worktree. Resuming (isNew === false) must reuse the
   // session's existing directory, so ignore the worktree option on resume
@@ -483,8 +484,8 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
     if (options.model) {
       args.push('--model', String(options.model));
     }
-    if (EFFORT_LEVELS.has(options.effort as string)) {
-      args.push('--effort', options.effort as string);
+    if (typeof options.effort === 'string' && EFFORT_LEVELS.has(options.effort)) {
+      args.push('--effort', options.effort);
     }
     if (options.chrome) {
       args.push('--chrome');
@@ -495,10 +496,9 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
     args.push('--append-system-prompt', String(options.appendSystemPrompt));
   }
 
-  // A first prompt, as the positional argument. Only for a brand-new session:
-  // a resume continues where it was, and a fork carries its parent's prompt.
-  if (isNew && !options?.forkFrom && options?.initialPrompt) {
-    args.push(String(options.initialPrompt));
+  // A prompt, last: the first of a new session, or the next of a resumed or forked one.
+  if (options?.initialPrompt) {
+    args.push(promptArgument(options.initialPrompt));
   }
 
   return args;
@@ -517,4 +517,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-module.exports = harness satisfies Harness;
+Object.assign(module, { exports: harness satisfies Harness }); // module.exports itself would be untyped (`any`)

@@ -45,6 +45,7 @@ vi.mock('../transcript/viewer', () => ({ getJsonlSearch: () => mocks.jsonlSearch
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { focusGridCard, gridCalls, gridCards, gridPageVariables, unwrapGridCards, wrapInGridCard } from './grid-view';
 import { byId, layout, open, resetGridPage, terminalOf } from './grid-view.scenarios';
+import { must } from '../../../../testing/must';
 
 beforeEach(() => {
   resetGridPage();
@@ -80,7 +81,7 @@ describe('wrapInGridCard', () => {
     app.activePtyIds = new Set(['a']);
     const element = open('a', { name: 'Implement the following plan: <b>Fix</b> the bug', projectPath: '/w/team/api', modified: new Date().toISOString() });
     wrapInGridCard('a');
-    const card = gridCards().get('a') as HTMLElement;
+    const card = must(gridCards().get('a'));
     expect([...card.children].map(c => c.className)).toEqual(['grid-card-header', 'terminal-container visible grid-mode', 'grid-card-footer']);
     expect(card.children[1]).toBe(element);
     expect(card.querySelector('.grid-card-name')?.textContent).toBe('Fix the bug');
@@ -109,10 +110,10 @@ describe('wrapInGridCard', () => {
     mocks.sessionCanImprove.mockReturnValue(true);
     open('a', { name: 'A', projectPath: '/p' });
     wrapInGridCard('a');
-    const card = gridCards().get('a') as HTMLElement;
+    const card = must(gridCards().get('a'));
     const focus = vi.spyOn(gridCalls, 'focusGridCard').mockImplementation(() => undefined);
-    const commands = card.querySelector<HTMLButtonElement>('.grid-card-commands-btn') as HTMLButtonElement;
-    const improve = card.querySelector<HTMLButtonElement>('.grid-card-improve-btn') as HTMLButtonElement;
+    const commands = must(card.querySelector<HTMLButtonElement>('.grid-card-commands-btn'));
+    const improve = must(card.querySelector<HTMLButtonElement>('.grid-card-improve-btn'));
     expect(improve.style.display).toBe('');
     commands.click();
     expect(focus).toHaveBeenCalledWith('a');
@@ -141,7 +142,7 @@ describe('wrapInGridCard', () => {
   test('a mouse down on the header or the footer focuses the card, a double click on the header leaves the grid', () => {
     open('a', { name: 'A' });
     wrapInGridCard('a');
-    const card = gridCards().get('a') as HTMLElement;
+    const card = must(gridCards().get('a'));
     const focus = vi.spyOn(gridCalls, 'focusGridCard').mockImplementation(() => undefined);
     const toggle = vi.spyOn(gridCalls, 'toggleGridView').mockImplementation(() => undefined);
     const outer = vi.fn();

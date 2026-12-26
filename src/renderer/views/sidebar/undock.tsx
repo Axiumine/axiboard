@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // --- Detach the sidebar into a window of its own, and put it back (R21) ---
-// The button beside "Hide sidebar" moves the sidebar into a floating window
+// The last button of the strip's upper row, above "Hide sidebar", moves the sidebar into a floating window
 // (main process: sidebar-window.ts); there the same button, or closing the
 // window, brings it back. Its elements move as they are, so the lists, their
 // scroll and every handler stay (the React roots inside it keep their nodes and
@@ -153,14 +153,13 @@ export class SidebarUndock {
   };
 }
 
-function WindowButton({ id, icon, label, on, pressed, onClick, buttonRef }: {
+function WindowButton({ id, icon, label, on, pressed, onClick }: {
   id: string;
   icon: string;
   label: string;
   on?: boolean;
   pressed?: boolean | null;
   onClick(): void;
-  buttonRef?: (el: HTMLButtonElement | null) => void;
 }) {
   return (
     <button
@@ -169,26 +168,22 @@ function WindowButton({ id, icon, label, on, pressed, onClick, buttonRef }: {
       className={on ? 'sidebar-window-btn on' : 'sidebar-window-btn'}
       title={label}
       aria-label={label}
-      aria-pressed={pressed === null || pressed === undefined ? undefined : String(pressed) as 'true' | 'false'}
+      aria-pressed={pressed === null || pressed === undefined ? undefined : pressed}
       onClick={onClick}
-      ref={buttonRef}
     >
       {svgElements(icon)}
     </button>
   );
 }
 
-/** The pin and the detach/attach button, before "Hide sidebar"; the rail, before the sidebar. */
-export function SidebarUndockControls({ undock, collapseButton, strip, railHost }: { undock: SidebarUndock; collapseButton: HTMLElement; strip: Element | null; railHost: Element | null }) {
+/** The pin and the detach/attach button, at the end of the strip's upper row; the rail, before the sidebar. */
+export function SidebarUndockControls({ undock, strip, railHost }: { undock: SidebarUndock; strip: Element | null; railHost: Element | null }) {
   const state = useSyncExternalStore(undock.subscribe, () => undock.current);
-  const pin = useRef<HTMLButtonElement | null>(null);
-  const toggle = useRef<HTMLButtonElement | null>(null);
   const rail = useRef<HTMLDivElement | null>(null);
-  // Placed once where the legacy script put them: the portals append at the end.
+  // Placed once where the legacy script put it: the portal appends at the end.
   useLayoutEffect(() => {
-    if (pin.current && toggle.current) collapseButton.before(pin.current, toggle.current);
     if (rail.current) undock.sidebar.before(rail.current);
-  }, [collapseButton, undock]);
+  }, [undock]);
   const pinned = !!state.onTop;
   return (
     <>
@@ -201,14 +196,12 @@ export function SidebarUndockControls({ undock, collapseButton, strip, railHost 
             on={pinned}
             pressed={state.onTop === null ? null : pinned}
             onClick={() => { void undock.togglePin(); }}
-            buttonRef={(el) => { pin.current = el; }}
           />
           <WindowButton
             id="sidebar-detach-btn"
-            icon={state.detached ? ICONS.popIn(16) : ICONS.popOut(16)}
+            icon={state.detached ? ICONS.popIn(15) : ICONS.popOut(15)}
             label={state.detached ? ATTACH_LABEL : DETACH_LABEL}
             onClick={() => undock.toggle()}
-            buttonRef={(el) => { toggle.current = el; }}
           />
         </>,
         strip,
@@ -239,11 +232,11 @@ export function startSidebarUndock(bridge: SidebarBridge | null): SidebarUndock 
   if (!bridge) return null;
   const sidebar = document.getElementById('sidebar');
   const handle = document.getElementById('sidebar-resize-handle');
-  const collapseButton = document.getElementById('sidebar-collapse-btn');
-  if (!sidebar || !handle || !collapseButton) return null;
+  const strip = document.querySelector('#sidebar-tabs .sidebar-pages');
+  if (!sidebar || !handle || !strip) return null;
   const undock = new SidebarUndock(bridge, sidebar, handle);
   installed = undock;
-  mountIsland(document.createElement('div'), <SidebarUndockControls undock={undock} collapseButton={collapseButton} strip={collapseButton.parentElement} railHost={sidebar.parentElement} />, { sync: true });
+  mountIsland(document.createElement('div'), <SidebarUndockControls undock={undock} strip={strip} railHost={sidebar.parentElement} />, { sync: true });
   // Heard for the page's life, as the legacy script did (not tied to a render).
   window.api.onSidebarWindowCloseRequested(undock.closeRequested);
   let wasDetached = false;

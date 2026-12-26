@@ -4,6 +4,7 @@
 // and the patch of the settings it may save. A phone does what the Factory tab does, with the same limits (the sizes are
 // ACTION_LIMITS, shared with the tab's handler and with Ask the factory), and an op or a field that is not listed here is
 // refused: the engine fits the numbers and keeps every rule of its own (the typed name, the protected base).
+import { RULE_NUMBERS, RULE_SWITCHES } from '../../shared/src/factory-rules';
 import type { Check } from './remote-api';
 import { arrayOf, fields, isBool, isInt, isPlainObject, isString, isText, oneOf, optional } from './remote-checks';
 import { ACTION_LIMITS } from '../common/factory/action-limits';
@@ -38,7 +39,7 @@ const isJobFileName: Check = (v) => {
   if (typeof v !== 'string' || v.length > 200) return false;
   if (v === '') return true;
   const parts = v.split('/');
-  const file = parts.pop() as string;
+  const file = String(parts.pop()); // a split text has one part at least
   return parts.length <= 1 && parts.every(part => FOLDER_PATTERN.test(part)) && FILE_PATTERN.test(file);
 };
 
@@ -88,6 +89,9 @@ const isFolderSettings: Check = fields({
   protectedPaths: arrayOf(isText(ACTION_LIMITS.key), MAX_LIST),
   commitStyle: oneOf('conventional', 'free'),
   worktreeGraph: isBool,
+  leaveLockFilesOut: isBool,
+  askOnTestRemoval: isBool,
+  screenshotCommand: isText(ACTION_LIMITS.text),
 });
 
 /** The folders of the settings: absolute paths of the computer (the engine drops any other), each with its settings. */
@@ -117,6 +121,7 @@ const isSettingsPatch: Check = fields({
   providers: perStage(oneOf(...PROVIDERS)),
   providerModels: perStage(isText(200)),
   budgets: fields({ judgeUsd: isNumber, buildUsd: isNumber }),
+  rules: fields(Object.fromEntries([...RULE_NUMBERS.map(({ key }) => [key, isNumber] as const), ...RULE_SWITCHES.map(({ key }) => [key, isBool] as const)])),
 });
 
 /** How a job file is read: nothing, or the last `tail` characters. */

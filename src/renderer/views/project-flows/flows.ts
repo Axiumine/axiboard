@@ -14,10 +14,13 @@ import {
 } from '../../../../shared/src/snooze';
 import { flowDialogs } from './flows-dialogs';
 import type { FlowDialogs, MarkDoneWorktree } from './flows-dialogs';
+import { askRemoveProject, isRemoveProjectWord } from './remove-project';
 import type {
   FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork,
 } from './flows-env';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { dropEdit } from '../overview/edit/open-edits';
+import { fieldsIn } from '../../../common/unknown-values';
 import { listenOnThisWindow } from '../sidebar/owner-document';
 
 /** A row of a context menu, as showContextMenu takes it. */
@@ -44,8 +47,13 @@ interface ApiResult {
   dirty?: boolean;
   sessionIds?: string[];
   formerTrackName?: string | null;
-  byPath?: Record<string, { git?: boolean; dirty?: boolean } | undefined>;
 }
+
+/** Whether git reports uncommitted changes in a folder's state, as getProjectGitStatus gives it (unread until here). */
+const isDirty = (state: unknown): boolean => {
+  const { git, dirty } = fieldsIn(state);
+  return !!(git && dirty);
+};
 
 /** A project's snooze, remove and flow functions, by their legacy global names. */
 export interface ProjectFlows {
@@ -86,12 +94,20 @@ export interface ProjectFlows {
   removeProjectFlow(project: FlowProject): Promise<void>;
 }
 
-/** A project is removed only once "delete" is typed, so it is never one click away. */
-export const REMOVE_PROJECT_WORD = 'delete';
+/** What this window keeps of a project that was deleted: what was composed of its Overview, which has nothing to be saved to, and its place. */
+function forgetProject(env: FlowsEnv, projectId: string): void {
+  dropEdit(projectId);
+  env.projectsUi.navigationByProject.delete(projectId);
+  if (env.projectsUi.selectedProjectId !== projectId) return;
+  env.projectsUi.selectedProjectId = null;
+  env.saveProjectsUi();
+  env.leaveProjectViews();
+  env.placeholder.style.display = '';
+}
 
 export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDialogs): ProjectFlows {
   let projectWakeTimer: number | null = null;
-  const answer = (value: unknown): ApiResult | undefined => value as ApiResult | undefined;
+  const answer = (value: ApiResult | null | undefined): ApiResult | null | undefined => value;
 
   const f: ProjectFlows = {
     async promptNewTrack(project) {
@@ -135,7 +151,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
     },
 
     async attachFolderFlow(project, mode, folderPath = null) {
-      const folder = folderPath || await window.api.browseFolder(env.lastAttachedFolder(project)) as string | null | undefined;
+      const folder = folderPath || await window.api.browseFolder(env.lastAttachedFolder(project));
       if (!folder) return;
       let branch: string | null = null;
       if (mode === 'worktree' && !env.projectBranchName(project)) {
@@ -196,9 +212,9 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
     async projectWorktreesWithState(project) {
       const worktrees = (project.folders || []).filter((folder) => folder.mode === 'worktree');
       if (!worktrees.length) return [];
-      let byPath: NonNullable<ApiResult['byPath']> = {};
-      try { byPath = answer(await window.api.getProjectGitStatus(project.id, { force: true }))?.byPath || {}; } catch { /* the git state is a hint */ }
-      return worktrees.map((folder) => ({ path: folder.path, branch: folder.branch || '', dirty: !!(byPath[folder.path]?.git && byPath[folder.path]?.dirty) }));
+      let byPath: Record<string, unknown> = {};
+      try { byPath = fieldsIn(fieldsIn(await window.api.getProjectGitStatus(project.id, { force: true })).byPath); } catch { /* the git state is a hint */ }
+      return worktrees.map((folder) => ({ path: folder.path, branch: folder.branch || '', dirty: isDirty(byPath[folder.path]) }));
     },
 
     /**
@@ -287,7 +303,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
         title: `Mark ${project.name} as done?`,
         stopLines: f.runningWorkLines(running),
         busyNote: f.busyNote(running),
-        scheduleNames: schedules.map((s) => s.name as string),
+        scheduleNames: schedules.map((s) => s.name),
         worktrees,
         worktreeLines: worktrees.map((w) => `${env.pathBasename(w.path)}${w.branch ? ` · ${w.branch}` : ''}${w.dirty ? '  · uncommitted changes' : ''}`),
         shortPath: (path) => env.shortPathLabel(path),
@@ -423,7 +439,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
       }
       if (f.isProjectSnoozed(project)) {
         return [
-          { label: 'Wake now', icon: env.PICONS.clock(14), hint: `wakes ${snoozeWakeDescription(project.snoozedUntil as string)}`, onClick: () => f.wakeProject(project) },
+          { label: 'Wake now', icon: env.PICONS.clock(14), hint: `wakes ${snoozeWakeDescription(String(project.snoozedUntil))}`, onClick: () => f.wakeProject(project) },
           { label: 'Snooze again', icon: env.PICONS.clock(14), submenu: f.snoozeSubmenu(project) },
         ];
       }
@@ -432,7 +448,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
 
     projectStatusChip(project) {
       if (project.status === 'done') return '<span class="ws-chip ws-chip--status done">Done</span>';
-      if (f.isProjectSnoozed(project)) return `<span class="ws-chip ws-chip--status snoozed" title="Wakes ${escapeHtml(snoozeWakeDescription(project.snoozedUntil as string))}">Snoozed</span>`;
+      if (f.isProjectSnoozed(project)) return `<span class="ws-chip ws-chip--status snoozed" title="Wakes ${escapeHtml(snoozeWakeDescription(String(project.snoozedUntil)))}">Snoozed</span>`;
       return '<span class="ws-chip ws-chip--status active">Active</span>';
     },
 
@@ -445,45 +461,16 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
       });
     },
 
-    /** Whether what was typed confirms a removal: the word, in any case, spaces around it ignored. */
-    isRemoveProjectWord(value) {
-      return String(value || '').trim().toLowerCase() === REMOVE_PROJECT_WORD;
-    },
+    isRemoveProjectWord,
 
     /** Ask before a project is removed; resolves true once the user typed the word and confirmed. */
-    confirmRemoveProject(project) {
-      return new Promise<boolean>((resolve) => {
-        let input: HTMLInputElement | null = null;
-        const handle = env.gitGraphOpenDialog({
-          title: `Remove ${project.name} from Axiboard?`,
-          bodyHtml: `<p class="ws-remove-text">The folder <span class="mono">${escapeHtml(project.root || '')}</span> and all its sessions stay on disk. The project's tracks and schedules are removed with it.</p>
-        <label class="new-project-label" for="ws-remove-word">Type <strong>${REMOVE_PROJECT_WORD}</strong> to confirm</label>
-        <div class="folder-input-row"><input type="text" id="ws-remove-word" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${REMOVE_PROJECT_WORD}" aria-label="Type ${REMOVE_PROJECT_WORD} to confirm"></div>`,
-          primaryLabel: 'Remove project',
-          primaryDanger: true,
-          focusSelector: '#ws-remove-word',
-          onSubmit: async () => {
-            if (!f.isRemoveProjectWord(input && input.value)) throw new Error(`Type ${REMOVE_PROJECT_WORD} to remove the project.`);
-            handle.close();
-            resolve(true);
-          },
-          onCancel: () => resolve(false),
-        });
-        const field = handle.dialog.querySelector<HTMLInputElement>('#ws-remove-word') as HTMLInputElement;
-        input = field;
-        const primary = handle.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary') as HTMLButtonElement;
-        const sync = (): void => { primary.disabled = !f.isRemoveProjectWord(field.value); };
-        field.addEventListener('input', sync);
-        sync();
-      });
-    },
+    confirmRemoveProject: project => askRemoveProject(options => env.gitGraphOpenDialog(options), project),
 
     async removeProjectFlow(project) {
       if (!(await f.confirmRemoveProject(project))) return;
       const result = answer(await window.api.deleteProject(project.id));
       if (result?.error) { alertOnTarget(result.error); return; }
-      env.projectsUi.navigationByProject.delete(project.id);
-      if (env.projectsUi.selectedProjectId === project.id) { env.projectsUi.selectedProjectId = null; env.saveProjectsUi(); env.leaveProjectViews(); env.placeholder.style.display = ''; }
+      forgetProject(env, project.id);
       env.loadProjects();
     },
   };

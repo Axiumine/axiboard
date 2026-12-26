@@ -15,6 +15,7 @@ import { actionStyles, NoticeBar, openGitHubHere, openRun, refParams, RunRow, us
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useChosenRemotes } from '@/git/chosen-remotes';
 import { chooseRepo, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useProjectUi } from '@/projects/ui-store';
@@ -36,10 +37,11 @@ type Menu = { kind: 'workflows' } | { kind: 'status' } | { kind: 'remote' } | { 
 export function ActionsTab({ project, repositories, active = true }: { project: Project; repositories: RepoRef[]; active?: boolean }) {
   const pid = project.id;
   const supported = useCapability('get-actions-workflows');
+  const canList = useCapability('get-actions-pending');
   const online = useConnection((s) => s.status.state === 'online');
   const scroll = useTabScroll(pid, 'actions');
-  const [gitRepo, patchUi] = useProjectUi(pid, (ui) => ui.gitRepo);
-  const [pullRemotes] = useProjectUi(pid, (ui) => ui.pullRemotes);
+  const [gitRepo] = useProjectUi(pid, (ui) => ui.gitRepo);
+  const [pullRemotes, chooseRemote] = useChosenRemotes(pid, 'github');
   const repo = chooseRepo(repositories, gitRepo);
   const folder = repo && repo.git !== false ? repo.path : undefined;
   const remote = folder ? pullRemotes?.[folder] : undefined;
@@ -55,6 +57,8 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
 
   const workflowsQuery = useWorkflows(ref, supported);
   const listing = workflowsQuery.data;
+  // What is opened or changed is of the remote the lists are of, whatever is chosen meanwhile.
+  const at: ActionsRef | null = ref && { ...ref, remote: remote ?? listing?.remote };
   const workflows = useMemo(() => (listing?.ok ? sortWorkflows(listing.workflows) : []), [listing]);
   const repoInfo = listing?.ok ? listing.repo : undefined;
   const canWrite = !!repoInfo?.canWrite;
@@ -72,9 +76,9 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
   // --- Changes ---
 
   const change = async (busy: string, params: Parameters<typeof editActions>[1]) => {
-    if (!ref) return;
+    if (!at) return;
     setActionsNotice(pid, { kind: 'busy', text: busy });
-    const result = await editActions(ref, params);
+    const result = await editActions(at, params);
     setActionsNotice(pid, result.ok ? { kind: 'ok', text: result.message || 'Done.' } : { kind: 'error', text: result.error || 'GitHub did not do it.' });
   };
 
@@ -89,7 +93,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     const label = RUN_MENU_LABELS[key];
     const where = `${run.workflow} #${run.number}`;
     switch (key) {
-      case 'view-file': return { label, onPress: () => ref && router.push({ pathname: '/actions/file', params: { ...refParams(ref), path: run.path, ref: run.sha, title: run.path.split('/').pop() || 'Workflow file' } }) };
+      case 'view-file': return { label, onPress: () => at && router.push({ pathname: '/actions/file', params: { ...refParams(at), path: run.path, ref: run.sha, title: run.path.split('/').pop() || 'Workflow file' } }) };
       case 'cancel': return { label, destructive: true, onPress: () => confirmChange(`Cancel ${where}?`, run.title, 'Cancel run', true, `Cancelling ${where}…`, { kind: 'cancel', runId: run.id }) };
       case 'rerun': return { label, onPress: () => confirmChange('Re-run all jobs', `${where}: every job runs again, with the run's commit and ref.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: false }) };
       case 'rerun-failed': return { label, onPress: () => confirmChange('Re-run failed jobs', `${where}: the failed jobs and those that need them run again.`, 'Re-run jobs', false, `Re-running ${where}…`, { kind: 'rerun', runId: run.id, failedOnly: true }) };
@@ -101,8 +105,8 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     }
   };
 
-  const manage = (which: 'caches' | 'deployments' | 'runners') => {
-    if (ref) router.push({ pathname: `/actions/${which}`, params: refParams(ref) });
+  const manage = (which: 'pending' | 'caches' | 'deployments' | 'runners') => {
+    if (at) router.push({ pathname: `/actions/${which}`, params: refParams(at) });
   };
 
   const menuOptions = (): SheetOption[] | undefined => {
@@ -116,12 +120,12 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       ];
     }
     if (menu.kind === 'remote' && folder) {
-      return remotes.map((r) => ({ label: `${r.name} · ${r.slug}`, hint: r.name === (listing?.remote || remote) ? 'chosen' : undefined, onPress: () => patchUi({ pullRemotes: { ...(pullRemotes || {}), [folder]: r.name } }) }));
+      return remotes.map((r) => ({ label: `${r.name} · ${r.slug}`, hint: r.name === (listing?.remote || remote) ? 'chosen' : undefined, onPress: () => chooseRemote(folder, r.name) }));
     }
     if (menu.kind === 'workflow') {
       const w = menu.workflow;
       const options: SheetOption[] = [];
-      if (!w.dynamic && ref) options.push({ label: 'View workflow file', onPress: () => router.push({ pathname: '/actions/file', params: { ...refParams(ref), path: w.path, ref: repoInfo?.defaultBranch || 'HEAD', title: w.file } }) });
+      if (!w.dynamic && at) options.push({ label: 'View workflow file', onPress: () => router.push({ pathname: '/actions/file', params: { ...refParams(at), path: w.path, ref: repoInfo?.defaultBranch || 'HEAD', title: w.file } }) });
       if (repoInfo) options.push({ label: 'Copy status badge Markdown', onPress: () => { Clipboard.setStringAsync(badgeMarkdown({ name: w.name, host: repoInfo.host, owner: repoInfo.owner, repo: repoInfo.repo, file: w.file })).catch(() => {}); setActionsNotice(pid, { kind: 'ok', text: 'The status badge\'s Markdown is copied.' }); } });
       if (canWrite && !w.dynamic) {
         if (w.state === 'active') options.push({ label: 'Disable workflow', destructive: true, onPress: () => confirmChange('Disable workflow?', `${w.name} stops running on its triggers until it is enabled again.`, 'Disable', true, 'Disabling…', { kind: 'disable', workflowId: w.id }) });
@@ -205,7 +209,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
           </View>
           {dispatch?.available && canWrite && workflow.state === 'active' ? (
             <Pressable
-              onPress={() => ref && router.push({ pathname: '/actions/dispatch', params: { ...refParams(ref), workflowId: String(workflow.id), name: workflow.name } })}
+              onPress={() => at && router.push({ pathname: '/actions/dispatch', params: { ...refParams(at), workflowId: String(workflow.id), name: workflow.name } })}
               style={({ pressed }) => [actionStyles.button, actionStyles.primary, pressed && actionStyles.pressed]}
               accessibilityRole="button"
             >
@@ -266,7 +270,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
         {answer.notice ? <Text style={[actionStyles.emptyText, styles.pad]}>{answer.notice}</Text> : null}
         {shown.length ? (
           <View style={styles.rows}>
-            {shown.map((run) => <RunRow key={run.id} run={run} now={now} onPress={(r) => ref && openRun(ref, r.id, r.title)} onMore={(r) => setMenu({ kind: 'run', run: r })} />)}
+            {shown.map((run) => <RunRow key={run.id} run={run} now={now} onPress={(r) => at && openRun(at, r.id, r.title)} onMore={(r) => setMenu({ kind: 'run', run: r })} />)}
           </View>
         ) : <Text style={[actionStyles.emptyText, styles.pad]}>{query ? 'No results matched your search.' : 'There are no workflow runs yet.'}</Text>}
         {pages > 1 ? (
@@ -288,6 +292,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
         <SheetRow key={w.id} label={w.name} hint={workflowStateText(w.state) ? 'Disabled' : undefined} chosen={w.id === workflowId} onPress={() => { chooseWorkflow(w.id); setMenu(null); }} />
       ))}
       <Text style={styles.sheetHead}>Management</Text>
+      {canList ? <SheetRow label="Pending jobs" icon="hourglass-outline" onPress={() => { setMenu(null); manage('pending'); }} /> : null}
       <SheetRow label="Caches" icon="albums-outline" onPress={() => { setMenu(null); manage('caches'); }} />
       <SheetRow label="Deployments" icon="rocket-outline" onPress={() => { setMenu(null); manage('deployments'); }} />
       <SheetRow label="Runners" icon="server-outline" onPress={() => { setMenu(null); manage('runners'); }} />

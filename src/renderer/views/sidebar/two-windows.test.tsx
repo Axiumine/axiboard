@@ -7,6 +7,8 @@ const mode = vi.hoisted(() => ({ project: false, session: false }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => mode.project, sessionWindow: () => mode.session }));
 
 import { createSidebarBridge, currentSidebarBridge, installTwoWindows } from './two-windows';
+import { unchecked } from '../../../../testing/stand-in';
+import { partly } from '../../../../testing/stand-in';
 
 let frame: HTMLIFrameElement;
 let child: Window;
@@ -16,27 +18,27 @@ beforeEach(() => {
   mode.session = false;
   frame = document.createElement('iframe');
   document.body.append(frame);
-  child = frame.contentWindow as Window;
+  child = unchecked<Window>(frame.contentWindow);
 });
 
 afterEach(() => {
   frame.remove();
   vi.useRealTimers();
-  delete (globalThis as { sidebarBridge?: unknown }).sidebarBridge;
+  delete (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge;
 });
 
 describe('openWindow', () => {
   test('opens a blank window with the frame name the page had before it was patched', () => {
     const open = vi.fn(() => child);
-    const win = { open, addEventListener: vi.fn() } as unknown as Window;
+    const win = unchecked<Window>({ open, addEventListener: vi.fn() });
     const bridge = createSidebarBridge(win);
     expect(bridge.openWindow('axiboard-sidebar')).toBe(child);
     expect(open).toHaveBeenCalledWith('about:blank', 'axiboard-sidebar');
   });
 
   test('a page that cannot open windows, or a blocked one, gives null', () => {
-    expect(createSidebarBridge({ addEventListener: vi.fn() } as unknown as Window).openWindow('x')).toBeNull();
-    const blocked = { open: () => null, addEventListener: vi.fn() } as unknown as Window;
+    expect(createSidebarBridge(unchecked<Window>({ addEventListener: vi.fn() })).openWindow('x')).toBeNull();
+    const blocked = unchecked<Window>({ open: () => null, addEventListener: vi.fn() });
     expect(createSidebarBridge(blocked).openWindow('x')).toBeNull();
   });
 });
@@ -74,10 +76,10 @@ describe('attach and detach', () => {
 
   test('a window that is gone already does not stop the detach', () => {
     const bridge = createSidebarBridge(window);
-    const gone = {
+    const gone = partly<Window>({
       addEventListener: vi.fn(),
       removeEventListener: () => { throw new Error('the window is gone'); },
-    } as unknown as Window;
+    });
     bridge.attach(gone);
     const heard = vi.fn();
     bridge.subscribe(heard);
@@ -170,9 +172,9 @@ describe('bringTo', () => {
 describe('currentSidebarBridge', () => {
   test('the bridge the page made, or null', () => {
     expect(currentSidebarBridge()).toBeNull();
-    (globalThis as { sidebarBridge?: unknown }).sidebarBridge = 'not a bridge';
+    (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge = 'not a bridge';
     expect(currentSidebarBridge()).toBeNull();
-    (globalThis as { sidebarBridge?: unknown }).sidebarBridge = null;
+    (unchecked<{ sidebarBridge?: unknown }>(globalThis)).sidebarBridge = null;
     expect(currentSidebarBridge()).toBeNull();
     const made = installTwoWindows(window);
     expect(currentSidebarBridge()).toBe(made);
@@ -183,22 +185,22 @@ describe('installTwoWindows', () => {
   test('the main window gets a bridge, published as sidebarBridge', () => {
     const bridge = installTwoWindows(window);
     expect(bridge).not.toBeNull();
-    expect((window as unknown as { sidebarBridge?: unknown }).sidebarBridge).toBe(bridge);
+    expect((unchecked<{ sidebarBridge?: unknown }>(window as unknown)).sidebarBridge).toBe(bridge);
   });
 
   test('a project\'s window and a session\'s window have no sidebar to detach', () => {
     mode.project = true;
     expect(installTwoWindows(window)).toBeNull();
-    expect((window as unknown as { sidebarBridge?: unknown }).sidebarBridge).toBeNull();
+    expect((unchecked<{ sidebarBridge?: unknown }>(window as unknown)).sidebarBridge).toBeNull();
     mode.project = false;
     mode.session = true;
     expect(installTwoWindows(window)).toBeNull();
   });
 
   test('a window with no document has none either', () => {
-    const win = {} as unknown as Window;
+    const win = unchecked<Window>({});
     expect(installTwoWindows(win)).toBeNull();
-    expect((win as unknown as { sidebarBridge?: unknown }).sidebarBridge).toBeNull();
+    expect((unchecked<{ sidebarBridge?: unknown }>(win as unknown)).sidebarBridge).toBeNull();
   });
 
   test('it defaults to this window', () => {

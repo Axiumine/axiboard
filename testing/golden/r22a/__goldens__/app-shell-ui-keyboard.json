@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -58,8 +58,9 @@
         "  <div id=\"terminal-header-controls\">",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <span id=\"dictate-control\"></span>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
@@ -75,6 +76,16 @@
           "args": [
             "a1"
           ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         },
         {
           "method": "publishSessionNotices",
@@ -237,7 +248,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "again: back",
@@ -273,14 +284,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -422,7 +433,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Shift+]: the next session",
@@ -440,7 +451,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Shift+[: the previous one",
@@ -458,7 +469,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Down in the search box moves its cursor, not the session",
@@ -476,7 +487,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "a key a terminal already handled is left alone",
@@ -512,14 +523,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -539,7 +550,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     }
   ]
 }

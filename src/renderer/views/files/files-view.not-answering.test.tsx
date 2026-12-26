@@ -7,6 +7,7 @@ import { describe, expect, test, vi } from 'vitest';
 import {
   alertOnTarget, confirmOnTarget, api, page, view, file, NONE, fresh, rows, rowFor, item, lastMenu, editor, settle, setUpFilesView,
 } from '../../../../testing/page-doubles/cov12-files-view';
+import { callsOf } from '../../../../testing/must';
 
 setUpFilesView();
 
@@ -118,8 +119,8 @@ describe('a draft of a file that does not answer', () => {
     await settle();
     expect(meta('/p/a.md')).toBe('File not found · changes kept');
     expect(rowFor('/p/a.md')).not.toHaveClass('is-missing');
-    const reads = api.listDrafts.mock.calls.length;
+    const reads = callsOf(api.listDrafts).length;
     await view.loadFiles();
-    expect(api.listDrafts.mock.calls).toHaveLength(reads);
+    expect(callsOf(api.listDrafts)).toHaveLength(reads);
   });
 });

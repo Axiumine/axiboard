@@ -12,7 +12,8 @@ const PRELOAD = path.join(__dirname, '..', 'testing', 'blank-export-annotation.c
 
 /** What Node is asked to compile for `source`, with the preload in front of it (and no other in this process: NODE_OPTIONS is empty). */
 function compiled(t, source) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-blank-'));
+  // The real path, which Node gives to the module: the temporary folder of a Mac is a link.
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-blank-')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'target.cjs');
   fs.writeFileSync(file, source);

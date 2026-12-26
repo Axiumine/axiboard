@@ -23,6 +23,7 @@
 
 import { isRecentVersion } from './opencode-service';
 import { hasServerIn } from './opencode-mcp-host';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 const ROUTE = '/api/experimental/mcp/';
 export const CHECK_EVERY_MS = 5 * 60 * 1000;
@@ -84,11 +85,13 @@ interface Wait {
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isServer = (server: unknown): server is GraphServer => isObject(server) && typeof server.name === 'string' && /^[A-Za-z0-9_-]+$/.test(server.name) && isObject(server.config);
 
+
 /** The state OpenCode gives a server of this name in GET /api/mcp's answer, or null. */
 function statusOf(answer: unknown, name: string): string | null {
-  const data = (answer as { data?: unknown } | null | undefined)?.data;
-  const listed = Array.isArray(data) ? (data as Array<{ name?: unknown; status?: { status?: unknown } } | null | undefined>).find(server => server?.name === name) : null;
-  return typeof listed?.status?.status === 'string' ? listed.status.status : null;
+  const { data } = fieldsOf(answer);
+  const listed = isList(data) ? data.map(fieldsOf).find(server => server.name === name) : undefined;
+  const { status } = fieldsOf(fieldsOf(listed).status);
+  return typeof status === 'string' ? status : null;
 }
 
 /**
@@ -122,7 +125,7 @@ export function createOpencodeGraph({ service, registered, realpath, timers, log
   const realOf = (folder: string): string | null => {
     try { return realpath(folder); } catch { return null; }
   };
-  const entryOf = (folder: string): Entry | undefined => folders.get(folder) ?? folders.get(realOf(folder) as string);
+  const entryOf = (folder: string): Entry | undefined => folders.get(folder) ?? folders.get(realOf(folder) ?? folder);
   const isHeld = (entry: Entry): boolean => !isClosed && folders.get(entry.folder) === entry;
   /** Whether the configuration has CBM; one that cannot be read cannot say no. */
   const isRegistered = (folder: string): boolean => {

@@ -4,15 +4,15 @@
 // the packages the add-ons share. The editor behind it is the real one.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorView } from '@codemirror/view';
+import type { EditorApi } from '../app/page-vendors';
+import { callArg } from '../../../testing/must';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
 import { createEditorApi, EDITOR_SHARED_MODULES } from './codemirror-setup';
 import { readPref, setPref } from './prefs';
 
-type Api = Record<string, unknown>;
-const win = window as unknown as { api?: Api };
-
 beforeEach(() => { localStorage.clear(); });
 afterEach(() => {
-  delete win.api;
+  clearApi();
   localStorage.clear();
   document.body.replaceChildren();
 });
@@ -20,10 +20,11 @@ afterEach(() => {
 describe('createEditorApi', () => {
   test('gives the editor\'s factories and helpers, and the packages the add-ons share', () => {
     const api = createEditorApi();
-    for (const name of ['createCodeEditor', 'createPlanEditor', 'createReadOnlyViewer', 'createEditableViewer', 'createMergeViewer',
+    const names: (keyof EditorApi)[] = ['createCodeEditor', 'createPlanEditor', 'createReadOnlyViewer', 'createEditableViewer', 'createMergeViewer',
       'createUnifiedMergeViewer', 'cmHighlightLines', 'cmSyntaxCheck', 'cmOpenSearch', 'cmOpenGotoLine', 'cmFindNext', 'cmGetText',
-      'cmSetText', 'cmSetChangeBase', 'cmDetectEol', 'cmNormalizeEol']) {
-      expect(api[name as keyof typeof api], name).toBeTypeOf('function');
+      'cmSetText', 'cmSetChangeBase', 'cmDetectEol', 'cmNormalizeEol'];
+    for (const name of names) {
+      expect(api[name], name).toBeTypeOf('function');
     }
     expect(api.CMEditorView).toBe(EditorView);
     expect(Object.keys(EDITOR_SHARED_MODULES)).toContain('@codemirror/state');
@@ -47,30 +48,31 @@ describe('createEditorApi', () => {
 describe('the language servers\' switch', () => {
   test('is not followed in a window without the API, or whose API cannot tell', () => {
     createEditorApi();
-    win.api = {};
+    setApi({});
     createEditorApi();
     expect(readPref('languageServers')).toBe(true);
   });
 
   test('is followed once at the start, and again at every change main announces', async () => {
     let announce: (on: unknown) => void = () => {};
-    win.api = {
+    const patchSetting = vi.fn();
+    setApi({
       getLanguageServers: vi.fn(() => Promise.resolve(false)),
-      onLanguageServersChanged: vi.fn((callback: (on: unknown) => void) => { announce = callback; }),
-      patchSetting: vi.fn(),
-    };
+      onLanguageServersChanged: vi.fn((callback: (on: unknown) => void) => { announce = callback; return () => undefined; }),
+      patchSetting,
+    });
     createEditorApi();
     await vi.waitFor(() => expect(readPref('languageServers')).toBe(false));
     announce(true);
     expect(readPref('languageServers')).toBe(true);
     announce(true);
     expect(readPref('languageServers')).toBe(true);
-    expect(win.api.patchSetting).not.toHaveBeenCalled();
+    expect(patchSetting).not.toHaveBeenCalled();
   });
 
   test('keeps the window\'s choice when main cannot answer, and works without a change event', async () => {
     const getLanguageServers = vi.fn(() => Promise.reject(new Error('no main')));
-    win.api = { getLanguageServers };
+    setApi({ getLanguageServers });
     createEditorApi();
     await vi.waitFor(() => expect(getLanguageServers).toHaveBeenCalled());
     expect(readPref('languageServers')).toBe(true);
@@ -97,7 +99,7 @@ describe('the preferences of Settings › Editor', () => {
 
   test('follow the global settings of the main window, and save this window\'s choices when the settings hold none', () => {
     const patchSetting = vi.fn();
-    win.api = { patchSetting };
+    setApi({ patchSetting });
     const prefs = createEditorApi().cmEditorPrefs;
     setPref('whitespace', true, { fromApp: true });
     prefs.sync({ editorPrefs: { whitespace: false, minimap: false } });
@@ -107,14 +109,14 @@ describe('the preferences of Settings › Editor', () => {
 
     prefs.sync(undefined);
     expect(patchSetting).toHaveBeenCalledTimes(1);
-    expect(patchSetting.mock.calls[0]?.[0]).toBe('global');
-    expect(patchSetting.mock.calls[0]?.[1]).toHaveProperty('editorPrefs');
+    expect(callArg(patchSetting, 0, 0)).toBe('global');
+    expect(callArg(patchSetting, 0, 1)).toHaveProperty('editorPrefs');
   });
 
   test('are synced in a window that cannot save them', () => {
     const prefs = createEditorApi().cmEditorPrefs;
     expect(() => prefs.sync({})).not.toThrow();
-    win.api = {};
+    setApi({});
     expect(() => prefs.sync({})).not.toThrow();
   });
 });

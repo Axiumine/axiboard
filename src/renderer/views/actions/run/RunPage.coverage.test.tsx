@@ -6,11 +6,14 @@ import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { partly, unchecked } from '../../../../../testing/stand-in';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { AM } from './format';
 import { Annotations, Artifacts, GraphBody, LinkTools, RunHead, RunPage, Usage, Waits, fitZoom } from './RunPage';
 import type { Annotation, AnnotationEntry, Artifact, JobInfo, RunAnswer, RunInfo } from './types';
+import { merged } from '../../../../../testing/merged';
+import type { Loose } from '../../../../../testing/merged';
 
-const win = window as unknown as { api?: Record<string, unknown> };
 const NOW = new Date('2026-01-10T12:00:00Z');
 
 const RUN: RunInfo = {
@@ -20,13 +23,6 @@ const RUN: RunInfo = {
 const job = (id: number, name: string, patch: Partial<JobInfo> = {}): JobInfo => ({
   id, name, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T10:00:00Z', completedAt: '2026-01-10T10:02:00Z', labels: [], steps: [], ...patch,
 });
-/** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
-function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
-  const out: Record<string, unknown> = { ...base, ...patch };
-  for (const key of Object.keys(out)) if (out[key] === undefined) Reflect.deleteProperty(out, key);
-  return out as T;
-}
-type Loose<T> = { [K in keyof T]?: T[K] | undefined };
 const answerOf = (patch: Loose<RunAnswer> = {}, run: Loose<RunInfo> = {}): RunAnswer => merged<RunAnswer>({ run: merged(RUN, run), jobs: [job(10, 'build')] }, patch);
 const onAct = () => vi.fn();
 
@@ -37,7 +33,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('LinkTools', () => {
@@ -56,7 +52,7 @@ describe('LinkTools', () => {
 
   test('the copy button copies the address and shows a check for a moment, again at each click', () => {
     const written: string[] = [];
-    win.api = { writeClipboard: (text: string) => { written.push(text); } };
+    window.api = partly<WindowApi>({ writeClipboard: (text) => { written.push(String(text)); return Promise.resolve(); } });
     render(<LinkTools url="https://example.test/x" label="CI" onAct={onAct()} />);
     const copy = screen.getByRole('button', { name: 'Copy the address: https://example.test/x' });
     const before = copy.innerHTML;
@@ -325,7 +321,7 @@ describe('the summary', () => {
   });
 
   test('a run answered with no list of jobs still draws its page', () => {
-    summary({ ...answerOf(), jobs: undefined as unknown as JobInfo[] });
+    summary(answerOf({ jobs: undefined }));
     expect(screen.getByRole('heading', { name: /Fix the build/ })).toBeInTheDocument();
   });
 
@@ -341,7 +337,7 @@ describe('the summary', () => {
   });
 
   test('the Usage tab of a run with no jobs totals 0s', () => {
-    render(<Usage answer={{ ...answerOf(), jobs: undefined as unknown as JobInfo[] }} now={NOW} />);
+    render(<Usage answer={answerOf({ jobs: undefined })} now={NOW} />);
     expect(need(document.querySelector('.act-tfoot'), 'total').textContent).toBe('0s');
   });
 });
@@ -360,7 +356,7 @@ describe('Annotations', () => {
     cleanup();
     expect(show({ 1: [], 2: { items: [] } }).view.container.innerHTML).toBe('');
     cleanup();
-    const noJobs = render(<Annotations byJob={{ 1: [note('failure')] }} jobs={undefined as unknown as JobInfo[]} onAct={onAct()} />);
+    const noJobs = render(<Annotations byJob={{ 1: [note('failure')] }} jobs={unchecked<JobInfo[]>(undefined)} onAct={onAct()} />);
     expect(noJobs.container.innerHTML).toBe('');
   });
 

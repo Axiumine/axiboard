@@ -3,7 +3,9 @@
 // The autopilot: with the user's consent, inside the hours they allow, the factory queues by itself the work items they
 // marked and the labeled issues of people who may start work. It queues each item once, within the daily cap.
 import { autopilotConsent } from '../../common/factory/settings';
-import type { FactorySettings } from '../../common/factory/types';
+import { rulesOf } from '../../../shared/src/factory-rules';
+import { RUNNING_STAGES } from '../../common/factory/transitions';
+import type { FactoryJob, FactorySettings } from '../../common/factory/types';
 import { enqueue, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
 import { messageOf, startOfDay } from './engine-core';
@@ -55,7 +57,15 @@ function mayQueue(ctx: EngineCtx, projectId: string): boolean {
   return on && insideHours(settings.hours, now());
 }
 
-/** Queues what is marked or labeled and has no job yet (a rejected or stopped one does not come back by itself). */
+/** How many more pull requests may come to wait for a person: the ones that wait now count, and the jobs on their way to one. */
+function pullRequestRoom(settings: FactorySettings, jobs: readonly FactoryJob[]): number {
+  const { maxOpenPrs } = rulesOf(settings);
+  if (maxOpenPrs === 0) return Infinity;
+  const coming = (job: FactoryJob): boolean => job.level === 'pr' && (job.stage === 'queued' || RUNNING_STAGES.has(job.stage));
+  return maxOpenPrs - jobs.filter((job) => job.stage === 'pr-ready' || coming(job)).length;
+}
+
+/** Queues what is marked or labeled and never had a job (a rejected or stopped one does not come back by itself, nor one whose job was deleted since). */
 async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySettings): Promise<void> {
   const { store, now, log } = ctx.deps;
   const consentAt = autopilotConsent(settings);
@@ -63,9 +73,9 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   if (!insideHours(settings.hours, now())) return;
   const jobs = store.listJobs(projectId);
   const waiting = jobs.filter((job) => job.stage === 'queued' && job.startedAt === undefined).length;
-  const room = settings.dailyJobs - store.startedSince(projectId, startOfDay(now())) - waiting;
+  const room = Math.min(settings.dailyJobs - store.startedSince(projectId, startOfDay(now())) - waiting, pullRequestRoom(settings, jobs));
   if (room <= 0) return;
-  const known = new Set(jobs.map((job) => job.item.key));
+  const known = new Set([...jobs.map((job) => job.item.key), ...store.knownItems(projectId)]);
   const marks = store.marks(projectId);
   const ignored = ignoredFor(ctx, projectId, marks);
   const keys = [...new Set([...marks, ...(await trustedKeys(ctx, projectId, consentAt))])];
@@ -81,4 +91,4 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   }
 }
 
-export { autopilot };
+export { autopilot, mayQueue };

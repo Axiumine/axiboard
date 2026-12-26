@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { LicensesDialog, LicensesStore } from './LicensesDialog';
+import { unchecked } from '../../../../testing/stand-in';
 
 type Doc = { id: string; title: string; kind: 'text' | 'page' };
 const PRODUCT: Doc = { id: 'product', title: 'Axiboard', kind: 'text' };
@@ -27,14 +28,14 @@ function useApi(docs: Doc[] = [PRODUCT, THIRD, PAGE]): Api {
     },
     getAppVersion: vi.fn().mockResolvedValue('1.2.3'),
   };
-  (window as unknown as { api: Api }).api = api;
+  Reflect.set(window, 'api', api);
   return api;
 }
 
 beforeEach(() => { useApi(); });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   document.body.innerHTML = '';
 });
 
@@ -133,7 +134,7 @@ test('picking while closed changes nothing, and neither does the error of a page
 });
 
 test('an opener that cannot take the focus back is left alone', async () => {
-  vi.spyOn(document, 'activeElement', 'get').mockReturnValue({} as Element);
+  vi.spyOn(document, 'activeElement', 'get').mockReturnValue(unchecked({}));
   const store = new LicensesStore();
   render(<LicensesDialog store={store} />);
   await act(() => store.open());
@@ -199,7 +200,7 @@ test('Escape closes the dialog and gives the focus back to what opened it; other
 });
 
 test('the Close button closes it, and with nothing to give the focus back to that is all it does', async () => {
-  (document.activeElement as HTMLElement | null)?.blur();
+  document.activeElement?.closest<HTMLElement>('*')?.blur();
   const store = new LicensesStore();
   render(<LicensesDialog store={store} />);
   await act(() => store.open());

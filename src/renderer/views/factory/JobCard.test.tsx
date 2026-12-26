@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { JobCard } from './JobCard';
 import { makeItem, makeJob } from './factory.scenarios';
+import { must } from '../../../../testing/must';
 
 describe('JobCard', () => {
   test('a job whose runs are not measured says so instead of $0', () => {
@@ -74,7 +75,7 @@ describe('JobCard', () => {
   test('a rejected job shows its reason on one line, cut, with the whole of it as the title; other jobs show none', () => {
     const long = `${'resource-abusing software '.repeat(8)}is out of scope.\nNothing to do.`;
     const { container } = render(<JobCard job={makeJob({ stage: 'rejected', question: long })} onOpen={() => undefined} />);
-    const reason = container.querySelector('.fx-card-reason') as HTMLElement;
+    const reason = must(container.querySelector<HTMLElement>('.fx-card-reason'));
     expect(reason.textContent).toHaveLength(100);
     expect(reason.textContent.endsWith('…')).toBe(true);
     expect(reason.textContent).not.toContain('\n');

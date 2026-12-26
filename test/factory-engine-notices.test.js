@@ -70,14 +70,13 @@ test('a pull request a person merged keeps the plain notice, and the one already
 
 test('a merge that is held back says what to do: the notice carries the sentence the job carries', async () => {
   const h = createRig();
-  h.enable({ level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
-  h.state.preflight = () => ({ ok: true, local: false, maxLevel: 'pr', repo: h.state.repo, items: [] });
+  h.enable({ level: 'merge' });
   h.deps.github.prView = async () => view('OPEN');
   h.job({ ...MERGING, item: h.item('todo:t1') });
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');
   assert.deepEqual(h.notices(), [
-    'pr-ready|Pull request ready: Item t1. main does not require pull requests, so the engine leaves the merge to you. Turn on its protection on GitHub to let the factory merge alone.',
+    'pr-ready|Pull request ready: Item t1. The consent to merge alone is not in place for this project, so the engine leaves the merge to you.',
   ]);
   h.cleanup();
 });

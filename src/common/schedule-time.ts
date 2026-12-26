@@ -23,6 +23,11 @@ interface ScheduleTiming {
   created?: string | null;
 }
 
+/** Whether a cron expression has its five fields: minute, hour, day of the month, month, day of the week. */
+function isFiveFields(parts: string[]): parts is [string, string, string, string, string] {
+  return parts.length === 5;
+}
+
 (function (root: Record<string, unknown>) {
   const MINUTE_MS = 60 * 1000;
   // How far `nextDueAt` looks before giving up: a weekly schedule is at most
@@ -61,8 +66,8 @@ interface ScheduleTiming {
   /** Whether a 5-field cron expression matches the given local time. */
   function cronMatches(cronExpr: unknown, date: Date): boolean {
     const parts = String(cronExpr || '').trim().split(/\s+/);
-    if (parts.length !== 5) return false;
-    const [minute, hour, dom, month, dow] = parts as [string, string, string, string, string];
+    if (!isFiveFields(parts)) return false;
+    const [minute, hour, dom, month, dow] = parts;
     return cronFieldMatches(minute, date.getMinutes()) &&
       cronFieldMatches(hour, date.getHours()) &&
       cronFieldMatches(dom, date.getDate()) &&
@@ -106,7 +111,7 @@ interface ScheduleTiming {
    * disagree with `dueThisMinute`.
    */
   function nextDueAt(schedule: ScheduleTiming | null | undefined, fromMs: number): number | null {
-    if (!schedule || !EVERY_VALUES.has(schedule.every as string)) return null;
+    if (!schedule || !EVERY_VALUES.has(String(schedule.every))) return null;
     let t = nextMinuteStart(fromMs);
     for (let i = 0; i < LOOKAHEAD_MINUTES; i++, t += MINUTE_MS) {
       if (dueThisMinute(schedule, new Date(t))) return t;
@@ -165,8 +170,8 @@ interface ScheduleTiming {
    */
   function presetFromCron(cron: unknown): ScheduleTiming | null {
     const parts = String(cron || '').trim().split(/\s+/);
-    if (parts.length !== 5) return null;
-    const [minute, hour, dom, month, dow] = parts as [string, string, string, string, string];
+    if (!isFiveFields(parts)) return null;
+    const [minute, hour, dom, month, dow] = parts;
     if (dom !== '*' || month !== '*') return null;
     const m = /^\d+$/.test(minute) ? Number(minute) : null;
     const h = /^\d+$/.test(hour) ? Number(hour) : null;

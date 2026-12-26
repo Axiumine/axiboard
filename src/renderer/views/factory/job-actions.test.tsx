@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { COMPOSERS, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_HELP, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf } from '../../../../shared/src/factory-job-actions';
+import { COMPOSERS, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_HELP, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, goneText, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf } from '../../../../shared/src/factory-job-actions';
 import type { JobAsk } from '../../../../shared/src/factory-job-actions';
 
 /** A job with a worktree, or with none (`bare`). */
@@ -24,12 +24,20 @@ describe('the buttons of the inbox', () => {
 
 describe('the buttons of a job\'s panel', () => {
   test.each([
-    [job({ stage: 'build' }), ['stop', 'reject']],
+    [job({ stage: 'build' }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true, hasWorktree: true }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true }), ['stop', 'reject']],
+    [job({ stage: 'review' }), ['stop', 'reject']],
     [job({ stage: 'needs-human', humanReason: 'error' }), ['stop', 'retry', 'feedback', 'reject']],
     [job({ stage: 'stopped', bare: true }), ['retry', 'reject']],
     [job({ stage: 'merged', bare: true }), []],
     [job({ stage: 'rejected', worktree: '/w' }), []],
   ])('%j offers %j', (one, expected) => expect(drawerActions(one)).toEqual(expected));
+
+  test('a computer that takes no message for a builder at work is not offered one', () => {
+    expect(drawerActions(job({ stage: 'build' }), { messages: false })).toEqual(['stop', 'reject']);
+    expect(drawerActions(job({ stage: 'pr-ready' }), { messages: false })).toContain('feedback');
+  });
 });
 
 describe('what a job waiting for the user says', () => {
@@ -53,6 +61,15 @@ describe('what a job waiting for the user says', () => {
     expect(isSpecReview(job({ stage: 'needs-info', humanReason: 'spec-review' }))).toBe(false);
     expect(Object.keys(COMPOSERS)).toEqual(['answer', 'feedback', 'changes', 'reject']);
     expect(SPEC_HELP).toContain('written again');
+  });
+
+  test('that it is no longer there to answer, for who opens it from a list read before', () => {
+    const question = job({ stage: 'needs-info' });
+    const spec = job({ humanReason: 'spec-review' });
+    expect([goneText(undefined), goneText(undefined, 'answer')]).toEqual(['This job is no longer there.', 'This job is no longer there.']);
+    expect([goneText(question), goneText(question, 'answer'), goneText(spec, 'spec')]).toEqual([null, null, null]);
+    expect(goneText(spec, 'answer')).toMatch(/^This question is no longer open/);
+    expect([goneText(question, 'spec'), goneText(job({ humanReason: 'error' }), 'spec')]).toEqual(Array(2).fill('This spec no longer waits for your approval.'));
   });
 });
 

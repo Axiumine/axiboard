@@ -8,7 +8,8 @@ import type { GitHubRemote, PullRequestMessage } from './dto-review';
 
 /** Which services a project's repositories are on: `otherHosts` are the hosts the desktop cannot tell. */
 export type RepoForges = { path: string; github: boolean; gitlab: boolean; otherHosts: string[] };
-export type ForgesAnswer = { ok?: boolean; error?: string; repositories?: RepoForges[] };
+/** `isAsking`: glab has not said yet which of those hosts are GitLab servers, so it is to be asked again soon. */
+export type ForgesAnswer = { ok?: boolean; error?: string; repositories?: RepoForges[]; isAsking?: boolean };
 
 /** What every answer says of the repository read: the remote used and the ones there are. Codes: the pull requests', and issues-off. */
 export type GithubIssueAnswer = { ok?: boolean; error?: string; code?: string; remote?: string; remotes?: GitHubRemote[] };
@@ -86,5 +87,16 @@ export type GithubIssueDetailAnswer = GithubIssueAnswer & {
   issue?: GithubIssueHead;
   timeline?: { items: (PullRequestMessage | GithubIssueEvent)[]; totalCount: number; hasNextPage: boolean; endCursor: string | null };
 };
+
+/** get-issue-candidates: labels, people or open milestones; `id` is what edit-issue takes. */
+export type GithubIssueCandidatesAnswer = GithubIssueAnswer & {
+  items?: { id: string; name?: string; login?: string; title?: string; color?: string }[];
+};
+
+/** An issue template of a repository, as GitHub and GitLab offer them on the new issue page. */
+export type IssueTemplate = { name: string; title: string; about: string; body: string };
+
+/** get-issue-templates and get-gitlab-issue-templates; `repoId` (GitHub only) is what a new issue is made in. */
+export type IssueTemplatesAnswer = GithubIssueAnswer & { repoId?: string; templates?: IssueTemplate[] };
 
 export type GithubIssueEditAnswer = GithubIssueAnswer & { kind?: string; message?: string; result?: unknown };

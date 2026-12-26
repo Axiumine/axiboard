@@ -25,7 +25,7 @@ function setup(answer: (folder: string) => Answer | Promise<Answer> = () => ({ o
     getFolderRepoUrl: async folder => { asked.push(folder); return answer(folder); },
     openExternal: url => { opened.push(url); },
     globe: size => `<i class="globe-${size}"></i>`,
-    buttons: () => document.querySelectorAll<HTMLElement>('.repo-web-link') as unknown as ReturnType<RepoWebLinkDeps['buttons']>,
+    buttons: () => document.querySelectorAll<HTMLElement>('.repo-web-link'),
     escapeAttr: text => text.replace(/"/g, '&quot;'),
   };
   return { links: createRepoWebLinks(deps), clock, asked, opened };
@@ -37,7 +37,7 @@ const mountButton = (links: ReturnType<typeof setup>['links'], folder = FOLDER):
 };
 
 beforeEach(() => { document.body.replaceChildren(); });
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('the button', () => {
   test('is hidden until the page is known, then opens it without reaching the header', async () => {
@@ -76,7 +76,7 @@ describe('the button', () => {
       answer = next;
       clock.now += 31_000;
       await links.loadRepoWebLink(FOLDER);
-      links.paintRepoWebLink(button as unknown as Parameters<typeof links.paintRepoWebLink>[0]);
+      links.paintRepoWebLink(button);
       expect(button.hidden).toBe(false);
     }
   });
@@ -132,7 +132,7 @@ describe('the page\'s own', () => {
   test('reads its window.api, buttons and clock when called, and island.ts hands it out once installed', async () => {
     expect(() => repoWebLinks()).toThrow(ReferenceError);
     const api = { getFolderRepoUrl: vi.fn(() => Promise.resolve({ ok: true, url: PAGE })), openExternal: vi.fn() };
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     installRepoWebLinks();
     const links = repoWebLinks();
     setHtml(document.body, `<div id="root">${links.repoWebLinkHtml(FOLDER)}</div>`);

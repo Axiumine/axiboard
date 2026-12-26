@@ -10,26 +10,18 @@
 // The legacy Settings tab (projects-view.js) calls renderProjectLanguageServers,
 // which the islands bundle publishes.
 
+import type { LanguageServerRow } from '../../../common/ipc/p3-answers';
+import type { WindowApi } from '../../../common/ipc/types';
 import { mountLspSection } from './LspServers';
 import type { LspSectionState } from './LspServers';
 import { alertOnTarget } from '../../ui/overlay-target';
 
 /** One language server as lsp/project-servers.js reports it for a project. */
-export type ServerRow = {
-  id: string; label: string; languages: string[]; command: string; path?: string; install: string;
-  installed: boolean; enabled: boolean; runsProjectCode?: boolean; weight?: string;
-  found?: { extensions?: Record<string, number> } | null;
-};
+export type ServerRow = LanguageServerRow;
 type Esc = (s: string) => string;
-type LspApi = {
-  lspProjectServers?: (projectId: string) => Promise<ServerRow[] | { error?: string }>;
-  lspDetect(projectId: string): Promise<ServerRow[] | { error?: string }>;
-  setProjectLspServer(projectId: string, serverId: string, on: boolean): Promise<{ error?: string } | null>;
-  writeClipboard(text: string): unknown;
-  getLanguageServers?: () => Promise<boolean>;
-  setLanguageServers(on: boolean): Promise<unknown>;
-};
-const api = (): LspApi => (window as unknown as { api: LspApi }).api;
+// A page of a test may have no list of servers and no switch: those two are asked for before they are called.
+type Optional = 'lspProjectServers' | 'getLanguageServers';
+const api = (): Omit<WindowApi, Optional> & Partial<Pick<WindowApi, Optional>> => window.api;
 
 /** A detection's counts as text: ".ts 120, .tsx 30". */
 function lspFoundText(found: ServerRow['found']): string {
@@ -71,7 +63,8 @@ function lspServersHtml(rows: ServerRow[], esc: Esc = (s: string) => String(s).r
 
 /** Fill `el` with the project's servers (a live React root: LspServers.tsx) and wire `detectBtn`. */
 async function renderProjectLanguageServers(project: { id: string }, el: HTMLElement | null, detectBtn?: HTMLButtonElement | null): Promise<void> {
-  if (!el || !api().lspProjectServers) return;
+  const list = el && api().lspProjectServers;
+  if (!el || !list) return;
   const draw = (state: LspSectionState, off = false) => {
     mountLspSection(el, {
       state,
@@ -85,18 +78,19 @@ async function renderProjectLanguageServers(project: { id: string }, el: HTMLEle
         if (result?.error) { alertOnTarget(result.error); return true; }
         return false;
       },
-      onCopy: install => { api().writeClipboard(install); },
+      onCopy: install => { void api().writeClipboard(install); },
       foundText: lspFoundText,
     }, ++draws);
   };
   const drawRows = (rows: ServerRow[] | { error?: string } | null | undefined, off = false) => {
-    if (!Array.isArray(rows)) draw({ kind: 'error', message: (rows as { error?: string } | null)?.error || 'Could not read the language servers.' }, off);
+    if (!Array.isArray(rows)) draw({ kind: 'error', message: rows?.error || 'Could not read the language servers.' }, off);
     else draw({ kind: 'rows', rows }, off);
   };
   draw({ kind: 'loading' });
-  const on = api().getLanguageServers ? await api().getLanguageServers!().catch(() => true) : true;
+  const switched = api().getLanguageServers;
+  const on = switched ? await switched().catch(() => true) : true;
   // Switched off for the whole app: say so above the list, which still shows the choices.
-  drawRows(await api().lspProjectServers!(project.id).catch((err: Error) => ({ error: err.message })), !on);
+  drawRows(await list(project.id).catch((err: Error) => ({ error: err.message })), !on);
   if (detectBtn) {
     detectBtn.onclick = async () => {
       detectBtn.disabled = true;

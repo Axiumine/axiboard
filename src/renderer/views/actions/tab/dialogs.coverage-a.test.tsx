@@ -245,7 +245,7 @@ describe('the status badge dialog', () => {
     fireEvent.change(screen.getByLabelText('Event'), { target: { value: 'push' } });
     expect(md.value).toContain('event=push');
     const copy = vi.fn();
-    (window as unknown as { api: Record<string, unknown> }).api.writeClipboard = copy;
+    window.api.writeClipboard = copy;
     fireEvent.click(screen.getByRole('button', { name: 'Copy status badge Markdown' }));
     await waitFor(() => expect(ctl.dialog).toBeNull());
     expect(copy).toHaveBeenCalledWith(md.value);

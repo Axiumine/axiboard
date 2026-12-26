@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import { listsChanged, lookEach, missed, type FileLookup } from './file-lookup';
+import { codeOf } from '../common/unknown-values';
 
 interface Listed { filePath: string; updatedAt?: string }
 interface DraftIndexDeps {
@@ -32,7 +33,7 @@ async function add(file: string, { dates, gone }: Kept, parse: DraftIndexDeps['p
   try {
     text = await fs.promises.readFile(file, 'utf8');
   } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'ENOENT';
+    return codeOf(err) === 'ENOENT';
   }
   const draft = parse(text);
   // What the store said meanwhile is newer than what was read.
@@ -46,7 +47,7 @@ async function readFolder(dir: string, kept: Kept, parse: DraftIndexDeps['parse'
   try {
     names = await fs.promises.readdir(dir);
   } catch (err) {
-    return (err as NodeJS.ErrnoException).code === 'ENOENT';
+    return codeOf(err) === 'ENOENT';
   }
   let complete = true;
   for (const name of names.filter(n => n.endsWith('.json'))) complete = await add(path.join(dir, name), kept, parse) && complete;
@@ -80,8 +81,10 @@ function createDraftIndex({ dir, parse, lookup }: DraftIndexDeps) {
     /** The drafts by path, each with whether its file is there. */
     list: async (): Promise<Array<{ filePath: string; updatedAt: string | undefined } & There>> => {
       await load();
-      return lookEach(() => [...dates.keys()], look, there => [...dates]
-        .map(([filePath, updatedAt]) => ({ filePath, updatedAt, ...there.get(filePath) as There }))
+      // Every draft of now was looked up; one dropped meanwhile was too, and is left out.
+      return lookEach(() => [...dates.keys()], look, there => [...there]
+        .filter(([filePath]) => dates.has(filePath))
+        .map(([filePath, found]) => ({ filePath, updatedAt: dates.get(filePath), ...found }))
         .sort((a, b) => a.filePath.localeCompare(b.filePath)));
     },
   };

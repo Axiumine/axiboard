@@ -7,6 +7,8 @@
 // that may not be there) read the code themselves.
 
 import { createBranchOps } from './git-branch';
+import { askAgain } from './net-retry';
+import type { Sleep } from './net-retry';
 
 /** Runs `git <args>` in `cwd` and says how it ended; it never rejects for a non-zero code. */
 type Git = (args: string[], cwd: string) => Promise<{ code: number; stdout: string; stderr: string }>;
@@ -30,7 +32,14 @@ export interface PackageChanges {
   sharedRef: boolean;
 }
 
-type MergeResult = { ok: true } | { ok: false; conflict: string };
+interface DiffOptions {
+  maxBytes: number;
+  /** Paths left out of the diff, from the root of the repository. */
+  without?: string[];
+}
+
+/** `files`: the files with a conflict, when it was asked to stay in the checkout for someone to resolve. */
+type MergeResult = { ok: true } | { ok: false; conflict: string; files?: string[] };
 
 /** What a package.json pulls in: the four maps, and the fields that force a version of anything below them. */
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies', 'overrides', 'resolutions'];
@@ -110,12 +119,29 @@ async function isAncestor(git: Git, dir: string, a: string, b: string): Promise<
   throw failure(args, result);
 }
 
-/** Merges `ref` into the checkout; on a conflict (or any failure) the merge is aborted and git's words come back. */
-async function merge(git: Git, dir: string, ref: string): Promise<MergeResult> {
+/** The files of the checkout that a merge left with a conflict. */
+async function unmerged(git: Git, dir: string): Promise<string[]> {
+  return (await must(git, ['diff', '--name-only', '--diff-filter=U', '-z'], dir)).split('\0').filter(Boolean);
+}
+
+/**
+ * Merges `ref` into the checkout. A conflict is undone and git's words come back; with `keep` it stays in the checkout, and the
+ * files that have it are named. Any other failure is undone whatever was asked.
+ */
+async function merge(git: Git, dir: string, ref: string, { keep = false }: { keep?: boolean } = {}): Promise<MergeResult> {
   const result = await git(['merge', '--no-edit', ref], dir);
   if (result.code === 0) return { ok: true };
+  const conflict = `${result.stdout}${result.stderr}`.trim();
+  const files = keep ? await unmerged(git, dir) : [];
+  if (files.length > 0) return { ok: false, conflict, files };
   await git(['merge', '--abort'], dir);
-  return { ok: false, conflict: `${result.stdout}${result.stderr}`.trim() };
+  return { ok: false, conflict };
+}
+
+/** The merge that is open in the checkout: the files that still have a conflict (none when all are resolved and only the commit is missing); null when no merge is open. */
+async function openMerge(git: Git, dir: string): Promise<string[] | null> {
+  const head = await git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], dir);
+  return head.code === 0 ? unmerged(git, dir) : null;
 }
 
 async function packageFileAt(git: Git, dir: string, ref: string, file: string): Promise<Record<string, unknown> | null> {
@@ -193,9 +219,10 @@ async function initSubmodules(git: Git, dir: string): Promise<void> {
   await must(git, ['submodule', 'update', '--init', '--recursive'], dir);
 }
 
-/** The diff of the branch against its base, cut at `maxBytes` with a last line that says so. */
-async function diff(git: Git, dir: string, baseRef: string, maxBytes: number): Promise<string> {
-  const full = Buffer.from(await must(git, ['diff', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir));
+/** The diff of the branch against its base, without the paths of `without`, cut at `maxBytes` with a last line that says so. */
+async function diff(git: Git, dir: string, baseRef: string, { maxBytes, without = [] }: DiffOptions): Promise<string> {
+  const left = without.length === 0 ? [] : ['--', ...without.map((file) => `:(top,exclude,literal)${file}`)];
+  const full = Buffer.from(await must(git, ['diff', SHOW_SUBMODULES, `${baseRef}...HEAD`, ...left], dir));
   if (full.length <= maxBytes) return full.toString();
   return `${full.subarray(0, maxBytes).toString()}\n[diff cut at ${maxBytes} bytes]\n`;
 }
@@ -206,6 +233,12 @@ async function commitMessages(git: Git, dir: string, baseRef: string): Promise<s
   return out.split('\0').map(message => message.trim()).filter(Boolean);
 }
 
+/** Every path a commit of the branch added, also one that a later commit took away again: what a push would send. A merge counts for what it added itself. */
+async function addedPaths(git: Git, dir: string, baseRef: string): Promise<string[]> {
+  const out = await must(git, ['log', '-c', '--no-show-signature', '--format=', '--name-only', '--no-renames', '--diff-filter=A', '-z', `${baseRef}..HEAD`], dir);
+  return [...new Set(out.split('\0').filter(Boolean))];
+}
+
 interface NewWorktree {
   repoDir: string;
   path: string;
@@ -213,28 +246,32 @@ interface NewWorktree {
   startPoint: string;
 }
 
-/** The git commands of the factory over `git`, the one the wiring builds from git-exec.ts. */
-function createGitOps(git: Git) {
+/** The git commands of the factory over `git`, the one the wiring builds from git-exec.ts; a read of the remote that the network fails is tried again after `sleep`. */
+function createGitOps(git: Git, sleep?: Sleep) {
+  const read: Git = (args, cwd) => askAgain(() => git(args, cwd), (result) => (result.code === 0 ? null : result.stderr), sleep);
   return {
-    fetch: async (repoDir: string, refs: string[]): Promise<void> => { await must(git, ['fetch', 'origin', ...refs], repoDir); },
+    fetch: async (repoDir: string, refs: string[]): Promise<void> => { await must(read, ['fetch', 'origin', ...refs], repoDir); },
     addWorktree: async ({ repoDir, path, branch, startPoint }: NewWorktree): Promise<void> => {
       await must(git, ['worktree', 'add', '-b', branch, path, startPoint], repoDir);
     },
     removeWorktree: (repoDir: string, path: string, { deleteBranch }: { deleteBranch?: string } = {}) => removeWorktree(git, repoDir, path, deleteBranch),
     head: async (dir: string): Promise<string> => (await must(git, ['rev-parse', 'HEAD'], dir)).trim(),
     changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir)),
-    diff: (dir: string, baseRef: string, maxBytes: number) => diff(git, dir, baseRef, maxBytes),
+    diff: (dir: string, baseRef: string, options: DiffOptions) => diff(git, dir, baseRef, options),
     commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
+    addedPaths: (dir: string, baseRef: string) => addedPaths(git, dir, baseRef),
     isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',
     push: async (dir: string, branch: string): Promise<void> => { await must(git, ['push', '-u', 'origin', branch], dir); },
-    remoteHead: (repoDir: string, branch: string) => remoteHead(git, repoDir, branch),
+    remoteHead: (repoDir: string, branch: string) => remoteHead(read, repoDir, branch),
     isAncestor: (dir: string, a: string, b: string) => isAncestor(git, dir, a, b),
-    merge: (dir: string, ref: string) => merge(git, dir, ref),
+    merge: (dir: string, ref: string, options?: { keep?: boolean }) => merge(git, dir, ref, options),
+    openMerge: (dir: string) => openMerge(git, dir),
+    abortMerge: async (dir: string): Promise<void> => { await must(git, ['merge', '--abort'], dir); },
     packageChanges: (dir: string, baseRef: string) => packageChanges(git, dir, baseRef),
     submoduleChanges: (dir: string, baseRef: string) => submoduleChanges(git, dir, baseRef),
     treeNames: (dir: string, ref: string, folder: string) => treeNames(git, dir, ref, folder),
     initSubmodules: (dir: string) => initSubmodules(git, dir),
-    ...createBranchOps(git),
+    ...createBranchOps(git, read),
   };
 }
 

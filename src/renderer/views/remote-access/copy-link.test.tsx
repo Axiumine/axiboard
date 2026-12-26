@@ -5,6 +5,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { RemoteAccess } from './RemoteAccess';
+import { must } from '../../../../testing/must';
 
 const ON = { enabled: true, running: true, port: 47200, error: null, clients: [], paired: 0, tunnels: {} };
 const LINK = 'axiboard://pair?d=ZGVtbw';
@@ -20,10 +21,10 @@ async function openPairing(pairing: object) {
     cancelRemotePairing: () => {},
     writeClipboard: vi.fn((_text: string) => Promise.resolve()),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   document.body.innerHTML = '<button id="remote-access-devices-btn"><span class="remote-access-count"></span></button>';
   render(<RemoteAccess />);
-  await act(async () => { document.getElementById('remote-access-devices-btn')!.click(); });
+  await act(async () => { must(document.getElementById('remote-access-devices-btn')).click(); });
   await act(async () => { screen.getByText('Add a device').click(); });
   return api;
 }
@@ -35,7 +36,7 @@ test('Copy link copies a link that lasts longer, and the next copies are of the 
   expect(api.startRemotePairing.mock.calls).toEqual([[], [true]]);
   expect(api.writeClipboard).toHaveBeenLastCalledWith(LINK);
   expect(screen.getByText(/^Link copied\./)).toBeTruthy();
-  expect(document.querySelector('.remote-pair-expiry')!.textContent).toMatch(/^(10:00|9:59)$/);
+  expect(must(document.querySelector('.remote-pair-expiry')).textContent).toMatch(/^(10:00|9:59)$/);
   await act(async () => { screen.getByText('Copy again').click(); });
   expect(api.startRemotePairing).toHaveBeenCalledTimes(2);
   expect(api.writeClipboard.mock.calls).toEqual([[LINK], [LINK]]);

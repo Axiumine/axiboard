@@ -7,7 +7,7 @@ import { draftOf, type Draft } from '@axiboard/shared/factory-settings-draft';
 import type { FactorySettings, ProviderStatus } from '@axiboard/shared/factory-types';
 import { chooseStageProvider, setCodexModel, setOpenRouterModel, setStageAlias, stageRows } from '../settings-stage-model';
 
-const consents = { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z' };
+const consents = { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' };
 const settings = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), opencodeOffered: true, providerConsents: consents, ...over });
 const status: ProviderStatus = { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1' }, openrouterKey: false };
 const draft = (over: Partial<Draft> = {}): Draft => ({ ...draftOf(settings(), [], []), ...over });
@@ -52,6 +52,12 @@ describe('stageRows', () => {
       { key: 'opencode', label: 'OpenCode', disabled: true, reason: 'Allow OpenCode for this project first, in the Providers section' },
     ]);
     expect(build?.choices.map((choice) => choice.key)).toEqual(['claude', 'codex', 'opencode']);
+  });
+
+  it('says, where the builder is set to OpenCode, that a free model does not reach the end of a job', () => {
+    expect(rows(draft({ providers: { build: 'opencode' } }))[2]?.note).toMatch(/A free model does not reach the end of a job/);
+    expect(rows(draft({ providers: { spec: 'opencode' } }))[1]?.note).toBeUndefined();
+    expect(rows(draft())[2]?.note).toBeUndefined();
   });
 
   it('offers no OpenCode until the project offers it', () => {

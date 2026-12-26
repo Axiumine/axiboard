@@ -17,6 +17,8 @@ interface ReadScopeDeps {
   /** Whether Axiboard knows the session, open or ended. */
   exists: (sessionId: string) => boolean;
   levelOf: (callerId: string) => ReadLevel;
+  /** Whether the user gave the caller this session to read when they started it: a review of the harness (activity/review.ts), or a continuation of it. */
+  isGiven?: (callerId: string, id: string) => boolean;
 }
 
 const WHERE = 'The user decides what sessions can read in Settings › Agents.';
@@ -50,10 +52,26 @@ export class ReadScope {
 
   /** Whether a session may read what was said in another. */
   mayRead(callerId: string, id: string): boolean {
-    if (this.sameSquad(callerId, id)) return true;
+    if (this.sameSquad(callerId, id) || this.deps.isGiven?.(callerId, id)) return true;
     const level = this.level(callerId);
     if (level === 'all') return this.deps.exists(id);
     return level === 'project' && this.sameProject(callerId, id);
+  }
+
+  /**
+   * The id to read of a session the caller named `givenId`, which is `id` now; null when it may read neither. One
+   * that was given it under `givenId` and not under `id` had it given after the change: it reads what it was given,
+   * which for a branch or an accepted plan is another conversation than the one under `id`.
+   */
+  idToRead(callerId: string, givenId: string, id: string): string | null {
+    const { isGiven } = this.deps;
+    if (isGiven?.(callerId, givenId) && !isGiven(callerId, id)) return givenId;
+    return this.mayRead(callerId, id) ? id : null;
+  }
+
+  /** Whether it may read every session of a project, also one that is in no list any more: Claude Code has deleted its transcript. */
+  mayReadProject(callerId: string, projectId: string | null): boolean {
+    return this.level(callerId) !== 'squad' && this.mayLookInto(callerId, projectId);
   }
 
   /** Whether it may see a session's title: also without reading it, as in the list of its own project. */
@@ -70,4 +88,17 @@ export class ReadScope {
   refusal(callerId: string): string {
     return NOT_READABLE[this.level(callerId)];
   }
+}
+
+/** What the tools that read ask of a scope: a session's (above), or that of an app outside Axiboard (external/client-view.ts). */
+export type ScopeRules = Pick<ReadScope, 'level' | 'mayRead' | 'idToRead' | 'mayReadProject' | 'mayName' | 'mayLookInto' | 'refusal'>;
+
+/** What says which sessions a session was given to read (activity/store.ts). */
+interface GivenSource { activity: () => { service: { store: { reviewed(sessionId: string): string[]; continuedFrom(sessionId: string): string[] } } } }
+
+/** Whether the user gave a session another to read, when they started it: as a review of the harness, or to continue that one. */
+export function isGivenBy(app: GivenSource | undefined, callerId: string, id: string): boolean {
+  if (!app) return false;
+  const { store } = app.activity().service;
+  return store.reviewed(callerId).includes(id) || store.continuedFrom(callerId).includes(id);
 }

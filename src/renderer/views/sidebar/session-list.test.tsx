@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 import * as list from './session-list';
 import type { RenderItem } from './session-list';
 import type { SidebarSession } from './types';
+import { unchecked } from '../../../../testing/stand-in';
 
 const DAY = 86400000;
 const NOW = Date.UTC(2026, 0, 31);
@@ -151,6 +152,6 @@ test('the flat list is one folder of every session once, each with the place it 
   const flat = list.flatSessionsFolder(folders, path => `label${path}`);
   expect(flat.projectPath).toBe(list.FLAT_SESSIONS_KEY);
   expect(flat.sessions.map(s => s.sessionId)).toEqual(['s1', 's2', 's3']);
-  expect([...(flat.folderLabels as Map<string, string>)]).toEqual([['s1', 'label/a'], ['s2', 'label/a'], ['s3', 'label/b']]);
+  expect([...(unchecked<Map<string, string>>(flat.folderLabels))]).toEqual([['s1', 'label/a'], ['s2', 'label/a'], ['s3', 'label/b']]);
   expect(list.flatSessionsFolder([], () => '').sessions).toEqual([]);
 });

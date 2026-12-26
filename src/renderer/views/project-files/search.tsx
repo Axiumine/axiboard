@@ -17,12 +17,19 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { escapeHtml } from '../../ui/utils';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { SearchForm, SearchResults, SummaryText } from './SearchParts';
-import { replaceNotice } from './search-notice';
+import { noResultsText, replaceNotice } from './search-notice';
 import type { MatchLine, SearchResultsView, SearchRow } from './SearchParts';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { activeElementInPage } from '../sidebar/owner-document';
 import * as TextSearch from '../../../../shared/src/text-search';
 import { PICONS } from '../../ui/icons';
+import { PRESERVE_CASE_ICON, SICONS } from './search-icons';
+import { callFailed } from './files-tab-state';
+import { present } from '../../../common/present';
+import { saidBy } from '../../../common/unknown-values';
+import { elementOf, isFocusable } from '../../ui/event-target';
+import type { ReplaceFilesAnswer, SearchFileAnswer, SearchFilesAnswer, SearchMatchAnswer } from '../../../common/ipc/types';
+import type { SearchState } from './files-ui-types';
 import { showContextMenu } from '../../ui/context-menu';
 import { fileIconHtml } from '../../ui/file-icons';
 import { FICONS } from '../files-common/icons';
@@ -37,57 +44,40 @@ import { currentFilesRoot, filesSideView, filesState as tabFilesState, filesUi a
 
 export const FILES_SEARCH_DEBOUNCE_MS = 300;
 export const FILES_SEARCH_PAGE = 2500; // match rows drawn at once; "Show more" draws the next ones
-export const SEARCH_OPTION_KEYS: string[] = ['query', 'replace', 'matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'include', 'exclude', 'showReplace', 'showDetails'];
-// Preserve Case, as the editor's find bar draws it (editor/find.mjs).
-export const PRESERVE_CASE_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5.6 11.5h-1.2l-.7-2H1.2l-.7 2H-.6L2 3.8h1.1zM3.4 8.4 2.5 5.6l-1 2.8zM7 3.8h2.7c1.6 0 2.4.7 2.4 1.9 0 .8-.4 1.3-1.1 1.6.9.2 1.4.9 1.4 1.8 0 1.5-1 2.4-2.7 2.4H7zm1.1 3.2h1.4c.9 0 1.4-.4 1.4-1.1s-.5-1.1-1.4-1.1H8.1zm0 3.5h1.6c1 0 1.6-.5 1.6-1.3s-.6-1.2-1.6-1.2H8.1z"/><path d="M13 13h3v1h-3z"/></svg>';
-
-export const SICONS: Record<string, (s?: number) => string> = {
-  caseSensitive: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><path d="M7.5 12.5h-1.2l-.9-2.6H2.3l-.9 2.6H.2L3.2 4h1.3zm-2.5-3.6L3.9 5.6 2.7 8.9zM14.5 12.5h-1.1v-.8c-.5.6-1 1-1.9 1-1.1 0-1.9-.7-1.9-1.8 0-1.1.8-1.8 2.3-1.9l1.5-.1v-.4c0-.7-.4-1.1-1.2-1.1-.6 0-1.1.2-1.6.6l-.5-.8c.6-.5 1.3-.8 2.2-.8 1.4 0 2.2.7 2.2 2zm-1.1-2.7-1.3.1c-.9.1-1.3.4-1.3.9 0 .6.4.9 1 .9.9 0 1.6-.6 1.6-1.4z"/></svg>`,
-  wholeWord: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><path d="M0 11h1v2h14v-2h1v3H0z"/><path d="M6.8 10.5h-1v-.6c-.4.5-.9.7-1.6.7-1 0-1.6-.6-1.6-1.4 0-.9.7-1.5 2-1.6l1.2-.1v-.3c0-.6-.3-.9-1-.9-.5 0-.9.2-1.3.5l-.4-.7c.5-.4 1.1-.6 1.8-.6 1.2 0 1.9.6 1.9 1.7zm-1-2.3-1 .1c-.7.1-1.1.3-1.1.8 0 .4.3.7.8.7.8 0 1.3-.5 1.3-1.2zM9 10.5H8V3h1v3.6c.4-.5.9-.8 1.6-.8 1.2 0 2 1 2 2.4 0 1.5-.8 2.5-2.1 2.5-.6 0-1.1-.3-1.5-.8zm0-1.9c0 .7.5 1.3 1.3 1.3s1.3-.6 1.3-1.6-.4-1.6-1.2-1.6S9 7.3 9 8.1z"/></svg>`,
-  regex: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 1.5h1v2.3l2-1.2.5.9-2 1.1 2 1.1-.5.9-2-1.2v2.3h-1V5.4l-2 1.2-.5-.9 2-1.1-2-1.1.5-.9 2 1.2zM2 11h3v3H2z"/></svg>`,
-  replaceAll: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><path d="M11.6 2.7 10.5 1.6l.7-.7 2.3 2.3-2.3 2.3-.7-.7 1.1-1.1H9.5a2 2 0 0 0-2 2v.5h-1v-.5a3 3 0 0 1 3-3zM1 9h6v1H1zm0 2h6v1H1zm0 2h6v1H1zm8-4h6v6H9zm1 1v4h4v-4z"/></svg>`,
-  replaceOne: (s = 14) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="currentColor"><path d="M11.6 2.7 10.5 1.6l.7-.7 2.3 2.3-2.3 2.3-.7-.7 1.1-1.1H9.5a2 2 0 0 0-2 2v.5h-1v-.5a3 3 0 0 1 3-3zM3 9h4v1H3zm6 0h4v5H9zm1 1v3h2v-3zM3 11h4v1H3zm0 2h4v1H3z"/></svg>`,
-};
+export const SEARCH_OPTION_KEYS: (keyof SearchState)[] = ['query', 'replace', 'matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'include', 'exclude', 'includeIgnored', 'showReplace', 'showDetails'];
+export { PRESERVE_CASE_ICON, SICONS };
 
 // --- What this view reads of the Files tab (files-tab.tsx, its old page globals), when it runs ---
 
-interface SelectableEditor { selectRange?(line: number, column: number, length: number): void; editorView?: { dom: Element; state: { sliceDoc(from: number, to: number): string; selection: { main: { from: number; to: number } } } } }
-interface ProjectEditor { root?: string; rel?: string; panel?: SelectableEditor }
+interface SelectableEditor { selectRange?(line: number, column: number, length: number): void; editorView?: { dom: Element; state: { sliceDoc(from: number, to: number): string; selection: { main: { from: number; to: number } } } } | null }
+interface ProjectEditor { root?: string | null; rel?: string | null; panel?: SelectableEditor | null }
 
-type FilesUiState = { root?: string; view?: string; lastSearch?: Partial<SearchState> };
 /** The editors of the Files tab, as this view uses them. */
-const projectEditors = (): Map<string, ProjectEditor> => tabProjectEditors as unknown as Map<string, ProjectEditor>;
-/** The Files tab's state of a project's root, with the search it keeps. */
-function filesState(project: FilesProject, root?: string): { search?: SearchState } { return tabFilesState(project, root) as { search?: SearchState }; }
-function filesUi(project: FilesProject): FilesUiState { return tabFilesUi(project) as unknown as FilesUiState; }
+const projectEditors = (): { get(id: string): ProjectEditor | undefined } => tabProjectEditors;
+
+// A method's parameter is not held to its caller's type: the project of the Files tab is the page's.
+const showProject = (project: FilesProject, tab: string): void => { const show: { to(project: FilesProject, tab: string): void }['to'] = showProjectTab; show(project, tab); };
 
 // --- Types ---
 
 /** One match, as the search worker returns it. */
-export interface SearchMatch { line: number; column: number; length: number; text: string; before: string; after: string }
-export interface SearchFile { path: string; matches: SearchMatch[] }
+export type SearchMatch = SearchMatchAnswer;
+export type SearchFile = SearchFileAnswer;
 /** The reply of window.api.searchProjectFiles (kept as the state's results when ok). */
-export interface SearchResults { ok?: boolean; files?: SearchFile[]; limitHit?: boolean; timedOut?: boolean; cancelled?: boolean; error?: string }
-/** What a root's search keeps: the form, the results and the bookkeeping of the run. */
-export interface SearchState {
-  query: string; replace: string; matchCase: boolean; wholeWord: boolean; isRegex: boolean; preserveCase: boolean;
-  include: string; exclude: string; showReplace: boolean; showDetails: boolean;
-  results: SearchResults | null; error: string; notice: string; running: boolean; request: number;
-  collapsed: Set<string>; shown: number; timer: ReturnType<typeof setTimeout> | null;
-  pending?: boolean; focusOnRender?: boolean;
-}
-export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string }
-interface ReplyOfReplace { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
+export type SearchResults = SearchFilesAnswer;
+export type { SearchState };
+export interface SearchOptions { query: string; isRegex: boolean; matchCase: boolean; wholeWord: boolean; preserveCase: boolean; include: string; exclude: string; includeIgnored: boolean }
 type Container = HTMLElement | null | undefined;
-type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase';
+type OptionFlag = 'matchCase' | 'wholeWord' | 'isRegex' | 'preserveCase' | 'includeIgnored';
+const OPTION_FLAGS: readonly OptionFlag[] = ['matchCase', 'wholeWord', 'isRegex', 'preserveCase', 'includeIgnored'];
 
 export function filesSearchState(project: FilesProject, root: string): SearchState {
-  const state = filesState(project, root);
+  const state = tabFilesState(project, root);
   if (!state.search) {
-    const last = filesUi(project).lastSearch || {};
+    const last = tabFilesUi(project).lastSearch || {};
     state.search = {
       query: '', replace: '', matchCase: false, wholeWord: false, isRegex: false, preserveCase: false,
-      include: '', exclude: '', showReplace: false, showDetails: false,
+      include: '', exclude: '', includeIgnored: false, showReplace: false, showDetails: false,
       ...last,
       results: null, error: '', notice: '', running: false, request: 0,
       collapsed: new Set(), shown: FILES_SEARCH_PAGE, timer: null,
@@ -99,29 +89,29 @@ export function filesSearchState(project: FilesProject, root: string): SearchSta
 }
 
 export function searchOptionsOf(s: Pick<SearchState, keyof SearchOptions>): SearchOptions {
-  return { query: s.query, isRegex: s.isRegex, matchCase: s.matchCase, wholeWord: s.wholeWord, preserveCase: !!s.preserveCase, include: s.include, exclude: s.exclude };
+  return { query: s.query, isRegex: s.isRegex, matchCase: s.matchCase, wholeWord: s.wholeWord, preserveCase: !!s.preserveCase, include: s.include, exclude: s.exclude, includeIgnored: s.includeIgnored };
 }
 
 export function rememberSearch(project: FilesProject, s: SearchState): void {
   const last: Record<string, unknown> = {};
-  for (const key of SEARCH_OPTION_KEYS) last[key] = s[key as keyof SearchState];
-  filesUi(project).lastSearch = last as Partial<SearchState>;
+  for (const key of SEARCH_OPTION_KEYS) last[key] = s[key];
+  tabFilesUi(project).lastSearch = last as Partial<SearchState>;
 }
 
-/** Open the Search view of the Files tab (Find in Folder… gives a folder to include). */
-export function openFilesSearch(project: FilesProject, { root = null, include = null, replace = false }: { root?: string | null; include?: string | null; replace?: boolean } = {}): void {
-  const ui = filesUi(project);
+/** Open the Search view of the Files tab (Find in Folder… gives a folder to include, Node Knowledge what to find). */
+export function openFilesSearch(project: FilesProject, { root = null, include = null, replace = false, find }: { root?: string | null; include?: string | null; replace?: boolean; find?: Partial<SearchOptions> } = {}): void {
+  const ui = tabFilesUi(project);
   if (root) ui.root = root;
   const s = filesSearchState(project, root || currentFilesRoot(project));
+  Object.assign(s, find);
   if (include !== null) {
-    s.include = include;
-    if (include) s.showDetails = true;
+    Object.assign(s, { include, showDetails: s.showDetails || !!include });
     s.pending = !!s.query;
   }
   if (replace) s.showReplace = true;
   ui.view = 'search';
   s.focusOnRender = true;
-  showProjectTab(project as never, 'files');
+  showProject(project, 'files');
 }
 
 export function focusFilesSearch(body: HTMLElement): void {
@@ -164,6 +154,10 @@ export function searchToggleHtml(opt: string, label: string, icon: string, on: b
 /** Draws of the query form: each one is new elements. */
 let searchFormDraws = 0;
 
+function inputOf(container: HTMLElement, selector: string): HTMLInputElement {
+  return present(container.querySelector<HTMLInputElement>(selector), selector);
+}
+
 export function renderFilesSearch(project: FilesProject, root: string, container: Container): void {
   if (!container) return;
   const s = filesSearchState(project, root);
@@ -176,7 +170,7 @@ export function renderFilesSearch(project: FilesProject, root: string, container
       key={++searchFormDraws}
       query={s.query} replace={s.replace} include={s.include} exclude={s.exclude}
       showReplace={s.showReplace} showDetails={s.showDetails}
-      matchCase={s.matchCase} wholeWord={s.wholeWord} isRegex={s.isRegex} preserveCase={!!s.preserveCase}
+      matchCase={s.matchCase} wholeWord={s.wholeWord} isRegex={s.isRegex} preserveCase={!!s.preserveCase} includeIgnored={s.includeIgnored}
       keys={{ matchCase: key('⌥⌘C', 'Alt+C'), wholeWord: key('⌥⌘W', 'Alt+W'), isRegex: key('⌥⌘R', 'Alt+R'), preserveCase: key('⌥⌘P', 'Alt+P'), replaceAll: key('⌥⌘↩', 'Ctrl+Alt+Enter') }}
       icons={{
         replaceToggle: s.showReplace ? PICONS.chevronDown(12) : PICONS.chevronRight(12),
@@ -186,8 +180,8 @@ export function renderFilesSearch(project: FilesProject, root: string, container
     />
   ), { sync: true });
 
-  const input = container.querySelector('.ws-search-input') as HTMLInputElement;
-  const replaceInput = container.querySelector('.ws-replace-input') as HTMLInputElement;
+  const input = inputOf(container, '.ws-search-input');
+  const replaceInput = inputOf(container, '.ws-replace-input');
   const schedule = (delay = FILES_SEARCH_DEBOUNCE_MS) => {
     clearTimeout(s.timer ?? undefined);
     s.timer = setTimeout(() => { void runFilesSearch(project, root, container); }, delay);
@@ -208,22 +202,22 @@ export function renderFilesSearch(project: FilesProject, root: string, container
   replaceInput.addEventListener('input', () => { s.replace = replaceInput.value; rememberSearch(project, s); paintSearchResults(project, root, container); });
   const fields: [string, 'include' | 'exclude'][] = [['.ws-search-include', 'include'], ['.ws-search-exclude', 'exclude']];
   for (const [cls, field] of fields) {
-    const el = container.querySelector(cls) as HTMLInputElement;
+    const el = inputOf(container, cls);
     el.addEventListener('input', () => { s[field] = el.value; rememberSearch(project, s); schedule(); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); schedule(0); } });
   }
-  container.querySelectorAll<HTMLElement>('.ws-search-opt[data-opt]').forEach(b => { b.onclick = () => setOption(b.dataset.opt as OptionFlag); });
-  (container.querySelector('.ws-search-replace-toggle') as HTMLElement).onclick = () => toggleReplace();
-  (container.querySelector('.ws-search-details-toggle') as HTMLElement).onclick = () => {
+  container.querySelectorAll<HTMLElement>('.ws-search-opt[data-opt]').forEach(b => { b.onclick = () => OPTION_FLAGS.filter(flag => flag === b.dataset.opt).forEach(setOption); });
+  present(container.querySelector<HTMLElement>('.ws-search-replace-toggle'), '.ws-search-replace-toggle').onclick = () => toggleReplace();
+  present(container.querySelector<HTMLElement>('.ws-search-details-toggle'), '.ws-search-details-toggle').onclick = () => {
     s.showDetails = !s.showDetails;
     rememberSearch(project, s);
     renderFilesSearch(project, root, container);
     if (s.showDetails) container.querySelector<HTMLElement>('.ws-search-include')?.focus();
   };
-  (container.querySelector('.ws-replace-all') as HTMLElement).onclick = () => { void replaceAllResults(project, root, container); };
+  present(container.querySelector<HTMLElement>('.ws-replace-all'), '.ws-replace-all').onclick = () => { void replaceAllResults(project, root, container); };
 
   // The find widget's shortcuts, in any of the fields.
-  (container.querySelector('.ws-search-form') as HTMLElement).addEventListener('keydown', (e) => {
+  present(container.querySelector<HTMLElement>('.ws-search-form'), '.ws-search-form').addEventListener('keydown', (e) => {
     const mod = mac ? e.metaKey : false;
     const alt = e.altKey;
     const code = e.code;
@@ -252,8 +246,8 @@ export function renderFilesSearch(project: FilesProject, root: string, container
 }
 
 /** The search view on screen for a root, when `container` has been replaced meanwhile. */
-function liveSearchContainer(container: Container, root: string): Element | null | undefined {
-  return container?.isConnected ? container : projectViewerEl()?.querySelector(`#ws-search[data-root="${CSS.escape(root)}"]`);
+function liveSearchContainer(container: Container, root: string): Container {
+  return container?.isConnected ? container : projectViewerEl()?.querySelector<HTMLElement>(`#ws-search[data-root="${CSS.escape(root)}"]`);
 }
 
 export async function runFilesSearch(project: FilesProject, root: string, container: Container): Promise<void> {
@@ -271,7 +265,7 @@ export async function runFilesSearch(project: FilesProject, root: string, contai
   // A bad pattern is reported at once, without asking the main process.
   try { TextSearch.buildSearchRegExp(searchOptionsOf(s)); } catch (err) {
     s.results = null;
-    s.error = (err as Error).message;
+    s.error = saidBy(err);
     s.running = false;
     paintSearchResults(project, root, container);
     return;
@@ -279,7 +273,7 @@ export async function runFilesSearch(project: FilesProject, root: string, contai
   s.running = true;
   paintSearchSummary(s, container);
   let result: SearchResults | null | undefined;
-  try { result = await window.api.searchProjectFiles(root, searchOptionsOf(s)) as SearchResults | null | undefined; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await window.api.searchProjectFiles(root, searchOptionsOf(s)); } catch (err) { result = callFailed(err); }
   if (request !== s.request || result?.cancelled) return;
   s.running = false;
   s.shown = FILES_SEARCH_PAGE;
@@ -291,7 +285,7 @@ export async function runFilesSearch(project: FilesProject, root: string, contai
     s.error = '';
   }
   // Painted into whichever copy of the view is on screen now.
-  const live = liveSearchContainer(container, root) as Container;
+  const live = liveSearchContainer(container, root);
   if (live) paintSearchResults(project, root, live);
 }
 
@@ -308,7 +302,7 @@ function summaryText(s: SearchState): string {
   const { files, matches } = searchCounts(s.results);
   let text = matches
     ? `${matches} result${matches === 1 ? '' : 's'} in ${files} file${files === 1 ? '' : 's'}`
-    : 'No results found. Review your settings for configured exclusions and check your gitignore files.';
+    : noResultsText(s.includeIgnored);
   if (s.results.limitHit) text += s.results.timedOut ? ' — the search stopped early, narrow it to see the rest' : ' — more results than shown, narrow the search';
   if (s.notice) text = `${s.notice} ${text}`;
   return text;
@@ -347,7 +341,7 @@ export function searchActionButton(act: string, label: string, icon: string): st
   return `<button type="button" class="ws-ghost ws-search-act" data-act="${act}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon}</button>`;
 }
 
-const actOf = (e: { target: EventTarget }): string | undefined => (e.target as Element).closest<HTMLElement>('.ws-search-act')?.dataset.act;
+const actOf = (e: { target: EventTarget }): string | undefined => present(elementOf(e.target), 'target').closest<HTMLElement>('.ws-search-act')?.dataset.act;
 
 /** What the results element shows: its rows, the next page's button and the match picked. */
 interface ResultsPaint extends SearchResultsView { selectedKey: string | null }
@@ -367,7 +361,7 @@ export function paintSearchResults(project: FilesProject, root: string, containe
   const list = container.querySelector<HTMLElement>('.ws-search-results');
   if (!list) return;
   const active = activeElementInPage();
-  const focusedKey = list.contains(active) ? (active as HTMLElement | null)?.dataset?.key : null;
+  const focusedKey = list.contains(active) ? active?.getAttribute('data-key') : null;
   const files = s.results?.files || [];
   const rows: SearchRow[] = [];
   let drawn = 0;
@@ -384,10 +378,10 @@ export function paintSearchResults(project: FilesProject, root: string, containe
     };
     rows.push({
       kind: 'file', dataKey, title: file.path, collapsed, name, dir, count: file.matches.length,
-      chevron: collapsed ? PICONS.chevronRight!(12) : PICONS.chevronDown!(12),
+      chevron: collapsed ? PICONS.chevronRight(12) : PICONS.chevronDown(12),
       icon: fileIconHtml(name),
-      replaceIcon: s.showReplace ? SICONS.replaceAll!(14) : null,
-      dismissIcon: PICONS.x!(12),
+      replaceIcon: s.showReplace ? SICONS.replaceAll(14) : null,
+      dismissIcon: PICONS.x(12),
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
         const act = actOf(e);
         if (act === 'dismiss-file') { dismissSearchFile(project, root, container, file); return; }
@@ -398,8 +392,8 @@ export function paintSearchResults(project: FilesProject, root: string, containe
       onContextMenu: (e: ReactMouseEvent<HTMLElement>) => {
         e.preventDefault();
         showContextMenu([
-          ...(s.showReplace ? [{ label: 'Replace All in File', icon: SICONS.replaceAll!(14), onClick: () => replaceSearchMatches(project, root, container, [{ path: file.path, matches: file.matches }]) }] : []),
-          { label: 'Dismiss', icon: PICONS.x!(13), onClick: () => dismissSearchFile(project, root, container, file) },
+          ...(s.showReplace ? [{ label: 'Replace All in File', icon: SICONS.replaceAll(14), onClick: () => replaceSearchMatches(project, root, container, [{ path: file.path, matches: file.matches }]) }] : []),
+          { label: 'Dismiss', icon: PICONS.x(13), onClick: () => dismissSearchFile(project, root, container, file) },
           { sep: true },
           { label: 'Copy Path', onClick: () => window.api.writeClipboard(projectEntryPath(root, file.path)) },
           { label: 'Copy Relative Path', onClick: () => window.api.writeClipboard(file.path) },
@@ -415,8 +409,8 @@ export function paintSearchResults(project: FilesProject, root: string, containe
       rows.push({
         kind: 'match', dataKey: matchKey, title: `${file.path}:${match.line}:${match.column + 1}`, selected: false,
         line: searchMatchLine(s, match),
-        replaceIcon: s.showReplace ? SICONS.replaceOne!(14) : null,
-        dismissIcon: PICONS.x!(12),
+        replaceIcon: s.showReplace ? SICONS.replaceOne(14) : null,
+        dismissIcon: PICONS.x(12),
         onClick: (e: ReactMouseEvent<HTMLElement>) => {
           const act = actOf(e);
           if (act === 'dismiss') { dismissSearchMatch(project, root, container, file, match); return; }
@@ -442,10 +436,10 @@ export function paintSearchResults(project: FilesProject, root: string, containe
 
 export function searchResultKey(e: KeyboardEvent, row: HTMLElement, { open, dismiss, toggle }: { open: () => void; dismiss: () => void; toggle?: () => void }): void {
   const move = (el: HTMLElement | null) => { if (el) { e.preventDefault(); el.focus(); } };
-  if (e.key === 'ArrowDown') return move(row.nextElementSibling?.matches('[tabindex="0"]') ? row.nextElementSibling as HTMLElement : null);
+  const { nextElementSibling: next, previousElementSibling: prev } = row;
+  if (e.key === 'ArrowDown') return move(next?.matches('[tabindex="0"]') && isFocusable(next) ? next : null);
   if (e.key === 'ArrowUp') {
-    const prev = row.previousElementSibling as HTMLElement | null;
-    if (prev) return move(prev);
+    if (prev && isFocusable(prev)) return move(prev);
     e.preventDefault();
     row.closest('.ws-search')?.querySelector<HTMLElement>('.ws-search-input')?.focus();
     return;
@@ -471,28 +465,33 @@ export async function openSearchMatch(project: FilesProject, root: string, file:
   if (ed?.root === root && ed.rel === file.path) ed.panel?.selectRange?.(match.line, match.column, match.length);
 }
 
+function dropResultFile(s: SearchState, file: SearchFile): void {
+  const found = present(s.results, 'search results');
+  found.files = found.files?.filter(f => f !== file);
+}
+
 export function dismissSearchMatch(project: FilesProject, root: string, container: Container, file: SearchFile, match: SearchMatch): void {
   const s = filesSearchState(project, root);
   file.matches = file.matches.filter(m => m !== match);
-  if (!file.matches.length) (s.results as SearchResults).files = (s.results as SearchResults).files?.filter(f => f !== file);
+  if (!file.matches.length) dropResultFile(s, file);
   paintSearchResults(project, root, container);
 }
 
 export function dismissSearchFile(project: FilesProject, root: string, container: Container, file: SearchFile): void {
   const s = filesSearchState(project, root);
-  (s.results as SearchResults).files = (s.results as SearchResults).files?.filter(f => f !== file);
+  dropResultFile(s, file);
   paintSearchResults(project, root, container);
 }
 
 export async function replaceSearchMatches(project: FilesProject, root: string, container: Container, files: SearchFile[]): Promise<void> {
   const s = filesSearchState(project, root);
   const options = { ...searchOptionsOf(s), replace: s.replace, files: files.map(f => ({ path: f.path, matches: f.matches.map(({ line, column, length, text }) => ({ line, column, length, text })) })) };
-  let result: ReplyOfReplace | null | undefined;
-  try { result = await window.api.replaceInProjectFiles(root, options) as ReplyOfReplace | null | undefined; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  let result: ReplaceFilesAnswer | null | undefined;
+  try { result = await window.api.replaceInProjectFiles(root, options); } catch (err) { result = callFailed(err); }
   if (!result?.ok) { alertOnTarget(result?.error || 'Could not replace.'); return; }
   await runFilesSearch(project, root, container);
   s.notice = replaceNotice(result);
-  const live = liveSearchContainer(container, root) as Container;
+  const live = liveSearchContainer(container, root);
   paintSearchSummary(s, live);
 }
 
@@ -517,7 +516,7 @@ export function onFilesSearchShortcut(e: KeyboardEvent): void {
   if (!mod || !e.shiftKey || e.altKey || !['KeyF', 'KeyH', 'KeyE'].includes(e.code)) return;
   const body = projectViewerEl()?.querySelector<HTMLElement>('.ws-body--files');
   if (!body?.isConnected || !body.offsetParent) return;
-  const project = projectHelpers().selectedProject() as unknown as FilesProject | null | undefined;
+  const project = projectHelpers().selectedProject();
   if (!project) return;
   e.preventDefault();
   e.stopPropagation();

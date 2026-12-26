@@ -12,6 +12,7 @@ const bags = await vi.hoisted(async () => {
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
   redraw: vi.fn(),
+  followVisit: vi.fn(),
   ui: { working: false, selectedProjectId: null as string | null, trackByProject: {} },
   sessions: new Map<string, unknown>(),
 }));
@@ -20,6 +21,7 @@ vi.mock('./shell-page', () => ({ call: bags.call, maybe: bags.maybe, state: bags
 vi.mock('./shell-calls', () => ({ own: bags.own }));
 vi.mock('../projects/list-render', () => ({ commitListModel: mocks.commit }));
 vi.mock('./TrackCard', () => ({ redrawTrackCard: mocks.redraw }));
+vi.mock('./project-visit', () => ({ followVisit: mocks.followVisit }));
 vi.mock('./shell-state', async (original) => ({ ...(await original<object>()), ui: () => mocks.ui }));
 vi.mock('../../app/shell/state', async (original) => ({ ...(await original<object>()), sessionMap: () => mocks.sessions }));
 
@@ -27,11 +29,13 @@ import { app, openSessions } from '../../app/shell/state';
 import {
   editingInPage, ensureWorkingTerminalVisible, hideProjectChrome, leaveProjectViews, refreshProjectViews, showProjectHome, showRememberedProjectView,
 } from './routing';
-import type { ShellProject, ShellSession } from './shell-state';
+import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 
-const project = { id: 'p1', tracks: [{ id: 't1' }] } as unknown as ShellProject;
-const other = { id: 'p2' } as unknown as ShellProject;
-const session = { sessionId: 's1', trackId: 't1' } as unknown as ShellSession;
+const project = partly<ShellProject>({ id: 'p1', tracks: [partly<ShellTrack>({ id: 't1' })] });
+const other = partly<ShellProject>({ id: 'p2' });
+const session = partly<ShellSession>({ sessionId: 's1', trackId: 't1' });
 const { call, maybe, own, state } = bags;
 
 let viewer: HTMLElement;
@@ -82,6 +86,8 @@ describe('hideProjectChrome, showProjectHome and leaveProjectViews', () => {
     leaveProjectViews();
     hideProjectChrome();
     expect(own.leaveWorking).toHaveBeenCalledTimes(2);
+    // Each may be the end of a visit to a project (project-visit.ts).
+    expect(mocks.followVisit).toHaveBeenCalledTimes(2);
   });
 
   test('leaveProjectViews closes the Cards only while an Overview has a project scope', () => {
@@ -126,7 +132,7 @@ describe('showRememberedProjectView', () => {
     showRememberedProjectView();
     expect(call.showTabSession).toHaveBeenCalledWith(session);
     call.showTabSession.mockClear();
-    maybe.sessionsTabMode = undefined as never;
+    Reflect.set(maybe, 'sessionsTabMode', undefined);
     showRememberedProjectView();
     expect(call.showTabSession).toHaveBeenCalledWith(session);
     Reflect.deleteProperty(maybe, 'sessionsTabMode');
@@ -189,6 +195,7 @@ describe('refreshProjectViews', () => {
     refreshProjectViews();
     expect(viewer.style.display).toBe('none');
     expect(byId('placeholder').style.display).toBe('');
+    expect(mocks.followVisit).toHaveBeenCalledTimes(1);
   });
 
   test('a page with the user typing in it, or a sessions-only change, is patched in place', () => {
@@ -256,7 +263,7 @@ describe('ensureWorkingTerminalVisible', () => {
     const element = document.createElement('div');
     element.className = 'terminal-container';
     document.body.append(element);
-    openSessions.set('s1', { element } as never);
+    openSessions.set('s1', partly<TerminalEntry>({ element }));
     call.projectNavigation.mockReturnValue({ tab: 'overview' });
     call.projectForSession.mockReturnValue({ project });
     return element;
@@ -331,7 +338,7 @@ describe('ensureWorkingTerminalVisible', () => {
     const element = working();
     main.classList.add('project-working');
     element.classList.add('visible');
-    openSessions.set('s1', { element, session } as never);
+    openSessions.set('s1', partly<TerminalEntry>({ element, session }));
     ensureWorkingTerminalVisible(project);
     expect(call.projectForSession).toHaveBeenCalledWith(session);
   });

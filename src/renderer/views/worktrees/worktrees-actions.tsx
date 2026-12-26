@@ -8,12 +8,15 @@
 // Git views: page-deps.ts) is imported; the paint functions and the form dialog
 // come through an environment, which the tab's actions (worktrees-tab.tsx) and
 // the tests hand their own.
+import { reasonOf } from '../../../common/unknown-values';
 import { mountIsland } from '../../app/mount';
+import { gitGraphAsk } from '../git-graph/asked';
 import { Notice } from './WorktreesList';
 import { wtFormDialog } from './WtFormDialog';
 import { pageDeps, pageHas } from './page-deps';
 import { wtLabel } from './worktrees-list';
 import type { Worktree, WorktreeRepo, WorktreeSettings, WorktreesState, WtNotice } from './worktrees-list';
+import type { LaunchTarget } from '../projects/types';
 
 // --- Data ---
 
@@ -23,6 +26,13 @@ export interface WtApiResult {
   error?: string;
   output?: string;
   [key: string]: unknown;
+}
+
+/** getProjectWorktrees' answer. */
+interface ProjectWorktreesAnswer extends WtApiResult {
+  repositories?: WorktreeRepo[];
+  settings?: WorktreeSettings;
+  homeDir?: string;
 }
 
 /** A folder attached to the project, as the project keeps it. */
@@ -41,6 +51,9 @@ export interface WtActionProject {
 export interface WtTabState extends WorktreesState {
   request: number;
   dialogOpen: boolean;
+  picked?: ReadonlySet<string> | null;
+  /** When the last read asked for by an action started, until the redraw that follows it. */
+  askedAt?: number;
   rows?: Map<string, unknown>;
   tabsHtml?: string;
 }
@@ -101,18 +114,22 @@ export const wtHomeDir = (): string => homeDirValue;
 
 // --- Calling the page ---
 
-interface PageApi { [name: string]: unknown }
+const pageApi = (): object | undefined => (typeof window === 'undefined' ? undefined : window.api);
 
-const pageApi = (): PageApi | undefined => (typeof window === 'undefined' ? undefined : (window as unknown as { api?: PageApi }).api);
+type PreloadCall = (...args: unknown[]) => WtApiResult | Promise<WtApiResult | undefined> | undefined;
+/** What a preload method answers is checked no further than this. */
+const isCall = (fn: unknown): fn is PreloadCall => typeof fn === 'function';
 
-/** Call a preload method; a missing one or a throw comes back as { error }. */
+/** Call a preload method; a missing one or a throw comes back as { error }. `R` is what main answers for that method: nothing checks it here. */
+export function wtApi<R extends WtApiResult = WtApiResult>(name: string, ...args: unknown[]): Promise<R>;
 export async function wtApi(name: string, ...args: unknown[]): Promise<WtApiResult> {
-  const fn = pageApi()?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
+  const api = pageApi();
+  const fn: unknown = api && Reflect.get(api, name);
+  if (!isCall(fn)) return { error: 'This version of Axiboard cannot do that.' };
   try {
-    return ((await (fn as (...a: unknown[]) => unknown)(...args)) as WtApiResult | undefined) || { error: 'No answer from Axiboard.' };
+    return (await fn(...args)) || { error: 'No answer from Axiboard.' };
   } catch (err) {
-    return { error: (err as Error | undefined)?.message || String(err) };
+    return { error: reasonOf(err) };
   }
 }
 
@@ -146,12 +163,39 @@ export const defaultEnv: WtActionsEnv = {
   setHomeDir: (dir) => { homeDirValue = dir; },
 };
 
+// --- Reading the list ---
+
+export interface ReloadOptions {
+  /** Say on the notice line that it is reading. */
+  notice?: boolean;
+  /** No redraw of the view follows this read, or it is that redraw: see wtJustRead. */
+  passive?: boolean;
+}
+
+// An action is followed by projects-changed, which draws the view again about 300 ms later.
+const JUST_READ_MS = 2000;
+
+function startRead(state: WtTabState, passive: boolean): number {
+  if (!passive) state.askedAt = Date.now();
+  return ++state.request;
+}
+
+/**
+ * Whether a read asked for by an action is so recent that drawing the view again needs no other.
+ * Once: a later redraw is for another change.
+ */
+export function wtJustRead(state: WtTabState): boolean {
+  const just = !!state.repositories && Date.now() - (state.askedAt ?? -JUST_READ_MS) < JUST_READ_MS;
+  if (just) delete state.askedAt;
+  return just;
+}
+
 // --- The actions ---
 
 export interface WtActions {
   setNotice(project: WtActionProject, notice: WtNotice | null): void;
-  reload(project: WtActionProject, options?: { notice?: boolean }): Promise<void>;
-  launchTarget(project: WtActionProject, wt: Worktree): Record<string, unknown>;
+  reload(project: WtActionProject, options?: ReloadOptions): Promise<void>;
+  launchTarget(project: WtActionProject, wt: Worktree): LaunchTarget;
   startSession(project: WtActionProject, wt: Worktree, runtime: string): Promise<unknown>;
   openFolder(project: WtActionProject, folderPath: string): Promise<void>;
   copyPath(project: WtActionProject, folderPath: string): Promise<void>;
@@ -164,13 +208,6 @@ export interface WtActions {
   unlock(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null>;
   repair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null>;
   repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null>;
-}
-
-interface GitGraphState {
-  selectedRepo: string | null;
-  selectedHash: string | null;
-  detailsData: unknown;
-  repositories: unknown;
 }
 
 export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): WtActions {
@@ -186,11 +223,11 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
   }
 
   /** Fetch the worktrees again and repaint the list (or the whole tab the first time). */
-  async function reload(project: WtActionProject, { notice = false }: { notice?: boolean } = {}): Promise<void> {
+  async function reload(project: WtActionProject, { notice = false, passive = false }: ReloadOptions = {}): Promise<void> {
     const state = env.tabState(project.id);
-    const request = ++state.request;
+    const request = startRead(state, passive);
     if (notice) setNotice(project, { kind: 'busy', text: 'Reading worktrees…' });
-    const result = await wtApi('getProjectWorktrees', project.id);
+    const result = await wtApi<ProjectWorktreesAnswer>('getProjectWorktrees', project.id);
     if (request !== state.request) return;
     const body = env.activeBody(project);
     if (!result.ok) {
@@ -208,9 +245,9 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
       return;
     }
     const first = !state.repositories;
-    state.repositories = (result.repositories as WorktreeRepo[] | undefined) || [];
-    state.settings = (result.settings as WorktreeSettings | undefined) || state.settings;
-    if (result.homeDir) env.setHomeDir(result.homeDir as string);
+    state.repositories = result.repositories || [];
+    state.settings = result.settings || state.settings;
+    if (result.homeDir) env.setHomeDir(result.homeDir);
     if (notice && state.notice?.kind === 'busy') state.notice = null;
     if (!body) return;
     if (first || !body.querySelector('#wt-list')) env.paintTab(project, state, body);
@@ -220,7 +257,7 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
     }
   }
 
-  function launchTarget(project: WtActionProject, wt: Worktree): Record<string, unknown> {
+  function launchTarget(project: WtActionProject, wt: Worktree): LaunchTarget {
     const target = pageDeps.launchTargetFor(project);
     return { ...target, projectPath: wt.path, trackId: null };
   }
@@ -253,7 +290,7 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
   function openInGitTab(project: WtActionProject, folder: WtFolder | null | undefined): void {
     if (!folder) return;
     if (pageHas.gitTabState) pageDeps.gitTabState(project.id).selectedRepo = folder.path;
-    if (pageHas.gitGraphState) (pageDeps.gitGraphState(project.id) as Record<string, unknown>).pendingUncommittedRepo = folder.path;
+    if (pageHas.gitGraphState) gitGraphAsk(pageDeps.gitGraphState(project.id), { pendingUncommittedRepo: folder.path });
     openInGitGraph(project, folder);
   }
 
@@ -263,13 +300,13 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
    */
   function openInGitGraph(project: WtActionProject, folder: WtFolder | null | undefined): void {
     if (!folder || !pageHas.gitGraphState) return;
-    const state = pageDeps.gitGraphState(project.id) as unknown as GitGraphState;
+    const state = pageDeps.gitGraphState(project.id);
     if (state.selectedRepo !== folder.path) {
       state.selectedRepo = folder.path;
       state.selectedHash = null;
       state.detailsData = null;
       state.repositories = null;
-      if (pageHas.gitGraphSaveUiPrefs) pageDeps.gitGraphSaveUiPrefs(project.id, state as unknown as Record<string, unknown>);
+      if (pageHas.gitGraphSaveUiPrefs) pageDeps.gitGraphSaveUiPrefs(project.id, state);
     }
     // Leaving for History carries this view's selection over: it must be the folder just picked.
     const own = env.tabState(project.id);
@@ -337,7 +374,7 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
   }
 
   async function repairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null> {
-    const folder = (await wtApi('browseFolder')) as unknown;
+    const folder: unknown = await wtApi('browseFolder');
     if (!folder || typeof folder !== 'string') return null;
     return run(project, `Repairing ${folder}…`, () => wtApi('repairWorktrees', project.id, repo.mainPath, [folder]),
       result => (result.output ? `Reconnected ${folder}` : 'Nothing to repair'));

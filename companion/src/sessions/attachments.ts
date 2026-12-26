@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE } from '@axiboard/shared/attachment-paste';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-import { isWindowsPath } from '@/files/computer-path';
 import { request } from '@/store/connection';
+import { whilePicking } from '@/terminal/app-active';
 
 // Photos and files from the phone, for a session: picked here, saved on the
 // computer (save-session-attachment answers with the absolute path there),
@@ -17,51 +18,14 @@ import { request } from '@/store/connection';
 export type PendingAttachment = { uri: string; name: string; mimeType?: string; size?: number };
 export type AttachmentSource = 'library' | 'camera' | 'file';
 
-/** The computer takes at most this much per file (one message carries it). */
-export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+export { MAX_ATTACHMENT_BYTES, pasteText, shellQuote, terminalSend, TOO_LARGE };
 export const MAX_ATTACHMENTS = 6;
-export const TOO_LARGE = 'Too large (max 8 MB)';
 
 const MAX_PHOTO_EDGE = 2048;
 const PHOTO_QUALITY = 0.8;
 const MAX_NAME_LENGTH = 120;
 // An 8 MB upload over a slow network.
 const UPLOAD_TIMEOUT_MS = 120_000;
-
-// --- Pasting paths ---
-
-// A path made only of these needs no quotes in a shell.
-const PLAIN_PATH = /^[A-Za-z0-9_\-.,/:@%+=]+$/;
-
-/**
- * A path as a shell reads it: single-quoted when it has a space or a shell
- * character. A Windows one in double quotes, as Explorer copies it: cmd and
- * PowerShell both read them, and a \\ is nothing special there.
- */
-export function shellQuote(path: string): string {
-  if (isWindowsPath(path)) return /^[A-Za-z0-9_\-.,/\\:@%+=~]+$/.test(path) ? path : `"${path}"`;
-  return PLAIN_PATH.test(path) ? path : `'${path.replace(/'/g, "'\\''")}'`;
-}
-
-/** The paths as one bracketed paste, separated by spaces. */
-export function pasteText(paths: string[]): string {
-  return `\x1b[200~${paths.map(shellQuote).join(' ')}\x1b[201~`;
-}
-
-/**
- * What Send writes to the terminal, in order, and when Enter follows: the
- * typed text, then the paths as a paste, then Enter. Enter waits 300 ms
- * after a paste, for Claude Code to read the pasted images; after text
- * alone a moment is enough (a TUI reads text and Enter written together as
- * a paste, and keeps the Enter as a new line).
- */
-export function terminalSend(text: string, paths: string[]): { writes: string[]; enterAfterMs: number } {
-  if (!paths.length) return { writes: text ? [text] : [], enterAfterMs: 80 };
-  const writes: string[] = [];
-  if (text) writes.push(/\s$/.test(text) ? text : `${text} `);
-  writes.push(pasteText(paths));
-  return { writes, enterAfterMs: 300 };
-}
 
 // --- Names ---
 
@@ -133,7 +97,7 @@ export async function pickAttachments(source: AttachmentSource, limit: number = 
   if (limit <= 0) return [];
   if (source === 'file') {
     // Copied to the cache so expo-file-system can read it right away.
-    const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: limit > 1, copyToCacheDirectory: true });
+    const result = await whilePicking(() => DocumentPicker.getDocumentAsync({ type: '*/*', multiple: limit > 1, copyToCacheDirectory: true }));
     if (result.canceled) return [];
     return result.assets.slice(0, limit).map((asset) => ({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size }));
   }
@@ -144,13 +108,13 @@ export async function pickAttachments(source: AttachmentSource, limit: number = 
         ? 'Axiboard needs the camera to take a photo.'
         : 'Camera access is off for Axiboard. Turn it on in Settings to take a photo.');
     }
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    const result = await whilePicking(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
     if (result.canceled) return [];
     return preparePhotos(result.assets.slice(0, 1));
   }
   // The system photo picker needs no permission for photos (only videos on
   // iOS do, and this picks images only).
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: limit > 1, selectionLimit: limit, quality: 1 });
+  const result = await whilePicking(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: limit > 1, selectionLimit: limit, quality: 1 }));
   if (result.canceled) return [];
   return preparePhotos(result.assets.slice(0, limit));
 }

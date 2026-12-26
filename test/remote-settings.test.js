@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 require(srcPaths.file('remote-settings'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
-const { KNOWLEDGE_CONFIG_FIELDS } = require(srcPaths.file('public/settings-model'));
+const { FIELDS, KNOWLEDGE_CONFIG_FIELDS, validateFolderPatch } = require(srcPaths.file('public/settings-model'));
 
 const CHANNELS = [
   'get-global-settings', 'set-global-settings',
@@ -38,6 +38,32 @@ test('a patch must be a plain object of a reasonable size; the values are checke
   assert.match((await api.call('set-global-settings', [])).error, /Wrong parameter 1/);
   assert.match((await api.call('set-global-settings', [{}, {}])).error, /parameter/i);
   assert.equal(calls.length, 0);
+});
+
+test('what is only for the computer is not a phone\'s to change, alone or with something else', async () => {
+  const { api, calls } = setup();
+  const refused = [
+    { agentsSeeScreen: true }, { agentsSeeScreen: false }, { visibleSessionCount: 8, agentsSeeScreen: true },
+    { axiboardUsesScreen: true }, { axiboardUsesScreen: false },
+    { voiceAlwaysListening: true }, { voiceAlwaysListening: false }, { voiceLanguage: 'it', voiceAlwaysListening: true },
+    { voiceShortcut: 'Ctrl+KeyB' }, { voiceShortcut: '' }, { voiceMicrophone: 'USB' },
+  ];
+  for (const patch of refused) assert.match((await api.call('set-global-settings', [patch])).error, /Wrong parameter 1/, JSON.stringify(patch));
+  assert.deepEqual(calls, []);
+});
+
+test('of the voice, a phone saves the language, and chooses the engine with the method that looks after the microphone', async () => {
+  const { api, calls } = setup();
+  assert.deepEqual(await api.call('set-global-settings', [{ voiceLanguage: 'it' }]), { result: { ok: true } });
+  assert.match((await api.call('set-global-settings', [{ voiceEngine: 'parakeet-ultra' }])).error, /Wrong parameter 1/);
+  assert.deepEqual(calls, [['set-global-settings', { voiceLanguage: 'it' }]]);
+});
+
+test('no setting of the voice hides in those of a folder', () => {
+  for (const { key, folder } of FIELDS.filter(({ tab }) => tab === 'voice')) {
+    assert.equal(folder, false, key);
+    assert.equal(validateFolderPatch({ [key]: key === 'voiceAlwaysListening' ? true : 'x' }).ok, false, key);
+  }
 });
 
 test('a phone reads CBM\'s settings and changes the ones the catalog lists', async () => {

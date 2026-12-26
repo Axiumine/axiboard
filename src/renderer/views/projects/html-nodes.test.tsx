@@ -8,11 +8,12 @@ import { first, must } from '../../../../testing/must';
 
 vi.mock('../../theme/react', () => ({
   Painted: ({ tag, props, children }: Readonly<{ tag: string; props: Record<string, unknown>; children?: unknown }>) => (
-    <i data-painted={tag} data-class={String(props.className)} data-extra={String(props['data-extra'])}>{children as never}</i>
+    <i data-painted={tag} data-class={String(props.className)} data-extra={String(props['data-extra'])}>{unchecked(children)}</i>
   ),
 }));
 
 import { HtmlElement, htmlNodes, propsOf, styleObject } from './html-nodes';
+import { unchecked } from '../../../../testing/stand-in';
 
 const draw = (html: string): HTMLElement => render(<div id="host">{htmlNodes(html)}</div>).container;
 const element = (html: string): Element => must(new DOMParser().parseFromString(html, 'text/html').body.firstElementChild, 'an element');

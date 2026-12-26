@@ -71,7 +71,7 @@ export function setUpFilePanel(): void {
     for (const fn of Object.values(panelPage)) fn.mockClear();
     alertOnTarget.mockReset();
     api = panelApi();
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     localStorage.clear();
     // The terminal refit runs on the next frame: run it at once.
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { callback(0); return 0; });
@@ -82,7 +82,7 @@ export function setUpFilePanel(): void {
     vi.unstubAllGlobals();
     vi.useRealTimers();
     document.body.replaceChildren();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
   });
 }
 

@@ -7,6 +7,7 @@
 // the search works on the messages' own DOM.
 
 import { createPortal } from 'react-dom';
+import { present } from '../../../common/present';
 import * as TextSearchLib from '../../../../shared/src/text-search';
 import { mountIsland } from '../../app/mount';
 import { createFindController } from '../../ui/find/find-controller';
@@ -21,18 +22,32 @@ export interface MessageSearch {
   refresh(): void;
 }
 
-interface HighlightLike { add(range: Range): void }
-interface HighlightRegistry { set(name: string, highlight: HighlightLike): void; delete(name: string): void }
-type PageWindow = Window & {
-  CSS: { highlights: HighlightRegistry };
-  Highlight: new (...ranges: Range[]) => HighlightLike;
-};
+// A tree walker of text gives only text nodes (by nodeType: another window's nodes have other classes).
+const isText = (node: Node): node is Text => node.nodeType === 3;
+
+/** What is searched when it is not a viewer's messages (views/diff-find). */
+export interface SearchOf {
+  /** Searched each on its own; the messages are the body's children. */
+  entries: () => Iterable<Element>;
+  /** Brings a match into view; the body scrolls to it without this. */
+  reveal: (range: Range) => void;
+  label: string;
+  className: string;
+}
+
+/** The match in the middle of what the viewer shows. */
+function scrollBodyTo(body: HTMLElement, range: Range): void {
+  const rect = range.getBoundingClientRect();
+  const bounds = body.getBoundingClientRect();
+  body.scrollBy({ top: rect.top - bounds.top - bounds.height / 2, behavior: 'instant' });
+}
 
 /** The matches in the viewer's messages, each entry searched on its own so a match cannot cross messages. */
-function createMessageFindEngine(body: HTMLElement): FindEngine {
-  const page = window as unknown as PageWindow;
+function createMessageFindEngine(body: HTMLElement, of?: SearchOf): FindEngine {
+  const page = window;
   let matches: Range[] = [];
   let active = -1;
+  const reveal = of?.reveal ?? ((range: Range) => { scrollBodyTo(body, range); });
 
   const status = (): FindStatus => ({ total: matches.length, active, limited: matches.length >= TextSearchLib.MATCH_LIMIT });
 
@@ -45,7 +60,7 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
   function goTo(index: number): void {
     if (!matches.length) return;
     active = (index + matches.length) % matches.length;
-    const range = matches[active];
+    const range = present(matches[active], 'match');
     // A result may span inline Markdown elements inside a collapsed section.
     for (let el = range.startContainer.parentElement; el && el !== body; el = el.parentElement) {
       if (el.classList.contains('jsonl-tool-body') && el.style.display === 'none') {
@@ -54,9 +69,7 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
       }
     }
     page.CSS.highlights.set('message-find-active', new page.Highlight(range));
-    const rect = range.getBoundingClientRect();
-    const bounds = body.getBoundingClientRect();
-    body.scrollBy({ top: rect.top - bounds.top - bounds.height / 2, behavior: 'instant' });
+    reveal(range);
   }
 
   return {
@@ -65,13 +78,13 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
       if (!query) return NO_MATCHES;
       let pattern: RegExp;
       try { pattern = TextSearchLib.documentRegExp(query); } catch { return NO_MATCHES; }
-      for (const entry of body.children) {
+      for (const entry of of ? of.entries() : body.children) {
         const nodes: { node: Text; start: number }[] = [];
         let text = '';
         const walker = document.createTreeWalker(entry, 4 /* NodeFilter.SHOW_TEXT */);
         for (let node: Node | null; (node = walker.nextNode());) {
-          if (node.parentElement?.closest('script, style, button')) continue;
-          nodes.push({ node: node as Text, start: text.length });
+          if (!isText(node) || node.parentElement?.closest('script, style, button')) continue;
+          nodes.push({ node, start: text.length });
           text += node.nodeValue;
         }
         for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - matches.length))) {
@@ -102,13 +115,13 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
   };
 }
 
-export function createMessageSearch(viewer: HTMLElement, body: HTMLElement): MessageSearch {
-  const engine = createMessageFindEngine(body);
+export function createMessageSearch(viewer: HTMLElement, body: HTMLElement, of?: SearchOf): MessageSearch {
+  const engine = createMessageFindEngine(body, of);
   const controller = createFindController(engine, { delay: 100 });
   // The bar is React, portalled to the end of the viewer from a root of its own (never in the page).
   const root = document.createElement('div');
   mountIsland(root, createPortal(
-    <FindWidget controller={controller} className="message-search-bar" label="Find in messages" />, viewer), { sync: true });
+    <FindWidget controller={controller} className={of?.className ?? 'message-search-bar'} label={of?.label ?? 'Find in messages'} />, viewer), { sync: true });
   return {
     open() { controller.open(); },
     close(focus = true) { controller.close({ focus }); },

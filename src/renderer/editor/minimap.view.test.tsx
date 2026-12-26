@@ -82,6 +82,12 @@ describe('where it shows', () => {
 });
 
 describe('the canvas', () => {
+  test('is clipped by the minimap, whose left border takes one of its pixels, so it never gives a scrollbar', () => {
+    const { view } = open(DOC);
+    const plugin = draw(view);
+    expect(getComputedStyle(plugin.dom).overflow).toBe('hidden');
+  });
+
   test('has the size of the minimap in device pixels, set once, and cleared and scaled at each draw', () => {
     const { view } = open(DOC);
     const plugin = draw(view);

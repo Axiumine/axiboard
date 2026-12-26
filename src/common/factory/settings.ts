@@ -3,10 +3,10 @@
 // The settings of a project's software factory: the defaults, and the one place
 // that turns whatever was stored (or sent by a page) into a complete, clamped
 // FactorySettings. Pure: no I/O.
-import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import {
   AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings,
 } from '../../../shared/src/factory-settings';
+import { normalizeRules } from '../../../shared/src/factory-rules';
 import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
@@ -34,6 +34,7 @@ const MAX_FREE_MEMORY_MB = 1_048_576;
 type Raw = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Raw => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string';
 /** An absolute path, POSIX or Windows. */
 const isAbsolute = (value: string): boolean => /^(\/|[A-Za-z]:[\\/])/.test(value);
@@ -60,7 +61,7 @@ function ranged(value: unknown, [min, max]: readonly [number, number], fallback:
 }
 
 function texts(value: unknown, fallback: readonly string[]): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => isText(entry) && entry !== '') : [...fallback];
+  return isList(value) ? value.filter((entry): entry is string => isText(entry) && entry !== '') : [...fallback];
 }
 
 function filled(value: unknown, fallback: string): string {
@@ -82,6 +83,9 @@ function normalizeFolder(raw: unknown): FolderSettings {
     protectedPaths: ownProtectedPaths(texts(given.protectedPaths, base.protectedPaths)),
     commitStyle: pick(given.commitStyle, COMMIT_STYLES, base.commitStyle),
     worktreeGraph: given.worktreeGraph === true,
+    leaveLockFilesOut: given.leaveLockFilesOut !== false,
+    askOnTestRemoval: given.askOnTestRemoval !== false,
+    screenshotCommand: isText(given.screenshotCommand) ? given.screenshotCommand : '',
   };
 }
 
@@ -97,7 +101,7 @@ function normalizeFolders(raw: unknown): Record<string, FolderSettings> {
 function normalizeHours(raw: unknown): FactorySettings['hours'] {
   if (!isRecord(raw)) return null;
   const { from, to } = raw;
-  const valid = (hour: unknown): hour is number => Number.isInteger(hour) && (hour as number) >= 0 && (hour as number) <= 23;
+  const valid = (hour: unknown): hour is number => typeof hour === 'number' && Number.isInteger(hour) && hour >= 0 && hour <= 23;
   return valid(from) && valid(to) ? { from, to } : null;
 }
 
@@ -124,14 +128,14 @@ function normalizeBudgets(raw: unknown, base: FactorySettings['budgets']): Facto
   };
 }
 
-/** Who runs each stage: only the known providers, and for the build only one that can commit (OpenCode's builder waits for its own spike). */
+/** Who runs each stage: only the known providers, and OpenCode only where the project offers it. */
 function normalizeProviders(raw: unknown, offered: boolean): FactorySettings['providers'] {
   if (!isRecord(raw)) return undefined;
   const providers: Partial<Record<ProviderStage, StageProvider>> = {};
   for (const stage of PROVIDER_STAGES) {
     const chosen = PROVIDERS.find((known) => known === raw[stage]);
     if (chosen === undefined || (chosen === 'opencode' && !offered)) continue;
-    if (!(stage === 'build' && !capabilitiesOf(chosen).canCommit)) providers[stage] = chosen;
+    providers[stage] = chosen;
   }
   return Object.keys(providers).length > 0 ? providers : undefined;
 }
@@ -152,11 +156,13 @@ function normalizeProviderModels(raw: unknown, given: Raw, offered: boolean): Fa
 /** When the project agreed that its code may go to Codex or OpenCode. */
 function normalizeProviderConsents(raw: unknown, offered: boolean): FactorySettings['providerConsents'] {
   if (!isRecord(raw)) return undefined;
-  const consents: Partial<Record<'codex' | 'opencode', string>> = {};
+  const consents: NonNullable<FactorySettings['providerConsents']> = {};
   for (const provider of CONSENT_PROVIDERS) {
     const at = raw[provider];
     if (isIso(at) && (provider !== 'opencode' || offered)) consents[provider] = at;
   }
+  const { opencodeBuilder } = raw;
+  if (consents.opencode !== undefined && isIso(opencodeBuilder)) consents.opencodeBuilder = opencodeBuilder;
   return Object.keys(consents).length > 0 ? consents : undefined;
 }
 
@@ -184,6 +190,13 @@ function normalizePause(given: Raw): Partial<FactorySettings> {
   return why === '' ? { paused: true } : { paused: true, pausedWhy: why };
 }
 
+/** What the breaker keeps of its own pause; anything else than its own shape is none. */
+function normalizeBreaker(raw: unknown): Pick<FactorySettings, 'breaker'> {
+  if (!isRecord(raw) || typeof raw.waitMinutes !== 'number') return {};
+  const passed = whole(raw.passed, [0, 99], 0);
+  return { breaker: { waitMinutes: whole(raw.waitMinutes, [1, 1440], 60), ...(isIso(raw.until) ? { until: raw.until } : {}), ...(passed > 0 ? { passed } : {}) } };
+}
+
 /** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
@@ -197,6 +210,7 @@ function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   Object.assign(optional, normalizePause(given));
   const failed = whole(given.failedInARow, [0, 99], 0);
   if (failed > 0) optional.failedInARow = failed;
+  Object.assign(optional, normalizeBreaker(given.breaker));
   return optional;
 }
 
@@ -224,6 +238,7 @@ export function normalizeFactorySettings(raw: unknown): FactorySettings {
     dailyJobs: whole(given.dailyJobs, [1, 50], base.dailyJobs),
     quotaPausePercent: whole(given.quotaPausePercent, [10, 100], base.quotaPausePercent),
     runWithoutQuota: given.runWithoutQuota === true,
+    rules: normalizeRules(given.rules),
     hours: normalizeHours(given.hours),
     models: normalizeModels(given.models, base.models),
     budgets: normalizeBudgets(given.budgets, base.budgets),

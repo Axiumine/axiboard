@@ -5,6 +5,8 @@
 // instead of sending to the window themselves, so every client receives the
 // same events.
 
+import { fieldsOf } from '../common/unknown-values';
+
 type Sink = (channel: string, args: unknown[]) => void;
 
 const sinks = new Set<Sink>();
@@ -21,7 +23,7 @@ function emit(channel: string, ...args: unknown[]): void {
     try {
       sink(channel, args);
     } catch (err) {
-      console.error(`[broadcast] ${channel}: ${(err as Error | null)?.message || err}`);
+      console.error(`[broadcast] ${channel}: ${String(fieldsOf(err).message || err)}`);
     }
   }
 }

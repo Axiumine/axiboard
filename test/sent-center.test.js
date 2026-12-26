@@ -15,7 +15,7 @@ const { SentFiles } = require(paths.file('sent-files'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
 const { DESKTOP } = require(paths.file('shared/src/send-model'));
 
-function setup(t) {
+function setup(t, { settings = {}, about = () => ({ session: '', project: null }) } = {}) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'sent-center-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
   const dir = path.join(home, 'sent');
@@ -24,8 +24,8 @@ function setup(t) {
   const store = new NotificationStore(db, files);
   const [events, shown, told, lists] = [[], [], [], []];
   const center = new NotificationCenter({
-    store, emit: (...event) => events.push(event), settings: () => ({ notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0 }),
-    about: () => ({ session: '', project: null }), isSeen: () => false, show: (alert, click) => shown.push({ ...alert, click }), close: key => shown.push({ closed: key }),
+    store, emit: (...event) => events.push(event), settings: () => ({ notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings }),
+    about, isSeen: () => false, show: (alert, click) => shown.push({ ...alert, click }), close: key => shown.push({ closed: key }),
     alerts: { standing: () => [], read: () => undefined }, openSession: () => false, openList: () => lists.push('opened'), now: () => 5000,
   });
   const devices = [{ id: 'phone', name: 'Phone', takesSent: true }, { id: 'tablet', name: 'Tablet', takesSent: true }, { id: 'old', name: 'Old phone' }];
@@ -127,4 +127,44 @@ test('a send from here that does not go leaves no file', async (t) => {
   h.files.copyIn = async (...args) => { const file = await copyIn(...args); h.devices.length = 0; return file; };
   assert.match((await send()).error, /not paired/, 'removed while its file was copied');
   assert.deepEqual(fs.readdirSync(h.dir), []);
+});
+
+// --- What an agent sends (send_to_devices) ---
+
+const FIX = { about: () => ({ session: 'Fix login', project: 'App' }) };
+
+test('from an agent: under the name of its session, with its files', async (t) => {
+  const h = setup(t, FIX);
+  const source = path.join(h.home, 'a.txt');
+  fs.writeFileSync(source, 'hello');
+  assert.deepEqual(await h.sent.sendFromAgent('s1', { to: ['phone'], text: ' Done ', paths: [source] }), { sent: 1 });
+  const [item] = boxOf(h, 'phone');
+  assert.deepEqual([item.kind, item.title, item.body, item.files[0].name, item.sessionId], ['sent', 'From Fix login on Studio', 'Done', 'a.txt', ''], 'as any other that is sent: about no session');
+  assert.deepEqual(h.told, [['phone', item]]);
+  assert.deepEqual([boxOf(h, 'tablet'), boxOf(h, DESKTOP)], [[], []]);
+});
+
+test('a session without a name has one all the same', async (t) => {
+  const h = setup(t);
+  await h.sent.sendFromAgent('s1', { to: ['phone'], text: 'Hi', paths: [] });
+  assert.equal(boxOf(h, 'phone')[0].title, 'From A session on Studio');
+});
+
+test('an agent sends nothing while notifications from agents are off, and copies no file', async (t) => {
+  const h = setup(t, { settings: { notifyAgents: false } });
+  const source = path.join(h.home, 'a.txt');
+  fs.writeFileSync(source, 'hello');
+  assert.match((await h.sent.sendFromAgent('s1', { to: 'all', text: '', paths: [source] })).error, /turned off notifications from agents/);
+  assert.equal(fs.existsSync(h.dir), false);
+});
+
+test('an agent that goes round in circles stops at 20 sends nobody read; one device that reads is enough', async (t) => {
+  const h = setup(t, FIX);
+  const send = (id = 's1') => h.sent.sendFromAgent(id, { to: 'all', text: 'Hi', paths: [] });
+  for (let i = 0; i < 20; i++) assert.deepEqual(await send(), { sent: 2 }, 'each counts once, however many get it');
+  assert.match((await send()).error, /20 notifications of yours to read/);
+  assert.match(h.center.send('s1', { kind: 'agent', title: 'T', body: '' }).error, /20 notifications of yours/, 'one count for both');
+  assert.deepEqual(await send('s2'), { sent: 2 }, 'another session has its own');
+  h.center.move([boxOf(h, 'phone').at(-1).id], 'read', 'phone');
+  assert.deepEqual(await send(), { sent: 2 });
 });

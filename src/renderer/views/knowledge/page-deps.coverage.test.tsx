@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   filesUi: vi.fn(() => ({ root: '/r' })),
   filesState: vi.fn(() => ({ selected: 'a.ts' })),
   openFileInProjectEditor: vi.fn(() => 'opened'),
+  openFilesSearch: vi.fn(),
   showProjectTab: vi.fn(() => 'shown'),
   flashSaved: vi.fn(() => 'flashed'),
   projectViewerEl: vi.fn(() => 'viewer'),
@@ -28,6 +29,7 @@ vi.mock('../../ui/form-dialog', () => ({ openFormDialog: mocks.openFormDialog })
 vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: mocks.resolveDefaultSessionOptions }));
 vi.mock('../project-files/files-tab', () => ({
   projectEditors: new Map([['p', 'editor']]),
+  filesEnv: { openFilesSearch: mocks.openFilesSearch },
   filesState: mocks.filesState,
   filesUi: mocks.filesUi,
   openFileInProjectEditor: mocks.openFileInProjectEditor,
@@ -41,6 +43,8 @@ vi.mock('../projects/menus-items', () => ({ attachFolderAsk: mocks.attachFolderA
 import { pageDeps } from './page-deps';
 
 const project = { id: 'p1' };
+const target = { projectPath: '/demo/alpha', projectId: 'p1', trackId: null, projectName: 'Alpha' };
+const track = { id: 't1', name: 'Alpha track', sessions: [] };
 
 describe('the entries of pageDeps', () => {
   test('the page values are read when asked', () => {
@@ -55,14 +59,14 @@ describe('the entries of pageDeps', () => {
     expect(pageDeps.projectTab(project)).toBe('files');
     expect(pageDeps.showProjectTab(project, 'knowledge')).toBe('shown');
     expect(mocks.showProjectTab).toHaveBeenCalledWith(project, 'knowledge');
-    expect(pageDeps.launchTargetFor(project, 't1')).toBe('target');
-    expect(mocks.helpers.launchTargetFor).toHaveBeenCalledWith(project, 't1');
+    expect(pageDeps.launchTargetFor(project, track)).toBe('target');
+    expect(mocks.helpers.launchTargetFor).toHaveBeenCalledWith(project, track);
   });
 
   test('the launch helpers and the dialogs', async () => {
-    expect(pageDeps.launchNewSession('target', { runtime: 'claude' })).toBe('launched');
-    expect(mocks.launchNewSession).toHaveBeenCalledWith('target', { runtime: 'claude' });
-    await expect(pageDeps.resolveDefaultSessionOptions('target')).resolves.toEqual({ model: 'm' });
+    expect(pageDeps.launchNewSession(target, { runtime: 'claude' })).toBe('launched');
+    expect(mocks.launchNewSession).toHaveBeenCalledWith(target, { runtime: 'claude' });
+    await expect(pageDeps.resolveDefaultSessionOptions(target)).resolves.toEqual({ model: 'm' });
     expect(pageDeps.attachFolderAsk(project)).toBe('asked');
     const options = { title: 't', bodyHtml: '', onSubmit: () => Promise.resolve() };
     expect(pageDeps.gitGraphOpenDialog(options)).toEqual({ dialog: 'form' });
@@ -76,5 +80,7 @@ describe('the entries of pageDeps', () => {
     expect(mocks.filesState).toHaveBeenCalledWith(project, '/r');
     expect(pageDeps.openFileInProjectEditor(project, 'a.ts', { root: '/r' })).toBe('opened');
     expect(mocks.openFileInProjectEditor).toHaveBeenCalledWith(project, 'a.ts', { root: '/r' });
+    pageDeps.openFilesSearch(project, { root: '/r', include: '', find: { query: 'q' } });
+    expect(mocks.openFilesSearch).toHaveBeenCalledWith(project, { root: '/r', include: '', find: { query: 'q' } });
   });
 });

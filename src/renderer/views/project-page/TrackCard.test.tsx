@@ -29,7 +29,9 @@ vi.mock('../projects/list-env', () => ({
 import {
   TrackCard, TrackCards, buildCardSessionRow, buildTrackCard, cardSessionKey, redrawTrackCard, sessionsOfTrack,
 } from './TrackCard';
+import { sessionsLater } from '../../state/session-later';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, state, own } = bags;
 const session = (sessionId: string, extra: Record<string, unknown> = {}): ShellSession => ({ sessionId, time: 0, ...extra });
@@ -40,7 +42,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.ui.doneCardsOpen = {};
   mocks.ui.archivedOpen = {};
-  project = { id: 'p1', root: '/demo/p', sessions: [session('g1')], tracks: [track('t1')] } as unknown as ShellProject;
+  project = partly<ShellProject>({ id: 'p1', root: '/demo/p', sessions: [session('g1')], tracks: [track('t1')] });
   state.visibleSessionCount.mockReturnValue(2);
   call.sessionState.mockImplementation((s: { sessionId: string }) => `state-${s.sessionId}`);
   call.sessionEventTime.mockImplementation((s: { time: number }) => s.time);
@@ -59,13 +61,16 @@ describe('what a card shows', () => {
     expect(cardSessionKey([])).toBe('');
   });
 
-  test('sessionsOfTrack is the live sessions of the track, the most recent first, or of the project for General', () => {
+  test('sessionsOfTrack is the live sessions of the track, the most recent first and those set aside last, or of the project for General', () => {
     project.sessions = [session('g1', { time: 1 }), session('g2', { time: 9 }), session('g3', { archived: true, time: 5 })];
     project.tracks = [track('t1', { sessions: [session('a', { time: 1 }), session('b', { time: 2 })] })];
     expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g2', 'g1']);
     expect(sessionsOfTrack(project, '').map(s => s.sessionId)).toEqual(['g2', 'g1']);
     expect(sessionsOfTrack(project, 't1').map(s => s.sessionId)).toEqual(['b', 'a']);
     expect(sessionsOfTrack(project, 'gone')).toEqual([]);
+    sessionsLater.set({ isOn: true, bySession: { g2: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
+    expect(sessionsOfTrack(project, 'general').map(s => s.sessionId)).toEqual(['g1', 'g2']);
+    sessionsLater.set({ isOn: false, bySession: {} });
   });
 
   test('buildCardSessionRow asks for a row without the track, with the hover preview', () => {
@@ -134,7 +139,7 @@ describe('the card of a track', () => {
   test('lists as many sessions as the page shows and opens the rest in the drawer', () => {
     project.tracks = [live(session('a', { time: 3 }), session('b', { time: 2 }), session('c', { time: 1 }))];
     const { container } = render(<TrackCard project={project} track={must(project.tracks[0])} />);
-    expect([...container.querySelectorAll('.tcard-session')].map(row => (row as HTMLElement).dataset.sid)).toEqual(['a', 'b']);
+    expect([...container.querySelectorAll<HTMLElement>('.tcard-session')].map(row => row.dataset.sid)).toEqual(['a', 'b']);
     act(() => { first(container, '.tcard-more-sessions').click(); });
     expect(first(container, '.tcard-more-sessions').textContent).toBe('+ 1 more');
     expect(own.showTrackInDrawer).toHaveBeenCalledWith(project, 't1');
@@ -240,6 +245,21 @@ describe('TrackCards and redrawTrackCard', () => {
     expect(redrawTrackCard(document.createElement('div'))).toBe(false);
     unmount();
     expect(redrawTrackCard(card)).toBe(false);
+  });
+
+  test('a card drawn again with the project as it is now shows it until the page gives it another', () => {
+    const { container, rerender } = render(<TrackCard project={project} track={null} />);
+    const card = first(container, '.tcard');
+    const given = (id: string): ShellProject => ({ ...project, sessions: [session(id)] });
+    act(() => { redrawTrackCard(card, { project: given('now'), track: null }); });
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    // The page drawn again around it, still with the project it had.
+    rerender(<TrackCard project={project} track={null} />);
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    act(() => { redrawTrackCard(card); });
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    rerender(<TrackCard project={given('read')} track={null} />);
+    expect(card.dataset.sessionKey).toBe('read:state-read');
   });
 });
 

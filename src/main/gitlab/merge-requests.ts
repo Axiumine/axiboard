@@ -17,6 +17,7 @@ import type { MrRow } from './merge-request-shapes';
 import { targetFor, targetSummary } from './mr-target';
 import { dig, nodes, str } from '../gql-read';
 import type { Node } from '../gql-read';
+import { isList } from '../../common/unknown-values';
 
 const PAGE_SIZE = 30;
 
@@ -31,12 +32,19 @@ export interface Counts {
 
 const DECORATE_QUERY = `query($path: ID!, $iids: [String!]) {
   project(fullPath: $path) {
-    mergeRequests(iids: $iids, first: 100) { nodes { iid approved approvalsLeft headPipeline { status } } }
+    mergeRequests(iids: $iids, first: 100) { nodes { iid approved approvalsLeft approvedBy(first: 1) { nodes { username } } headPipeline { status } } }
   }
 }`;
 
 /** The pipelines' status in the words of REST (success, running, failed), which GraphQL gives in capitals. */
 const restStatus = (status: string): string => status.toLowerCase();
+
+/** Null when there is nothing to say: where no approval is required GitLab says that it is approved, though nobody did. */
+function approvalOf(node: Node): MrRow['approval'] {
+  const approved = node.approved === true && nodes(node.approvedBy).length > 0;
+  const left = typeof node.approvalsLeft === 'number' ? node.approvalsLeft : 0;
+  return approved || left > 0 ? { approved, left } : null;
+}
 
 /** The pipeline and the approval of the rows, from GraphQL; the rows are left as they are when it cannot answer. */
 async function decorate(target: Target, items: MrRow[]): Promise<boolean> {
@@ -49,7 +57,7 @@ async function decorate(target: Target, items: MrRow[]): Promise<boolean> {
     if (!node) continue;
     const status = str(dig(node, 'headPipeline', 'status'));
     if (status && !row.pipeline) row.pipeline = { id: 0, status: restStatus(status), url: null };
-    if (typeof node.approved === 'boolean') row.approval = { approved: node.approved, left: typeof node.approvalsLeft === 'number' ? node.approvalsLeft : 0 };
+    row.approval = approvalOf(node);
   }
   return true;
 }
@@ -87,7 +95,7 @@ export async function list(dir: string, opts: ListOptions = {}) {
   const summary = targetSummary(target);
   if ('error' in answer) return { ...answer, ...summary };
   const base = baseOf(target.host);
-  const items = (Array.isArray(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map(item => rowOf(item, base));
+  const items = (isList(answer.json) ? answer.json : []).filter((item): item is Node => typeof item === 'object' && item !== null).map(item => rowOf(item, base));
   const decorated = await decorate(target, items);
   return { ok: true as const, ...summary, state, page, items, nextPage: answer.nextPage, total: answer.total, counts, decorated };
 }

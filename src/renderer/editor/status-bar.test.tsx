@@ -10,11 +10,10 @@ import { cursorLabel, indentLabel, lspLabel, lspTitle, statusBar } from './statu
 import type { LspStatus } from './status-bar';
 import { eolField, indentCompartment, indentationConfig } from './indentation';
 import { languageCompartment, languageNameField, setLanguageName } from './languages';
-import { editorContext, prefExtensions, readPref } from './prefs';
+import { PREFS, editorContext, prefExtensions, readPref } from './prefs';
 import { languageServerSupport, linkOf, lspStatus } from './lsp-hook';
 import { vimMode } from './vim-hook';
-
-const win = window as unknown as { api?: Record<string, unknown>; selectProject?: unknown };
+import { clearApi, setApi } from '../../../testing/editor/window-api';
 
 let views: EditorView[] = [];
 
@@ -45,15 +44,15 @@ const menuRow = (label: string) => [...document.querySelectorAll<HTMLElement>('.
 
 beforeEach(() => {
   localStorage.clear();
-  win.api = {};
+  setApi({});
 });
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
   document.querySelectorAll('.cm-editor-menu').forEach(menu => menu.remove());
   document.body.innerHTML = '';
-  delete win.api;
-  delete win.selectProject;
+  clearApi();
+  Reflect.deleteProperty(window, 'selectProject');
   vi.restoreAllMocks();
 });
 
@@ -182,6 +181,18 @@ describe('the bar of an editor', () => {
 });
 
 describe('the preferences on the left', () => {
+  test('a preference the editor does not have has no switch', () => {
+    const minimap = PREFS.get('minimap');
+    PREFS.delete('minimap');
+    try {
+      const view = open();
+      expect(item(view, 'minimap')).toBeNull();
+      expect(item(view, 'sticky')).not.toBeNull();
+    } finally {
+      if (minimap) PREFS.set('minimap', minimap);
+    }
+  });
+
   test('whitespace, the minimap and sticky scroll are switches that show their state', () => {
     const view = open();
     expect(item(view, 'whitespace')?.getAttribute('aria-pressed')).toBe('false');
@@ -324,7 +335,7 @@ describe('the language server menu', () => {
 
   test('a running server can be restarted, and the language servers turned off', () => {
     const lspRestart = vi.fn();
-    win.api = { lspRestart };
+    setApi({ lspRestart });
     const view = server({ label: 'Go', state: 'ready', sessionId: 's1' });
     item(view, 'lsp')?.click();
     expect(menuLabels()).toEqual(['Restart Language Server', 'Turn Language Servers Off']);
@@ -350,7 +361,7 @@ describe('the language server menu', () => {
   });
 
   test('a session without a restart in the API, and a server in any other state, offers no restart or start', () => {
-    win.api = {};
+    setApi({});
     const view = server({ label: 'Go', state: 'ready', sessionId: 's1' });
     item(view, 'lsp')?.click();
     expect(menuLabels()).toEqual(['Turn Language Servers Off']);
@@ -358,7 +369,7 @@ describe('the language server menu', () => {
 
   test('a server that is not installed offers its install command', () => {
     const writeClipboard = vi.fn();
-    win.api = { writeClipboard };
+    setApi({ writeClipboard });
     const view = server({ label: 'Go', state: 'not-installed', install: 'go install gopls', command: 'go' });
     item(view, 'lsp')?.click();
     expect(menuLabels()).toEqual(['Copy Install Command', 'Turn Language Servers Off']);
@@ -379,7 +390,7 @@ describe('the language server menu', () => {
 
   test('the project\'s language server settings open through the main window', () => {
     const selectProject = vi.fn();
-    win.selectProject = selectProject;
+    Reflect.set(window, 'selectProject', selectProject);
     const view = server({ label: 'Go', state: 'ready', projectId: 'p1' });
     item(view, 'lsp')?.click();
     expect(menuLabels()).toEqual(['Project Language Servers…', 'Turn Language Servers Off']);

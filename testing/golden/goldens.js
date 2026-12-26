@@ -19,31 +19,37 @@ function callerFile() {
   throw new Error('golden: cannot tell the calling test file; pass {dir}');
 }
 
-function goldenPath(name, opts) {
+function goldenPath(/** @type {string} */ name, /** @type {{dir?: string}} */ opts) {
   const dir = opts.dir || path.join(path.dirname(callerFile()), '__goldens__');
   return path.join(dir, `${name}.json`);
 }
 
 // Every `html` string, and every `…Html` one (at any depth), is kept as an
 // array of lines, for readable diffs.
-const isHtmlKey = key => key === 'html' || /Html$/.test(key);
-function mapHtml(value, fn) {
-  if (Array.isArray(value)) return value.map(v => mapHtml(v, fn));
-  if (!value || typeof value !== 'object') return value;
+const isHtmlKey = (/** @type {string} */ key) => key === 'html' || /Html$/.test(key);
+/** @returns {value is unknown[]} */
+const isArray = (/** @type {unknown} */ value) => Array.isArray(value);
+/** @returns {value is Record<string, unknown>} */
+const isObject = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
+/** @returns {unknown} */
+function mapHtml(/** @type {unknown} */ value, /** @type {(html: unknown) => unknown} */ fn) {
+  if (isArray(value)) return value.map(v => mapHtml(v, fn));
+  if (!isObject(value)) return value;
+  /** @type {Record<string, unknown>} */
   const out = {};
   for (const [key, v] of Object.entries(value)) out[key] = isHtmlKey(key) ? fn(v) : mapHtml(v, fn);
   return out;
 }
-function toFile(value) {
+function toFile(/** @type {unknown} */ value) {
   return JSON.stringify(mapHtml(value, v => (typeof v === 'string' ? v.split('\n') : v)), null, 2) + '\n';
 }
-function fromFile(text) {
-  return mapHtml(JSON.parse(text), v => (Array.isArray(v) && v.every(l => typeof l === 'string') ? v.join('\n') : v));
+function fromFile(/** @type {string} */ text) {
+  return mapHtml(JSON.parse(text), v => (isArray(v) && v.every(l => typeof l === 'string') ? v.join('\n') : v));
 }
 /** The value as it reads back from a file (JSON round trip). */
-function plain(value) { return fromFile(toFile(value)); }
+function plain(/** @type {unknown} */ value) { return fromFile(toFile(value)); }
 
-function compare(file, value, name) {
+function compare(/** @type {string} */ file, /** @type {unknown} */ value, /** @type {string} */ name) {
   // GOLDEN_ACTUAL_DIR=<dir>: also writes what was compared there, to diff it with the golden.
   if (process.env.GOLDEN_ACTUAL_DIR) {
     fs.mkdirSync(process.env.GOLDEN_ACTUAL_DIR, { recursive: true });
@@ -52,9 +58,10 @@ function compare(file, value, name) {
   const expected = fromFile(fs.readFileSync(file, 'utf8'));
   const actual = plain(value);
   // The html first, compared as text, so a failure shows a line diff.
-  const htmlOf = (v, at = '') => {
-    if (!v || typeof v !== 'object') return [];
-    return Object.entries(v).flatMap(([k, x]) => (isHtmlKey(k) && typeof x === 'string' ? [[at + k, x]] : htmlOf(x, `${at}${k}.`)));
+  /** @returns {[string, string][]} */
+  const htmlOf = (/** @type {unknown} */ v, /** @type {string} */ at = '') => {
+    if (!isObject(v)) return [];
+    return Object.entries(v).flatMap(([k, x]) => /** @type {[string, string][]} */ (isHtmlKey(k) && typeof x === 'string' ? [[at + k, x]] : htmlOf(x, `${at}${k}.`)));
   };
   const want = new Map(htmlOf(expected));
   for (const [at, html] of htmlOf(actual)) {

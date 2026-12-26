@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ToolItem } from '@axiboard/shared/chat/chat-groups';
@@ -11,6 +11,8 @@ import { ChatMarkdown, mono } from './ChatMarkdown';
 import { MarkedText, useFindOpened } from './FindMarks';
 import { LongPressContext } from './HScroll';
 import { useOpenFile } from './OpenFile';
+import { PlanAnswer } from './PlanAnswer';
+import { SessionKeysContext } from './SessionKeys';
 
 const PADDING = spacing.md;
 
@@ -27,13 +29,16 @@ function statusOf(tool: ToolItem, waiting: boolean): Status | null {
  * where it is saved, and two ways to read it: Open plan (the file, full
  * screen and formatted, from the computer) and Read here (the plan as it
  * was put up, under the title). A long press copies it. The chat's find
- * opens Read here for a match in the plan.
+ * opens Read here for a match in the plan. While it waits it is approved, or
+ * sent back with what to change, right here (PlanAnswer).
  */
-export function PlanCard({ tool, plan, waiting, width, onLongPress }: {
+export function PlanCard({ tool, plan, waiting, next, width, onLongPress }: {
   tool: ToolItem;
   plan: PlanRef;
   /** The session waits for an answer: the plan has none yet. */
   waiting: boolean;
+  /** It is what the CLI's prompt shows: the card can answer it. */
+  next: boolean;
   width: number;
   onLongPress: (text: string) => void;
 }) {
@@ -42,6 +47,7 @@ export function PlanCard({ tool, plan, waiting, width, onLongPress }: {
   const found = useFindOpened(tool.id);
   const reading = choice ?? found;
   const status = statusOf(tool, waiting);
+  const answers = useContext(SessionKeysContext) !== null && next && waiting && tool.result === undefined;
   return (
     <Pressable onLongPress={plan.text ? () => onLongPress(plan.text) : undefined} delayLongPress={480} style={styles.card} accessibilityHint={plan.text ? 'Long press to copy the plan' : undefined}>
       <View style={styles.header}>
@@ -64,9 +70,9 @@ export function PlanCard({ tool, plan, waiting, width, onLongPress }: {
       ) : null}
       <View style={styles.actions}>
         {plan.file && openFile ? (
-          <Pressable onPress={() => openFile(plan.file!)} style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]} accessibilityRole="button">
-            <Ionicons name="document-text-outline" size={15} color={chrome.button.text} />
-            <Text style={[styles.buttonText, styles.primaryText]}>Open plan</Text>
+          <Pressable onPress={() => openFile(plan.file!)} style={({ pressed }) => [styles.button, !answers && styles.primary, pressed && styles.pressed]} accessibilityRole="button">
+            <Ionicons name="document-text-outline" size={15} color={answers ? colors.text : chrome.button.text} />
+            <Text style={[styles.buttonText, !answers && styles.primaryText]}>Open plan</Text>
           </Pressable>
         ) : null}
         {plan.text ? (
@@ -76,6 +82,7 @@ export function PlanCard({ tool, plan, waiting, width, onLongPress }: {
           </Pressable>
         ) : null}
       </View>
+      {answers ? <PlanAnswer /> : null}
     </Pressable>
   );
 }

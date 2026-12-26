@@ -9,6 +9,12 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import { gridCards } from '../grid/grid-view';
 import * as dock from './dock';
 import * as ov from './overview';
+import { first, must } from '../../../../testing/must';
+import { mutation, overviewEntry } from '../../../../testing/overview-stand-ins';
+import type { OverviewEntry } from '../../../../testing/overview-stand-ins';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { wrapShowSession } from '../../terminal/terminal-manager';
+import type { PendingSession } from '../../app/shell/state';
 
 const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map(card => card.dataset.sessionId ?? '');
 const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
@@ -67,7 +73,7 @@ describe('a page that is not there', () => {
   test('a card that left with something else in it takes that away too', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const card = document.querySelector('#session-overview .ov-card[data-session-id="S2-0000"]') as HTMLElement;
+    const card = first(document, '#session-overview .ov-card[data-session-id="S2-0000"]');
     card.appendChild(document.createElement('span'));
     openSessions.get('S2-0000')?.element.remove();
     openSessions.delete('S2-0000');
@@ -88,7 +94,7 @@ describe('a page that is not there', () => {
   test('an entry maximized that no card holds is put back at the next draw', () => {
     demoSessions(1);
     ov.openSessionOverview();
-    ov.ovState.maximized = { session: makeSession(5), element: document.createElement('div') } as never;
+    ov.ovState.maximized = overviewEntry({ session: makeSession(5), element: document.createElement('div') });
     ov.renderSessionOverview();
     expect(ov.ovState.maximized).toBeNull();
   });
@@ -105,9 +111,11 @@ describe('releasing a card', () => {
   test('one that is not a real element (a stand-in with no children) is taken away all the same', () => {
     demoSessions(1);
     ov.openSessionOverview();
-    const entry = openSessions.get('S1-0000') as never;
-    const remove = vi.fn();
-    const card = { dataset: { sessionId: 'S1-0000' }, remove, children: undefined } as unknown as HTMLElement;
+    const entry = must(openSessions.get('S1-0000'));
+    const card = document.createElement('div');
+    card.dataset.sessionId = 'S1-0000';
+    Object.defineProperty(card, 'children', { value: undefined });
+    const remove = vi.spyOn(card, 'remove');
     ov.releaseOverviewCard(entry, card);
     expect(remove).toHaveBeenCalledTimes(1);
   });
@@ -116,7 +124,7 @@ describe('releasing a card', () => {
 describe('a page without the panel', () => {
   test('keeps no search for its scopes, and leaves nothing out', async () => {
     const panel = await import('./panel');
-    vi.spyOn(panel, 'overviewPanel').mockReturnValue({} as never);
+    vi.spyOn(panel, 'overviewPanel').mockReturnValue(partly<ReturnType<typeof panel.overviewPanel>>({}));
     demoSessions(2);
     ov.setOverviewScope({ projectId: 'p1' });
     ov.setOverviewScope({ projectId: 'p2' });
@@ -137,18 +145,18 @@ describe('what the observers hear', () => {
     document.getElementById('terminals')?.appendChild(document.createElement('div'));
     await flush();
     expect(ov.ovState.frame).toBe(0);
-    const list = document.querySelector('#session-overview .ov-group-cards') as HTMLElement;
+    const list = first(document, '#session-overview .ov-group-cards');
     list.appendChild(document.createElement('span')).remove();
     await flush();
     expect(ov.ovState.frame).toBe(0);
-    const entry = { session: {}, element: document.createElement('div') };
-    openSessions.set('anon', entry as never);
-    expect(ov.noteNewTerminals([{ addedNodes: [entry.element], removedNodes: [] } as unknown as MutationRecord])).toBe(false);
+    const entry = overviewEntry({ session: partly<OverviewEntry['session']>({}), element: document.createElement('div') });
+    openSessions.set('anon', entry);
+    expect(ov.noteNewTerminals([mutation([entry.element])])).toBe(false);
     entry.element.className = 'terminal-container';
-    expect(ov.noteNewTerminals([{ addedNodes: [entry.element], removedNodes: [] } as unknown as MutationRecord])).toBe(true);
+    expect(ov.noteNewTerminals([mutation([entry.element])])).toBe(true);
     expect(ov.ovState.newIds.size).toBe(0);
-    pendingSessions.set('S9', {} as never);
-    expect(ov.ovState.bornHere.has(entry as never)).toBe(true);
+    pendingSessions.set('S9', partly<PendingSession>({}));
+    expect(ov.ovState.bornHere.has(entry)).toBe(true);
   });
 });
 
@@ -170,7 +178,7 @@ describe('sessions the app does not fully know', () => {
     openTerminal(makeSession(0, { projectPath: undefined }));
     app.cachedAllProjects = [];
     ov.openSessionOverview();
-    const card = document.querySelector('#session-overview .ov-card') as HTMLElement;
+    const card = first(document, '#session-overview .ov-card');
     expect(card.querySelector('.ov-chip-folder')?.textContent).toBe('No folder');
     expect(card.querySelector<HTMLElement>('.ov-chip-folder')?.title).toBe('');
   });
@@ -182,7 +190,7 @@ describe('sessions the app does not fully know', () => {
   test('a session is dated by its `modified` when the app gave it no time', () => {
     demoSessions(1);
     sessionMap().set('S1-0000', makeSession(0, { modified: '1970-01-01T00:00:00.000Z' }));
-    app.cachedAllProjects = [{ projectPath: '/demo/alpha', sessions: [makeSession(0, { modified: '1970-01-01T00:00:00.000Z' })] }] as never;
+    app.cachedAllProjects = [{ projectPath: '/demo/alpha', sessions: [makeSession(0, { modified: '1970-01-01T00:00:00.000Z' })] }];
     ov.openSessionOverview();
     expect(document.querySelector('.grid-card-footer')?.children[1]?.textContent).not.toBe('');
   });
@@ -192,10 +200,10 @@ describe('a card that changes id', () => {
   function rekey(): HTMLElement {
     const [session] = demoSessions(1);
     ov.openSessionOverview();
-    const card = document.querySelector('#session-overview .ov-card') as HTMLElement;
-    const entry = openSessions.get('S1-0000') as unknown as { session: object };
+    const card = first(document, '#session-overview .ov-card');
+    const entry = must(openSessions.get('S1-0000'));
     openSessions.delete('S1-0000');
-    openSessions.set('S1-new', entry as never);
+    openSessions.set('S1-new', entry);
     entry.session = { ...session, sessionId: 'S1-new' };
     app.cachedAllProjects = [];
     return card;
@@ -247,9 +255,9 @@ describe('the chips and the sizes of choices the page was not made for', () => {
   test('a choice no list offers is shown as it is', () => {
     demoSessions(1);
     ov.openSessionOverview();
-    const filters = ov.ensureOverviewPrefs().filters as unknown as { status: string; clis: string[] };
-    filters.status = 'bogus';
-    filters.clis = ['martian'];
+    const filters = ov.ensureOverviewPrefs().filters;
+    Reflect.set(filters, 'status', 'bogus');
+    Reflect.set(filters, 'clis', ['martian']);
     ov.renderSessionOverview();
     expect([...document.querySelectorAll('.ov-filter-chip')].map(chip => chip.firstChild?.textContent)).toEqual(['bogus', 'martian']);
   });
@@ -295,8 +303,8 @@ describe('keys that lead to nothing', () => {
     demoSessions(1);
     ov.openSessionOverview();
     ov.onOverviewPageReady();
-    const wrap = mocks.wrapShowSession.mock.calls.at(-1)?.[0] as (current: unknown) => (id: string | null) => unknown;
-    wrap(vi.fn())(null);
+    const wrap = must(vi.mocked(wrapShowSession).mock.calls.at(-1)?.[0], 'the wrapper of showSession');
+    wrap(vi.fn())(unchecked<string>(null));
     expect(ov.isSessionOverviewOpen()).toBe(false);
   });
 });

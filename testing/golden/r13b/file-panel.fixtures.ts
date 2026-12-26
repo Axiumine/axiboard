@@ -8,6 +8,8 @@
 // must match them.
 /// <reference lib="dom" />
 
+import { callPage, copyOf, editableView, element, evaluate, json, jsonOrNull, list, pageFunction } from '../read';
+
 type Win = Window & typeof globalThis & Record<string, unknown>;
 
 /** What the harness env gives (testing/golden/env.js, with the interactions). */
@@ -180,21 +182,17 @@ export async function playScenario(
 ): Promise<unknown[]> {
   const steps: unknown[] = [];
   const win = env.window;
-  const page = (code: string) => (win as unknown as { eval(code: string): unknown }).eval(code);
-  const log = () => (win.__log as unknown[]).splice(0);
+  const page = (code: string): unknown => evaluate(win, code);
+  const log = () => list(win.__log).splice(0);
   const storage = () => {
     const out: Record<string, string> = {};
     for (let i = 0; i < win.localStorage.length; i++) {
-      const key = win.localStorage.key(i) as string;
-      out[key] = win.localStorage.getItem(key) as string;
+      const key = String(win.localStorage.key(i));
+      out[key] = String(win.localStorage.getItem(key));
     }
     return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
   };
-  const fn = (name: string) => {
-    const f = win[name];
-    if (typeof f !== 'function') throw new Error(`fixtures: the page has no ${name}`);
-    return f as (...a: unknown[]) => unknown;
-  };
+  const fn = (name: string) => pageFunction(win, name);
   const h: Helpers = {
     env,
     async call(name, ...args) {
@@ -204,7 +202,7 @@ export async function playScenario(
     },
     start(name, ...args) { return Promise.resolve(fn(name)(...args)); },
     snap(label, extra) {
-      const area = env.document.getElementById('terminal-area') as HTMLElement;
+      const area = element(env.document.getElementById('terminal-area'));
       steps.push({
         label,
         // The tabs' class counts the EditorTabs made since the module loaded: a window of its own starts at 1.
@@ -217,13 +215,13 @@ export async function playScenario(
         extra: extra ?? null,
       });
     },
-    record(label, value) { steps.push({ label, value: JSON.parse(JSON.stringify(value ?? null)) }); },
+    record(label, value) { steps.push({ label, value: copyOf(value) }); },
     page,
     viewer(sessionId, filePath) {
       const panel = page(`(filePanelState.get(${JSON.stringify(sessionId)}).editors.find(${JSON.stringify(filePath)}) || {}).panel || null`);
-      return panel as Record<string, unknown> | null;
+      return jsonOrNull(panel);
     },
-    lastDiffView() { return page('__views[__views.length - 1]') as { edit(text: string): void }; },
+    lastDiffView() { return editableView(page('__views[__views.length - 1]')); },
     answer(method, result) { env.fake.setResult(method, result); },
   };
   await scenario.run(h);
@@ -269,7 +267,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       h.snap('main.js open');
       await h.call('openFileInPanel', 's1', '/proj/src/util.js', { line: 7, column: 3 });
       h.snap('util.js open, at 7:3');
-      (h.viewer('s1', '/proj/src/main.js') as { type(t: string): void }).type('main code edited');
+      callPage(json(h.viewer('s1', '/proj/src/main.js')), 'type', 'main code edited');
       await h.env.click('.editor-tab');
       h.snap('first tab clicked, main.js edited');
       const again = await h.call('openFileInPanel', 's1', '/proj/src/main.js', { line: 2 });
@@ -298,10 +296,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       await h.call('switchPanel', 's1');
       await h.env.emit('onMcpOpenFile', 's1', { filePath: '/proj/src/main.js', content: 'main from the CLI', line: 3, column: 2 });
       h.snap('opened by the CLI');
-      (h.viewer('s1', '/proj/src/main.js') as { type(t: string): void }).type('typed');
+      callPage(json(h.viewer('s1', '/proj/src/main.js')), 'type', 'typed');
       await h.env.emit('onMcpOpenFile', 's1', { filePath: '/proj/src/main.js', content: 'newer from the CLI', line: 9 });
       h.snap('opened again with unsaved text: kept, moved to the line');
-      (h.viewer('s1', '/proj/src/main.js') as { type(t: string): void }).type('main from the CLI');
+      callPage(json(h.viewer('s1', '/proj/src/main.js')), 'type', 'main from the CLI');
       await h.env.emit('onMcpOpenFile', 's1', { filePath: '/proj/src/main.js', content: 'newer from the CLI' });
       h.snap('opened again, saved: refilled');
       await h.env.emit('onMcpOpenFile', 's2', { filePath: '/other/notes.txt', content: 'notes' });

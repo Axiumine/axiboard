@@ -13,12 +13,13 @@
 // siblings.
 import { Fragment, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
-import { GitGraphAvatar, type GgAvatarSource } from './avatar';
+import { GitGraphAvatar } from './avatar';
 import { GitGraphCodeReviewControls } from './settings/CodeReviewControls';
-import type { SettingsState } from './settings/settings';
 import { gitGraphDraw, gitGraphHostStyle, gitGraphUndraw, useGgDraw } from './root';
+import { closestFrom, issueUrlOf } from './view-values';
 import { escapeAttr, escapeHtml } from './page-utils';
-import type { GgBody, GgProject, GgRepo, GgRow, GgState } from './types';
+import { present } from '../../../common/present';
+import type { GgApiResult, GgBody, GgCommitDetail, GgDetailsData, GgFileChange, GgOpenFile, GgProject, GgRepo, GgRow, GgState } from './types';
 import {
   gitGraphApi, gitGraphDetailsRepo, gitGraphDetailsView, gitGraphRepoName, gitGraphRowRepo,
 } from './state';
@@ -30,49 +31,13 @@ import {
   gitGraphFileStatusGlyph, gitGraphFormatFullDate, gitGraphIcon,
   gitGraphPlainHash, gitGraphRenderMarkdownInline, gitGraphRepoKey, gitGraphSignatureBadgeHtml, gitGraphSplitKey,
 } from './render';
-import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile, gitGraphCloseDiffHost, type GgOpenFile } from './file-view';
+import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile, gitGraphCloseDiffHost } from './file-view';
 import { GitChangesEmbedded } from '../git-changes/GitChangesView';
 
 /** escapeHtml(x) of the legacy: nothing for null and undefined, else the text of x. */
 const text = (value: unknown): string => (value == null ? '' : String(value));
 
 // --- Shapes of the record the panel shows ---
-
-export interface GgFileChange {
-  path: string;
-  oldPath?: string | null;
-  status?: string | null;
-  insertions?: number;
-  deletions?: number;
-  [key: string]: unknown;
-}
-
-export interface GgCommitDetail {
-  hash: string;
-  subject?: string;
-  body?: string;
-  parents?: string[];
-  authorName?: string;
-  authorEmail?: string;
-  authorDate?: string;
-  commitDate?: string;
-  committerName?: string;
-  signature?: unknown;
-  [key: string]: unknown;
-}
-
-export interface GgDetailsData {
-  mode?: string;
-  hash?: string;
-  kind?: string;
-  fromHash?: string;
-  toHash?: string;
-  repoPath?: string;
-  commit?: GgCommitDetail;
-  files?: GgFileChange[];
-  error?: string;
-  [key: string]: unknown;
-}
 
 export interface GgFileListOpts {
   fileViewType?: string;
@@ -100,10 +65,7 @@ interface GgIssueLinking {
   url?: string;
 }
 
-type GgConfigView = { repoConfig?: { showSignatureStatus?: unknown; issueLinking?: GgIssueLinking | null } | null; headHash?: string | null };
-type GgDetailsResult = { ok?: boolean; error?: string; commit?: GgCommitDetail; files?: GgFileChange[] } | null | undefined;
-
-const detailsOf = (state: GgState): GgDetailsData | null => state.detailsData as GgDetailsData | null;
+const detailsOf = (state: GgState): GgDetailsData | null => state.detailsData;
 
 // --- The file layout, opening and closing a record ---
 
@@ -118,8 +80,9 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
   if (!row) return;
   // The record of a row of a History of several repositories remembers its
   // repository; git is asked with the plain hash and that repository's HEAD.
-  const repo = gitGraphRowRepo(state, row.hash) as GgRepo;
-  const own = gitGraphSplitKey(row.hash).tag ? { repoPath: repo.path } : {};
+  const found = gitGraphRowRepo(state, row.hash);
+  const repoPath = (): string => present(found, 'repository of the row').path;
+  const own: { repoPath?: string } = gitGraphSplitKey(row.hash).tag ? { repoPath: repoPath() } : {};
   const request = ++state.detailsRequest;
   state.detailsData = { mode: 'single', hash: row.hash, kind: row.kind, ...own };
   state.fileViewType = gitGraphDefaultFileView(state);
@@ -138,13 +101,12 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
   state.detailsLoading = true;
   pageDeps.gitGraphHydrateCodeReviewForDetails(state);
   gitGraphPaintDetailsOnly(project, state, body);
-  const fetch = gitGraphApi('getGitGraphCommitDetail', project.id, repo.path, gitGraphPlainHash(row.hash)) as unknown as Promise<GgDetailsResult>;
-  fetch.then((result) => {
+  gitGraphApi('getGitGraphCommitDetail', project.id, repoPath(), gitGraphPlainHash(row.hash)).then((result: GgApiResult | null | undefined) => {
     if (request !== state.detailsRequest) return;
     state.detailsLoading = false;
     if (result && result.ok) {
       state.detailsData = { mode: 'single', hash: row.hash, kind: row.kind, ...own, commit: result.commit, files: result.files || [] };
-      if (result.commit && result.commit.authorEmail) gitGraphQueueAvatarFetch(project, state, body, result.commit.authorEmail, repo.path);
+      if (result.commit && result.commit.authorEmail) gitGraphQueueAvatarFetch(project, state, body, result.commit.authorEmail, repoPath());
     } else {
       state.detailsData = { mode: 'single', hash: row.hash, kind: row.kind, ...own, error: (result && result.error) || 'Could not load commit details.' };
     }
@@ -153,8 +115,8 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
 }
 
 export function gitGraphOpenComparison(project: GgProject, state: GgState, body: GgBody, fromHash: string, toHash: string): void {
-  const repo = gitGraphRowRepo(state, fromHash) as GgRepo;
-  const own = gitGraphSplitKey(fromHash).tag ? { repoPath: repo.path } : {};
+  const repo = present(gitGraphRowRepo(state, fromHash), 'repository of the row');
+  const own: { repoPath?: string } = gitGraphSplitKey(fromHash).tag ? { repoPath: repo.path } : {};
   const request = ++state.detailsRequest;
   state.uncommittedMaximized = false;
   state.detailsLoading = true;
@@ -168,8 +130,8 @@ export function gitGraphOpenComparison(project: GgProject, state: GgState, body:
   const from = gitGraphPlainHash(fromHash);
   const to = gitGraphPlainHash(toHash);
   const toArg = to === '#uncommitted' ? null : to;
-  (gitGraphApi('getGitGraphCompareDetail', project.id, repo.path, from === '#uncommitted' ? to : from, from === '#uncommitted' ? null : toArg) as unknown as Promise<GgDetailsResult>)
-    .then((result) => {
+  gitGraphApi('getGitGraphCompareDetail', project.id, repo.path, from === '#uncommitted' ? to : from, from === '#uncommitted' ? null : toArg)
+    .then((result: GgApiResult | null | undefined) => {
       if (request !== state.detailsRequest) return;
       state.detailsLoading = false;
       if (result && result.ok) state.detailsData = { mode: 'compare', fromHash, toHash, ...own, files: result.files || [] };
@@ -305,7 +267,7 @@ export function gitGraphOpenUncommittedWindow(project: GgProject, state: GgState
 function GgUncommittedPanel({ state, data }: { state: GgState; data: GgDetailsData }): ReactElement | null {
   const ctx = useGgDraw();
   if (!ctx) return null;
-  const repo = gitGraphRowRepo(state, data.hash as string) as GgRepo;
+  const repo = gitGraphRowRepo(state, String(data.hash));
   if (!repo || !repo.path) return null;
   const maximized = !!state.uncommittedMaximized;
   const repoName = gitGraphRepoName(state, repo.path);
@@ -326,7 +288,7 @@ function GgUncommittedPanel({ state, data }: { state: GgState; data: GgDetailsDa
             onClick={() => gitGraphCloseDetails(ctx.project, ctx.state, ctx.body)}>×</button>
         </span>
       </div>
-      <GitChangesEmbedded project={ctx.project as unknown as { id: string }} repoPath={repo.path} />
+      <GitChangesEmbedded project={ctx.project} repoPath={repo.path} />
     </div>
   );
 }
@@ -338,7 +300,7 @@ export function GgDetailsBody({ state }: { state: GgState }): ReactElement | nul
   if (data.mode === 'single' && data.kind === 'uncommitted') return <GgUncommittedPanel state={state} data={data} />;
   if (state.detailsLoading) return <GgLoading />;
   if (data.error) return <div className="gg-error-state">{text(data.error)}</div>;
-  const plain = (hash: unknown): string => String(gitGraphPlainHash(hash as string) || '').replace('#uncommitted', 'the working tree');
+  const plain = (hash: string | undefined): string => (gitGraphPlainHash(hash) || '').replace('#uncommitted', 'the working tree');
   const header = data.mode === 'compare'
     ? <div className="gg-details-header">Displaying all changes from <span className="mono">{plain(data.fromHash)}</span> to <span className="mono">{plain(data.toHash)}</span>.</div>
     : <GgSingleCommitHeader commit={data.commit} kind={data.kind} state={state} />;
@@ -354,13 +316,13 @@ export function GgDetailsBody({ state }: { state: GgState }): ReactElement | nul
         <div className="gg-details-files">
           <div className="gg-details-files-bar">
             <GgFileViewToggle fileViewType={state.fileViewType} />
-            <GitGraphCodeReviewControls state={state as unknown as SettingsState} />
+            <GitGraphCodeReviewControls state={state} />
           </div>
           <GgFileList
             files={files}
             opts={{
               fileViewType: state.fileViewType, compactFolders: state.compactFolders, collapsedFolders: state.collapsedFolders,
-              codeReview: state.codeReview as GgFileListOpts['codeReview'], lastViewedFilePath: state.lastViewedFilePath, openFilePath: openFile ? openFile.path : null,
+              codeReview: state.codeReview, lastViewedFilePath: state.lastViewedFilePath, openFilePath: openFile ? openFile.path : null,
             }}
           />
         </div>
@@ -375,7 +337,7 @@ export function GgDetailsBody({ state }: { state: GgState }): ReactElement | nul
 
 /** The file open in the record that is open now, or null. */
 export function gitGraphOpenFileFor(state: GgState): GgOpenFile | null {
-  const file = state.openFile as GgOpenFile | null;
+  const file = state.openFile;
   return file && file.detailsKey === gitGraphDetailsKey(state) ? file : null;
 }
 
@@ -456,7 +418,7 @@ export function GgLinkifiedSubject({ subject, issueLinking }: { subject: string;
   let m: RegExpExecArray | null;
   while ((m = re.exec(value))) {
     if (m[0] === '') { re.lastIndex += 1; continue; } // never loop forever on a zero-width match
-    const url = issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => (m![Number(n)] != null ? m![Number(n)] : ''));
+    const url = issueUrlOf(issueLinking.url, m);
     if (m.index > lastIndex) parts.push(value.slice(lastIndex, m.index));
     parts.push(<a key={parts.length} className="gg-link" data-gg-kind="link" href={url} target="_blank" rel="noopener" onContextMenu={linkMenu}>{m[0]}</a>);
     lastIndex = m.index + m[0].length;
@@ -482,7 +444,7 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
   };
   // The body's links are raw HTML (gitGraphLinkifyBody): their menu is heard here.
   const bodyMenu = (e: ReactMouseEvent<HTMLElement>) => {
-    const link = (e.target as Element).closest('[data-gg-kind="link"][href]');
+    const link = closestFrom(e.target, '[data-gg-kind="link"][href]');
     if (!link || !e.currentTarget.contains(link)) return;
     e.preventDefault();
     if (ctx) gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, link, { x: e.clientX, y: e.clientY });
@@ -496,10 +458,10 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
   const commitDate = gitGraphFormatFullDate(commit.commitDate);
   const bothDates = commit.authorDate !== commit.commitDate;
   // The repository the record is of: its config says about signatures, issues, avatars.
-  const view = state ? (gitGraphDetailsView(state) as GgConfigView | null) : null;
-  const avatarsOn = state && gitGraphAvatarsEnabled(state, view as unknown as Parameters<typeof gitGraphAvatarsEnabled>[1]);
+  const view = state ? gitGraphDetailsView(state) : null;
+  const avatarsOn = state && view && gitGraphAvatarsEnabled(state, view);
   const showSignature = view && view.repoConfig && view.repoConfig.showSignatureStatus;
-  const signatureHtml = showSignature ? gitGraphSignatureBadgeHtml(commit.signature as Parameters<typeof gitGraphSignatureBadgeHtml>[0]) : '';
+  const signatureHtml = showSignature ? gitGraphSignatureBadgeHtml(commit.signature) : '';
   const markdownOn = !state || state.markdownRendering !== false;
   const issueLinking = view && view.repoConfig && view.repoConfig.issueLinking;
   return (
@@ -509,7 +471,7 @@ export function GgSingleCommitHeader({ commit, kind, state }: { commit: GgCommit
       <div className="gg-detail-field"><span className="gg-detail-label">Parents:</span> {parentsContent}</div>
       <div className="gg-detail-field">
         <span className="gg-detail-label">Author:</span>{' '}
-        {avatarsOn ? <GitGraphAvatar email={commit.authorEmail} url={gitGraphAvatarUrlFor(state as GgState, commit.authorEmail)} size={18} source={state as unknown as GgAvatarSource} /> : null}
+        {avatarsOn ? <GitGraphAvatar email={commit.authorEmail} url={gitGraphAvatarUrlFor(state, commit.authorEmail)} size={18} source={state} /> : null}
         {text(commit.authorName)}{' <'}<a className="gg-link" href={`mailto:${text(commit.authorEmail)}`}>{text(commit.authorEmail)}</a>{'>'}
       </div>
       <div className="gg-detail-field">
@@ -541,7 +503,7 @@ export function gitGraphLinkifySubject(subject: string, issueLinking?: GgIssueLi
   let m: RegExpExecArray | null;
   while ((m = re.exec(value))) {
     if (m[0] === '') { re.lastIndex += 1; continue; } // never loop forever on a zero-width match
-    const url = issueLinking.url.replace(/\$([1-8])/g, (_, n: string) => (m![Number(n)] != null ? m![Number(n)] : ''));
+    const url = issueUrlOf(issueLinking.url, m);
     result += escapeHtml(value.slice(lastIndex, m.index));
     result += `<a class="gg-link" data-gg-kind="link" href="${escapeAttr(url)}" target="_blank" rel="noopener">${escapeHtml(m[0])}</a>`;
     lastIndex = m.index + m[0].length;
@@ -578,12 +540,12 @@ export function GgFileList({ files, opts }: { files: GgFileChange[]; opts: GgFil
   }
   const tree = pageDeps.buildGitChangeTree(files);
   const rows = pageDeps.gitTreeRows(tree, opts.collapsedFolders || new Set(), '');
-  const keys = uniqueKeys(rows.map(row => (row.kind === 'folder' ? `d:${row.key}` : `f:${(row.change as GgFileChange).path}`)));
+  const keys = uniqueKeys(rows.map(row => (row.kind === 'folder' ? `d:${row.key}` : `f:${row.change.path}`)));
   return (
     <div className="gg-file-tree">
       {rows.map((row, i) => (row.kind === 'folder'
         ? <GgFolderRow key={keys[i]} row={row} />
-        : <GgFileRow key={keys[i]} file={row.change as GgFileChange} opts={{ ...opts, name: row.name, depth: row.depth }} />))}
+        : <GgFileRow key={keys[i]} file={row.change} opts={{ ...opts, name: row.name, depth: row.depth }} />))}
     </div>
   );
 }
@@ -599,7 +561,7 @@ function uniqueKeys(names: string[]): string[] {
 }
 
 /** A custom property in an inline style, as `style="--depth:2"`. */
-const depthStyle = (depth: number): CSSProperties => ({ '--depth': depth } as CSSProperties);
+const depthStyle = (depth: number): CSSProperties & Record<'--depth', number> => ({ '--depth': depth });
 
 export function GgFolderRow({ row }: { row: GgTreeRow }): ReactElement {
   const ctx = useGgDraw();
@@ -629,11 +591,11 @@ export function GgFileRow({ file, opts = {} }: { file: GgFileChange; opts?: GgFi
   const reviewed = !!(codeReview && codeReview.reviewedPaths.has(file.path));
   const rowClass = (codeReview && !reviewed ? ' gg-file-unreviewed' : '') + (opts.openFilePath === file.path ? ' gg-file-row-open' : '');
   const eye = opts.lastViewedFilePath === file.path ? <span className="gg-file-eye" title="Most recently viewed">◉</span> : null;
-  const glyph = gitGraphFileStatusGlyph(file.status as string);
+  const glyph = gitGraphFileStatusGlyph(String(file.status));
   return (
     <div
       className={`gg-file-row${rowClass}`} data-gg-kind="file" data-gg-file-path={file.path} style={depthStyle(depth)}
-      onClick={() => { if (ctx) gitGraphOpenFileDiff(ctx.project, ctx.state, ctx.body, gitGraphDetailsRepo(ctx.state) as GgRepo, file.path); }}
+      onClick={() => { if (ctx) gitGraphOpenFileDiff(ctx.project, ctx.state, ctx.body, gitGraphDetailsRepo(ctx.state), file.path); }}
       onContextMenu={(e) => {
         e.preventDefault();
         if (ctx) gitGraphOpenContextMenu(ctx.project, ctx.state, ctx.body, e.currentTarget, { x: e.clientX, y: e.clientY });
@@ -691,11 +653,11 @@ export function gitGraphCloseDetails(project: GgProject, state: GgState, body: G
 
 /** A file clicked in the record, or "View Diff" / "View Diff with Working File"
  * from its menu: its diff opens in the record, under the commit's text. */
-export function gitGraphOpenFileDiff(project: GgProject, state: GgState, body: GgBody, repo: GgRepo, filePath: string, opts: { forceWorkingTree?: boolean } = {}): GgOpenFile | null {
+export function gitGraphOpenFileDiff(project: GgProject, state: GgState, body: GgBody, repo: GgRepo | null | undefined, filePath: string | null | undefined, opts: { forceWorkingTree?: boolean } = {}): GgOpenFile | null {
   return gitGraphOpenFileIn(project, state, body, repo, filePath, opts.forceWorkingTree ? 'working' : 'diff');
 }
 
 /** "View File at this Revision" (file-menu item): the file as it is in the record's commit, in the same place. */
-export function gitGraphViewFileAtRevision(project: GgProject, state: GgState, body: GgBody, repo: GgRepo, file: { path: string } | null | undefined): GgOpenFile | null {
+export function gitGraphViewFileAtRevision(project: GgProject, state: GgState, body: GgBody, repo: GgRepo, file: { path?: string } | null | undefined): GgOpenFile | null {
   return gitGraphOpenFileIn(project, state, body, repo, file && file.path, 'revision');
 }

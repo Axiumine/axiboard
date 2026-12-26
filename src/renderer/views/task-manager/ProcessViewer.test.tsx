@@ -32,6 +32,7 @@ const withReveal = vi.hoisted(() => vi.fn((_name: string, fn: () => void) => () 
 vi.mock('../sidebar/reveal', () => ({ withReveal }));
 
 import { mainWindowHost, ProcessViewerBody, setupProcessViewer } from './ProcessViewer';
+import { must } from '../../../../testing/must';
 
 const openOwners: ((owner: unknown) => void)[] = [];
 const off = vi.fn();
@@ -129,14 +130,14 @@ describe('setupProcessViewer', () => {
     document.getElementById('process-viewer')?.setAttribute('style', 'display: flex');
     const { controller, dispose } = setupProcessViewer();
     expect(controller.isOpen()).toBe(true);
-    (document.getElementById('process-viewer-close') as HTMLElement).click();
+    must(document.getElementById('process-viewer-close')).click();
     expect(document.getElementById('process-viewer')?.style.display).toBe('none');
     shell.sessionMap.set('a', { name: 'A' });
     openOwners[0]?.({ kind: 'session', id: 'a' });
     expect(shell.selectSession).toHaveBeenCalledWith({ name: 'A' });
     dispose();
     expect(off).toHaveBeenCalledOnce();
-    (document.getElementById('process-viewer-close') as HTMLElement).click();
+    must(document.getElementById('process-viewer-close')).click();
     expect(shell.reopenCoveredOverview).toHaveBeenCalledTimes(1);
   });
 

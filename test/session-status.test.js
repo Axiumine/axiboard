@@ -41,7 +41,7 @@ function harness() {
       onTerminalNotification: callback => { listeners.notice = callback; },
       onCliBusyState: callback => { listeners.busy = callback; },
       onCliSubagentState: callback => { listeners.subagent = callback; },
-      getSessionStates: async () => [],
+      onSessionContext: () => {}, onSessionQuiet: () => {}, getSessionStates: async () => [],
       onWindowVisibility: callback => { listeners.visibility = callback; },
       onRemoteViewing: callback => { listeners.remoteViewing = callback; },
       onRemoteMarkRead: callback => { listeners.remoteMarkRead = callback; },

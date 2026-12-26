@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A diff that git-ops.ts cut ends with a line that says so. The approver is told, and a job whose diff was cut never merges alone:
-// the reviewers did not read all of it.
+// A diff that git-ops.ts cut ends with a line that says so. The approver is told: the reviewers did
+// not read all of it in the diff, so it reads the rest in the worktree.
 
 const CUT_LINE = /\n\[diff cut at \d+ bytes]\n$/;
 

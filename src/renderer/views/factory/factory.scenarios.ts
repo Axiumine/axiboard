@@ -20,10 +20,9 @@ export function makeJob(patch: Partial<FactoryJobView> = {}): FactoryJobView {
 
 /** Puts a fake window.api in place with `api`'s functions; the returned function puts the old one back. */
 export function installApi(api: Record<string, unknown>): () => void {
-  const target = window as unknown as { api: unknown };
-  const before = target.api;
-  target.api = { openExternal: vi.fn(), ...api };
+  const before: unknown = Reflect.get(window, 'api');
+  Object.assign(window, { api: { openExternal: vi.fn(), ...api } });
   // jsdom has no scrollIntoView, which a composer calls when it opens.
   Element.prototype.scrollIntoView = vi.fn();
-  return () => { target.api = before; };
+  return () => { Object.assign(window, { api: before }); };
 }

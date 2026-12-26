@@ -1,33 +1,42 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // window-restore.js — the windows of their own (the Task Manager, Stats, a
-// project's tab) that were open when Axiboard closed, as a list kept in
-// the settings, and that list read back at the next start to open them again
-// where they were.
+// project's tab, a session) that were open when Axiboard closed, as a list kept
+// in the settings, and that list read back at the next start to open them again
+// where they were. A session's window comes back only when one of its sessions
+// still runs (herdr-core kept it): none is started for it.
 import type { BrowserWindow } from 'electron';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 export const MAX_WINDOWS = 24;
 
 interface Bounds { x: number; y: number; width: number; height: number }
-/** A window as kept in the settings: a tool window by kind, a project window by project and tab. */
+/** A window as kept in the settings: a tool window by kind, a project window by project and tab, a session's by its scope and sessions. */
 export interface SavedWindow {
   kind: string;
   projectId?: string;
   tab?: string;
+  scope?: string;
+  sessionIds?: string[];
   bounds?: Bounds | null;
 }
+/** An open session window: the name its panes' layout is kept under (`window:<scope>`), and its sessions. */
+export interface OpenSessionWindow { win: WindowLike; scope: string; sessionIds: string[] }
 type WindowLike = Pick<BrowserWindow, 'isDestroyed' | 'isMinimized' | 'getNormalBounds' | 'getBounds'>;
 /** What `windowsToRestore` returns: the entry as it can be opened again. */
 interface WindowToRestore {
   kind: string;
   projectId?: string;
   tab?: string;
+  scope?: string;
+  sessionIds?: string[];
   bounds?: Bounds;
 }
 interface RestoreRules {
   toolKinds: ReadonlySet<string>;
   projectTabs: ReadonlySet<unknown>;
   projectExists: (projectId: string) => unknown;
+  sessionRuns: (sessionId: string) => boolean;
 }
 
 function boundsOf(win: WindowLike): Bounds | null {
@@ -41,12 +50,13 @@ function boundsOf(win: WindowLike): Bounds | null {
 
 /**
  * The open windows as the list to keep: tool windows by kind, project
- * windows by project and tab (`${projectId}\n${tab}` keys), each with its
- * place and size.
+ * windows by project and tab (`${projectId}\n${tab}` keys), session windows
+ * by their sessions, each with its place and size.
  */
 export function describeOpenWindows(
   toolWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined,
   projectWindows: Iterable<[string, WindowLike | null | undefined]> | null | undefined,
+  sessionWindows: readonly OpenSessionWindow[] = [],
 ): SavedWindow[] {
   const list: SavedWindow[] = [];
   for (const [kind, win] of toolWindows || []) {
@@ -58,54 +68,68 @@ export function describeOpenWindows(
     const [projectId, tab] = String(key).split('\n');
     list.push({ kind: 'project', projectId, tab, bounds: boundsOf(win) });
   }
+  for (const { win, scope, sessionIds } of sessionWindows) list.push({ kind: 'session', scope, sessionIds, bounds: boundsOf(win) });
   return list.slice(0, MAX_WINDOWS);
 }
 
 /** Tabs that became views of another one, in a list kept by an older Axiboard: GitLab is in the Git tab. */
 const MOVED_TABS: Readonly<Record<string, string>> = { gitlab: 'git' };
 
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
+
 function cleanBounds(bounds: unknown): Bounds | null {
-  if (!bounds || typeof bounds !== 'object') return null;
-  const { x, y, width, height } = bounds as Record<string, number>;
-  if (![x, y, width, height].every(Number.isFinite)) return null;
+  const { x, y, width, height } = fieldsOf(bounds);
+  if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(width) || !isFiniteNumber(height)) return null;
   if (width < 100 || height < 100 || width > 20000 || height > 20000) return null;
   return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
 }
 
+const isShortId = (value: unknown): value is string => typeof value === 'string' && value !== '' && value.length <= 200;
+
+/** A project's window: of a known tab, of a project that still exists. */
+function projectWindow(entry: Partial<SavedWindow>, { projectTabs, projectExists }: RestoreRules): WindowToRestore | null {
+  const { projectId } = entry;
+  const tab = entry.tab && (MOVED_TABS[entry.tab] ?? entry.tab);
+  if (!isShortId(projectId) || !projectTabs.has(tab)) return null;
+  try {
+    return projectExists(projectId) ? { kind: 'project', projectId, tab } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A session's window, with those of its sessions that still run; none when they all ended. */
+function sessionWindow({ scope, sessionIds }: Partial<SavedWindow>, { sessionRuns }: RestoreRules): WindowToRestore | null {
+  if (!isShortId(scope) || !isList(sessionIds)) return null;
+  const running = sessionIds.filter(isShortId).filter(sessionRuns);
+  return running.length ? { kind: 'session', scope, sessionIds: running } : null;
+}
+
+function windowToRestore(entry: Partial<SavedWindow>, rules: RestoreRules): WindowToRestore | null {
+  if (entry.kind === 'project') return projectWindow(entry, rules);
+  if (entry.kind === 'session') return sessionWindow(entry, rules);
+  return typeof entry.kind === 'string' && rules.toolKinds.has(entry.kind) ? { kind: entry.kind } : null;
+}
+
 /**
  * The saved list, keeping only what can be opened again: a tool window of a
- * known kind, a project window of a known tab whose project still exists;
- * each once. Bounds that make no sense are dropped (the window then opens
- * where its kind last was).
+ * known kind, a project window of a known tab whose project still exists, a
+ * session window with a session that still runs; each once. Bounds that make
+ * no sense are dropped (the window then opens where its kind last was).
  */
-export function windowsToRestore(saved: unknown, { toolKinds, projectTabs, projectExists }: RestoreRules): WindowToRestore[] {
+export function windowsToRestore(saved: unknown, rules: RestoreRules): WindowToRestore[] {
   if (!Array.isArray(saved)) return [];
   const seen = new Set<string>();
   const out: WindowToRestore[] = [];
   for (const entry of saved as Partial<SavedWindow>[]) {
     if (!entry || typeof entry !== 'object' || out.length >= MAX_WINDOWS) continue;
-    let key: string;
-    let item: WindowToRestore;
-    if (entry.kind === 'project') {
-      const { projectId } = entry;
-      const tab = entry.tab && (MOVED_TABS[entry.tab] ?? entry.tab);
-      if (typeof projectId !== 'string' || !projectId || projectId.length > 200) continue;
-      if (!projectTabs.has(tab)) continue;
-      let exists = false;
-      try { exists = !!projectExists(projectId); } catch {}
-      if (!exists) continue;
-      key = `project\n${projectId}\n${tab}`;
-      item = { kind: 'project', projectId, tab };
-    } else {
-      if (typeof entry.kind !== 'string' || !toolKinds.has(entry.kind)) continue;
-      key = entry.kind;
-      item = { kind: entry.kind };
-    }
+    const item = windowToRestore(entry, rules);
+    if (!item) continue;
+    const key = [item.kind, item.projectId, item.tab, item.scope].join('\n');
     if (seen.has(key)) continue;
     seen.add(key);
     const bounds = cleanBounds(entry.bounds);
-    if (bounds) item.bounds = bounds;
-    out.push(item);
+    out.push(bounds ? { ...item, bounds } : item);
   }
   return out;
 }

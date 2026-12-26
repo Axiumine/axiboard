@@ -52,8 +52,8 @@ export function unparkFileViewer(slot: Element): void {
 }
 
 /** The viewer kept out of a panel is not put back: it goes. */
-export function dropKeptFileView(state: { keptFileView: unknown }): void {
-  const kept = state.keptFileView as { host: Element } | null;
+export function dropKeptFileView(state: { keptFileView: { host: Element } | null }): void {
+  const kept = state.keptFileView;
   if (kept) releaseFileViewer(kept.host);
   state.keptFileView = null;
 }

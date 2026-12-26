@@ -3,14 +3,15 @@
 // What the tab gives the run page to ask of it (the RunHost of wired.tsx), called one by one with the page standing
 // in for RunView; the readings of the pages' hooks; and the workflow file under a run, before its run is read.
 // Run: npx vitest run src/renderer/views/actions/wired.host.coverage.test.tsx
-import { must } from '../../../../testing/must';
-import { callArg } from '../../../../testing/must';
+import { callArg, callsOf, must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 import * as React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit } from '../../../../testing/actions-coverage-kit';
 import type { Kit } from '../../../../testing/actions-coverage-kit';
 import { ActionsTabController, actRepoData, resetActionsTabState } from './tab/controller';
+import { kept } from './kept';
 import type { RepoData } from './tab/types';
 import type { RunAnswer, RunHost, RunViewProps } from './run/types';
 import { ACTIONS_HOOKS, WiredActionsTab, renderActionsPage } from './wired';
@@ -25,8 +26,8 @@ vi.mock('./run/RunView', () => ({
 let kit: Kit;
 let controller: ActionsTabController;
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
-const data = (): RepoData => (controller.current() as NonNullable<ReturnType<ActionsTabController['current']>>).data;
-const host = (): RunHost => (shown.props as RunViewProps).host;
+const data = (): RepoData => must(controller.current(), 'the repository').data;
+const host = (): RunHost => must(shown.props, 'the run page').host;
 const RUN = { id: 900, number: 42, title: 'Fix', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success', sha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678', url: 'https://github.com/acme/widgets/actions/runs/900' };
 const answer = (extra: Partial<RunAnswer> = {}): RunAnswer => ({ ok: true, run: RUN, jobs: [], workflow: { jobs: [] }, ...extra });
 
@@ -36,7 +37,7 @@ async function openRun(tab = 'summary') {
   const ref = React.createRef<ActionsTabController>();
   render(<WiredActionsTab project={PROJECT} body={document.body} controllerRef={ref} />);
   await settle();
-  controller = ref.current as ActionsTabController;
+  controller = must(ref.current, 'the controller');
   act(() => { controller.go({ kind: 'run', runId: 900, attempt: null, tab }); });
   await settle();
 }
@@ -129,13 +130,13 @@ describe('the host of the run page', () => {
     await openRun();
     act(() => { host().rerunDialog?.(RUN, { failedOnly: true }); });
     expect(document.querySelector('.gg-dialog-overlay')).not.toBeNull();
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     host().retry?.();
-    expect(kit.api.getActionsWorkflows.mock.calls).toHaveLength(before + 1);
-    const runs = kit.api.getActionsRuns.mock.calls.length;
+    expect(callsOf(kit.api.getActionsWorkflows)).toHaveLength(before + 1);
+    const runs = callsOf(kit.api.getActionsRuns).length;
     host().refreshSoon?.();
     await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
-    expect(kit.api.getActionsRuns.mock.calls.length).toBeGreaterThanOrEqual(runs);
+    expect(callsOf(kit.api.getActionsRuns).length).toBeGreaterThanOrEqual(runs);
   });
 
   test('a run that was read on the workflow tab asks for its file, other readings only for the next poll', async () => {
@@ -169,7 +170,7 @@ describe('the pages without the tab around them', () => {
     loneData.page = { kind: 'runners' };
     view.rerender(<>{renderActionsPage(lone, loneData)}</>);
     await settle();
-    expect((loneData.extra.get('manage') as { host: { repoPath: string } }).host.repoPath).toBe('');
+    expect(must(kept(loneData.extra, 'manage'), 'the Management controller').host.repoPath).toBe('');
   });
 
   test('a manage page that is not the page of the data starts on the caches', async () => {
@@ -188,7 +189,7 @@ describe('the pages without the tab around them', () => {
       const el = document.createElement('button');
       el.dataset.act = 'open-job';
       el.dataset.id = id;
-      ACTIONS_HOOKS.click?.(controller, el, {} as React.MouseEvent);
+      ACTIONS_HOOKS.click?.(controller, el, partly<React.MouseEvent>({}));
     };
     data().extra.set('job:7', { data: { job: job(7) } });
     data().extra.set('run:1@', { data: null });

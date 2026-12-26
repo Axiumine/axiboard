@@ -383,10 +383,10 @@ test('a client that goes away before the end of its body is forgotten', async ()
   const lease = await server.lease('g');
   const target = new URL(lease.url);
   await new Promise((resolve) => {
-    const req = http.request({ host: target.hostname, port: target.port, path: target.pathname, method: 'POST', agent: false, headers: { Authorization: `Bearer ${lease.token}`, 'Content-Length': '100' } });
+    const req = http.request({ host: target.hostname, port: target.port, path: target.pathname, method: 'POST', agent: false, headers: { Authorization: `Bearer ${lease.token}`, 'Content-Length': '100', Expect: '100-continue' } });
     req.on('error', resolve);
-    req.write('{"jsonrpc"');
-    setTimeout(() => req.destroy(), 20);
+    // The server says to go on only once it is reading the body: leaving then, never sooner, however slow the computer is.
+    req.on('continue', () => req.write('{"jsonrpc"', () => req.destroy()));
   });
   assert.equal((await rpc(lease, 'ping')).status, 200, 'the server is fine');
 });

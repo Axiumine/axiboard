@@ -13,6 +13,10 @@
 // sides: on the legacy side its members become window globals, on the twin side it is the
 // environment the helpers are built over. Made-up demo data only.
 /// <reference lib="dom" />
+import { need } from '../../need-value';
+import type { Consts, Driver, Scenario, Started, World } from './helpers-types';
+import { dataOf, element, isIterable, isNodeLike, json, jsonList, jsonOrNull } from '../read';
+import { fieldsIn } from '../../../src/common/unknown-values';
 
 export const NOW = Date.UTC(2026, 0, 1, 12);
 export const HOME = '/work/demo';
@@ -21,43 +25,8 @@ const HOUR = 3_600_000;
 type Json = Record<string, unknown>;
 
 /** The page both sides run in: the two elements projects-view.js looks up when it loads. */
+export type { Consts, Driver, Scenario, Started, World };
 export const PAGE_BODY = '<div id="project-viewer"></div><div id="main"></div>';
-
-export interface Consts {
-  projectsUi: Json & { navigationByProject: Map<string, Json> };
-  PICONS: Record<string, (size?: number) => string>;
-  PROJECT_WORKSPACE_TABS: Set<string>;
-  PLAN_TABS: Set<string>;
-  GROUP_STATE_ORDER: string[];
-  GROUP_STATE_LABEL: Record<string, string>;
-  PROJECT_DOT_STATES: string[];
-}
-
-export interface World {
-  effects: unknown[];
-  /** Names of optional members that are absent (a `typeof x === 'function'` guard sees undefined). */
-  omit: Set<string>;
-  running: Set<string>;
-  stopped: Set<string>;
-  dismissible: Set<string>;
-  woke: Set<string>;
-  schedules: Record<string, Array<{ enabled?: boolean }>>;
-  cachedProjectTree: Json | null | undefined;
-  cachedProjectTreeAll: Json | null | undefined;
-  showArchived: boolean;
-  searchMatchIds: Set<string> | null;
-  activeSessionId: string | null;
-  activePtyIds: Set<string>;
-  attentionSessions: Set<string> | undefined;
-  responseReadySessions: Set<string> | undefined;
-  sessionBusyState: Map<string, boolean> | undefined;
-  sessionSubagentState: Map<string, boolean> | undefined;
-  openSessions: Map<string, { session?: Json }> | undefined;
-  tasksByPath: Map<string, Json>;
-  sidebarBridge: unknown;
-  sessionMap: Map<string, Json>;
-  [member: string]: unknown;
-}
 
 /** The names of the World that are page globals the helpers read (all but the knobs and the effects log). */
 export const GLOBAL_NAMES = [
@@ -72,51 +41,23 @@ export const GLOBAL_NAMES = [
 ] as const;
 const OPTIONAL = new Set(['noteScreen', 'stoppedSessionShown', 'schedulesForProject', 'scheduleChipHtml', 'refreshSessionsBar', 'isDismissibleSession', 'renderJsonlText']);
 
-export interface Started { done: Promise<unknown> }
-
-export interface Driver {
-  world: World;
-  document: Document;
-  /** What the legacy file declared with const: its state and constants. */
-  consts: Consts;
-  /** A helper by its global name; the result once it settled. */
-  call(fn: string, ...args: unknown[]): Promise<unknown>;
-  /** A synchronous call, no waiting. */
-  callSync(fn: string, ...args: unknown[]): unknown;
-  /** Dispatch a DOM event on an element, then let promises settle. */
-  fire(el: Element, type: string, init?: Json): Promise<void>;
-  click(el: Element): Promise<void>;
-  tick(ms: number): Promise<void>;
-  settle(): Promise<void>;
-  setPlatform(platform: string): void;
-  html(node: Node | null): unknown;
-  storage(): { local: Record<string, string>; session: Record<string, string> };
-  snap(label: string, extra?: unknown): void;
-}
-
-export interface Scenario {
-  results?: Record<string, unknown>;
-  localStorage?: Record<string, string>;
-  sessionStorage?: Record<string, string>;
-  run(d: Driver): Promise<void>;
-}
-
 /** A JSON form of anything a scenario returns: nodes by name, functions as '[fn]', Maps and Sets as arrays. */
 export function plainValue(value: unknown): unknown {
   return JSON.parse(JSON.stringify(value, (_key, v: unknown) => {
     if (typeof v === 'function') return '[fn]';
     // Maps and Sets made inside the jsdom window are of another realm: test the tag, not instanceof.
-    const tag = v && typeof v === 'object' ? Object.prototype.toString.call(v) : '';
-    if (tag === '[object Map]') return [...(v as Map<unknown, unknown>)];
-    if (tag === '[object Set]') return [...(v as Set<unknown>)];
-    if (v && typeof v === 'object' && typeof (v as Node).nodeType === 'number') return nodeName(v as Element);
+    const tag = v && typeof v === 'object' ? ({}).toString.call(v) : '';
+    if ((tag === '[object Map]' || tag === '[object Set]') && isIterable(v)) return Array.from(v);
+    if (isNodeLike(v)) return nodeName(v);
     return v;
   }) ?? 'null');
 }
 
+const isPageElement = (value: unknown): value is Element => isNodeLike(value) && value instanceof Object && 'localName' in value;
+
 /** An element as a short name: tag, id, classes, session id. */
 export function nodeName(el: Element): string {
-  const data = (el as HTMLElement).dataset || {};
+  const data = dataOf(el);
   const named = data.sessionId || data.projectId || data.trackKey;
   return `[${el.localName}${el.id ? `#${el.id}` : ''}${el.className && typeof el.className === 'string' ? `.${el.className.split(/\s+/).join('.')}` : ''}${named ? ` ${named}` : ''}]`;
 }
@@ -159,12 +100,12 @@ export function demoTree(): { projects: Json[] } {
 
 /** The same tree without its archived sessions, as objects of their own (app.js keeps two). */
 function workingTree(all: { projects: Json[] }): { projects: Json[] } {
-  const live = (list: unknown): Json[] => (list as Json[]).filter((s) => !s.archived).map((s) => ({ ...s }));
+  const live = (list: unknown): Json[] => jsonList(list).filter((s) => !s.archived).map((s) => ({ ...s }));
   return {
     projects: all.projects.map((p) => ({
       ...p,
       sessions: live(p.sessions),
-      ...(p.tracks ? { tracks: (p.tracks as Json[]).map((t) => ({ ...t, sessions: live(t.sessions) })) } : {}),
+      ...(p.tracks ? { tracks: jsonList(p.tracks).map((t) => ({ ...t, sessions: live(t.sessions) })) } : {}),
     })),
   };
 }
@@ -175,10 +116,10 @@ export function createWorld(document: Document): World {
   const record = (entry: Json): void => { effects.push(entry); };
   const all = demoTree();
   const sessionMap = new Map<string, Json>();
-  const collect = (list: Json[]): void => { for (const s of list) sessionMap.set(s.sessionId as string, s); };
+  const collect = (list: Json[]): void => { for (const s of list) sessionMap.set(String(s.sessionId), s); };
   for (const p of all.projects) {
-    collect(p.sessions as Json[]);
-    for (const t of (p.tracks as Json[] | undefined) || []) collect(t.sessions as Json[]);
+    collect(jsonList(p.sessions));
+    for (const t of jsonList(p.tracks || [])) collect(jsonList(t.sessions));
   }
   const world: World = {
     effects,
@@ -207,14 +148,14 @@ export function createWorld(document: Document): World {
     stoppedSessionShown: (id: string) => world.stopped.has(id),
     showStoppedSession: (s: Json) => record({ showStoppedSession: s.sessionId }),
     showSession: (id: string) => record({ showSession: id }),
-    schedulesForProject: (p: Json) => world.schedules[p.id as string] || [],
+    schedulesForProject: (p: Json) => world.schedules[String(p.id)] || [],
     scheduleChipHtml: (s: Json) => `<span class="sched-chip">${String(s.scheduleId)}</span>`,
     resolveDefaultSessionOptions: async (target: Json) => { record({ resolveDefaultSessionOptions: target }); return { runtime: 'claude', permissionMode: 'default' }; },
     launchNewSession: (target: Json, options: Json) => record({ launchNewSession: { target, options } }),
-    showNewSessionMenu: (p: Json, t: Json | null, anchor: unknown) => record({ showNewSessionMenu: { project: p.id, track: t ? t.id : null, anchor: anchor instanceof Object && 'localName' in anchor ? nodeName(anchor as Element) : anchor } }),
+    showNewSessionMenu: (p: Json, t: Json | null, anchor: unknown) => record({ showNewSessionMenu: { project: p.id, track: t ? t.id : null, anchor: isPageElement(anchor) ? nodeName(anchor) : anchor } }),
     isSessionRunning: (id: string) => world.running.has(id),
-    sessionEventTime: (s: Json) => (s.eventTime ?? s.modified ?? 0) as number,
-    projectWokeAt: (p: Json) => world.woke.has(p.id as string),
+    sessionEventTime: (s: Json) => Number(s.eventTime ?? s.modified ?? 0),
+    projectWokeAt: (p: Json) => world.woke.has(String(p.id)),
     syncProjectSide: (row: Element, p: Json, state: string) => record({ syncProjectSide: [nodeName(row), p.id, state] }),
     applyProjectSubline: (row: Element, p: Json) => record({ applyProjectSubline: [nodeName(row), p.id] }),
     refreshProjectDrawers: () => record({ refreshProjectDrawers: true }),
@@ -246,21 +187,23 @@ export function createWorld(document: Document): World {
   return world;
 }
 
-const project = (id: string, world: World): Json => (world.cachedProjectTreeAll!.projects as Json[]).find((p) => p.id === id)!;
-const track = (p: Json, id: string): Json => (p.tracks as Json[]).find((t) => t.id === id)!;
+const project = (id: string, world: World): Json => need(jsonList(need(world.cachedProjectTreeAll).projects).find((p) => p.id === id), `project ${id}`);
+const track = (p: Json, id: string): Json => need(jsonList(p.tracks).find((t) => t.id === id), `track ${id}`);
+const session = (world: World, id: string): Json => need(world.sessionMap.get(id), `session ${id}`);
+const firstSession = (tree: Json): Json => need(jsonList(need(jsonList(tree.projects)[0], 'a project').sessions)[0], 'a session');
 
 /** A row of a session in the demo, in the document, ready for the hover scenarios. */
 function hoverable(d: Driver, row: HTMLElement, hover: { on: boolean }): void {
   const matches = row.matches.bind(row);
-  row.matches = ((sel: string) => (sel === ':hover' ? hover.on : matches(sel))) as typeof row.matches;
+  Object.assign(row, { matches: (sel: string) => (sel === ':hover' ? hover.on : matches(sel)) });
   d.document.body.appendChild(row);
 }
 const rectOf = (row: Element, rect: { left: number; top: number; width: number; height: number }): void => {
-  (row as HTMLElement).getBoundingClientRect = () => ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON() { return rect; } }) as DOMRect;
+  row.getBoundingClientRect = () => ({ ...rect, right: rect.left + rect.width, bottom: rect.top + rect.height, x: rect.left, y: rect.top, toJSON() { return rect; } });
 };
 const stubPreview = (d: Driver, sizes: { offsetHeight?: number; scrollHeight?: number; clientHeight?: number }): void => {
-  const el = d.document.querySelector('.session-turn-preview') as HTMLElement;
-  const text = el.querySelector('.session-turn-preview-text') as HTMLElement;
+  const el = element(d.document.querySelector('.session-turn-preview'));
+  const text = element(el.querySelector('.session-turn-preview-text'));
   if (sizes.offsetHeight !== undefined) Object.defineProperty(el, 'offsetHeight', { value: sizes.offsetHeight, configurable: true });
   if (sizes.scrollHeight !== undefined) Object.defineProperty(text, 'scrollHeight', { value: sizes.scrollHeight, configurable: true });
   if (sizes.clientHeight !== undefined) Object.defineProperty(text, 'clientHeight', { value: sizes.clientHeight, configurable: true });
@@ -347,9 +290,9 @@ export const SCENARIOS: Record<string, Scenario> = {
   'nav-tab-session': {
     async run(d) {
       const p1 = project('p1', d.world);
-      const s1 = d.world.sessionMap.get('s1')!;
+      const s1 = session(d.world, 's1');
       const ask = async (label: string): Promise<void> => {
-        const found = (await d.call('projectTabSession', p1)) as Json | null;
+        const found = jsonOrNull(await d.call('projectTabSession', p1));
         d.snap(label, { found: found ? found.sessionId : null, tab: await d.call('sessionTabState', p1) });
       };
       await ask('nothing remembered');
@@ -373,7 +316,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.world.stopped.add('s6');
       await ask('a session of another project');
       await d.call('showTabSession', s1);
-      await d.call('showTabSession', d.world.sessionMap.get('s3')!);
+      await d.call('showTabSession', session(d.world, 's3'));
       d.world.omit.add('stoppedSessionShown');
       await d.call('showTabSession', s1);
       d.snap('shown');
@@ -410,7 +353,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'tree-current': {
     async run(d) {
       const ui = d.consts.projectsUi as Json;
-      const ids = (tree: unknown): unknown => ((tree as { projects: Json[] } | null | undefined)?.projects || []).map((p) => `${p.id}:${(p.sessions as Json[]).length}`);
+      const ids = (tree: unknown): unknown => jsonList(fieldsIn(tree).projects || []).map((p) => `${String(p.id)}:${jsonList(p.sessions).length}`);
       d.snap('working', { tree: ids(await d.call('currentProjectTree')) });
       d.world.searchMatchIds = new Set(['s1']);
       d.snap('searching', { tree: ids(await d.call('currentProjectTree')) });
@@ -419,14 +362,14 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('archived shown', { tree: ids(await d.call('currentProjectTree')) });
       d.snap('find', {
         none: await d.call('findTreeProject', null),
-        p1: ((await d.call('findTreeProject', 'p1')) as Json).name,
-        p2: ((await d.call('findTreeProject', 'p2')) as Json).name,
+        p1: (json(await d.call('findTreeProject', 'p1'))).name,
+        p2: (json(await d.call('findTreeProject', 'p2'))).name,
         missing: await d.call('findTreeProject', 'nope'),
       });
       d.world.cachedProjectTree = undefined;
-      d.snap('only the full tree', { p3: ((await d.call('findTreeProject', 'p3')) as Json).name });
+      d.snap('only the full tree', { p3: (json(await d.call('findTreeProject', 'p3'))).name });
       ui.selectedProjectId = 'p2';
-      d.snap('selected', { name: ((await d.call('selectedProject')) as Json).name });
+      d.snap('selected', { name: (json(await d.call('selectedProject'))).name });
       ui.selectedProjectId = 'gone';
       d.snap('selected gone', { value: await d.call('selectedProject') });
     },
@@ -434,8 +377,8 @@ export const SCENARIOS: Record<string, Scenario> = {
   'tree-sessions': {
     async run(d) {
       const p1 = project('p1', d.world);
-      const ids = (list: unknown): string[] => (list as Json[]).map((s) => s.sessionId as string);
-      d.world.sessionMap.get('s5')!.eventTime = NOW;
+      const ids = (list: unknown): string[] => jsonList(list).map((s) => String(s.sessionId));
+      session(d.world, 's5').eventTime = NOW;
       d.snap('archived', {
         all: ids(await d.call('archivedSessionsOf', p1)),
         general: ids(await d.call('archivedSessionsOf', p1, 'general')),
@@ -455,18 +398,18 @@ export const SCENARIOS: Record<string, Scenario> = {
   'tree-archived-section': {
     async run(d) {
       const p1 = project('p1', d.world);
-      const sessions = (await d.call('archivedSessionsOf', p1)) as Json[];
-      const closed = (await d.call('buildArchivedSection', p1, sessions, 'pane:p1', { showTrack: true, rowClass: 'pane-session archived' })) as HTMLElement;
+      const sessions = jsonList(await d.call('archivedSessionsOf', p1));
+      const closed = element(await d.call('buildArchivedSection', p1, sessions, 'pane:p1', { showTrack: true, rowClass: 'pane-session archived' }));
       d.document.body.appendChild(closed);
       d.snap('closed', { html: d.html(closed) });
-      await d.click(closed.querySelector('.archived-toggle')!);
+      await d.click(need(closed.querySelector('.archived-toggle')));
       d.snap('clicked open', { storage: d.storage(), ui: plainValue((d.consts.projectsUi as Json).archivedOpen) });
-      const open = (await d.call('buildArchivedSection', p1, sessions, 'pane:p1', { showTrack: false, rowClass: 'tcard-session' })) as HTMLElement;
+      const open = element(await d.call('buildArchivedSection', p1, sessions, 'pane:p1', { showTrack: false, rowClass: 'tcard-session' }));
       d.document.body.appendChild(open);
       d.snap('open', { html: d.html(open) });
-      await d.click(open.querySelector('.archived-toggle')!);
+      await d.click(need(open.querySelector('.archived-toggle')));
       d.snap('clicked closed', { storage: d.storage(), ui: plainValue((d.consts.projectsUi as Json).archivedOpen) });
-      const empty = (await d.call('buildArchivedSection', p1, [], 'pane:none', {})) as HTMLElement;
+      const empty = element(await d.call('buildArchivedSection', p1, [], 'pane:none', {}));
       d.snap('empty', { html: d.html(empty) });
     },
   },
@@ -501,8 +444,8 @@ export const SCENARIOS: Record<string, Scenario> = {
         ],
       });
       const owner = async (session: unknown): Promise<unknown> => {
-        const found = (await d.call('projectForSession', session)) as { project: Json; byCwd: boolean } | null;
-        return found ? { project: found.project.id, byCwd: found.byCwd } : null;
+        const found = jsonOrNull(await d.call('projectForSession', session));
+        return found ? { project: json(found.project).id, byCwd: found.byCwd } : null;
       };
       d.snap('owner', {
         none: await owner(null),
@@ -515,16 +458,16 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'tree-mutations': {
     async run(d) {
-      const names = (tree: unknown): unknown => ((tree as { projects: Json[] }).projects).map((p) => ({
-        id: p.id, sessions: (p.sessions as Json[]).map((s) => s.sessionId),
-        tracks: ((p.tracks as Json[] | undefined) || []).map((t) => [t.id, (t.sessions as Json[]).map((s) => s.sessionId)]),
+      const names = (tree: unknown): unknown => jsonList(json(tree).projects).map((p) => ({
+        id: p.id, sessions: jsonList(p.sessions).map((s) => s.sessionId),
+        tracks: jsonList(p.tracks || []).map((t) => [t.id, jsonList(t.sessions).map((s) => s.sessionId)]),
       }));
-      const working = d.world.cachedProjectTree as { projects: Json[] };
-      const before = (working.projects[0].sessions as Json[])[0];
-      d.world.sessionMap.get('s1')!.name = 'Fix login (renamed)';
+      const working = json(d.world.cachedProjectTree);
+      const before = firstSession(working);
+      session(d.world, 's1').name = 'Fix login (renamed)';
       d.world.sessionMap.delete('s6');
       await d.callSync('dedupTree', working);
-      const after = (working.projects[0].sessions as Json[])[0];
+      const after = firstSession(working);
       d.snap('dedup', {
         merged: after.name, sameObject: after === d.world.sessionMap.get('s1'), replaced: before !== after,
         addedToMap: d.world.sessionMap.has('s6'), tree: names(working),
@@ -647,12 +590,12 @@ export const SCENARIOS: Record<string, Scenario> = {
   // --- archiving ---
   'archive-toggle': {
     async run(d) {
-      const live = d.world.sessionMap.get('s1')!;
+      const live = session(d.world, 's1');
       await d.call('toggleArchiveSession', live);
       d.snap('archived a live session', { archived: live.archived });
       await d.call('toggleArchiveSession', live);
       d.snap('unarchived', { archived: live.archived });
-      const idle = d.world.sessionMap.get('s3')!;
+      const idle = session(d.world, 's3');
       await d.call('toggleArchiveSession', idle);
       d.snap('archived an idle one', { archived: idle.archived });
     },
@@ -664,30 +607,30 @@ export const SCENARIOS: Record<string, Scenario> = {
       const p1 = project('p1', d.world);
       const p2 = project('p2', d.world);
       d.world.activeSessionId = 's1';
-      d.world.attentionSessions!.add('s1');
-      d.world.responseReadySessions!.add('s3');
-      d.world.sessionBusyState!.set('s3', true);
-      d.world.sessionSubagentState!.set('s3', true);
+      need(d.world.attentionSessions).add('s1');
+      need(d.world.responseReadySessions).add('s3');
+      need(d.world.sessionBusyState).set('s3', true);
+      need(d.world.sessionSubagentState).set('s3', true);
       d.world.schedules.p1 = [];
       const row = async (label: string, proj: Json, session: Json, options?: Json): Promise<void> => {
-        d.snap(label, { html: d.html((await d.call('buildSessionRow', proj, session, options)) as HTMLElement) });
+        d.snap(label, { html: d.html(element(await d.call('buildSessionRow', proj, session, options))) });
       };
-      await row('attention, general', p1, d.world.sessionMap.get('s1')!);
-      await row('launched, starred, track', p1, d.world.sessionMap.get('s3')!);
-      await row('terminal', p1, d.world.sessionMap.get('s4')!);
-      await row('formerly, opencode', p2, d.world.sessionMap.get('s6')!, { className: 'tcard-session' });
-      await row('no track tag', p1, d.world.sessionMap.get('s3')!, { showTrack: false });
+      await row('attention, general', p1, session(d.world, 's1'));
+      await row('launched, starred, track', p1, session(d.world, 's3'));
+      await row('terminal', p1, session(d.world, 's4'));
+      await row('formerly, opencode', p2, session(d.world, 's6'), { className: 'tcard-session' });
+      await row('no track tag', p1, session(d.world, 's3'), { showTrack: false });
       d.world.running.add('s3');
-      await row('running', p1, { ...d.world.sessionMap.get('s3')!, scheduleId: 'sch1', modified: undefined, messageCount: 0, name: 'Implement the following plan: <tidy>' });
+      await row('running', p1, { ...session(d.world, 's3'), scheduleId: 'sch1', modified: undefined, messageCount: 0, name: 'Implement the following plan: <tidy>' });
       d.world.dismissible.add('s6');
-      await row('dismissible', p2, d.world.sessionMap.get('s6')!);
+      await row('dismissible', p2, session(d.world, 's6'));
       d.world.omit.add('isDismissibleSession');
       d.world.omit.add('scheduleChipHtml');
-      await row('archived, no helpers', p1, { ...d.world.sessionMap.get('s2')!, scheduleId: 'sch2' });
+      await row('archived, no helpers', p1, { ...session(d.world, 's2'), scheduleId: 'sch2' });
       d.world.responseReadySessions = undefined;
       d.world.sessionBusyState = undefined;
       d.world.sessionSubagentState = undefined;
-      await row('without the app state', p1, d.world.sessionMap.get('s4')!);
+      await row('without the app state', p1, session(d.world, 's4'));
       d.snap('end');
     },
   },
@@ -695,22 +638,22 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const p1 = project('p1', d.world);
       const make = async (id: string, options: Json = {}): Promise<HTMLElement> => {
-        const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get(id)!, options)) as HTMLElement;
+        const row = element(await d.call('buildSessionRow', p1, session(d.world, id), options));
         d.document.body.appendChild(row);
         return row;
       };
       const plain = await make('s3');
       await d.click(plain);
-      await d.click(plain.querySelector('.pane-pin')!);
-      await d.click(plain.querySelector('.pane-row-fork')!);
-      d.snap('row, star, fork', { aria: plain.querySelector('.pane-pin')!.getAttribute('aria-pressed') });
+      await d.click(need(plain.querySelector('.pane-pin')));
+      await d.click(need(plain.querySelector('.pane-row-fork')));
+      d.snap('row, star, fork', { aria: need(plain.querySelector('.pane-pin')).getAttribute('aria-pressed') });
       await d.fire(plain, 'contextmenu', { clientX: 14, clientY: 22 });
       d.snap('context menu');
-      await d.click(plain.querySelector('.pane-row-archive')!);
-      d.snap('archive button', { archived: d.world.sessionMap.get('s3')!.archived });
+      await d.click(need(plain.querySelector('.pane-row-archive')));
+      d.snap('archive button', { archived: session(d.world, 's3').archived });
       d.world.dismissible.add('s6');
       const dismissible = await make('s6');
-      await d.click(dismissible.querySelector('.pane-row-archive')!);
+      await d.click(need(dismissible.querySelector('.pane-row-archive')));
       d.snap('dismiss button', { forkButton: !!dismissible.querySelector('.pane-row-fork') });
       const terminal = await make('s4');
       d.snap('terminal row has no buttons but the star', { buttons: Array.from(terminal.querySelectorAll('button')).map((b) => b.className) });
@@ -734,7 +677,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const p1 = project('p1', d.world);
       const hover = { on: true };
-      const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get('s3')!, { hoverPreview: true })) as HTMLElement;
+      const row = element(await d.call('buildSessionRow', p1, session(d.world, 's3'), { hoverPreview: true }));
       hoverable(d, row, hover);
       rectOf(row, { left: 40, top: 100, width: 300, height: 30 });
       await d.fire(row, 'mouseenter');
@@ -742,7 +685,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('before the delay', { preview: !!d.document.querySelector('.session-turn-preview') });
       await d.tick(1);
       await d.settle();
-      const preview = d.document.querySelector('.session-turn-preview')!;
+      const preview = need(d.document.querySelector('.session-turn-preview'));
       d.snap('shown', { html: d.html(preview) });
       stubPreview(d, { offsetHeight: 80, scrollHeight: 200, clientHeight: 100 });
       await d.fire(row, 'mouseleave');
@@ -758,7 +701,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.settle();
       d.snap('flipped above, pushed in', { html: d.html(preview) });
       d.world.omit.add('renderJsonlText');
-      d.world.sessionMap.get('s3')!.eventTime = NOW + 1;
+      session(d.world, 's3').eventTime = NOW + 1;
       await d.fire(row, 'mouseleave');
       await d.fire(row, 'mouseenter');
       await d.tick(350);
@@ -772,16 +715,16 @@ export const SCENARIOS: Record<string, Scenario> = {
       const p1 = project('p1', d.world);
       const hover = { on: true };
       const make = async (id: string): Promise<HTMLElement> => {
-        const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get(id)!, { hoverPreview: true })) as HTMLElement;
+        const row = element(await d.call('buildSessionRow', p1, session(d.world, id), { hoverPreview: true }));
         hoverable(d, row, hover);
         return row;
       };
-      d.world.sessionBusyState!.set('s3', true);
+      need(d.world.sessionBusyState).set('s3', true);
       const busy = await make('s3');
       await d.fire(busy, 'mouseenter');
       await d.tick(1000);
       d.snap('a busy session shows nothing', { preview: !!d.document.querySelector('.session-turn-preview') });
-      d.world.sessionBusyState!.set('s3', false);
+      need(d.world.sessionBusyState).set('s3', false);
       const row = await make('s3');
       hover.on = false;
       await d.fire(row, 'mouseenter');
@@ -814,8 +757,8 @@ export const SCENARIOS: Record<string, Scenario> = {
       let n = 0;
       for (const [label, result] of cases) {
         const id = ['s1', 's3', 's4', 's6'][n++];
-        d.world.sessionMap.get(id)!.eventTime = NOW + n;
-        const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get(id)!, { hoverPreview: true })) as HTMLElement;
+        session(d.world, id).eventTime = NOW + n;
+        const row = element(await d.call('buildSessionRow', p1, session(d.world, id), { hoverPreview: true }));
         hoverable(d, row, hover);
         d.world.effects.push({ case: label });
         await d.fire(row, 'mouseenter');
@@ -831,7 +774,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const p1 = project('p1', d.world);
       const hover = { on: true };
-      const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get('s3')!, { hoverPreview: true })) as HTMLElement;
+      const row = element(await d.call('buildSessionRow', p1, session(d.world, 's3'), { hoverPreview: true }));
       hoverable(d, row, hover);
       await d.fire(row, 'mouseenter');
       await d.tick(350);
@@ -845,7 +788,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       const p1 = project('p1', d.world);
       const hover = { on: true };
       d.world.sidebarBridge = { bringTo: (el: Element, anchor: Element) => { d.world.effects.push({ bringTo: [nodeName(el), nodeName(anchor)] }); } };
-      const row = (await d.call('buildSessionRow', p1, d.world.sessionMap.get('s3')!, { hoverPreview: true })) as HTMLElement;
+      const row = element(await d.call('buildSessionRow', p1, session(d.world, 's3'), { hoverPreview: true }));
       hoverable(d, row, hover);
       await d.fire(row, 'mouseenter');
       await d.tick(350);
@@ -873,18 +816,18 @@ export const SCENARIOS: Record<string, Scenario> = {
       await both('idle');
       w.running.add('s3');
       await both('running, not busy');
-      w.sessionBusyState!.set('s3', true);
+      need(w.sessionBusyState).set('s3', true);
       await both('busy');
-      w.sessionBusyState!.set('s3', false);
-      w.sessionSubagentState!.set('s3', true);
+      need(w.sessionBusyState).set('s3', false);
+      need(w.sessionSubagentState).set('s3', true);
       await both('subagent');
-      w.responseReadySessions!.add('s4');
-      w.responseReadySessions!.add('s3');
+      need(w.responseReadySessions).add('s4');
+      need(w.responseReadySessions).add('s3');
       await both('ready');
-      w.attentionSessions!.add('s3');
+      need(w.attentionSessions).add('s3');
       await both('attention');
       w.sessionSubagentState = undefined;
-      w.attentionSessions!.delete('s3');
+      need(w.attentionSessions).delete('s3');
       await both('without the subagent map');
     },
   },
@@ -895,10 +838,10 @@ export const SCENARIOS: Record<string, Scenario> = {
       const p1 = project('p1', w);
       d.snap('empty', { state: await d.call('groupState', []) });
       w.running.add('s3');
-      w.sessionBusyState!.set('s3', true);
-      w.responseReadySessions!.add('s4');
+      need(w.sessionBusyState).set('s3', true);
+      need(w.responseReadySessions).add('s4');
       d.snap('working beats unread', { a: await d.call('groupState', list('s4', 's3')), b: await d.call('groupState', list('s3', 's4')), idleOnly: await d.call('groupState', list('s1')), none: await d.call('groupState', list('s2')) });
-      w.attentionSessions!.add('s4');
+      need(w.attentionSessions).add('s4');
       d.snap('attention first', { state: await d.call('groupState', list('s3', 's4', 's1')) });
       d.snap('project dot', { project: await d.call('projectDotState', p1), p2: await d.call('projectDotState', project('p2', w)) });
       w.woke.add('p1');
@@ -926,21 +869,21 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       const w = d.world;
       const p1 = project('p1', w);
-      const viewer = d.document.getElementById('project-viewer')!;
+      const viewer = need(d.document.getElementById('project-viewer'));
       await d.call('updateProjectHeaderStatus', p1);
       d.snap('no header', { html: d.html(viewer) });
       viewer.innerHTML = '<div class="ws-title-line"><span class="ws-title-status"></span></div><button class="ws-tab" data-tab="session"><span class="proj-dot idle"></span></button>';
       await d.call('updateProjectHeaderStatus', p1);
       d.snap('nothing running', { html: d.html(viewer) });
       w.running.add('s3');
-      w.sessionBusyState!.set('s3', true);
+      need(w.sessionBusyState).set('s3', true);
       await d.call('updateProjectHeaderStatus', p1);
       d.snap('working', { html: d.html(viewer) });
-      w.attentionSessions!.add('s3');
+      need(w.attentionSessions).add('s3');
       await d.call('updateProjectHeaderStatus', p1);
       d.snap('attention', { html: d.html(viewer) });
       w.running.clear();
-      w.attentionSessions!.clear();
+      need(w.attentionSessions).clear();
       await d.call('updateProjectHeaderStatus', p1);
       d.snap('quiet again', { html: d.html(viewer) });
       viewer.innerHTML = '<div class="ws-title-line"></div>';
@@ -969,12 +912,12 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.call('updateProjectStatusDots');
       shot('quiet');
       w.running.add('s3');
-      w.sessionBusyState!.set('s3', true);
-      w.attentionSessions!.add('s1');
+      need(w.sessionBusyState).set('s3', true);
+      need(w.attentionSessions).add('s1');
       w.woke.add('p2');
       (d.consts.projectsUi as Json).selectedProjectId = 'p1';
-      d.document.getElementById('project-viewer')!.innerHTML = '<div class="ws-title-line"></div>';
-      (w.sessionMap.get('s3') as Json).starred = 0;
+      need(d.document.getElementById('project-viewer')).innerHTML = '<div class="ws-title-line"></div>';
+      session(w, 's3').starred = 0;
       await d.call('updateProjectStatusDots');
       shot('working, attention, woke');
       (d.consts.projectsUi as Json).snoozedKey = 'p1,p2,p3';

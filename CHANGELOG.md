@@ -7,8 +7,509 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.34.1] - 2026-12-26
+
+Everything listed under 1.34.0, with what the code checks of a release stopped put right. The app does the same.
+
+## [1.34.0] - 2026-12-25
+
+### Added
+
+- On a Mac with macOS 14 or later, Axiboard can do a step of a plan with the mouse and the keyboard, in the apps the step names, once you turn it on in Settings › Features › Screen and set **Reasoning** to Claude Code in Settings › Agents. macOS asks for **Accessibility** for Axiboard Screen, and for Touch ID or your password.
+
+## [1.33.0] - 2026-12-25
+
+### Added
+
+- Settings › Voice › **Without asking**: choose what the voice does as soon as you say it, with no yes of yours: write, start sessions, stop sessions, carry out a plan, use the mouse and the keyboard, and do what cannot be undone. **Allow all** turns them on together. All of them are off until you choose.
+
 ### Fixed
 
+- The built-in project templates (Customer, Feature, Research) are there again in an installed app: they were not copied to the data folder, so a new project offered none.
+
+## [1.32.0] - 2026-12-25
+
+### Added
+
+- On a Mac, dictation uses the speech models FluidVoice has already, where they are: nothing is copied or downloaded again. Settings › Voice lists Parakeet v3 and Fluid Parakeet Pro, and Qwen3-ASR when FluidVoice has it; press **Use**. The first time, macOS takes up to a minute to get Parakeet ready.
+- Settings › Voice shows every file of a speech engine and of a model of Ollama, with its size, its path and a button that shows it in the Finder or in the file manager.
+
+### Fixed
+
+- Settings › Voice marks the engine you chose as **In use** at once, no longer only when the page is opened again.
+
+## [1.31.1] - 2026-12-25
+
+Everything listed under 1.31.0, with what the code checks of a release would have stopped put right. The app does the same.
+
+## [1.31.0] - 2026-12-25
+
+### Added
+
+- **Voice**: speak where you would type. Hold Cmd/Ctrl+Shift+D, or click the microphone of a session, and your words are written there, never sent. A speech model you download in Settings › Voice does it on this computer, and the sound never leaves it. Until you have one, the shortcut only says where to get it.
+- Voice commands, in Italian and in English: press Ctrl+Alt+V in any app (Win+Alt+V on Windows), or type them with Cmd/Ctrl+Shift+Y. "New Codex session in App" is done at once, and "undo" takes the last thing back. **Always listening**, off until you turn it on, waits for "Axiboard": it can open things and stop what is going on, but a yes, a note or a change of a plan needs the keys or a click, as a video could say the name too.
+- Ask for things in your own words, with a local model that runs in Ollama: it reads your sessions, plans and files, and asks before it changes a plan, starts a session or sends a message. Choose and download it in Settings › Voice; it has to be in the GGUF format.
+- Have a task thought through into a plan, by the local model or, after your yes, by Claude Code, Codex or OpenCode. You read each step and approve the plan before anything is done; then Axiboard starts its sessions, step by step.
+- On Linux with X11, Axiboard can do a step of a plan you approved with the mouse and the keyboard, in the apps the step names, once you turn it on in Settings › Features › Screen and set **Reasoning** to Claude Code in Settings › Agents. Touch either and it waits. It never uses a terminal, a password manager or the system's settings.
+- Sessions you started can look at a window and point at something on it, once you turn it on in Settings › Features › Screen: each asks you first, for one program and 10 minutes. On macOS 14 or later, on Windows and on Linux; with Wayland you choose what to share, and nothing is drawn.
+- In a plan you follow yourself with **Guide me**, press **Show me where** in a step, or say it: Axiboard looks once at the window of that step's app and marks the place, and presses nothing. With the local model the mark can be in the wrong place: read what is there before you press it. It needs “Let sessions look at the screen”; it is not there with Wayland, nor when Codex or OpenCode thinks for you.
+- Settings › Agents › **Who does the work**: the provider, the model and the effort that think your tasks through, and those of the sessions another session starts without naming them.
+- Settings › Application › **Installation** says whether what Axiboard works with is in order, such as the CLIs, gh, glab and Ollama, with the command to copy where something is wrong. Axiboard never runs it. A paired phone and Axiboard Remote show the same list.
+- Axiboard Mobile and Axiboard Remote: dictate in a session's chat, for up to two minutes. Your computer writes what you said at the cursor, and nothing is sent by itself. It needs a speech engine on the computer.
+- Axiboard Mobile and Axiboard Remote: Settings › Voice, to download, choose and delete the computer's speech engines and choose the model for commands.
+- Axiboard Mobile and Axiboard Remote show the plan the computer is carrying out, with **Pause** and **Stop**. A plan is approved, changed and resumed only at the computer.
+- A session you started from the phone says so in the lists.
+- Axiboard's questions say how long is left, and whether you can answer by voice or only with a click.
+- The editor finds the usages of a symbol (`Shift+F12`) and its implementations (`Ctrl+F12`, `Cmd+F12` on macOS), and goes to its type and to what it implements from the right-click menu: with the language server, else from the project's code graph (Node Knowledge).
+- The editor shows beside each function, class and type how many symbols use and implement it; a click lists them. **Usages** in Settings › Editor turns it off.
+- The editor goes to the last edit (`Ctrl+Shift+Backspace`), to the next and previous problem (`F8`, `Shift+F8`) and to the next and previous method, and the command palette has these commands too.
+- A project's Files tab: `Ctrl+Tab` switches between the open files, the ones used last first.
+
+### Changed
+
+- The app for Android and iOS is called Axiboard on the phone and in the stores, no longer Axiboard Mobile.
+- From a phone, a session that may use the screen of the computer can only be stopped: nothing else is typed in it, and the phone says why.
+- Axiboard Mobile: when the computer refuses what you type in a session's terminal, the phone says **Not typed** and why. Until now the key was lost without a word.
+- Go to Definition (now `Ctrl+B` or `Cmd+B` too) on a definition lists its usages, and with `Ctrl` or `Cmd` held the name under the pointer looks like a link.
+
+### Fixed
+
+- A scheduled session whose conversation goes on under another id, as after a fork, stays its schedule's, which no longer starts a second one beside it.
+- A session keeps who started it when its conversation goes on under another id.
+- Prompt Improver: the first letter of a prompt that Claude Code only suggests is no longer read as text you typed.
+- In a project's own window, the commands for its tabs (Project Git, Project Files and the others) switch its tab.
+- Go to Definition through the code graph goes straight to a name written the same way, and no longer asks between names that differ only in upper and lower case.
+
+### Security
+
+- A page that is not one of Axiboard's own, such as the preview of an HTML file, can no longer use the microphone or the camera.
+- A session's question is answered only from one of the app's own pages, or from a paired phone.
+- Axiboard's questions write out more of the characters that are drawn as nothing, so that a command cannot hide part of itself.
+- On macOS and Linux, a signal sent by another program no longer opens Node's inspector in the installed app.
+- On a Mac, the permission to record the screen is asked for by a small program of its own, Axiboard Screen, so that no session gets it. You unlock it with Touch ID or your password.
+
+## [1.30.0] - 2026-12-25
+
+### Added
+
+- Agents can send you a text and files, up to 500 MB each, on the devices you choose: ask a session to put a file on your phone, on a computer with Axiboard Remote or on all of them. Two new tools do it, `list_devices` and `send_to_devices`; Settings › Notifications turns them off with the other notifications from agents.
+- Apps outside Axiboard with **Read, plan and start**, those already connected too, can do the same with the files of the projects they see.
+
+## [1.29.1] - 2026-12-24
+
+### Added
+
+- A project’s Files tab: drag files or folders from your computer onto the tree to move them into the folder you drop them on (a file’s row means its folder, the empty part means the root). A name already there is not overwritten.
+
+### Fixed
+
+- Axiboard Mobile, on Android: the keyboard no longer covers the field for a new todo in a card low on a project's Overview.
+- Axiboard Mobile and Axiboard Remote: with a large text, a row of a project's Overview keeps room for its name beside the tab and the time.
+- Axiboard Mobile and Axiboard Remote: with a large text, the names over a chart of a project's Overview are no longer cut in half.
+- Axiboard Mobile and Axiboard Remote: Back, or Escape, while a row of a list is dragged puts it back in its place, and nothing else.
+- Axiboard Remote built again on the same computer after a new version shows that version, not the one before.
+- Axiboard Mobile and Axiboard Remote: the Overview's **At a glance** no longer cuts its last number in a small card.
+
+## [1.29.0] - 2026-12-24
+
+### Added
+
+- A project's Overview is made of widgets, 76 in all, that sum up all its tabs, in Axiboard, Axiboard Mobile and Axiboard Remote. A row opens the exact session, file, pull request or job.
+- **Edit overview**, in Axiboard, Axiboard Mobile and Axiboard Remote: add, move, resize and remove widgets, with the mouse, by touch or from the keyboard, for all projects or for one.
+- The Overview's widgets show when each item of the plan was closed and by whom, and todos opened and closed by week, counted from this version on.
+- Axiboard Mobile and Axiboard Remote: the Preload tab lists the running sessions to restart however `local.sh` was changed, not only after you save it from the app.
+
+### Changed
+
+- A project's Overview shows a suggested set of widgets in place of the page there was before; **Start from** › **Classic** brings its contents back.
+- Preload tab: the sessions to restart now include those in a window of their own, and a `local.sh` saved outside Axiboard counts.
+- The Git tab asks GitLab's CLI again a minute after it gave no answer, and keeps its last answer meanwhile.
+- Axiboard Mobile and Axiboard Remote: in the Factory tab a long spec scrolls inside its box, so **Approve** and **Reject** stay close.
+
+### Fixed
+
+- Git tab: in a project with a folder that is not a Git repository, the History opens the commit, file or repository asked for at every visit, not only the first.
+- GitLab tab, in Axiboard, Axiboard Mobile and Axiboard Remote: the list no longer marks as **Approved** a merge request that nobody approved, in a project that requires no approval.
+- Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
+- Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
+- Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
+
+## [1.28.3] - 2026-12-24
+
+The same app as 1.28.2.
+
+### Fixed
+
+- Releases: the end-to-end tests expect the sidebar as it is, in two rows. They stopped every release after all its other checks had passed.
+
+## [1.28.2] - 2026-12-24
+
+### Changed
+
+- Releases: pushing a version tag no longer starts the build. The latest tag is released at 03:00 Europe/Rome.
+
+### Fixed
+
+- The status bar no longer says "Indexed 1 sessions" every few seconds while a session runs. It speaks of the first reading of the sessions, of one that takes more than two seconds and of a failure, which now stays in sight for at least half a minute. The lists and the search are kept up to date as before.
+- A project's note panel shows only while that project is in front, and each project has its own: it no longer stays over the other projects.
+
+## [1.28.1] - 2026-12-24
+
+### Fixed
+
+- With many sessions open the window could almost stop answering: terminals that were not on screen were still drawn each time a program in them turned mouse tracking on.
+
+## [1.28.0] - 2026-12-23
+
+### Added
+
+- Settings › Agents › Apps outside Axiboard: Claude on the web or on your phone, or another app that uses MCP servers, can use Axiboard through the Cloudflare or ngrok tunnel of Mobile access. Each app has a token of its own, the projects it sees and what it may do: read, change the plans, start sessions. It is off until you turn it on.
+- A session an app outside Axiboard asks for starts only after your yes, on the computer or on a paired phone, with its prompt and permissions in the question. Its row says which app started it, in Axiboard, Axiboard Mobile and Axiboard Remote.
+
+## [1.27.1] - 2026-12-23
+
+### Added
+
+- Chat, in Axiboard, Axiboard Mobile and Axiboard Remote: a question of Claude Code is answered in its card: pick the options or write an answer, then **Submit**.
+- Chat, in the three apps: a plan that waits for approval has **Approve** and **Change plan**, where you write what Claude should change.
+
+### Fixed
+
+- Chat: the last answer of a question is shown again when one of the answers was written by hand (Claude Code 2.1.357 words that result in another way).
+
+## [1.27.0] - 2026-12-23
+
+### Added
+
+- The sessions in a window of their own come back in it when Axiboard starts again, each window where it was and with its panes. A window whose sessions have all ended stays closed: none is started for it.
+- The Sessions tab's page has a button after New session that opens every session shown there, each in a window of its own; more than six are asked about first.
+- Command palette: `>!` lists the open sessions alone, by their names.
+- The mouse over the memory or the quotas in the status bar shows their details and a button that opens the Task Manager or Stats in a window of its own.
+- Axiboard Mobile and Axiboard Remote: the merge queue of a project, and its automatic fixer, can be turned on and off from the Queue tab.
+- Axiboard Remote, and Axiboard Mobile on DeX and wide tablets: a session opens in a window of its own from its menu, and a button after New session opens all the running ones shown.
+- Axiboard Mobile on DeX: the status bar of the computer. There and in Axiboard Remote it also shows the quotas of Claude and Codex, and the mouse over a part shows its details and a button that opens its page in a window of its own.
+- Axiboard Mobile and Axiboard Remote: set up the computer from the app: Node Knowledge's program (install, update, choose, set up for the agents), a folder's own settings, Claude accounts, a project's language servers, the memory updates and the worktree command for agents' worktrees.
+- Axiboard Mobile and Axiboard Remote: update Axiboard on the computer (Settings › Application): check, download, and restart to install.
+- Axiboard Mobile and Axiboard Remote: schedules get the one-time date, catch-up, session settings, conditions (with Test check), templates, a list of all tasks and the month calendar.
+- Axiboard Mobile and Axiboard Remote: create pull requests, merge requests and issues, and edit the title, labels, assignees and milestone of issues and merge requests (and a merge request's reviewers).
+- Axiboard Mobile and Axiboard Remote: GitLab pipelines: run one with variables, manage schedules, and see runners, environments (with Stop), deployments and the CI file with its check. GitHub Actions: the Pending jobs page.
+- Axiboard Mobile and Axiboard Remote: the Git Graph has the repository's settings and remotes, squash merge, force push with lease, tag details and archives; Init Git in a project folder, and Write commit message in the Commit dialog.
+- Axiboard Mobile and Axiboard Remote: the full New project form (several folders, worktrees, repositories found inside, template and icon), Tasks… to run a folder's tasks, adopting and exporting a plan, stopping everything in a project and removing its icon.
+- Axiboard Mobile and Axiboard Remote: sessions can be set aside until later, show their pull requests (with link and unlink) and the changes they made in Axiboard, with Undo; the lists offer Group by → Next step, Later and the pull request and quiet marks.
+- Axiboard Mobile and Axiboard Remote: the open questions in the notification center, the review of the agent setup warnings, editing a proposed file change before accepting it, and restarting sessions after a `local.sh` is saved there.
+- Axiboard Mobile and Axiboard Remote: the Installers of a session's commands (run, update, cancel), the use of your skills, and a command palette (Ctrl/Cmd+Shift+P with a keyboard, or a button on the Sessions tab).
+- Axiboard Mobile and Axiboard Remote: the interfaces an agent shows with `show_ui` are drawn in the chat.
+- Axiboard Mobile and Axiboard Remote: the live dashboard of the merge queue, and a Refresh button on Stats.
+- Axiboard Mobile and Axiboard Remote: the project's Sessions tab has one Chat, Terminal, Cards switch and opens on the view you chose last; cards have Resume, Stop, the context used and who launched the session, and a phone has New session in the header.
+- Axiboard Mobile and Axiboard Remote: **Continue in…** carries a session's work on with another CLI, also from the notice that a limit is reached; **New squad…** is in a project's menu.
+- Axiboard Mobile and Axiboard Remote: download CI logs and artifacts (GitHub and GitLab) and a project's activity history to the device.
+- Axiboard Mobile and Axiboard Remote: Node Knowledge has a Code map of an indexed folder, its most called functions and the calls between them.
+
+### Changed
+
+- Software factory: L3 With merge is fully autonomous. It merges also where the base branch does not require pull requests, in Axiboard's own repository, when nobody answered its question (one whose answer can be undone is no longer asked), when the change is too long for the reviewers to read whole, and when it touches CI, dependencies, migrations, `shared/`, authentication, payments and the other delicate files: the notice of the merge names them, with the answer it gave itself. What the approver does not let through goes back to the builder instead of to you, and a job stacked on another goes on to its merge by itself. A project already at L3 follows the new rule: lower its level to L2 to keep reading every pull request.
+- The icons on top of the sidebar are in two rows: above, smaller, the Task Manager, Stats, Notifications, Global settings, Mobile devices and the sidebar's own window; below, Projects, Sessions, Plans, Files and Hide sidebar. The command palette has no icon there any more: its keys are in Settings › Shortcuts.
+- The command palette lists the last five commands you used first, a session, project or tab you went to among them.
+- The status bar counts the running sessions out of all of them (`13/406 sessions`), and the mouse over them says how many are active and archived.
+- A project's Queue tab comes right after Git, before Factory.
+- A project's Settings tab is as wide as the page, with the same sides as the global Settings.
+- Axiboard Remote, and Axiboard Mobile on DeX: the icons of the sidebar are in two rows, the pages above and the lists below, and the status bar counts the running sessions out of all of them.
+- Axiboard Mobile and Axiboard Remote: the Queue tab comes before Factory.
+- On the desktop a session is pinned ("Pin session"), as in the companion apps; projects are still starred.
+- Axiboard Mobile and Axiboard Remote: on a computer the Sessions sidebar and its cards share one toolbar and one search, and Stop N running is in the bar of a project's Sessions tab in every view.
+- On the desktop, a project's Cards have the search field always in sight, in the bar.
+
+### Removed
+
+- Saving the answers of side questions (`/btw`), in every app: Axiboard takes its hook out of the Claude Code settings by itself, and the answers already saved stay on disk.
+
+### Fixed
+
+- A session of Claude Code or Codex starts also when its first prompt begins with "-", such as a list of things to do: the prompt was taken for an option and the session ended at once.
+- Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
+- Axiboard Mobile and Axiboard Remote: in Git › History, Fetch, Pull and Push can no longer run at the same time.
+
+### Security
+
+- Software factory: a commit of the builder with a file that may hold a secret (`.env`, keys, certificates, credentials) no longer reaches GitHub. The branch was sent after the checks and before the review; now it goes back to the builder first, also when a later commit took the file away.
+
+## [1.26.2] - 2026-12-23
+
+The first published version with everything listed under 1.26.0: the releases of 1.26.0 and 1.26.1 stopped at their code checks. The app is the same.
+
+## [1.26.1] - 2026-12-23
+
+Not published: its release stopped at its code checks. The app is the same as 1.26.0.
+
+## [1.26.0] - 2026-12-23
+
+### Added
+
+- Software factory: where a project's merge queue is on, a job that merges alone lands through the queue after all its checks, several at a time; a rejected commit goes back to the builder, and a withdrawn one, or a queue turned off, asks you. Stopping or rejecting a job, or taking back its consent, takes its commit out of the queue; one that lands anyway is told to you.
+- Merge queue: a Queue tab in each project, off until you turn it on, checks the commits its sessions send and lands those that pass; rejected ones show why, with Retry, Withdraw and Open session (on Windows it runs on an engine of Axiboard's own).
+- Axiboard Mobile and Axiboard Remote show a project's merge queue on a Queue tab, with Retry, Withdraw, Pause, Resume, approving a landing, Start a fixer and the session that sent each commit; turning the queue on or off stays on the computer.
+- With a project's merge queue on, its sessions get tools to send their commit (land), follow it, withdraw it and update their worktree; each is told by a message whether it landed, was rejected or was withdrawn.
+- Merge queue: a rejected commit that no session deals with offers Start a fixer (a new session in its worktree, or in a new one from that commit), can start one by itself if you turn that on, and tells you when nobody is on it.
+- The macOS and Linux apps carry the program of the merge queue (git-mq), so it needs no install; the Linux one runs whatever the distribution's C library. It is used before one installed on the computer. Building the app from the source now needs Rust, or `AXIBOARD_SKIP_GIT_MQ=1`.
+- Installers: git-mq, a local merge queue for agents that work at the same time, at the commit the merge queue of Axiboard is written for (macOS and Linux).
+- Preload tab: after you save a `local.sh`, the running agent sessions that load it are listed, each with **Restart session**, which stops it and resumes it with the new variables. Nothing restarts by itself. OpenCode sessions are not offered it: their tools run in OpenCode's shared service.
+- In the desktop's Chat, a file named in the text of a message (`src/app.ts:12`) is a link that opens it, when the computer finds it, as on the phone.
+- **Close pane**, a shortcut with no keys until you give it some: the session in front leaves the split and keeps running.
+- A shortcut to switch from the Chat of a session to its terminal and back: give it keys in Settings › Shortcuts.
+- A scheduled task with a condition lists its skipped starts, each with the reason: Skipped starts in the task's menu.
+- The software factory asks you when its reviewers find the same problem in two reviews in a row, without using up the rounds that are left.
+- A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.
+- Worktrees tab, on the computer and the phone: **Select** ticks several worktrees to remove them together. The confirmation lists every one; the main checkout is never offered, changed and locked ones stay unless you say otherwise, one that fails does not stop the others, and the result of each is shown.
+- Software factory: the builder can run on OpenCode, on a model of OpenRouter. It keeps its conversation from round to round, never gets your OpenRouter key, and a change to the git config, the hooks or the job's branch on the remote during a build stops the job for you. It has no system sandbox, and a free model does not reach the end of a job. A project that allowed OpenCode for its judges allows it again before its builder can run there.
+- Sessions can put Axiboard in order: `update_sessions` renames, stars, archives and moves sessions, `update_project` renames or closes a project and adds, renames or closes its tracks, and `undo_change` takes such a change back. Each change is logged. A session changes only its own project, unless you let sessions read every project.
+- **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
+- Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
+- Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
+- Sessions can create a project or attach folders to one (`add_project_folder`), read and start the tasks of `tasks.json` (`read_tasks`, `run_task`), and make, change and run repeating scheduled tasks (`update_schedules`). What starts commands or cannot be taken back waits for your yes, and no answer in time is a no.
+- The questions of those sessions show in a corner of the window, on Axiboard Mobile and on Axiboard Remote, with **Allow** and **Don't allow**. The session that asks counts as one that needs you, and its notification leads to it. **Allow** waits a moment after the questions move and for the end of a long one, and the values read from an `envFile` are not shown.
+- `start_session` can go on from another session: `resume` opens a closed one again with a new prompt, and `forkFrom` starts a new one with a copy of its conversation (Claude and Codex). The same limits hold, and it takes the settings of that session's folder.
+
+### Changed
+
+- With the merge queue on, a new worktree branch starts from the target branch as origin has it.
+- Sessions can reopen a project or a track that has scheduled tasks, after your yes to starting them again.
+- A prompt that a session wrote for a scheduled task is sent to the CLI as text, so it runs no command such as `/clear`.
+- The sessions of the agents, the stages of the software factory and the checks of the merge queue run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
+- The project brief tells agents that the sessions' environment variables go in `local.sh`, and not to read or print what is in it.
+
+### Removed
+
+- Intel Macs are no longer supported: Axiboard and Axiboard Remote for macOS are for Apple silicon only. An Axiboard already installed on an Intel Mac keeps working, but cannot install this version or a later one.
+
+### Fixed
+
+- A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
+- Two sessions started at about the same time from a session window, such as two splits, no longer can take each other's place.
+- A main window that is loaded again no longer takes back the sessions that are in windows of their own: it shows them as being there.
+- After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
+- The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.
+- A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
+- Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
+- Worktrees tab: after an action the worktrees are read once, not twice.
+- Axiboard Mobile and Axiboard Remote: when a session's id changes (a fork, or Codex getting its own), the chat reads the new conversation from its start instead of going on from where the old one was.
+- Axiboard Mobile: on Android the keyboard no longer covers the fields of a schedule, or the last lines of a file while you edit it.
+- Axiboard Mobile: on Android the keyboard no longer covers the settings, the consents and the OpenRouter key of the Factory tab.
+- Axiboard Mobile: a file of this phone opened again is read again, so it shows what another app wrote in it, and a save that finds such a change offers to reload the file as well as to write over it.
+- Claude sessions: after a first `/branch` or accepted plan, the app follows the later ones of the same session too, instead of staying on an earlier conversation.
+- Tasks from `tasks.json` and a worktree's post-create and pre-remove commands now load the project's `local.sh` files, as sessions do.
+- Axiboard Mobile and Axiboard Remote: a setting saved while the settings cannot be read again shows what the computer stored, not the value from before beside "Saved".
+- Axiboard Mobile and Axiboard Remote: quick changes to the same Node Knowledge setting are saved one after the other, and the settings are read again after each save.
+- Search in messages (First, Last) runs beside the app instead of holding up its windows and terminals while it reads.
+- Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
+- Axiboard Mobile: on Android, choosing a photo or a file to attach no longer detaches the terminal and turns off "Fit to phone" (for two minutes at most).
+- A file opened with Axiboard or dropped on the sidebar is listed under its real path: opening it through a symbolic link, as `/var` for `/private/var` on macOS or in another letter case on Windows no longer gives two entries and two windows.
+- Axiboard Mobile and Axiboard Remote: a pull request's or a commit's file that GitHub takes for binary, but that reads as text, shows its diff when you open it, as on the desktop (with a computer that has this version).
+- Stop on a Claude, Codex or terminal session now ends what the session started too, also a child that ignores the hangup, as the Task Manager's Stop does.
+- Claude accounts on macOS: a folder written once with a final slash and once without no longer shows its usage as n/a.
+- Projects Folder now refuses a path that is not a full one on this computer, such as a Windows path on macOS or Linux, instead of creating projects in an unexpected place.
+- OpenCode and Codex sessions show up and are followed live also when the CLI's database or sessions folder is made while the app is open, as on its first run.
+- OpenCode: a first prompt that starts with a dash now reaches the session instead of being read as an option.
+- "Continue in…" tells the new session that the last turn may have stopped halfway, so it checks before running a command again.
+- Windows: uninstalling no longer leaves an empty registry key for Axiboard under Applications.
+- Actions: the Workflow file tab of a finished run shows the file as soon as it is read, instead of staying on “Reading the workflow file…” until something else redraws the page.
+- Editor: a view with the minimap inside a scrolling box no longer gets a horizontal scrollbar one pixel wide.
+- In a narrow window, such as the detached sidebar, a submenu with no room on either side opens under its row (or over it) instead of covering the menu it comes from.
+- Chat: an interface that shows its own title no longer has that title repeated in the head of its card.
+- Settings › Node Knowledge: after a save, a field shows the value codebase-memory-mcp kept (a number too large for it is lowered), and a field that was skipped while you were in it shows the saved value when you leave it.
+- A CLI turned off in Settings › CLI Agents is no longer offered by the New session, split, track, plan item and Add File to New Chat menus.
+- Session Overview: a session started or resumed from the page while Settings or the Task Manager covered it before it was up no longer switches to the Projects tab; it is there, in focus, when the page comes back.
+- Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
+- Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
+- Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
+- Split sessions: a split made while the Session Overview is open no longer changes the session in front; a session's window no longer takes a session that ended out of the other windows' layouts; and a session missing from the list for a moment keeps its pane in the saved layout.
+- Chat: the file panel stays open beside the chat, so a file opened from the chat is on screen.
+
+### Security
+
+- Tasks that `schedule-*.md` files bring arrive turned off, with a notification: a file that anything can write no longer starts a session by itself.
+
+## [1.25.0] - 2026-12-23
+
+### Added
+
+- Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
+- Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
+- Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
+- Software factory: before a job stops for you, a second opinion reads what happened and may run the stage again, give the builder one more round with a new way, or have the spec written again. Never for safety, an escalation or a spec to read; once for the same stop and twice at most for a job. The report lists these jobs under "Went on by itself". Recover by itself, in the settings, turns it off with the recoveries below.
+- Software factory: checks that fail run once more on the same commit before they cost a round, and the pull request says when only the second run passed; a failure that comes back makes the builder take another way, and the last round gets a stronger Claude model.
+- Software factory: while the provider of a stage has no quota left, another one takes its stages: Claude Code, or Codex when the project agreed to it.
+- Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
+- Software factory: a question can have a deadline (Wait for an answer, off until you set it). It then says what the factory would go on with, and when the time is up the job goes on with that, only if the choice can be undone. The pull request says what was assumed, such a job is never merged alone, and an answer that comes late on the issue becomes feedback.
+- Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
+- Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
+- Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
+- Software factory: with the autopilot on, the factory can find work by itself: the checks of the base branch that fail on GitHub, and the high or critical Dependabot alerts that have a fix. Each becomes a marked todo, one of each kind at a time. Off until you turn them on.
+- Software factory: an item that is larger than one pull request can be split: the parts left out go to the todos, five at most, and the autopilot goes on with them (Split large items, off until you turn it on). The parts of an issue wait for your mark.
+- Software factory: once a week the factory can read what went wrong in its last jobs and propose up to three small changes as todos; none starts before you mark it (Propose lessons, off until you turn it on).
+- Software factory: the report says what the jobs of the last 30 days took: rounds, cost and how often you stepped in.
+- Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
+- Software factory: a folder can have a screenshot command. It runs before the UX and UI review, and those reviewers open the pictures it leaves instead of judging from the code alone.
+- Software factory: a message can be sent to a builder at work, from its panel: it stops, reads it and goes on in the same round.
+- Software factory: a builder on Claude Code can run in Claude Code's sandbox, where it writes only in its worktree and in what a commit and the package managers need (Sandbox the builder, off until you turn it on; macOS and Linux).
+- A session at work that has written nothing for 5 minutes, or whose command has been running that long, says so on its row, on its card and above its chat. After 30 minutes you are told, once a turn; nothing is stopped. Settings › Notifications sets the minutes, Settings › Features turns it off ("Show quiet sessions").
+- The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
+- A session can be set aside until later, from its menu: it leaves the lists for a group at their end, and comes back at the date you pick with a notification, or sooner when it asks you something. Stopping it too is up to you. Settings › Features turns it off.
+
+### Changed
+
+- The sessions of the agents, and the stages of the software factory, run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
+- Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
+- Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
+- Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
+- Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
+- Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
+- Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
+
+### Fixed
+
+- Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
+- Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
+- Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
+- Mobile app access: a connected phone or Axiboard Remote no longer keeps the computer busy while sessions work. Each device asked for the lists of sessions after every change, up to once a second, and for each of them the computer checked the folders of every session again, which could report one more change. The computer now checks them once every 30 seconds at most (what a session writes is still seen at once), and the phone app and Axiboard Remote read the lists every 10 seconds at most while sessions work. The open chat, the marks of the sessions and a session that just started do not wait.
+- Software factory: a damaged entry among the pauses of the providers, the decisions kept or the merges watched is left out; it kept the good ones from being used.
+- Activity: sessions on Claude Opus 5.6 and Claude Sonnet 5.6 show what they cost, for what they do from this version on.
+
+## [1.24.6] - 2026-12-22
+
+### Added
+
+- Mercurial repositories: a project that has one gets a Mercurial tab that works as the Git tab does (history, changes, commit, bookmarks, shelves, merge, rebase, push and pull), and a project with no Git repository no longer shows the Git tab. It needs `hg` on the computer.
+- Axiboard Mobile and Axiboard Remote: a project with a Mercurial repository has a Mercurial tab that mirrors the Git tab (History and its actions, the changes and their commit, Worktrees), and a project with no Git repository no longer shows the Git tab.
+- Mercurial: the Worktrees view lists a repository's shares (`hg share`) and makes, removes and moves them, each on a bookmark of its own, and a new session starts in one as in a Git worktree. A share with uncommitted or shelved changes is kept unless you discard them. Mercurial has no locks, prune, repair or remote branches, so they are not offered.
+- Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
+- Activity names each Claude Code subagent by its type, with its task (secrets masked) and model in the tooltip, and can show only the actions of the main agent or of one type of subagent. On Axiboard Mobile and Axiboard Remote too, with the types and the filter.
+- Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).
+- Each open session shows how many tokens its context holds: on its row in the sidebar, on its Session Overview card and above its chat, and on Axiboard Mobile and Axiboard Remote. Where the CLI says how big the window is (Codex), a bar shows how full it is and warns near the end.
+- Settings has a Features tab, on the phone too, with a switch for each new feature. The first is "Show context usage" (on by default).
+- The Chat shows a question that the agent asks you (Claude Code, OpenCode) as a card with its options and, then, your answer. While it waits, "Answer in terminal" opens the session's terminal. Axiboard Mobile and Axiboard Remote show it too. Settings › Features turns it off ("Show agent questions as cards").
+- An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
+- Files and images can go with a message of the desktop Chat: choose them with +, paste them or drop them on the box. Settings › Features turns it off ("Attachments").
+- Typing / at the start of the desktop Chat box lists the commands of the session's CLI, as on the phone: the arrows and Tab or Enter, or a click, put one in the box. Settings › Features turns it off ("Command suggestions").
+- Activity shows how much each tool gave back, in characters: an Output column in Tools most used, the Largest outputs, and a signal for the review of the harness. Only the size is kept, never the text. A project's Settings can turn it off ("Tool output size"). The transcripts that are still there are read again once.
+- Project memory updates: a switch in a project's settings, under Activity (off by default), adds to its Activity tab a button that starts a session to update and tidy `memory.md`, and one to restore the copy made before.
+- "Continue in…" on a session: carry on its work in a new session of the same CLI or another, which starts with a short prompt and may read the conversation of the old one.
+- When a Claude or Codex limit is reached, the status bar offers to continue the session in another CLI (Settings › Features, "Offer another CLI").
+- A scheduled task can start only when something changed since the last time: new commits, failed checks, updated pull or merge requests, or the output of a command. The check runs on the computer and uses no quota (Settings › Features › Schedules, "Conditions").
+- The notification center lists the questions your agents still wait on, from every project, with Answer and Dismiss (Settings › Features › Notifications, "Open questions").
+- Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
+- Commands says how often each of your own skills and commands was used in Claude Code, can list only those not used, and opens their files (Settings › Features › Sessions, "Show skill usage").
+- A new scheduled task can start from a ready-made template, under Start from: Morning triage, Review pull requests or Look into failed checks (Settings › Features › Schedules, "Templates").
+- Worktree settings can run the post-create command in worktrees that agents create with `start_session` (Claude and Codex, macOS and Linux). Off by default.
+- A warning when a project's `local.sh`, `.mcp.json`, agent hooks or OpenCode plugins change, with the differences and without secret values (Settings › Features › Projects).
+
+### Changed
+
+- The project brief asks agents to search `memory.md` before relying on an earlier decision, to date each entry with its source, and to mark a decision that changed as superseded.
+- The code graph section of the project brief says how to search (by exact name, or by topic within one subfolder), that no callers is not proof, to check index coverage a few files at a time, and to run `detect_changes` after changing a signature.
+- "Hold dangerous commands in Claude sessions started by sessions" also checks the commands of Claude Code's PowerShell tool, with built-in rules for PowerShell's own deletions, process and elevation commands. A rule list of your own applies to both shells, in any case of letters in PowerShell.
+- Software factory: the reviewers' diff starts with the list of every changed file and leaves out the content of files that may hold secrets and, by default, of lock files (folder setting "Leave lock files out of the review diff").
+
+### Fixed
+
+- Type and quality-gate fixes. 1.24.2 and 1.24.3 were not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
+- On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
+- Software factory: the reviewers are told when the diff they read was cut, and which files changed.
+- For a session shown as a Chat, Insert in Commands writes into the Chat box, not into the terminal hidden behind it.
+- The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
+- Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
+- The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
+- A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
+- Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
+- HTML-like tags inside code in the Chat showed as `&lt;tag&gt;` instead of the characters written.
+- The Chat, on the computer and on the phone, left out what looks like a tag inside code: `load<T>()` showed as `load()`, and an HTML or JSX example lost its elements.
+
+### Security
+
+- Software factory: a change to a file whose name says that it may hold a secret (`.env`, `.envrc`, keys, keystores, certificates, credentials) always goes to a person, and its content is not put in the reviewers' diff.
+- In PowerShell, a typographic apostrophe in a session's first prompt or options could end the quoted text and run the rest as a command.
+
+## [1.24.2] - 2026-12-22
+
+### Added
+
+- Six more installers come with the app: [promptfoo](https://github.com/promptfoo/promptfoo), which tests prompts and agents; [Open Code Review](https://github.com/alibaba/open-code-review), a code review that your own agent does; [Arbor](https://github.com/RUC-NLPIR/Arbor), an experiment loop for anything you can measure; [rtk](https://github.com/rtk-ai/rtk), which shortens the output of shell commands; [Open Science](https://github.com/aipoch/open-science), a workbench for scientific research; and [Hindsight](https://github.com/hindsightai/hindsight), a long-term memory for coding agents.
+
+### Fixed
+
+- Type and quality-gate fixes. The last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.1 list below.
+
+## [1.24.1] - 2026-12-22
+
+### Added
+
+- One more installer comes with the app: [last30days](https://github.com/mvanhorn/last30days-skill), which researches what people said about a topic in the last 30 days.
+
+### Security
+
+- Axiboard Mobile takes `plist` 5.2.2, which the Expo build tools read through `xcode`: the versions before 5.0.1 recurse without a limit in their binary parser (GHSA-rwwr-mcmf-whxp).
+
+## [1.24.0] - 2026-12-22
+
+### Added
+
+- Two more installers come with the app: [Archify](https://github.com/tt-a1i/archify), which draws interactive diagrams of an idea or a codebase, and [Claude-BugHunter](https://github.com/elementalsouls/Claude-BugHunter), skills for bug bounty and authorized security tests.
+
+## [1.23.0] - 2026-12-21
+
+### Added
+
+- The command palette has the commands of the Files tab's editor (a new file or folder, Format document, Go to line, Go to symbol, the preview), of Git (its views, Commit, Pull, Push, Fetch, Create branch, Switch branch, Stash, New worktree, through the Git tab's own dialogs) and of Settings (its pages, the theme, the zoom of the window, Compact the database).
+- **Start a session…** in the palette asks the CLI, among the ones that are on, then the model, and starts the session in the project you are in. A command with choices lists them in the same box; one choice alone is taken at once.
+- In the palette, `@` lists the symbols of the file open in the Files tab, and `?` what each prefix does.
+
+## [1.22.0] - 2026-12-21
+
+### Added
+
+- **The command palette**: `Cmd+Shift+P` (`Ctrl+Shift+P` on Windows and Linux) runs any command of Settings › Shortcuts by its name, among the ones that can run where you are, with their keys beside them and the last ones used first. Without the `>` in front it finds a file of the project, as Go to File does.
+- The palette also has the Files tab's searches (in the files, the ignored ones too, Replace, Go to file), Check for updates, and, once something is typed, the tabs of the project on screen, the projects and the open sessions to go to by name. A button in the sidebar's strip opens it too.
+- A new untitled file can be opened from the command palette too.
+
+### Changed
+
+- **Improve prompt** is now `Cmd+Shift+B` (`Ctrl+Shift+B`), as `Cmd+Shift+P` opens the command palette, as in VS Code. Keys you set yourself stay; in a session the palette offers Improve prompt first.
+
+## [1.21.1] - 2026-12-21
+
+### Changed
+
+- **Go to File** has a button too, beside Search in the header of a project's Files tab.
+- 1.21.0 has no published release: what it brings comes with this one.
+
+## [1.21.0] - 2026-12-21
+
+### Added
+
+- A project has an **Activity** tab: what its agents did, read from the transcripts of Claude Code, Codex and OpenCode, the past ones and the subagents' too. Every tool call with its target, how it ended and how long it took; the tools used most, the commands that come back, a search, and the timeline of each session, with the way to where each action happened in the conversation. Axiboard keeps no answer of a tool, and masks the secrets it recognises in commands.
+- Tokens and cost for each session, model and week, at the prices of the API: a measure to compare with, not what a plan costs.
+- **Review the sessions**, in the Activity tab, starts a session that reads what the past ones did and proposes, as todos of the project, the scripts, skills and lines of `CLAUDE.md` that would make the next ones work better; **Schedule...** makes it a scheduled task, such as every Monday. The tab also counts signals by itself, with no model, and shows the actions of each one.
+- **Download the history**, in a project's Settings, writes a Markdown file with the parts and the days you choose: a PRD put together from the brief, the plan, the factory's specs and the todos, a summary, the signals, the reviews, and the sessions with their first prompt, files, commands and timeline.
+- Each part can be turned off in a project's Settings; turning the index off deletes what is kept of the project.
+- Sessions have three more tools: `search_actions`, `read_activity` and `read_action`.
+- Axiboard Mobile and Axiboard Remote have the Activity tab and its switches, with this version on the computer.
+- Settings › Application has a **Database** section: how much Axiboard's database takes on the disk, how much of it is empty and what fills the rest, with **Compact now** to give the empty part back. The file only grew until now. Axiboard also compacts it when it quits, if a fifth of it and at least 50 MB are empty, and merges the search index once a week.
+- A project's Settings have a **Data** group: about how much of the database is of the project, and **Delete old data…**, which deletes its activity, the factory's jobs that are over and the archive of its plan from before a day you choose, after saying how much there is of each. What was deleted is not read again from the transcripts. **Download the history…** is in the Activity tab too.
+- Axiboard Mobile and Axiboard Remote have the Database section and the Data group too, with this version on the computer.
+- GH Actions, in a project's Git tab, has a Pending jobs page (under Management): every job of the repository that has not started, with how long it has waited and why (runners busy or offline, no runner with its labels, waiting for approval, a concurrency group, GitHub's own queue), as the Axirunners dashboard shows it but read through the GitHub CLI with your own login, with no GitHub App and no exporter. The Columns button chooses which columns the table shows, and the choice is kept.
+- **Go to File** in a project's Files tab: `Cmd+P` (`Ctrl+P` on Windows and Linux) finds a file by a part of its name or path, in all the project's folders, and opens it. The files Git ignores, such as `.env`, are among them.
+- The search of a project's Files tab has **Include ignored files**: it looks in the files Git ignores too, such as `.env`, which it left out without saying so. `node_modules` and the build folders stay out.
+
+### Changed
+
+- The Mac apps, Axiboard and Axiboard Remote, are signed with an Apple Developer ID and notarized by Apple, the dmg and the app in it: a download opens without a question, with no right-click › Open and no `xattr`, even offline. The identity of the app is now its team, so macOS takes each version as the same app: the updates go by themselves, and the Keychain and the app's permissions are asked once, not at each version. A Mac on Axiboard 1.20.1, the first published version that accepts a Developer ID update, updates to this one by itself. A Mac on 1.20.0 (only builds made by hand exist) or on 1.19.0 or older, signed with the certificate of Axiboard's own, installs this version by hand once: its updater refuses it, says "update failed. The download is not signed as this app is: it was not installed." and stays as it was. Download the dmg from the release page (the **Download page** button) and drag the app over the old one in Applications; the system asks once more for the Keychain password and the app's permissions. From then on updates install by themselves. A build made on the computer is signed with the Developer ID when it has the certificate, and ad hoc when it has none.
+- The release workflow signs and notarizes with five secrets of the `macos-signing` environment (`APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_API_KEY_P8_BASE64`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER_ID`), which replace `MACOS_CERTIFICATE_BASE64` and `MACOS_CERTIFICATE_PASSWORD`. A tag without them stops before the gates, and the Mac files are checked (signature, notarization, ticket, team) before the draft release is made. `docs/guide.md` (Code signing) has the details.
+- On a Mac, a build made on the computer and installed by hand no longer asks for the login password after every update: it keeps its secrets (the tunnel tokens, the OpenRouter key and, in Axiboard Remote, the keys of the paired computers) with a key of its own in the login keychain, made and read by Apple's own `security` tool. The builds of a release keep using the system keychain. A secret saved by an earlier version is read as it was and sealed again in the build's way, and one that cannot be read is left untouched and said so. Windows and Linux are as before. `docs/guide.md` tells what each way protects from.
+- The tunnels no longer freeze the app at start while the system keychain asks: a tunnel starts when its token has been read.
+
+### Fixed
+
+- Removing a project deletes what the database holds of it: the activity of its agents, the reviews, and the jobs of its software factory with their files. They stayed for good. A project whose factory has jobs that are not over is not removed, and says which. Only the sessions of a project are read into the activity.
+- Node Knowledge: a search in the code that finds nothing says that the graph leaves out the files Git ignores, and opens the same search over them in the Files tab.
 - A Claude session is no longer said to have finished while it still works: Claude Code 2.1.348 marks its title idle in the middle of a turn, and Axiboard now waits for the end its progress report gives, so the real end of the turn is announced.
 - On a new install, a project made before any Claude session shows in the list, and so do projects whose folders have no session yet, as soon as the first index of the sessions is done.
 - Axiboard Mobile: a drag on the terminal scrolls a program that fills the screen (Claude Code in full screen, OpenCode, vim) back to the start of its history. It moved only the part of the screen that does not fit on the phone.

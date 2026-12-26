@@ -4,19 +4,20 @@ import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vi
 import { setupWindowPin } from './tool-window';
 
 // tool-window.js read the page's ICONS by name when called: the TypeScript twin imports ./icons, pointed here at it.
-vi.mock('./icons', () => ({ get ICONS() { return (globalThis as unknown as { ICONS: unknown }).ICONS; } }));
+vi.mock('./icons', () => ({
+  get ICONS(): unknown {
+    return Reflect.get(globalThis, 'ICONS') as unknown;
+  },
+}));
 
 // Characterization: setupWindowPin in tool-window.ts does what the pages' tool-window.js did: the DOM and the window.api
 // calls of each run below are the ones recorded from that script (R23a's hand-frozen copy), for the same inputs.
 
 type Pin = HTMLElement | null;
 
-const g = globalThis as unknown as Record<string, unknown>;
-const win = window as unknown as Record<string, unknown>;
-
 beforeAll(() => {
-  g.ICONS = { pin: (size: number) => `<svg pin ${size}></svg>` };
-  win.api = { getWindowOnTop: () => Promise.resolve(false), setWindowOnTop: () => Promise.resolve(false) };
+  Reflect.set(globalThis, 'ICONS', { pin: (size: number) => `<svg pin ${size}></svg>` });
+  Reflect.set(window, 'api', { getWindowOnTop: () => Promise.resolve(false), setWindowOnTop: () => Promise.resolve(false) });
 });
 
 beforeEach(() => {
@@ -239,7 +240,7 @@ interface Run {
 async function run(setup: (pin: Pin) => void, initialOnTop: boolean, setResult: boolean): Promise<Run> {
   const getWindowOnTop = vi.fn(() => Promise.resolve(initialOnTop));
   const setWindowOnTop = vi.fn((_onTop: boolean) => Promise.resolve(setResult));
-  win.api = { getWindowOnTop, setWindowOnTop };
+  Reflect.set(window, 'api', { getWindowOnTop, setWindowOnTop });
   const pin = button();
   setup(pin);
   const initial = snapshot(pin);
@@ -288,10 +289,10 @@ describe('setupWindowPin', () => {
   });
 
   test('a failing getWindowOnTop is swallowed and leaves the pin as drawn', async () => {
-    win.api = {
+    Reflect.set(window, 'api', {
       getWindowOnTop: vi.fn(() => Promise.reject(new Error('no'))),
       setWindowOnTop: vi.fn(() => Promise.resolve(true)),
-    };
+    });
     const pin = button();
     setupWindowPin(pin);
     await settle();
@@ -300,21 +301,21 @@ describe('setupWindowPin', () => {
 
   test('no pin: nothing happens and window.api is not called', () => {
     const getWindowOnTop = vi.fn(() => Promise.resolve(true));
-    win.api = { getWindowOnTop, setWindowOnTop: vi.fn() };
+    Reflect.set(window, 'api', { getWindowOnTop, setWindowOnTop: vi.fn() });
     setupWindowPin(null);
     expect(getWindowOnTop).not.toHaveBeenCalled();
   });
 
   test('importing the module does not touch ICONS or window.api', async () => {
     vi.resetModules();
-    const before = { icons: g.ICONS, api: win.api };
-    delete g.ICONS;
-    delete win.api;
+    const before: { icons: unknown; api: unknown } = { icons: Reflect.get(globalThis, 'ICONS'), api: Reflect.get(window, 'api') };
+    Reflect.deleteProperty(globalThis, 'ICONS');
+    Reflect.deleteProperty(window, 'api');
     try {
       await expect(import('./tool-window')).resolves.toHaveProperty('setupWindowPin');
     } finally {
-      g.ICONS = before.icons;
-      win.api = before.api;
+      Reflect.set(globalThis, 'ICONS', before.icons);
+      Reflect.set(window, 'api', before.api);
     }
   });
 });

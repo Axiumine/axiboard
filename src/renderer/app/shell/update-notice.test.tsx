@@ -4,18 +4,20 @@
 // version, then to restart into it.
 import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId } from '../../../../testing/must';
 import type { UpdaterState } from '../../../common/ipc/updater-api';
 import { unmountIsland } from '../mount';
 import { statusBarView } from './StatusBar';
 import { followUpdates, updateQuestion } from './update-notice';
 
 const api = {
-  onUpdaterEvent: vi.fn<(listener: (state: UpdaterState) => void) => void>(),
+  onUpdaterEvent: vi.fn<(listener: (state: UpdaterState) => void) => () => void>(() => () => {}),
   updaterDownload: vi.fn(() => Promise.resolve()),
   updaterInstall: vi.fn(() => Promise.resolve()),
 };
 const tell = (state: Partial<UpdaterState>): void => { act(() => { api.onUpdaterEvent.mock.lastCall?.[0]({ mode: 'auto', phase: 'idle', ...state }); }); };
-const toast = (): HTMLElement => document.getElementById('update-toast') as HTMLElement;
+const toast = (): HTMLElement => byId('update-toast');
 const asks = (): string | null => (toast().classList.contains('hidden') ? null : toast().textContent);
 const press = (id: string): void => { act(() => { document.getElementById(id)?.click(); }); };
 const status = (): string => statusBarView.get().updater;
@@ -24,7 +26,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.clearAllMocks();
   localStorage.clear();
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   document.body.innerHTML = '<div id="update-toast" class="hidden"></div>';
   act(() => { followUpdates(); });
 });
@@ -33,7 +35,7 @@ afterEach(() => {
   vi.runAllTimers();
   vi.useRealTimers();
   document.body.innerHTML = '';
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 test('the status bar follows each step', () => {

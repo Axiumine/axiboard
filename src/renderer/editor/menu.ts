@@ -8,6 +8,7 @@
 // (ui/overlay-target.ts) and hears both windows.
 import { placeOverlay } from '../ui/overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
+import { nodeOf } from '../ui/event-target';
 
 interface MenuEntry {
   label: string;
@@ -59,7 +60,7 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
   for (const item of items) {
     if (!item) continue;
     if (item.sep) {
-      if (menu.lastChild && !(menu.lastChild as Element).classList.contains('ctx-sep')) {
+      if (menu.lastElementChild && !menu.lastElementChild.classList.contains('ctx-sep')) {
         const sep = document.createElement('div');
         sep.className = 'ctx-sep';
         menu.appendChild(sep);
@@ -91,7 +92,7 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
     }
     menu.appendChild(row);
   }
-  if (menu.lastChild && (menu.lastChild as Element).classList.contains('ctx-sep')) menu.lastChild.remove();
+  if (menu.lastElementChild && menu.lastElementChild.classList.contains('ctx-sep')) menu.lastElementChild.remove();
   placeOverlay(menu, 'menu');
   placeMenu(menu, position);
 
@@ -101,7 +102,7 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
     rows.forEach((row, n) => row.classList.toggle('open', n === active));
     rows[active].scrollIntoView({ block: 'nearest' });
   };
-  const onPointer = (e: Event) => { if (!menu.contains(e.target as Node | null)) closeEditorMenu(); };
+  const onPointer = (e: Event) => { if (!menu.contains(nodeOf(e.target))) closeEditorMenu(); };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEditorMenu(); }
     else if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); e.stopPropagation(); setActive(active + 1); }
@@ -115,7 +116,7 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
     if (!openMenu || openMenu.menu !== menu) return;
     stops = [
       listenOnBothWindows('document', 'pointerdown', onPointer, { capture: true }),
-      listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true }),
+      listenOnBothWindows('document', 'keydown', onKey, { capture: true }),
       listenOnBothWindows('window', 'blur', onBlur),
     ];
   }, 0);

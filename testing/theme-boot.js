@@ -24,6 +24,7 @@ const result = buildSync({
 });
 process.stdout.write(result.outputFiles[0].text);
 `;
+/** @type {string | null} */
 let code = null;
 
 /** theme-boot.js's text (built once per process). */

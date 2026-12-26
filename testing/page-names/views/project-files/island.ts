@@ -27,9 +27,11 @@ export const PROJECT_FILES_TAB_VALUES = [
   'OPEN_WITH_RECENT_KEY', 'projectEditors', 'chatPrefills',
 ] as const;
 
-export function installProjectFilesTab(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
-  const table = tab as unknown as Record<string, unknown>;
-  for (const name of [...PROJECT_FILES_TAB_GLOBALS, ...PROJECT_FILES_TAB_VALUES]) target[name] = table[name];
+export function installProjectFilesTab(target: object = window): void {
+  for (const name of [...PROJECT_FILES_TAB_GLOBALS, ...PROJECT_FILES_TAB_VALUES]) {
+    const held: unknown = Reflect.get(tab, name);
+    Reflect.set(target, name, held);
+  }
   // The `let` of the classic script, still readable (and assignable) by its bare name.
   Object.defineProperty(target, 'filesClipboard', { configurable: true, enumerable: true, get: tab.getFilesClipboard, set: tab.setFilesClipboard });
 }

@@ -615,7 +615,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Maximize|Remove from split|-|Rename S1|Star session] anchor tile-btn tile-btn-more"
+        "menu [Maximize|Remove from split|-|Rename S1|Pin session] anchor tile-btn tile-btn-more"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "tile": {
@@ -828,7 +828,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Maximize|Remove from split|-|Rename S1|Star session] at 40,50"
+        "menu [Maximize|Remove from split|-|Rename S1|Pin session] at 40,50"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "tile": {
@@ -910,7 +910,7 @@
         "panes": []
       },
       "keys": "textarea in S2",
-      "storage": "{\"v\":1,\"layouts\":{}}"
+      "storage": "{\"v\":1,\"layouts\":{\"layout-test\":{\"tree\":{\"split\":\"col\",\"ratio\":0.5,\"a\":{\"session\":\"S2-0000-aaaa-bbbb\"},\"b\":{\"session\":\"N1\"}},\"scope\":\"main\",\"updatedAt\":1767225600000}}}"
     }
   ]
 }

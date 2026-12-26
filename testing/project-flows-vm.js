@@ -28,12 +28,13 @@ const ENV_NAMES = [
   'sessionMap', 'activePtyIds', 'sessionBusyState', 'PICONS',
 ];
 
-/** @type {any} */
+/** @type {import('jsdom').JSDOM | null} */
 let sharedDom = null;
 /** One jsdom window for all contexts: only its document is used. */
 function dom() {
   if (!sharedDom) {
     // @ts-ignore: jsdom has no type declarations here (the other test helpers load it untyped)
+    /** @type {typeof import('jsdom')} */
     const { JSDOM } = require('jsdom');
     sharedDom = new JSDOM('<!doctype html><html><body></body></html>');
   }
@@ -46,7 +47,8 @@ function dom() {
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
   return () => {
@@ -56,7 +58,15 @@ function override(name, value) {
   };
 }
 
-/** @param {any} context a vm context */
+/** @typedef {import('./vm').Fn} Fn */
+/** @typedef {import('./vm').VmContext} VmContext */
+
+/** @returns {value is Fn} */
+const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
+/** A promise a wrapper waits for. @returns {value is import('./vm').Waited} */
+const isWaited = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'then' in value && isFn(value.then);
+
+/** @param {VmContext} context a vm context */
 function windowOf(context) {
   const own = context.window || {};
   return new Proxy(own, {
@@ -68,8 +78,9 @@ function windowOf(context) {
 /**
  * A name as the context's script sees it: a property of its global or a
  * top-level const/let of a script run in it. undefined when it has none.
- * @param {any} context
+ * @param {VmContext} context
  * @param {string} name
+ * @returns {unknown}
  */
 function readGlobal(context, name) {
   if (name in context) return context[name];
@@ -82,25 +93,27 @@ function readGlobal(context, name) {
 
 /**
  * Assigns the project flows' legacy names into `context`.
- * @param {any} context a vm context
+ * @param {VmContext} context a vm context
  * @param {{ dialogs?: object }} [options] stand-ins for the React confirmations
- * @returns {Record<string, Function>} the flows (stubs of the context included)
+ * @returns {Record<string, Fn>} the flows (stubs of the context included)
  */
 function installProjectFlows(context, options = {}) {
+  /** @type {{ createProjectFlows(env: object, dialogs: object | undefined): Record<string, Fn> }} */
   const { createProjectFlows } = require(srcPaths.file(`${VIEW}/flows.ts`));
+  /** @type {{ PROJECT_FLOW_GLOBALS: string[] }} */
   const { PROJECT_FLOW_GLOBALS } = require(path.join(__dirname, 'page-names/views/project-flows/island.ts'));
   const win = windowOf(context);
   if (!context.document) context.document = dom().window.document;
 
   const env = {};
   for (const name of ENV_NAMES) Object.defineProperty(env, name, { get: () => readGlobal(context, name), enumerable: true });
-  /** @type {Record<string, Function>} */
   const flows = createProjectFlows(env, options.dialogs);
 
-  /** @param {Function} fn */
-  const wrap = (fn) => function (/** @type {unknown[]} */ ...args) {
+  /** @param {Fn} fn */
+  const wrap = (fn) => /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
     const restores = [override('window', win), override('document', context.document)];
     const done = () => { for (const restore of restores.reverse()) restore(); };
+    /** @type {unknown} */
     let result;
     try {
       // @ts-ignore: the legacy functions did not use `this`
@@ -109,14 +122,15 @@ function installProjectFlows(context, options = {}) {
       done();
       throw error;
     }
-    if (result && typeof result.then === 'function') return result.finally(done);
+    if (isWaited(result)) return result.finally(done);
     done();
     return result;
   };
 
   // The context's own stubs replace the flows they stand for, for the other flows too.
-  const stubbed = new Set(PROJECT_FLOW_GLOBALS.filter((/** @type {string} */ name) => name in context));
-  for (const name of stubbed) flows[name] = context[name];
+  const stubbed = new Set(PROJECT_FLOW_GLOBALS.filter((name) => name in context));
+  // A stub that is no function (a test never makes one) is left for the callers to trip on.
+  for (const name of stubbed) { const stub = context[name]; if (isFn(stub)) flows[name] = stub; }
   for (const name of PROJECT_FLOW_GLOBALS) if (!stubbed.has(name)) context[name] = wrap(flows[name]);
   return flows;
 }

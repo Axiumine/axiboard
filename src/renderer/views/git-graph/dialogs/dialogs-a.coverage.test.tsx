@@ -6,6 +6,8 @@
 // Run: npx vitest run src/renderer/views/git-graph/dialogs/dialogs-a.coverage.test.tsx
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as dialogs from './dialogs';
+import { first } from '../../../../../testing/must';
+import { firstOf } from '../../../../../testing/git-graph/kit';
 
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
 
@@ -16,7 +18,7 @@ function setApi(answer: unknown): void {
 }
 
 const overlay = (): HTMLElement | null => document.querySelector('.gg-dialog-overlay');
-const click = (selector: string): void => { (document.querySelector(selector) as HTMLElement).click(); };
+const click = (selector: string): void => { first(document, selector).click(); };
 
 /** The submit button, and the Continue of a confirmation the dialog asks first. */
 async function submit(): Promise<void> {
@@ -86,7 +88,7 @@ describe.each(TABLE)('%s', (_label, open, fields) => {
   test('when its action fails the dialog stays open and says why', async () => {
     setApi({ error: 'boom: refused' });
     const done = open({ ...RICH });
-    for (const [selector, value] of Object.entries(fields)) (document.querySelector(selector) as HTMLInputElement).value = value;
+    for (const [selector, value] of Object.entries(fields)) firstOf(document, selector, HTMLInputElement).value = value;
     await submit();
     const error = document.querySelector<HTMLElement>('.gg-dialog-error');
     expect(overlay()).not.toBeNull();
@@ -98,7 +100,7 @@ describe.each(TABLE)('%s', (_label, open, fields) => {
 
   test('when its action works the dialog closes and gives the result', async () => {
     const done = open({ ...RICH });
-    for (const [selector, value] of Object.entries(fields)) (document.querySelector(selector) as HTMLInputElement).value = value;
+    for (const [selector, value] of Object.entries(fields)) firstOf(document, selector, HTMLInputElement).value = value;
     await submit();
     expect(overlay()).toBeNull();
     expect(await done).toMatchObject({ ok: true });

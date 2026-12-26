@@ -30,7 +30,7 @@ const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { execFileSync } = require('child_process');
-const { ARCH_NAMES, resourcesDir, isNewerVersion, download } = require('./after-pack-common');
+const { ARCH_NAMES, resourcesDir, isNewerVersion, download, messageOf } = require('./after-pack-common');
 
 /**
  * The files of one herdr-core build, as paths: the program, its licence, the
@@ -96,6 +96,7 @@ async function latestHerdrCore() {
   try {
     const res = await fetch(`${RELEASES}/core/latest.json`, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) return null;
+    /** @type {{ version?: unknown }} */
     const { version } = await res.json();
     return typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version) ? version : null;
   } catch {
@@ -213,6 +214,7 @@ function joinedNotices(folder) {
  * @returns {Promise<Buffer>}
  */
 async function downloadHerdrArchive(version, target) {
+  /** @type {{ targets?: Record<string, { url?: string, sha256?: string }> }} */
   const manifest = JSON.parse((await download(`${RELEASES}/core/${version}/manifest.json`)).toString('utf8'));
   const entry = manifest.targets && manifest.targets[target];
   if (!entry || !entry.url || !entry.sha256) throw new Error(`herdr-core ${version} has no ${target} build`);
@@ -345,11 +347,12 @@ async function afterPack(context, { fetchBinary = fetchHerdrCore, latest, env = 
     log(`  • herdr-core: none for ${platform}-${arch}; sessions run inside the app there`);
     return null;
   }
+  /** @type {HerdrFiles} */
   let fetched;
   try {
     fetched = await fetchBinary(target);
   } catch (err) {
-    throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${/** @type {Error} */ (err).message}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`);
+    throw new Error(`herdr-core ${HC_VERSION} for ${target} could not be fetched (${messageOf(err)}). Without it the app loses its sessions on quit; set AXIBOARD_SKIP_HC=1 to build without it on purpose.`);
   }
   const dest = copyHerdrCoreInto(context, platform, target, fetched);
   log(`  • herdr-core ${HC_VERSION} (${target}) in ${path.relative(context.appOutDir, dest)}`);

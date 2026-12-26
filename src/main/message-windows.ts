@@ -9,6 +9,7 @@
 // MESSAGE_WINDOW. session_cache keeps both as JSON (headTexts, tailTexts), so
 // an appended transcript moves its tail without being read again from the
 // start. No database or files of its own: searchMessageWindows is handed db.js.
+import { isList } from '../common/unknown-values';
 
 export const MESSAGE_WINDOW = 20;
 export const MESSAGE_TEXT_MAX = 8000;
@@ -36,10 +37,11 @@ export interface MessageWindowOptions {
 
 /** The part of db.js that searchMessageWindows reads. */
 export interface MessageWindowDb {
-  matchSessionBodyIds(lookup: string): string[] | null;
-  getMessageWindows(ids?: string[]): MessageWindowRow[];
-  getUnindexedSessionIds(): string[];
+  matchSessionBodyIds: (query: unknown) => string[] | null;
+  getMessageWindows: (ids?: string[]) => MessageWindowRow[];
+  getUnindexedSessionIds: () => string[];
 }
+
 
 /** `text` cut at `max` characters, never between the two halves of a surrogate pair. */
 function cut(text: string, max: number): string {
@@ -63,7 +65,7 @@ export function pushMessageWindow(windows: MessageWindows, text: unknown): Messa
 }
 
 /** The windows of every text of a conversation read whole (Codex, OpenCode). */
-export function messageWindowsOf(texts: Iterable<unknown>): MessageWindows {
+export function messageWindowsOf(texts: Iterable<unknown, unknown, unknown>): MessageWindows {
   const windows = emptyMessageWindows();
   for (const text of texts) pushMessageWindow(windows, text);
   return windows;
@@ -78,7 +80,7 @@ function parseTexts(json: unknown): string[] {
   if (typeof json !== 'string') return [];
   try {
     const texts: unknown = JSON.parse(json);
-    return Array.isArray(texts) ? texts.filter((text): text is string => typeof text === 'string') : [];
+    return isList(texts) ? texts.filter((text): text is string => typeof text === 'string') : [];
   } catch {
     return [];
   }
@@ -124,7 +126,7 @@ const MESSAGE_WINDOW_BATCH = 500;
 // dot 'İ' lowers to. The last test of session-search-messages checks every
 // code point against the real index.
 function trustedInIndex(char: string): boolean {
-  const cp = char.codePointAt(0) as number;
+  const cp = Number(char.codePointAt(0));
   if (cp === 0x019B || cp === 0x03F3 || cp === 0x0307) return false;
   if (cp < 0x0250 || (cp >= 0x0370 && cp < 0x0500)) return true;
   return char.toUpperCase() === char && char.toLowerCase() === char;

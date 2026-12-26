@@ -4,8 +4,9 @@
 // project-window.js), for the tests that drive a page by them (testing/page-names/README.md).
 import { installProjectShell } from './shell-install';
 import { installProjectTabs } from './tabs-install';
+import { pageWindow } from '../../publish';
 
-export function installProjectPage(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectPage(target: Record<string, unknown> = pageWindow()): void {
   installProjectShell(target);
   installProjectTabs(target);
 }

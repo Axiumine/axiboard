@@ -7,9 +7,12 @@
 // through app/shell/state.ts); the entries are drawn by Transcript.tsx. What it
 // called by name it imports (R23); the tests replace its own drawing steps
 // through viewerSeams.
+import type { TranscriptReply } from '../../../common/ipc/p3-answers';
+import { messageIn } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { setActiveSession } from '../../app/shell/core';
 import { app, el } from '../../app/shell/state';
+import { elementOf } from '../../ui/event-target';
 import { hideAllViewers } from '../plans/controller';
 import { onMessagesShown } from '../project-page/routing';
 import { hideStoppedSession } from '../stopped-session/stopped-session';
@@ -19,18 +22,18 @@ import type { MessageSearch } from './message-search';
 import { describeEntries } from './entries';
 import type { JsonlEntry } from './entries';
 import { Transcript } from './Transcript';
+import { findCall } from './wanted-call';
+import type { WantedCall } from './wanted-call';
 import { queryAllInPage, queryInPage } from '../sidebar/owner-document';
 
 /** The part of a session row the viewer reads. */
 export interface TranscriptSession {
   sessionId: string;
-  name?: string;
-  aiTitle?: string;
-  summary?: string;
+  name?: string | null;
+  aiTitle?: string | null;
+  summary?: string | null;
   [key: string]: unknown;
 }
-
-interface TranscriptReply { error?: string; entries?: JsonlEntry[] }
 
 let search: MessageSearch | null = null;
 
@@ -41,9 +44,11 @@ let search: MessageSearch | null = null;
 export const viewerSeams: {
   setBodyMessage: ((text: string) => void) | null;
   createSearch: ((viewer: HTMLElement, body: HTMLElement) => MessageSearch) | null;
-  renderEntries: ((entries: JsonlEntry[]) => void) | null;
+  renderEntries: ((entries: JsonlEntry[], toolId?: string) => void) | null;
 } = { setBodyMessage: null, createSearch: null, renderEntries: null };
 let viewRequest = 0;
+/** While a call is kept in view: ended by the user's own scrolling, or by another conversation. */
+let keeping: AbortController | null = null;
 
 /** The message search of the viewer, null until it was opened once (the legacy `jsonlSearch`). */
 export function getJsonlSearch(): MessageSearch | null {
@@ -82,7 +87,7 @@ export function onJsonlFindKey(event: KeyboardEvent): void {
   const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? event.metaKey : event.ctrlKey;
   if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f' || !el('jsonlViewer').getClientRects().length) return;
   // An editor beside the messages (the session's side panel) keeps its own find.
-  const target = event.target as Element | null;
+  const target = elementOf(event.target);
   if (target && typeof target.closest === 'function' && target.closest('.cm-editor, .viewer-toolbar, .viewer-panel-editor, .terminal-search-bar') && !el('jsonlViewer').contains(target)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -95,6 +100,7 @@ export function onJsonlFindKey(event: KeyboardEvent): void {
 /** Bring up the viewer for a session, with nothing in it yet; returns the request for isJsonlViewCurrent. */
 export function openJsonlViewer(session: TranscriptSession): number {
   search?.close(false);
+  keeping?.abort();
   const request = ++viewRequest;
   hideStoppedSession();
   leaveTaskLogView();
@@ -114,7 +120,7 @@ export function openJsonlViewer(session: TranscriptSession): number {
   el('jsonlViewerTitle').textContent = session.name || session.aiTitle || session.summary || session.sessionId;
   el('jsonlViewerSessionId').textContent = session.sessionId;
   setBodyMessage('Loading messages…');
-  onMessagesShown(session as unknown as Parameters<typeof onMessagesShown>[0]);
+  onMessagesShown(session);
   return request;
 }
 
@@ -123,15 +129,25 @@ export function isJsonlViewCurrent(request: number, session: { sessionId: string
   return request === viewRequest && app.activeSessionId === session.sessionId && el('jsonlViewer').style.display !== 'none';
 }
 
-/** The whole conversation ("View messages"). A stopped session's last messages: stopped-session. */
-export async function showJsonlViewer(session: TranscriptSession): Promise<void> {
+/** Brings a call into view, again as the pictures of the conversation load and push it away. */
+function keepInView(found: Element): void {
+  const body = el('jsonlViewerBody');
+  const { signal } = keeping = new AbortController();
+  const show = (): void => { found.scrollIntoView({ block: 'center' }); };
+  body.addEventListener('load', show, { capture: true, signal });
+  for (const type of ['wheel', 'pointerdown', 'keydown']) body.addEventListener(type, () => keeping?.abort(), { signal, passive: true });
+  show();
+}
+
+/** The whole conversation ("View messages"), at its end or at one of its calls. A stopped session's last messages: stopped-session. */
+export async function showJsonlViewer(session: TranscriptSession, call?: WantedCall): Promise<void> {
   const request = openJsonlViewer(session);
 
-  let result: TranscriptReply;
+  let result: TranscriptReply | { error: string | undefined; entries?: never };
   try {
-    result = (await window.api.readSessionJsonl(session.sessionId)) as TranscriptReply;
+    result = await window.api.readSessionJsonl(session.sessionId);
   } catch (error) {
-    result = { error: (error as Error).message };
+    result = { error: messageIn(error) };
   }
   if (!isJsonlViewCurrent(request, session)) return;
 
@@ -141,22 +157,25 @@ export async function showJsonlViewer(session: TranscriptSession): Promise<void>
     return;
   }
 
-  renderEntries(result.entries || []);
+  const entries = result.entries || [];
+  renderEntries(entries, call && findCall(entries, call));
 
-  // Scroll to the bottom so the most recent messages are visible
-  el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
+  // The call that was asked for, else the bottom, so the most recent messages are visible
+  const found = call && el('jsonlViewerBody').querySelector('.jsonl-tool-found');
+  if (found) keepInView(found);
+  else el('jsonlViewerBody').scrollTop = el('jsonlViewerBody').scrollHeight;
   search?.refresh();
 }
 
 /** renderJsonlEntries as the page has it now (a wrapper or a stand-in is the one used). */
-export function renderEntries(entries: JsonlEntry[]): void {
-  (viewerSeams.renderEntries ?? renderJsonlEntries)(entries);
+export function renderEntries(entries: JsonlEntry[], toolId?: string): void {
+  (viewerSeams.renderEntries ?? renderJsonlEntries)(entries, toolId);
 }
 
-/** Draw the entries in the viewer, in place of what it shows. */
-export function renderJsonlEntries(rawEntries: JsonlEntry[]): void {
+/** Draw the entries in the viewer, in place of what it shows; the call `toolId` is marked. */
+export function renderJsonlEntries(rawEntries: JsonlEntry[], toolId?: string): void {
   emptyBody();
-  const views = describeEntries(rawEntries);
+  const views = describeEntries(rawEntries, toolId);
   if (views.length === 0) {
     setBodyMessage('No messages found in this session.');
     return;

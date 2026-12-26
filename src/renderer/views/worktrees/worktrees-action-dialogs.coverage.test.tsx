@@ -15,7 +15,7 @@ import type { WorktreeRepo } from './worktrees-list';
 
 const project: WtActionProject & { root: string } = { id: 'cov-adlg', root: '/proj' };
 const repo: WorktreeRepo = { id: '/w/shop/.git', name: 'shop', mainPath: '/w/shop', worktrees: [] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 const actions = { setNotice: vi.fn(), reload: vi.fn(() => Promise.resolve()) };
 
 beforeEach(() => {
@@ -82,13 +82,27 @@ describe('the settings dialog', () => {
     expect(pick('#wt-s-preview').textContent).toBe('/w/shop.worktrees/feature-example');
     fireEvent.input(pickOf(HTMLInputElement, '#wt-s-template'), { target: { value: ' $PROJECT_ROOT/wt ' } });
     expect(pick('#wt-s-preview').textContent).toBe(' /proj/wt ');
+    expect(pickOf(HTMLInputElement, '#wt-s-post-agents').checked).toBe(false);
+    fireEvent.click(pickOf(HTMLInputElement, '#wt-s-post-agents'));
     fireEvent.click(pickOf(HTMLButtonElement, '.add-project-add-btn'));
     await answer;
     expect(setSettings).toHaveBeenCalledWith(project.id, {
-      pathTemplate: '$PROJECT_ROOT/wt', copyPatterns: '.env', copyIgnores: '.env.example', postCreateCmd: 'npm i', preRemoveCmd: 'npm run bye', startAfterCreate: 'claude',
+      pathTemplate: '$PROJECT_ROOT/wt', copyPatterns: '.env', copyIgnores: '.env.example', postCreateCmd: 'npm i', postCreateForAgents: true, preRemoveCmd: 'npm run bye', startAfterCreate: 'claude',
     });
     expect(wtTabState(project.id).settings).toEqual({ pathTemplate: '/t' });
     expect(actions.setNotice).toHaveBeenCalledWith(project, { kind: 'ok', text: 'Saved the worktree settings' });
+  });
+
+  test('the command for agents is shown ticked when it is on, and unticking it saves it off', async () => {
+    Object.assign(wtTabState(project.id), { settings: { postCreateForAgents: true } });
+    const setSettings = vi.fn().mockResolvedValue({ ok: true });
+    win.api = { setWorktreeSettings: setSettings };
+    const answer = createWorktreeActionDialogs(actions).settings(project);
+    expect(pickOf(HTMLInputElement, '#wt-s-post-agents').checked).toBe(true);
+    fireEvent.click(pickOf(HTMLInputElement, '#wt-s-post-agents'));
+    fireEvent.click(pickOf(HTMLButtonElement, '.add-project-add-btn'));
+    await answer;
+    expect(setSettings).toHaveBeenCalledWith(project.id, expect.objectContaining({ postCreateForAgents: false }));
   });
 
   test('with no repository to sample there is no preview line; a refusal stays open with its reason; Cancel changes nothing', async () => {
@@ -116,7 +130,7 @@ describe('the settings dialog', () => {
     await d.settings(project);
     expect(() => { must(form.options().onReady)(form.ui); }).not.toThrow();
     await form.options().submit(form.ui);
-    expect(setSettings).toHaveBeenCalledWith(project.id, { pathTemplate: '', copyPatterns: '', copyIgnores: '', postCreateCmd: '', preRemoveCmd: '', startAfterCreate: '' });
+    expect(setSettings).toHaveBeenCalledWith(project.id, { pathTemplate: '', copyPatterns: '', copyIgnores: '', postCreateCmd: '', postCreateForAgents: false, preRemoveCmd: '', startAfterCreate: '' });
   });
 
   test('a form with a template field and no preview line wires only the field', async () => {

@@ -204,9 +204,9 @@ export function detectSessionTransitions(folder: string): void {
   } catch { return; }
 
   for (const [sessionId, session] of [...activeSessions]) {
-    // A session whose real id has already been adopted (by the launch matcher,
-    // which claims forks) must not be transitioned a second time.
-    if (session.realSessionId) continue;
+    // One whose id the launch matcher adopted keeps its launch key: left alone.
+    // One that changed id here is keyed by the new one, and may change again.
+    if (session.realSessionId && session.realSessionId !== sessionId) continue;
     if (session.exited || session.isPlainTerminal || !session.knownJsonlFiles || session.projectFolder !== folder) {
       if (!session.exited && !session.isPlainTerminal && session.forkFrom) {
         log.info(`[fork-detect] skipped session=${sessionId} forkFrom=${session.forkFrom} reason=${!session.knownJsonlFiles ? 'noKnown' : 'folderMismatch('+session.projectFolder+' vs '+folder+')'}`);

@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The improver set up on the main window (setupPromptImproverMain): its button in the terminal header, Ctrl or Cmd+Shift+P,
+// The improver set up on the main window (setupPromptImproverMain): its button in the terminal header, Ctrl or Cmd+Shift+B,
 // the settings and the apply requests of a window of its own, what the overlay asks of the page when it closes or replaces.
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { improverMain, paletteCalls, PromptImproverOverlay, setupPromptImproverMain } from './PromptImproverMain';
+import { must } from '../../../../testing/must';
+import type { PromptImproverSettings } from '../../../../shared/src/prompt-improver-model';
+import type { PromptImproverInfo } from '../../../common/ipc/types';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const RULE = '─'.repeat(100);
 
 /** An xterm stand-in whose screen is `lines` (plain text), as rowsFromXterm reads it. */
-function terminal(lines: string[]) {
+function terminal(lines: string[]): TerminalEntry['terminal'] {
   const cell = (ch: string) => ({ getWidth: () => 1, getChars: () => ch, isDim: () => 0, isBold: () => 0, isInverse: () => 0, isFgDefault: () => true, getFgColor: () => 0 });
-  return {
+  return unchecked<TerminalEntry['terminal']>({
     cols: 100,
     rows: lines.length,
     focus: vi.fn(),
@@ -22,7 +27,7 @@ function terminal(lines: string[]) {
       const chars = Array.from(text);
       return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
     } } },
-  };
+  });
 }
 
 const screen = (prompt: string): string[] => ['  Some answer', '', RULE, `❯ ${prompt}`, RULE, '  Model: Opus'];
@@ -34,7 +39,7 @@ type Listener<T> = (value: T) => void;
 function listenerOf<T>(mock: { mock: { calls: unknown[][] } }): Listener<T> {
   const listener = mock.mock.calls.at(0)?.at(0);
   if (typeof listener !== 'function') throw new Error('nothing subscribed');
-  return listener as Listener<T>;
+  return (value) => { Reflect.apply(listener, undefined, [value]); };
 }
 
 /** What the page last told main about an apply request. */
@@ -45,20 +50,20 @@ function lastAnswer(): { id: unknown; ok: unknown; error: unknown } {
 }
 const api = {
   platform: 'linux',
-  getPromptImproverSettings: vi.fn<() => Promise<unknown>>(),
-  onPromptImproverSettingsChanged: vi.fn<(listener: Listener<unknown>) => unknown>(),
-  onPromptImproverApplyRequest: vi.fn<(listener: Listener<unknown>) => unknown>(),
+  getPromptImproverSettings: vi.fn<typeof window.api.getPromptImproverSettings>(),
+  onPromptImproverSettingsChanged: vi.fn<typeof window.api.onPromptImproverSettingsChanged>(),
+  onPromptImproverApplyRequest: vi.fn<typeof window.api.onPromptImproverApplyRequest>(),
   promptImproverApplied: vi.fn<(id: string | undefined, result: unknown) => void>(),
   sendInput: vi.fn<(id: string, text: string) => void>(),
   cancelPromptImprovement: vi.fn(() => Promise.resolve({ ok: true })),
 };
 
 let state: string;
-let target: { sessionId: string; session: Record<string, unknown>; entry: unknown } | null;
+let target: ReturnType<typeof paletteCalls.commandCatalogTarget>;
 const focused: string[] = [];
 let setup: ReturnType<typeof setupPromptImproverMain>;
 
-const settings = (enabled = true) => ({ settings: { enabled, engine: 'session', context: 'recent' } });
+const settings = (enabled = true) => partly<PromptImproverInfo>({ settings: partly<PromptImproverSettings>({ enabled, engine: 'session', context: 'recent' }) });
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -66,16 +71,16 @@ beforeEach(() => {
   state = 'idle';
   focused.length = 0;
   const entry = { session: { sessionId: 's1', runtime: 'claude', name: 'Fix it', projectPath: '/home/user/demo' }, terminal: terminal(screen('make it faster')) };
-  openSessions.set('s1', entry as never);
+  openSessions.set('s1', partly<TerminalEntry>(entry));
   app.activeSessionId = 's1';
   app.activePtyIds = new Set(['s1']);
   target = { sessionId: 's1', session: entry.session, entry };
-  paletteCalls.commandCatalogTarget = () => target as never;
+  paletteCalls.commandCatalogTarget = () => target;
   paletteCalls.commandCatalogState = () => state;
   paletteCalls.focusCommandTerminal = (id) => { focused.push(id); };
   paletteCalls.showSession = vi.fn();
   api.getPromptImproverSettings.mockResolvedValue(settings());
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -88,11 +93,11 @@ afterEach(() => {
 
 const header = (): HTMLElement => {
   document.body.insertAdjacentHTML('beforeend', '<div id="terminal-header-controls"><button id="command-catalog-btn"></button><button id="after"></button></div>');
-  return document.getElementById('terminal-header-controls') as HTMLElement;
+  return must(document.getElementById('terminal-header-controls'));
 };
-const button = (): HTMLElement => document.getElementById('prompt-improver-btn') as HTMLElement;
+const button = (): HTMLElement => must(document.getElementById('prompt-improver-btn'));
 const press = (init: KeyboardEventInit): KeyboardEvent => {
-  const event = new KeyboardEvent('keydown', { code: 'KeyP', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true, ...init });
+  const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true, ...init });
   act(() => { document.dispatchEvent(event); });
   return event;
 };
@@ -110,9 +115,9 @@ describe('the functions the shell calls', () => {
     setup = setupPromptImproverMain();
     const can = improverMain()?.sessionCanImprove;
     expect(can?.({ runtime: 'claude' })).toBe(false);
-    setup.controller.settings = { enabled: false } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: false });
     expect(can?.({ runtime: 'claude' })).toBe(false);
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     expect(can?.({ runtime: 'claude' })).toBe(true);
     expect(can?.({})).toBe(true);
     expect(can?.({ runtime: 'codex' })).toBe(true);
@@ -127,7 +132,7 @@ describe('the button in the terminal header', () => {
   test('without a header there is no button', async () => {
     setup = setupPromptImproverMain();
     await improverMain()?.initPromptImprover();
-    expect(button()).toBeNull();
+    expect(document.getElementById('prompt-improver-btn')).toBeNull();
     expect(api.getPromptImproverSettings).not.toHaveBeenCalled();
   });
 
@@ -136,7 +141,7 @@ describe('the button in the terminal header', () => {
     const controls = header();
     await improverMain()?.initPromptImprover();
     expect(controls.children[1]).toBe(button());
-    expect(button().title).toBe('Improve prompt (Ctrl+Shift+P)');
+    expect(button().title).toBe('Improve prompt (Ctrl+Shift+B)');
     expect(button().style.display).toBe('');
     await improverMain()?.initPromptImprover();
     expect(controls.querySelectorAll('#prompt-improver-btn')).toHaveLength(1);
@@ -149,7 +154,7 @@ describe('the button in the terminal header', () => {
     setup = setupPromptImproverMain();
     header();
     await improverMain()?.initPromptImprover();
-    expect(button().title).toBe('Improve prompt (⇧⌘P)');
+    expect(button().title).toBe('Improve prompt (⇧⌘B)');
   });
 
   test('without a Commands button it goes before the Files or the Stop button, or last', async () => {
@@ -177,7 +182,7 @@ describe('the button in the terminal header', () => {
     await improverMain()?.initPromptImprover();
     expect(setup.controller.settings).toBeNull();
     expect(button().style.display).toBe('none');
-    api.getPromptImproverSettings.mockResolvedValueOnce(null);
+    api.getPromptImproverSettings.mockResolvedValueOnce(unchecked<PromptImproverInfo>(null));
     button().remove();
     const again = setupPromptImproverMain();
     await improverMain()?.initPromptImprover();
@@ -189,7 +194,7 @@ describe('the button in the terminal header', () => {
     setup = setupPromptImproverMain();
     header();
     await improverMain()?.initPromptImprover();
-    target = { ...(target as NonNullable<typeof target>), session: { sessionId: 's1', type: 'terminal' } };
+    target = { ...must(target), session: { sessionId: 's1', type: 'terminal' } };
     improverMain()?.updatePromptImproverButton();
     expect(button().style.display).toBe('none');
     target = null;
@@ -199,9 +204,9 @@ describe('the button in the terminal header', () => {
 
   test('the cards of the grid show their button for a session that can be improved', () => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     sessionMap().set('s2', { sessionId: 's2', runtime: 'codex' });
-    openSessions.set('s3', { session: { sessionId: 's3', runtime: 'claude' } } as never);
+    openSessions.set('s3', partly<TerminalEntry>({ session: { sessionId: 's3', runtime: 'claude' } }));
     for (const id of ['s2', 's3', 's4', '']) {
       const card = document.createElement('button');
       card.className = 'grid-card-improve-btn';
@@ -217,7 +222,7 @@ describe('the button in the terminal header', () => {
 describe('opening the window', () => {
   test('it shows the prompt read from the terminal and the name of the session', () => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true, engine: 'session', context: 'recent' } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true, engine: 'session', context: 'recent' });
     improverMain()?.openPromptImprover();
     expect(setup.controller.dialog).toMatchObject({ sessionId: 's1', cli: 'claude', title: 'Fix it', folder: 'user/demo', original: 'make it faster' });
     const open = setup.controller.dialog;
@@ -229,7 +234,7 @@ describe('opening the window', () => {
     setup = setupPromptImproverMain();
     improverMain()?.openPromptImprover();
     expect(setup.controller.dialog).toBeNull();
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     target = null;
     improverMain()?.openPromptImprover();
     expect(setup.controller.dialog).toBeNull();
@@ -237,16 +242,16 @@ describe('opening the window', () => {
 
   test('a session with no CLI named is Claude', () => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     target = { sessionId: 's1', session: { sessionId: 's1' }, entry: null };
     improverMain()?.openPromptImprover();
     expect(setup.controller.dialog?.cli).toBe('claude');
     expect(setup.controller.dialog?.read.confident).toBe(false);
   });
 
-  test('Ctrl+Shift+P opens it and closes it, once per key press', () => {
+  test('Ctrl+Shift+B opens it and closes it, once per key press', () => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     expect(press({ ctrlKey: false }).defaultPrevented).toBe(false);
     expect(press({}).defaultPrevented).toBe(true);
     expect(setup.controller.dialog).not.toBeNull();
@@ -256,8 +261,8 @@ describe('opening the window', () => {
 
   test('the key of another window\'s listener, already handled, is left alone', () => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true } as never;
-    const event = new KeyboardEvent('keydown', { code: 'KeyP', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
+    const event = new KeyboardEvent('keydown', { code: 'KeyB', shiftKey: true, ctrlKey: true, bubbles: true, cancelable: true });
     Object.assign(event, { _promptImproverHandled: true });
     act(() => { document.dispatchEvent(event); });
     expect(setup.controller.dialog).toBeNull();
@@ -303,7 +308,7 @@ describe('what main tells the window', () => {
 
   test('a page whose api does not know the subscriptions still sets up', () => {
     const bare = { platform: 'linux' };
-    window.api = bare as unknown as typeof window.api;
+    window.api = partly<typeof window.api>(bare);
     setup = setupPromptImproverMain();
     expect(improverMain()).not.toBeNull();
   });
@@ -321,7 +326,7 @@ describe('what main tells the window', () => {
 describe('the overlay and what the dialog asks of the page', () => {
   const open = (extra: Record<string, unknown> = {}): void => {
     setup = setupPromptImproverMain();
-    setup.controller.settings = { enabled: true, engine: 'session', context: 'recent' } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true, engine: 'session', context: 'recent' });
     render(<PromptImproverOverlay controller={setup.controller} />);
     act(() => { improverMain()?.openPromptImprover(); });
     Object.assign(setup.controller.dialog ?? {}, extra);
@@ -331,7 +336,7 @@ describe('the overlay and what the dialog asks of the page', () => {
     setup = setupPromptImproverMain();
     render(<PromptImproverOverlay controller={setup.controller} />);
     expect(document.querySelector('.gg-dialog-overlay')).toBeNull();
-    setup.controller.settings = { enabled: true } as never;
+    setup.controller.settings = partly<PromptImproverSettings>({ enabled: true });
     act(() => { improverMain()?.openPromptImprover(); });
     expect(document.querySelector('.gg-dialog-overlay .pi-dialog')).not.toBeNull();
     expect(document.querySelector<HTMLTextAreaElement>('#pi-source')?.value).toBe('make it faster');
@@ -348,14 +353,14 @@ describe('the overlay and what the dialog asks of the page', () => {
 
   test('Replace is blocked while the CLI waits, works, or the prompt changed', () => {
     open({ improved: 'Better prompt', ms: 1200 });
-    const blockerOf = (): string | null => setup.controller.host.replaceBlocker(setup.controller.dialog as NonNullable<typeof setup.controller.dialog>);
+    const blockerOf = (): string | null => setup.controller.host.replaceBlocker(must(setup.controller.dialog));
     expect(blockerOf()).toBeNull();
     state = 'attention';
     expect(blockerOf()).toBe('The CLI is waiting for your answer.');
     state = 'busy';
     expect(blockerOf()).toContain('working');
     state = 'idle';
-    const d = setup.controller.dialog as NonNullable<typeof setup.controller.dialog>;
+    const d = must(setup.controller.dialog);
     d.read = { text: 'make it faster', confident: false };
     expect(blockerOf()).toContain('could not be read for sure');
     d.read = { text: 'old text', confident: true };
@@ -368,7 +373,7 @@ describe('the overlay and what the dialog asks of the page', () => {
 
   test('Insert types the improved prompt into the session', async () => {
     open();
-    const d = setup.controller.dialog as NonNullable<typeof setup.controller.dialog>;
+    const d = must(setup.controller.dialog);
     d.improved = 'Better prompt';
     await act(async () => { await setup.controller.apply(d, 'insert'); });
     expect(api.sendInput).toHaveBeenCalledWith('s1', 'Better prompt');

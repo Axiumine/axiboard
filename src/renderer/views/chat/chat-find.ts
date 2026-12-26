@@ -14,6 +14,7 @@
 import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import { planOf } from '../../../../shared/src/chat/file-refs';
 import { genUiOf } from '../../../../shared/src/chat/genui';
+import { questionsOf } from '../../../../shared/src/chat/questions';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import * as TextSearchLib from '../../../../shared/src/text-search';
 import { NO_MATCHES } from '../../ui/find/find-engine';
@@ -24,7 +25,7 @@ import { toolDetailsText, toolName } from './ToolRows';
 const MATCH_LIMIT = TextSearchLib.MATCH_LIMIT;
 
 /** What the search leaves out of the page's text: controls, not what was said. */
-const SKIP = 'script, style, [aria-hidden="true"], .chat-copy, .chat-btn, .chat-link, .chat-earlier, .chat-time, .chat-empty';
+const SKIP = 'script, style, [aria-hidden="true"], .chat-copy, .chat-btn, .chat-link, .chat-code-head, .chat-earlier, .chat-time, .chat-empty';
 
 // ── The text of the folded blocks ──────────────────────────────────
 
@@ -60,7 +61,7 @@ function innerSegments(item: ChatItem, outer: string[]): FoldSegment[] {
 }
 
 /** The text of every block that can be folded, by the block's id. */
-export function foldSegments(rows: ChatRow[]): Map<string, FoldSegment[]> {
+export function foldSegments(rows: ChatRow[], questionCards = false): Map<string, FoldSegment[]> {
   const folds = new Map<string, FoldSegment[]>();
   const own = (id: string, text: string | undefined) => {
     if (text) folds.set(id, [{ text, open: [id], target: contentOf(id) }]);
@@ -77,7 +78,8 @@ export function foldSegments(rows: ChatRow[]): Map<string, FoldSegment[]> {
     if (row.kind !== 'item') continue;
     const item = row.item;
     if (item.kind === 'tool') {
-      if (genUiOf(item)) continue;
+      // Cards with nothing folded: their text is in the page.
+      if (genUiOf(item) || (questionCards && questionsOf(item))) continue;
       const plan = planOf(item);
       own(item.id, plan ? plan.text : toolDetailsText(item));
     } else if (item.kind === 'thinking') {
@@ -112,6 +114,8 @@ export interface ChatFindHost {
   open(ids: string[]): void;
   /** The bar closed: where the focus goes back. */
   focus(): void;
+  /** The user went to a match: what waits to move the view gives way. */
+  moved?(): void;
 }
 
 export interface ChatFindEngine extends FindEngine {
@@ -126,11 +130,14 @@ function rectOf(target: { getBoundingClientRect?: () => DOMRect }): { top: numbe
   return rect ? { top: rect.top, bottom: rect.bottom, height: rect.height } : { top: 0, bottom: 0, height: 0 };
 }
 
+/** By its nodeType: the detached sidebar's window has classes of its own. */
+const isElementNode = (node: Node): node is Element => node.nodeType === 1;
+
 /** How long new messages wait before the search runs again. */
 const REFRESH_DELAY = 80;
 
 export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
-  const page = window as unknown as HighlightPage;
+  const page: HighlightPage = window;
   let regex: RegExp | null = null;
   let matches: Match[] = [];
   let active = -1;
@@ -202,8 +209,8 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
           if (child.nodeType === 3) {
             nodes.push({ node: child, start: text.length });
             text += child.nodeValue || '';
-          } else if (child.nodeType === 1) {
-            visit(child as Element);
+          } else if (isElementNode(child)) {
+            visit(child);
           }
         }
         const id = el.getAttribute('data-find-block');
@@ -244,8 +251,8 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
     const current = matches[active];
     const scroller = host.scroller();
     if (!current || current.kind !== 'dom' || !scroller) return;
-    const rect = rectOf(current.range);
-    const bounds = rectOf(scroller);
+    host.moved?.();
+    const [rect, bounds] = [rectOf(current.range), rectOf(scroller)];
     if (rect.top >= bounds.top + 8 && rect.bottom <= bounds.bottom - 8) return;
     scroller.scrollBy?.({ top: rect.top - bounds.top - bounds.height / 2, behavior: 'instant' as ScrollBehavior });
   }

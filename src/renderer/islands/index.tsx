@@ -53,17 +53,26 @@ import { installProjectFilesTab } from '../views/project-files/island';
 import { installProjectFilesSearch } from '../views/project-files/search-island';
 import { installOverviewDock } from '../views/overview/dock';
 import { installOverviewPanel } from '../views/overview/panel';
+import { installOverviewGrid } from '../views/overview/grid-island';
 import { installSessionOverview } from '../views/overview/overview';
 import { chatHostSource, installSessionsTab } from '../views/sessions-tab/sessions-tab';
+import { chatModeSource } from '../views/chat/chat-insert';
+import { isInChatMode, showChat } from '../views/chat/chat-mode';
 import { installSessionWindow } from '../views/session-window/session-window';
 import { installSessionWindowHost } from '../views/session-window/host';
 import { installSidebarSessions } from '../views/sidebar/sessions-install';
 import { installTabFigures } from '../views/sidebar/TabFigures';
 import { installNotifications } from '../views/notifications/install';
+import { installAgentSetup } from '../views/agent-setup/install';
+import { installSessionChanges } from '../views/session-changes/install';
+import { installConfirmations } from '../views/confirmations/install';
+import { installDictation } from '../views/listening/install';
 import { installSidebarWindow } from '../views/sidebar/install';
+import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
 import { installShortcuts } from '../app/shortcuts/install';
+import { installNoteProject } from '../app/nav/note-project';
 import { installAppContainers, installAppShell } from '../app/shell/install';
 import { installDevBridge } from '../app/dev-bridge';
 import { step } from '../app/step';
@@ -104,6 +113,7 @@ step('installWebPagePanel', () => { installWebPagePanel(); });
 // (openCommitDialog, registerCommitInputAction, the Write commit message button).
 step('installGitWorkspace', () => { installGitWorkspace(); });
 step('installGitChanges', () => { installGitChanges(); });
+step('installChosenRemotes', () => { installChosenRemotes(); });
 // RF2: the UI primitives out of projects-view.js (showContextMenu and its helpers, the
 // openCtxMenu global, showPromptDialog, bindScrollingTabs, addScrollArrows).
 step('installLegacyPrimitives', () => { installLegacyPrimitives(); });
@@ -158,7 +168,7 @@ step('installStoppedSession', () => { installStoppedSession(); });
 step('installTileView', () => { installTileView(); });
 // R17: the project tasks (task-runner.js: the task buttons, showTaskPopover, the task log view, applyTaskRun, hydrateProjectTasks, restoreActiveTaskView, tasksByPath, activeTaskView...).
 step('installTaskRunner', () => { installTaskRunner(); });
-// R9: the Node Knowledge tab (renderKnowledgeTab, knRenderSideCard, knOpenImpact…, legacy project-knowledge-*.js).
+// R9: the Node Knowledge tab (renderKnowledgeTab, knOpenImpact…, legacy project-knowledge-*.js).
 step('installKnowledgeIsland', () => { installKnowledgeIsland(); });
 // R20a: the Projects view's state and helpers (projectsUi, PICONS, the project tree helpers, buildSessionRow,
 // the status dots...) from legacy projects-view.js, and the session launch helpers of legacy session-launches.js.
@@ -187,15 +197,20 @@ step('installOverviewDock', () => { installOverviewDock(); });
 // R18a: the Session Overview page itself (session-overview.js: openSessionOverview, closeSessionOverview, toggleSessionOverview, refreshSessionOverview, setOverviewPrefs, ovState, selectOverviewCard, overviewFocus, onAppRestored, overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle...); its DOMContentLoaded listener (the saved choices, the showSession wrapper) is registered here, before project-window.js's and session-window.js's, and leaves those windows alone.
 step('installSessionOverview', () => { installSessionOverview(); });
 // R20b: the project page shell (legacy projects-view.js from "Main area" to the end, and project-window.js): the main area's
-// routing and session hooks, the Overview page and its tabs (Plan, Todos, side cards, Settings), folder git state, track cards,
+// routing and session hooks, the Overview page and its tabs (Plan, Todos, Settings), folder git state, track cards,
 // the Move popover, a project's tab in a window of its own (PROJECT_WINDOW, PROJECT_WINDOW_RUN...). Installed after the
 // Overview and before R18b's installs, so its DOMContentLoaded wrap (project windows) comes where project-window.js's tag put it:
 // after the Overview's, before session-overview-closed/groups/pan's, sessions-tab's and session-window.js's.
 step('installProjectPage', () => { installProjectPage(); });
+// What the widgets of a project's Overview open and change (views/overview/actions.ts).
+step('installOverviewGrid', () => { installOverviewGrid(); });
 // R18b: a project's Sessions tab (sessions-tab.js: sessionsTabMode, showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards, syncSessionsBar, refreshSessionsBar, startSessionDrag, sessionsTab...); it builds #sessions-bar and registers the drag listeners at DOMContentLoaded, as it did.
 step('installSessionsTab', () => { installSessionsTab(); });
 // The Sessions tab's Chat mode: the chat host (views/chat/chat-host) is its own chunk, loaded when Chat first shows.
 chatHostSource.load = () => import('../views/chat/chat-host');
+// Insert from the Commands window of its own brings the chat of a session in Chat mode on screen.
+chatModeSource.holds = isInChatMode;
+chatModeSource.show = showChat;
 // R19: a session in a window of its own (session-window.js: SESSION_WINDOW, body.session-window, muteTerminalInput,
 // beginTerminalReplay/endTerminalReplay, startSessionWindow, the relays to the main window, adoptMovedSession...): the
 // terminal-replayed listener in every window; in a session window its window.api listeners, and at DOMContentLoaded it
@@ -211,10 +226,20 @@ step('installSidebarSessions', () => { installSidebarSessions(); });
 // R22a: the mouse's back button (noteScreen, the NavBack history; legacy nav-history.js and nav-back.js). It reads
 // the window's mode (app/shell/window-mode.ts, the old PROJECT_WINDOW and SESSION_WINDOW) when it installs, as the script did when it loaded; before installSidebarWindow, which stays last.
 step('installNav', () => { installNav(); });
+// Each project's note shows only while that project is in front.
+step('installNoteProject', () => { installNoteProject(); });
 // The keyboard shortcuts of Settings › Shortcuts (app/shortcuts): those no other part of the page listens to.
 step('installShortcuts', () => { installShortcuts(); });
 // The notification center: its bell in the sidebar's strip and the bubble it opens.
 step('installNotifications', () => { installNotifications(); });
+// The dialog of a project's agent setup, opened by the warning's notification.
+step('installAgentSetup', () => { installAgentSetup(); });
+// Which sessions changed something in Axiboard, for their menus, and what a session shows with open_in_axiboard.
+step('installSessionChanges', () => { installSessionChanges(); });
+// The questions of sessions that wait for the user's yes or no.
+step('installConfirmations', () => { installConfirmations(); });
+// Dictation: the microphone in the terminal's header, and the words that could not go where they were meant to.
+step('installDictation', () => { installDictation(); });
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 step('installTabFigures', () => { installTabFigures(); });
 // R21: the sidebar in two windows (sidebar-bridge.js, files-drop.js, sidebar-tips.js, sidebar-undock.js): the page's

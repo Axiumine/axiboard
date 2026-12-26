@@ -7,6 +7,7 @@
 // session starts or is picked up again.
 
 import type { ClaudeAccounts } from '../claude-accounts';
+import { messageIn } from '../../common/unknown-values';
 
 /** The session fields this module reads and writes. */
 export interface AccountSession {
@@ -17,7 +18,7 @@ export interface AccountSession {
   projectPath?: string;
   projectFolder?: string | null;
   knownJsonlFiles?: Set<string>;
-  realSessionId?: string | null;
+  realSessionId?: string;
   /** The account it runs with, once known (claude-accounts.ts). */
   claudeAccount?: string;
   /** The account it was started for, when Axiboard chose it. */
@@ -35,7 +36,7 @@ export interface AccountWatchDeps {
   emit(channel: string, ...args: unknown[]): void;
   /** An account the app did not know. */
   accountAdded(id: string): void;
-  setTimeout(fn: () => void, ms: number): unknown;
+  setTimeout(fn: () => void, ms: number): { unref?(): void } | null | undefined;
   /** Windows does not let a process's environment be read. */
   platform: string;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
@@ -91,11 +92,11 @@ export function createAccountWatch(get: () => AccountWatchDeps) {
         // It cannot be read: the account it was started for, or the app's own.
         else settle(session, session.launchAccount || accounts.fallback(), false);
       } catch (err) {
-        log.error('[claude-account]', (err as Error).message);
+        log.error('[claude-account]', messageIn(err));
       }
     };
     const next = (): void => {
-      const timer = get().setTimeout(() => { void look(); }, TRIES_MS[tries++] ?? LATER_MS) as { unref?(): void } | null;
+      const timer = get().setTimeout(() => { void look(); }, TRIES_MS[tries++] ?? LATER_MS);
       timer?.unref?.();
     };
     next();

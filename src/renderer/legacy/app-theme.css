@@ -17,9 +17,9 @@
 :root[data-app-theme] #sidebar-tabs {
   background: var(--vs-activity-bar-background);
   border-bottom-color: var(--vs-activity-bar-border);
-  box-shadow: 0 -16px 0 var(--vs-activity-bar-background),
-    -20px 0 0 var(--vs-activity-bar-background), -20px -16px 0 var(--vs-activity-bar-background),
-    20px 0 0 var(--vs-activity-bar-background), 20px -16px 0 var(--vs-activity-bar-background);
+  box-shadow: 0 -8px 0 var(--vs-activity-bar-background),
+    -20px 0 0 var(--vs-activity-bar-background), -20px -8px 0 var(--vs-activity-bar-background),
+    20px 0 0 var(--vs-activity-bar-background), 20px -8px 0 var(--vs-activity-bar-background);
 }
 
 :root[data-app-theme] #sidebar-tabs button { color: var(--vs-activity-bar-inactive-foreground); }
@@ -27,8 +27,9 @@
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.active,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.open { color: var(--vs-activity-bar-foreground); }
 :root[data-app-theme] .tab-figure { fill: var(--vs-activity-bar-foreground); }
+:root[data-app-theme] .tab-number { color: currentColor; }
 :root[data-app-theme] .notif-icon .tab-figure { fill: currentColor; }
-:root[data-app-theme] #sidebar-tabs:has(.sidebar-tab.open.selected) button.sidebar-tab.active:not(.open) {
+:root[data-app-theme] .sidebar-pages:has(.sidebar-tab.open.selected) button.sidebar-tab.active:not(.open) {
   color: var(--vs-activity-bar-inactive-foreground);
 }
 

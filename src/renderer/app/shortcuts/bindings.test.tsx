@@ -29,6 +29,8 @@ test('the first keys, on the Mac and elsewhere', () => {
   expect(commandOf(press('j', 'KeyJ', { metaKey: true, shiftKey: true }))).toBe('new-menu');
   expect(isShortcut('commands', press('K', 'KeyK', { metaKey: true, shiftKey: true }))).toBe(true);
   expect(isShortcut('improve-prompt', press('K', 'KeyK', { metaKey: true, shiftKey: true }))).toBe(false);
+  expect(isShortcut('improve-prompt', press('B', 'KeyB', { metaKey: true, shiftKey: true }))).toBe(true);
+  expect(isShortcut('command-palette', press('P', 'KeyP', { metaKey: true, shiftKey: true }))).toBe(true);
   api.platform = 'linux';
   expect(commandOf(press('n', 'KeyN', { ctrlKey: true }))).toBeNull();
   expect(commandOf(press('J', 'KeyJ', { ctrlKey: true, shiftKey: true }))).toBe('new-menu');
@@ -71,7 +73,7 @@ test('the keys beside a button\'s name follow the command\'s', () => {
   expect(shown).toEqual([' (⇧⌘K)', ' (⌘1)', '']);
   api.platform = 'win32';
   followKeys('improve-prompt', (keys) => { shown.push(keys); });
-  expect(shown.at(-1)).toBe(' (Ctrl+Shift+P)');
+  expect(shown.at(-1)).toBe(' (Ctrl+Shift+B)');
 });
 
 test('the session to go to: the one before, the one after, none', () => {

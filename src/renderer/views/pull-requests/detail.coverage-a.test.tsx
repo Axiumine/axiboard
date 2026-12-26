@@ -11,6 +11,10 @@ import type { DetailState } from './detail';
 import { pageHas } from './page-deps';
 import { COMMITS_ENTRY, conversationEntry, installSeams, listPr, openDetail, PROJECT_BASE, settle } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { PrThread } from './conversation';
+import type { Check, Commit } from './commits-checks-helpers';
+import { fieldsOf } from '../../../common/unknown-values';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -74,7 +78,7 @@ describe('small pieces', () => {
   test('stopping the poll clears the timer once and is harmless without one', () => {
     vi.useFakeTimers();
     const fired = vi.fn();
-    const d: Pick<DetailState, 'pollTimer'> = { pollTimer: setTimeout(fired, 100) as unknown as DetailState['pollTimer'] };
+    const d: Pick<DetailState, 'pollTimer'> = { pollTimer: unchecked<DetailState['pollTimer']>(setTimeout(fired, 100)) };
     prdStopPoll(d);
     expect(d.pollTimer).toBeNull();
     prdStopPoll(d);
@@ -114,15 +118,15 @@ describe('typing in a field', () => {
     expect(prTypingIn(null)).toBe(false);
     expect(prTypingIn(undefined)).toBe(false);
     vi.stubGlobal('document', undefined);
-    try { expect(prTypingIn({} as Element)).toBe(false); } finally { vi.unstubAllGlobals(); }
+    try { expect(prTypingIn(partly<Element>({}))).toBe(false); } finally { vi.unstubAllGlobals(); }
   });
 
   test('an input whose type is empty counts as a text field', () => {
-    const fake = { tagName: 'INPUT', type: '' } as HTMLInputElement;
+    const fake = partly<HTMLInputElement>({ tagName: 'INPUT', type: '' });
     vi.spyOn(document, 'activeElement', 'get').mockReturnValue(fake);
-    expect(prTypingIn({ contains: () => true } as unknown as Element)).toBe(true);
+    expect(prTypingIn(partly<Element>({ contains: () => true }))).toBe(true);
     vi.spyOn(document, 'activeElement', 'get').mockReturnValue(null);
-    expect(prTypingIn({ contains: () => true } as unknown as Element)).toBe(false);
+    expect(prTypingIn(partly<Element>({ contains: () => true }))).toBe(false);
   });
 });
 
@@ -173,7 +177,7 @@ describe('what a pull request keeps', () => {
 describe('prdShape', () => {
   test('conversation: the head, the timeline and its cursor, with empty defaults', () => {
     const head = { id: 'PR_7' };
-    expect(prdShape('conversation', { ok: true, pr: head, timeline: { items: [{ kind: 'comment' }], hasNextPage: true, endCursor: 'c1' }, threads: [{ id: 't' }] })).toEqual({
+    expect(prdShape('conversation', { ok: true, pr: head, timeline: { items: [{ kind: 'comment' }], hasNextPage: true, endCursor: 'c1' }, threads: [partly<PrThread>({ id: 't' })] })).toEqual({
       pr: head, items: [{ kind: 'comment' }], threads: [{ id: 't' }], hasNextPage: true, endCursor: 'c1',
     });
     expect(prdShape('conversation', { ok: true })).toEqual({ pr: undefined, items: [], threads: [], hasNextPage: false, endCursor: null });
@@ -181,9 +185,9 @@ describe('prdShape', () => {
   });
 
   test('commits, checks and viewed keep what was read and default to empty', () => {
-    expect(prdShape('commits', { ok: true, commits: [{ oid: 'x' }], totalCount: 3, truncated: true })).toEqual({ list: [{ oid: 'x' }], totalCount: 3, truncated: true });
+    expect(prdShape('commits', { ok: true, commits: [partly<Commit>({ oid: 'x' })], totalCount: 3, truncated: true })).toEqual({ list: [{ oid: 'x' }], totalCount: 3, truncated: true });
     expect(prdShape('commits', { ok: true })).toEqual({ list: [], totalCount: 0, truncated: false });
-    expect(prdShape('checks', { ok: true, checks: [{ id: 1 }], summary: { pass: 1 }, rollup: 'SUCCESS', headOid: 'abc' })).toEqual({
+    expect(prdShape('checks', { ok: true, checks: [partly<Check>({ id: 1 })], summary: { pass: 1 }, rollup: 'SUCCESS', headOid: 'abc' })).toEqual({
       list: [{ id: 1 }], summary: { pass: 1 }, rollup: 'SUCCESS', headOid: 'abc',
     });
     expect(prdShape('checks', { ok: true })).toEqual({ list: [], summary: {}, rollup: null, headOid: '' });
@@ -249,7 +253,7 @@ describe('prdLoad', () => {
     open = openDetail({ render: false, commits: null, api: { getPullRequestCommits: commitsAnswer } });
     const first = prdLoad(open.ctx, 'commits');
     const replaced = { list: [], totalCount: 0 };
-    (open.d as unknown as Record<string, unknown>).commits = replaced;
+    (fieldsOf(open.d)).commits = replaced;
     await first;
     expect(open.d.commits).toBe(replaced);
     const second = prdLoad(open.ctx, 'commits');
@@ -269,7 +273,7 @@ describe('prdEnsure and prdAfterChange', () => {
     prdEnsure(open.ctx, 'commits');
     await settle();
     expect(open.api.getPullRequestCommits).toHaveBeenCalledTimes(1);
-    (open.d.commits as { loadedAt: number }).loadedAt = Date.now() - 61_000;
+    (unchecked<{ loadedAt: number }>(open.d.commits)).loadedAt = Date.now() - 61_000;
     prdEnsure(open.ctx, 'commits');
     expect(open.d.commits).toMatchObject({ loading: true, list: [] });
     prdEnsure(open.ctx, 'commits');

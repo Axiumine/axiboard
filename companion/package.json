@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "1.20.1",
+  "version": "1.34.1",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",
@@ -28,6 +28,7 @@
     "@xterm/xterm": "^6.0.0",
     "barcode-detector": "^3.2.6",
     "expo": "~58.0.22",
+    "expo-audio": "~58.0.12",
     "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.14",
     "expo-clipboard": "~58.0.4",
@@ -69,7 +70,9 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
-    "markdown-it": "^14.3.3"
+    "css-select": "^7.0.0",
+    "markdown-it": "^14.3.3",
+    "plist": "^5.2.2"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.2",

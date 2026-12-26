@@ -188,7 +188,7 @@ async function main() {
   const components = describePackages({ appDir: root, places, extra: extras() });
   const repository = 'https://github.com/Axiumine/axiboard';
   const list = new Map([
-    ['app', { name: 'Axiboard Mobile', license: 'GPL-3.0-only', url: repository, text: read(desktop, 'LICENSE').trimEnd() }],
+    ['app', { name: 'Axiboard', license: 'GPL-3.0-only', url: repository, text: read(desktop, 'LICENSE').trimEnd() }],
     ['shared', { name: '@axiboard/shared', license: 'GPL-3.0-only', url: SHARED_LICENSE_URL, text: SHARED_NOTE }],
   ]);
   // The same version in two places is one entry.

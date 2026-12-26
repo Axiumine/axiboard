@@ -33,7 +33,7 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   // The tab tables, now views/projects/ui-state.ts.
   const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
   const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
-  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
   // The tab strip is the ScrollingTabs of ProjectHeader.tsx: Plan and Todos, then the tabs of TailTabs.
@@ -41,10 +41,12 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   assert.ok(strip.indexOf("tab('plan'") < strip.indexOf("tab('todos'"), 'the tab strip has Plan, then Todos');
   assert.ok(strip.indexOf("tab('todos'") < strip.indexOf('<TailTabs'), 'and the tail after them');
   const tail = between(header, 'function TailTabs', 'export function ProjectHeader');
-  assert.ok(tail.indexOf("tab('files'") < tail.indexOf("tab('git'"));
+  assert.ok(tail.indexOf("tab('files'") < tail.indexOf('<VcsTabs'), 'Files, then Git and Mercurial');
   assert.ok(!tail.includes("tab('gitlab'"), 'GitLab is in the Git tab');
-  assert.ok(tail.indexOf("tab('git'") < tail.indexOf("tab('factory'"), 'Factory comes after Git');
-  assert.ok(tail.indexOf("tab('factory'") < tail.indexOf("tab('knowledge'"), 'and right before Node Knowledge');
+  assert.ok(tail.indexOf('<VcsTabs') < tail.indexOf("tab('queue'"), 'the queue comes after Git');
+  assert.ok(tail.indexOf("tab('queue'") < tail.indexOf("tab('factory'"), 'and right before Factory');
+  assert.ok(tail.indexOf("tab('factory'") < tail.indexOf('<ActivityTabEntry'), 'Activity comes after Factory');
+  assert.ok(tail.indexOf('<ActivityTabEntry') < tail.indexOf("tab('knowledge'"), 'and right before Node Knowledge');
   assert.ok(tail.indexOf("tab('knowledge'") < tail.indexOf("tab('env'"), 'Env comes after Node Knowledge');
   assert.ok(tail.indexOf("tab('env'") < tail.indexOf("tab('settings'"), 'and right before Settings');
 });
@@ -52,8 +54,10 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
 test('each tab opens in a window of its own, Todos as well', () => {
   const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
   const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
-  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+  assert.equal(windows.labels.queue, 'Queue');
   assert.equal(windows.labels.factory, 'Factory');
+  assert.equal(windows.labels.activity, 'Activity');
   assert.equal(windows.labels.env, 'Preload');
   assert.equal(windows.labels.plan, 'Plan');
   assert.equal(windows.labels.todos, 'Todos');

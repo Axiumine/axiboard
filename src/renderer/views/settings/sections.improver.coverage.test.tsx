@@ -9,6 +9,7 @@ import type { Api } from './settings.scenarios';
 
 import { ImproverSection, ImproverStore } from './sections';
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
+import { first, must } from '../../../../testing/must';
 
 let api: Api;
 
@@ -26,41 +27,43 @@ async function draw(info: unknown = INFO): Promise<{ store: ImproverStore; conta
   return { store, container: view.container };
 }
 const settle = (): Promise<void> => act(async () => { await flushAll(); });
-const change = (el: Element, value: string): void => { (el as HTMLInputElement).value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
-const sel = (container: HTMLElement, selector: string): HTMLElement => container.querySelector(selector) as HTMLElement;
+const change = (el: Element, value: string): void => { Reflect.set(el, 'value', value); el.dispatchEvent(new Event('change', { bubbles: true })); };
+const sel = (container: HTMLElement, selector: string): HTMLElement => must(container.querySelector<HTMLElement>(selector), selector);
+const selectOf = (container: HTMLElement, selector: string): HTMLSelectElement => must(container.querySelector<HTMLSelectElement>(selector), selector);
+const inputOf = (container: HTMLElement, selector: string): HTMLInputElement => must(container.querySelector<HTMLInputElement>(selector), selector);
 
 test('a page without the improver, or one that cannot read its settings, has no section to show', async () => {
   const store = new ImproverStore();
   const { container } = render(<ImproverSection store={store} />);
   delete api.getPromptImproverSettings;
   await act(async () => { await store.render(); });
-  expect((container.querySelector('#sv-prompt-improver') as HTMLElement).hidden).toBe(true);
+  expect((first(container, '#sv-prompt-improver')).hidden).toBe(true);
   api.getPromptImproverSettings = vi.fn().mockRejectedValue(new Error('no'));
   await act(async () => { await store.render(); });
-  expect((container.querySelector('#sv-prompt-improver') as HTMLElement).hidden).toBe(true);
+  expect((first(container, '#sv-prompt-improver')).hidden).toBe(true);
   store.showError('nobody to tell');
 });
 
 test('the section draws each setting; the CLI offered are those installed and the one chosen', async () => {
   const { container } = await draw({ ...INFO, settings: { ...SETTINGS, engine: 'opencode', context: 'weird' }, clis: undefined });
   expect((sel(container, '#sv-prompt-improver')).hidden).toBe(false);
-  const engine = sel(container, '[data-pi="engine"]') as HTMLSelectElement;
+  const engine = selectOf(container, '[data-pi="engine"]');
   expect([...engine.options].map(o => o.value)).toEqual(['session', 'opencode']);
   expect(engine.value).toBe('opencode');
-  expect((sel(container, '[data-pi="context"]') as HTMLSelectElement).value).toBe('recent');
-  expect(sel(container, '[data-pi-act="reset"]')).toBeNull();
+  expect(selectOf(container, '[data-pi="context"]').value).toBe('recent');
+  expect(container.querySelector('[data-pi-act="reset"]')).toBeNull();
   expect(container.querySelectorAll('.pi-model')).toHaveLength(3);
 });
 
 test('an engine that is neither installed nor chosen leaves the choice on the first row', async () => {
   const { container } = await draw({ ...INFO, settings: { ...SETTINGS, engine: 'gone' } });
-  expect([...(sel(container, '[data-pi="engine"]') as HTMLSelectElement).options].map(o => o.value)).toEqual(['session', 'claude', 'codex']);
-  expect((sel(container, '[data-pi="engine"]') as HTMLSelectElement).value).toBe('session');
+  expect([...selectOf(container, '[data-pi="engine"]').options].map(o => o.value)).toEqual(['session', 'claude', 'codex']);
+  expect(selectOf(container, '[data-pi="engine"]').value).toBe('session');
 });
 
 test('a setting saves as it changes: a switch, a choice, a number and a model; a refusal draws the section again', async () => {
   const { container } = await draw();
-  const toggle = sel(container, '[data-pi="enabled"]') as HTMLInputElement;
+  const toggle = inputOf(container, '[data-pi="enabled"]');
   toggle.checked = false;
   toggle.dispatchEvent(new Event('change', { bubbles: true }));
   await settle();
@@ -79,7 +82,7 @@ test('a setting saves as it changes: a switch, a choice, a number and a model; a
   change(sel(container, '[data-pi="timeoutSec"]'), '5');
   await settle();
   expect(sel(container, '.pi-settings-error').textContent).toBe('');
-  expect((sel(container, '[data-pi="timeoutSec"]') as HTMLInputElement).value).toBe('120');
+  expect(inputOf(container, '[data-pi="timeoutSec"]').value).toBe('120');
 });
 
 test('a refusal says why, or "Not saved.", and a save that fails to answer too', async () => {
@@ -110,8 +113,8 @@ test('a change made elsewhere draws the section again, once the section is on th
   expect(api.onPromptImproverSettingsChanged).toHaveBeenCalledTimes(1);
   document.body.appendChild(view.container);
   act(() => { on.cb(NEXT); });
-  expect((sel(view.container, '[data-pi="enabled"]') as HTMLInputElement).checked).toBe(false);
-  expect(sel(view.container, '[data-pi-act="reset"]')).not.toBeNull();
+  expect(inputOf(view.container, '[data-pi="enabled"]').checked).toBe(false);
+  expect(view.container.querySelector('[data-pi-act="reset"]')).not.toBeNull();
   await act(async () => { await view.store.render(); });
   expect(api.onPromptImproverSettingsChanged).toHaveBeenCalledTimes(1);
   view.store.dispose();
@@ -124,7 +127,7 @@ test('a change made elsewhere while the section is not on the page is left alone
   const view = await draw();
   view.container.remove();
   act(() => { on.cb(NEXT); });
-  expect((sel(view.container, '[data-pi="enabled"]') as HTMLInputElement).checked).toBe(true);
+  expect(inputOf(view.container, '[data-pi="enabled"]').checked).toBe(true);
 });
 
 test('a change made elsewhere while a setting is being edited keeps the focus on its row; one in a part with no row waits', async () => {
@@ -138,11 +141,11 @@ test('a change made elsewhere while a setting is being edited keeps the focus on
   act(() => { on.cb(NEXT); });
   expect(document.activeElement).toBe([...view.container.querySelectorAll<HTMLElement>('.settings-field')][3]);
 
-  const outside = view.container.querySelector('.pi-models') as HTMLElement;
+  const outside = first(view.container, '.pi-models');
   outside.tabIndex = -1;
   outside.focus();
   act(() => { on.cb({ ...NEXT, timeoutSec: 61 }); });
-  expect((sel(view.container, '[data-pi="timeoutSec"]') as HTMLInputElement).value).toBe('60');
+  expect(inputOf(view.container, '[data-pi="timeoutSec"]').value).toBe('60');
 });
 
 test('Reset to default of an improver prompt that is the user\'s own sets it back and draws the section again; a refusal leaves it', async () => {
@@ -150,11 +153,11 @@ test('Reset to default of an improver prompt that is the user\'s own sets it bac
   api.setPromptImproverSettings?.mockResolvedValueOnce({ ok: false, error: 'No.' });
   fireEvent.click(sel(container, '[data-pi-act="reset"]'));
   await settle();
-  expect(sel(container, '[data-pi-act="reset"]')).not.toBeNull();
+  expect(container.querySelector('[data-pi-act="reset"]')).not.toBeNull();
   fireEvent.click(sel(container, '[data-pi-act="reset"]'));
   await settle();
   expect(api.setPromptImproverSettings).toHaveBeenLastCalledWith({ template: null });
-  expect(sel(container, '[data-pi-act="reset"]')).toBeNull();
+  expect(container.querySelector('[data-pi-act="reset"]')).toBeNull();
 });
 
 test('a row kept in focus after a draw that has no such row is passed over', async () => {
@@ -174,8 +177,9 @@ const editWindow = async (info: unknown = INFO) => {
   const view = await draw(info);
   fireEvent.click(sel(view.container, '[data-pi-act="edit"]'));
   await settle();
-  const dialog = document.querySelector('.pi-template-dialog') as HTMLElement;
-  return { ...view, dialog, area: dialog.querySelector('textarea') as HTMLTextAreaElement, error: dialog.querySelector('.gg-dialog-error') as HTMLElement };
+  const dialog = first(document, '.pi-template-dialog');
+  // The textarea is there only without the Markdown editor: read when a test needs it.
+  return { ...view, dialog, get area() { return must(dialog.querySelector<HTMLTextAreaElement>('textarea')); }, error: first(dialog, '.gg-dialog-error') };
 };
 
 test('without the Markdown editor the prompt is edited in a textarea that starts with the default, or the user\'s own', async () => {
@@ -248,10 +252,10 @@ test('Reset to default puts the default in the editor; Cancel and Escape close w
 
   fireEvent.click(sel(view.container, '[data-pi-act="edit"]'));
   await settle();
-  const again = document.querySelector('.pi-template-dialog') as HTMLElement;
+  const again = first(document, '.pi-template-dialog');
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true }));
   expect(document.querySelector('.pi-template-dialog')).not.toBeNull();
-  (again.querySelector('.pi-template-host') as HTMLElement).dispatchEvent(new Event('cm-save', { bubbles: true }));
+  (first(again, '.pi-template-host')).dispatchEvent(new Event('cm-save', { bubbles: true }));
   await settle();
   expect(api.setPromptImproverSettings).toHaveBeenLastCalledWith({ template: 'Mine' });
 });

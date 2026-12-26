@@ -12,6 +12,7 @@ import {
 import type { Failed, Person } from './pipelines-common';
 import { targetFor } from './pipelines-target';
 import type { Target } from './api';
+import { isList } from '../../common/unknown-values';
 
 /** One pipeline, as the list and the pipeline's page draw it. */
 export interface PipelineRow {
@@ -126,7 +127,7 @@ export async function list(dir: string, opts: unknown = {}): Promise<PipelineLis
   const query = queryOf({ per_page: PIPELINES_PER_PAGE, page, order_by: 'id', sort: 'desc', ...filtersOf(opts) });
   const answer = await restGet(target, projectEndpoint(target, `/pipelines?${query}`));
   if (!answer.ok) return answer;
-  const rows = (Array.isArray(answer.json) ? answer.json : []).map(normalizePipeline).filter((row): row is PipelineRow => row !== null);
+  const rows = (isList(answer.json) ? answer.json : []).map(normalizePipeline).filter((row): row is PipelineRow => row !== null);
   const items = await mapLimit(rows, DETAIL_AT_ONCE, row => whole(target, row));
   return { ok: true, items, page, nextPage: answer.nextPage };
 }

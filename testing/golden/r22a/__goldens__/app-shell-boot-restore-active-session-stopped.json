@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",
@@ -58,8 +58,9 @@
         "  <div id=\"terminal-header-controls\">",
         "    <span class=\"stopped\" id=\"terminal-header-status\" title=\"\">Stopped</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <span id=\"dictate-control\"></span>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "    <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
@@ -89,9 +90,9 @@
       ],
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">10 sessions · 3 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 10 sessions: 8 active, 2 archived\" id=\"status-bar-info\">0/10 sessions · 3 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -199,7 +200,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

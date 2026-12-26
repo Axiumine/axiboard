@@ -6,10 +6,11 @@
 // render keeps the focused button and an open drawer the way the old DOM-patching render did. What a row shows is the
 // RowData renderProjectList (or a targeted update) computed; a drawer's content is the element its
 // last refresh made, so the list's other renders leave it as it is (list-render.ts, drawers-render.ts).
+import { present } from '../../../common/present';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
 import { PICONS } from '../../ui/icons';
 import { shortProjectPath } from '../../ui/utils';
-import { NO_PROJECT, PANE_GROUP_LIMIT, groupSessions, otherFolderOpen, paneGroupMode, sessionsWithoutProject } from './drawers-model';
+import { LATER_FOLDER, NO_PROJECT, PANE_GROUP_LIMIT, groupSessions, otherFolderOpen, paneGroupMode, sessionsWithoutProject } from './drawers-model';
 import { refreshProjectDrawer, refreshProjectDrawers, selectProject, toggleOtherSessions, toggleProjectDrawer } from './drawers-render';
 import { HtmlElement, htmlNodes } from './html-nodes';
 import { E, standIn } from './list-env';
@@ -80,7 +81,7 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
       {...order.props}
     >
       <button
-        type="button" className="proj-expand" aria-expanded={String(data.expanded) as 'true' | 'false'} aria-controls={'proj-drawer-' + data.id}
+        type="button" className="proj-expand" aria-expanded={data.expanded} aria-controls={'proj-drawer-' + data.id}
         aria-label={toggleLabel} title={toggleLabel} onClick={bound ? stop(() => standIn('toggleProjectDrawer', toggleProjectDrawer)(bound.id)) : undefined}
       >{htmlNodes(PICONS.chevronRight(11))}</button>
       <HtmlElement html={data.markHtml} onClick={bound ? stop(() => E.chooseProjectIcon(E.findTreeProject(bound.id) || bound)) : undefined} />
@@ -89,7 +90,7 @@ export function ProjectRowView({ data, selected }: { data: RowData; selected: bo
           <span className="proj-name">{data.name}</span>
           <button
             type="button" className={'proj-star' + (data.starred ? ' starred' : '')} title={starLabel}
-            aria-label={`${data.starred ? 'Unstar' : 'Star'} ${data.name}`} aria-pressed={String(data.starred) as 'true' | 'false'}
+            aria-label={`${data.starred ? 'Unstar' : 'Star'} ${data.name}`} aria-pressed={data.starred}
             onClick={bound ? stop(() => { void standIn('toggleProjectStar', toggleProjectStar)(bound); }) : undefined}
           >{htmlNodes(data.starSvg)}</button>
         </span>
@@ -198,7 +199,7 @@ export function SessionPaneList({ project }: { project: PProject; rev: number })
         const out: ReactNode[] = [
           <div
             key={`sec:${group.key}`} className={'pane-sec' + (group.done ? ' done' : '')} style={group.color ? painter.style({ color: group.color }) : undefined}
-            onContextMenu={group.plus && group.track ? (e) => { e.preventDefault(); E.showContextMenu(standIn('trackMenuItems', trackMenuItems)(project, group.track as NonNullable<typeof group.track>), at(e)); } : undefined}
+            onContextMenu={group.plus && track ? (e) => { e.preventDefault(); E.showContextMenu(standIn('trackMenuItems', trackMenuItems)(project, track), at(e)); } : undefined}
           >
             <span className="pane-sec-title">{group.title}</span><span className="pane-sec-count">{group.sessions.length}</span>
             {group.plus ? <span className="ws-flex"></span> : null}
@@ -239,17 +240,18 @@ export function OtherSessionsList(_props: { rev: number }): ReactElement {
         const { folder, sessions } = group;
         const open = otherFolderOpen(folder, sessions);
         const key = `other:${folder.projectPath}`;
+        const isLater = folder === LATER_FOLDER;
         const out: ReactNode[] = [
           <div
-            key={`head:${folder.projectPath}`} className={'pane-sec pane-sec--folder' + (open ? ' open' : '')} title={folder.projectPath}
+            key={`head:${folder.projectPath}`} className={'pane-sec pane-sec--folder' + (open ? ' open' : '')} title={isLater ? 'Set aside until later' : folder.projectPath}
             onClick={() => { E.projectsUi.otherFolders[folder.projectPath] = !open; standIn('refreshProjectDrawers', refreshProjectDrawers)(); }}
           >
-            {htmlNodes(PICONS.chevronRight(9))}<span className="pane-sec-title">{shortProjectPath(folder.projectPath)}</span><span className="pane-sec-count">{sessions.length}</span>
+            {htmlNodes(PICONS.chevronRight(9))}<span className="pane-sec-title">{isLater ? 'Later' : shortProjectPath(folder.projectPath)}</span><span className="pane-sec-count">{sessions.length}</span>
             <span className="ws-flex"></span>
-            <button
+            {isLater ? null : <button
               type="button" className="pane-icon-btn pane-sec-plus" title="New session in this folder" aria-label="New session in this folder"
               onClick={stop((e) => E.showNewSessionPopover(folder, e.currentTarget))}
-            >{htmlNodes(PICONS.plus(11))}</button>
+            >{htmlNodes(PICONS.plus(11))}</button>}
           </div>,
         ];
         if (!open) return out;
@@ -275,7 +277,7 @@ function Section({ entry }: { entry: Extract<ListEntry, { kind: 'section' }> }):
     else E.projectsUi.snoozedOpen = !E.projectsUi.snoozedOpen;
     standIn('renderProjectList', renderProjectList)();
   };
-  const other = entry.other ? { title: 'Sessions that belong to no project, by folder', role: 'button', 'aria-expanded': String(!!entry.open) as 'true' | 'false' } : {};
+  const other = entry.other ? { title: 'Sessions that belong to no project, by folder', role: 'button', 'aria-expanded': !!entry.open } : {};
   return (
     <div className={entry.className} id={entry.id} {...other} onClick={onClick}>
       {htmlNodes(PICONS.chevronRight(9))}<span>{entry.text}</span>
@@ -301,7 +303,7 @@ export function ProjectList({ model }: { model: ListModel }): ReactElement {
           case 'section':
             return <Section key={entry.id} entry={entry} />;
           case 'row': {
-            const data = model.rows.get(entry.id) as RowData;
+            const data = present(model.rows.get(entry.id), 'row data');
             return <ProjectRowView key={'proj-' + entry.id} data={data} selected={entry.id === selectedId} />;
           }
           case 'drawer':

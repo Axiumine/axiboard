@@ -52,7 +52,7 @@ function Buttons({ host, title, text, usual, max, save, onClose }: Readonly<Omit
   React.useEffect(() => { written.focus(); }, [written]);
   // Bound again at each draw, so that they save and close as the last one does.
   React.useEffect(() => {
-    const onKey = (event: Event): void => { if ((event as KeyboardEvent).key === 'Escape') { event.stopPropagation(); event.preventDefault(); onClose(); } };
+    const onKey = (event: KeyboardEvent): void => { if (event.key === 'Escape') { event.stopPropagation(); event.preventDefault(); onClose(); } };
     const onSave = (event: Event): void => { event.stopPropagation(); void submit(); };
     const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     host.addEventListener('cm-save', onSave);

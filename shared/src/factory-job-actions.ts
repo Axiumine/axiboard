@@ -11,6 +11,7 @@ import { LEVEL_LABELS, PROVIDER_LABELS, REASON_LABELS } from './factory-labels';
 interface JobAsk {
   stage: FactoryStage;
   humanReason?: HumanReason;
+  waitsFor?: 'base' | 'checks' | 'queue';
   question?: string;
   error?: string;
   worktree?: string;
@@ -34,6 +35,16 @@ const SPEC_HELP = 'The spec will be written again with your words, and you appro
 
 const isSpecReview = (job: Pick<JobAsk, 'stage' | 'humanReason'>): boolean => job.stage === 'needs-human' && job.humanReason === 'spec-review';
 
+/** Where in the inbox a job is to be shown: at the box of the answer it asks for, or at the spec that waits. */
+type AskPlace = 'answer' | 'spec';
+
+/** Why a job cannot be shown there any more, null when it can: what asked for it was read a while ago. */
+function goneText(job: Pick<JobAsk, 'stage' | 'humanReason'> | undefined, at?: AskPlace): string | null {
+  if (!job) return 'This job is no longer there.';
+  if (at === 'answer' && job.stage !== 'needs-info') return 'This question is no longer open: it was answered, or the job went on.';
+  return at === 'spec' && !isSpecReview(job) ? 'This spec no longer waits for your approval.' : null;
+}
+
 type RowAction = 'answer' | 'approve-spec' | 'changes' | 'retry' | 'feedback' | 'reject';
 
 /** The buttons of a job in the inbox, in the order they are shown: it may always be rejected. */
@@ -50,13 +61,22 @@ function rowActions(job: JobAsk): RowAction[] {
 
 type DrawerAction = 'stop' | 'retry' | 'feedback' | 'reject';
 
-/** The buttons of a job's panel: stop what is open, retry a failure or a stop, feedback where there is a worktree, reject what is open or stopped. */
-function drawerActions(job: JobAsk): DrawerAction[] {
+/** Whether a job is held in the queue by a base branch whose checks fail: a person may start it all the same. */
+const heldByBase = (job: Pick<JobAsk, 'stage' | 'waitsFor'>): boolean => job.stage === 'queued' && job.waitsFor === 'base';
+
+/** Whether a builder is at work on the job: what a person sends it is read at once, in the same round. */
+const canMessage = (job: Pick<JobAsk, 'stage' | 'worktree' | 'hasWorktree'>): boolean => job.stage === 'build' && (job.worktree !== undefined || job.hasWorktree === true);
+
+/** Whether a person may write to the builder of the job: for another round, or while it works where the computer takes that. */
+const takesWords = (job: JobAsk, messages: boolean): boolean => canFeedback(job) || (messages && canMessage(job));
+
+/** The buttons of a job's panel: stop what is open, retry a failure or a stop (or start what a failing base branch holds), feedback where there is a worktree, reject what is open or stopped. `messages`: the computer takes a message for a builder at work (an older one, which a phone may talk to, refuses it). */
+function drawerActions(job: JobAsk, computer: { messages: boolean } = { messages: true }): DrawerAction[] {
   const open = !FINAL_STAGES.includes(job.stage);
   const actions: DrawerAction[] = [];
   if (open) actions.push('stop');
-  if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped') actions.push('retry');
-  if (canFeedback(job)) actions.push('feedback');
+  if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped' || heldByBase(job)) actions.push('retry');
+  if (takesWords(job, computer.messages)) actions.push('feedback');
   if (open || job.stage === 'stopped') actions.push('reject');
   return actions;
 }
@@ -85,6 +105,9 @@ const ROW_ACTION_LABELS: Readonly<Record<RowAction, string>> = {
 };
 
 const DRAWER_ACTION_LABELS: Readonly<Record<DrawerAction, string>> = { stop: 'Stop', retry: 'Retry', feedback: 'Feedback', reject: 'Reject' };
+
+/** The words of a button of the panel, for this job. */
+const drawerLabel = (job: Pick<JobAsk, 'stage' | 'waitsFor'>, action: DrawerAction): string => (action === 'retry' && heldByBase(job) ? 'Start anyway' : DRAWER_ACTION_LABELS[action]);
 
 /** The button that opens a job from the inbox. */
 const OPEN_LABEL = 'Open';
@@ -137,6 +160,6 @@ function factsOf(job: JobAsk & {
 }
 
 export {
-  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
+  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, goneText, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
 };
-export type { ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };
+export type { AskPlace, ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };

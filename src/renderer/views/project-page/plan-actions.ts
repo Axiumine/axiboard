@@ -12,6 +12,8 @@ import { own } from './tabs-calls';
 import { changePlan, planReadOnly } from './plan-model';
 import type { PlanOp, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { present } from '../../../common/present';
+import { textIn } from '../../../common/unknown-values';
 
 /** Make the changes, then read the plan again and draw the tab. Resolves true when they were made. */
 export async function applyAndReload(project: ShellProject, state: PlanTabState, ops: PlanOp[]): Promise<boolean> {
@@ -43,7 +45,7 @@ export function moveOp(list: ReadonlyArray<{ id?: string }>, index: number, step
   if (!id) return null;
   if (step < 0) {
     if (index <= 0) return null;
-    return { op: 'move', id, after: index >= 2 ? list[index - 2]!.id ?? null : null };
+    return { op: 'move', id, after: index >= 2 ? present(list[index - 2], 'entry two above').id ?? null : null };
   }
   const next = list[index + 1]?.id;
   return next ? { op: 'move', id, after: next } : null;
@@ -97,8 +99,8 @@ export function showPlanMenu(project: ShellProject, state: PlanTabState, anchor:
       hint: 'plan-tracker.md, todos.md',
       disabled: planReadOnly(state.data),
       onClick: async () => {
-        let result: { ok?: boolean; dir?: string; error?: string } | null | undefined;
-        try { result = await window.api.exportPlanFiles(project.id) as typeof result; } catch (err) { result = { error: (err as Error).message }; }
+        let result: Awaited<ReturnType<typeof window.api.exportPlanFiles>>;
+        try { result = await window.api.exportPlanFiles(project.id); } catch (err) { result = { error: textIn(err) }; }
         if (!result?.ok) { alertOnTarget(result?.error || 'Could not export the plan'); return; }
         state.notice = `The plan was written as Markdown to ${result.dir}.`;
         redraw();
@@ -109,8 +111,8 @@ export function showPlanMenu(project: ShellProject, state: PlanTabState, anchor:
       icon: PICONS.folder(13),
       hint: 'The old plan files and the exports',
       onClick: async () => {
-        let result: { ok?: boolean; error?: string } | null | undefined;
-        try { result = await window.api.openPlanBackup(project.id) as typeof result; } catch (err) { result = { error: (err as Error).message }; }
+        let result: Awaited<ReturnType<typeof window.api.openPlanBackup>>;
+        try { result = await window.api.openPlanBackup(project.id); } catch (err) { result = { error: textIn(err) }; }
         if (!result?.ok) alertOnTarget(result?.error || 'Could not open the backup folder');
       },
     },

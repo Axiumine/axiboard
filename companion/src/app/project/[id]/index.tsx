@@ -12,37 +12,50 @@ import { ProjectActions } from '@/components/project/ProjectActions';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
 import { SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
-import { GitTab } from '@/components/project/tabs/GitTab';
+import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
+import { ActivityTab } from '@/components/project/tabs/ActivityTab';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
 import { folderChips } from '@/files/model';
 import { useGitInfo } from '@/git/info-query';
+import { useProjectVcs } from '@/git/vcs';
 import { waitingMeta } from '@/factory/jobs-model';
+import { activityShown } from '@/activity/model';
+import { useActivitySettings, useActivitySupported } from '@/activity/queries';
 import { useFactoryState, useFactorySupported } from '@/factory/queries';
 import { useKnowledgeSupported } from '@/knowledge/queries';
 import { useEnvSupported } from '@/env/queries';
+import { queueMeta } from '@/merge-queue/model';
+import { useMergeQueue, useMergeQueueSupported } from '@/merge-queue/queries';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
+import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { OverviewPage } from '@/components/sessions/OverviewPage';
+import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { SessionList } from '@/components/sessions/SessionList';
 import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
+import { dropEdit } from '@/overview/edit/open-edits';
+import { useEditHold } from '@/overview/edit/useEditHold';
+import { useProjectVisit } from '@/overview/visit';
 import { projectSessions } from '@/projects/model';
-import { PROJECT_TABS, planTabMeta, shownTab, type ProjectTab } from '@/projects/tabs';
+import { PROJECT_TABS, planTabMeta, shownTab, vcsTabShown, type ProjectTab } from '@/projects/tabs';
 import { ProjectSessionContext } from '@/projects/open-session';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
 import { rowState } from '@/sessions/model';
 import { isLive } from '@/sessions/search-stop';
 import { ProjectHeader } from '@/computer/ProjectHeader';
 import { ON_COMPUTER } from '@/shell/words';
+import { usePaletteTabs } from '@/palette/store';
 import { useConnection } from '@/store/connection';
+import { useOpeningView } from '@/sessions/session-view';
 import { colors } from '@/theme';
 import { openWindow, useCanOpenWindows } from '@/windows/open';
 import { WINDOW_TABS } from '@/windows/window-spec';
@@ -50,7 +63,7 @@ import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 /**
  * One project, on the desktop's tabs: Overview, Sessions, Plan, Todos, Files, Git
- * (Changes, History, Worktrees) and Settings. A session opened in the project
+ * (Changes, History, Worktrees), Mercurial and Settings, Git and Mercurial each when the project has one. A session opened in the project
  * shows on the Sessions tab, under the project's header and tabs; the same tab
  * has the cards of all its sessions. A sideways
  * swipe goes to the tab next to the open one (SwipeTabs).
@@ -74,12 +87,25 @@ export default function ProjectScreen() {
   const factory = useFactorySupported();
   // The Factory tab's count: the jobs that wait for the user, from the state the tab reads (nothing asked twice).
   const factoryCount = waitingMeta(useFactoryState(id).data);
+  // The merge queue when the computer offers it to phones; its tab's count is what waits for the user.
+  const queue = useMergeQueueSupported();
+  const queueCount = queueMeta(useMergeQueue(id).data);
+  // The Activity tab too, unless the project turned off its index or the tab (Settings): not known to be off while the settings are read.
+  const activitySupported = useActivitySupported();
+  const activitySettings = useActivitySettings(id).data;
+  const activity = activitySupported && activityShown(activitySettings);
+  // Git and Mercurial each when the project has a repository of theirs.
+  const { git, hg } = useProjectVcs(id);
   const tabs = useMemo(
-    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env)),
-    [hasSessions, factory, knowledge, env],
+    () => PROJECT_TABS.filter(({ key }) => (key !== 'session' || hasSessions) && (key !== 'factory' || factory) && (key !== 'activity' || activity) && (key !== 'knowledge' || knowledge) && (key !== 'env' || env) && (key !== 'queue' || queue) && vcsTabShown(key, { git, hg })),
+    [hasSessions, factory, activity, knowledge, env, queue, git, hg],
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
+  const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
+  useProjectVisit(project ? id : null);
+  usePaletteTabs(tabs, selectTab);
+  useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
@@ -92,6 +118,8 @@ export default function ProjectScreen() {
   const [rename, setRename] = useState<Rename | null>(null);
 
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
+  const { remember } = useOpeningView(sessionId ?? '', nav.view, id);
+  const plainSession = !!project && projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal';
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);
@@ -104,26 +132,43 @@ export default function ProjectScreen() {
     return <View style={styles.center}>{isLoading ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.empty}>This project is gone.</Text>}</View>;
   }
 
-  const meta = factoryCount ? { ...planTabMeta(plan.data), factory: factoryCount } : planTabMeta(plan.data);
+  const meta = { ...planTabMeta(plan.data), ...(factoryCount ? { factory: factoryCount } : {}), ...(queueCount ? { queue: queueCount } : {}) };
 
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
   const bodies: Record<ProjectTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
+    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabKeys} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    hg: <HgTab project={project} active={tab === 'hg'} />,
     factory: <FactoryTab project={project} active={tab === 'factory'} />,
+    activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
+    queue: <QueueTab project={project} active={tab === 'queue'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
-      cardsPage
-        ? <OverviewPage projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
-        : <SessionList projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
+      <View style={styles.pane}>
+        <SessionsSwitchBar
+          projectId={project.id}
+          value="cards"
+          only={!sessionId}
+          plain={plainSession}
+          waiting={sessionState === 'attention'}
+          onChange={(next) => {
+            if (next === 'cards') return;
+            if (!plainSession) remember(next);
+            nav.chooseView();
+            showMode('session');
+          }}
+        />
+        {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
+      </View>
     ) : (
       <SessionTab
+        projectId={project.id}
         sessionId={sessionId}
         view={nav.view}
         active={tab === 'session'}
@@ -132,6 +177,7 @@ export default function ProjectScreen() {
         onProjectActions={() => setActions(true)}
         onSessionChange={nav.openSession}
         onShowCards={() => showMode('cards')}
+        onChooseView={nav.chooseView}
         onOpenActions={ON_COMPUTER ? () => setSessionActions(true) : undefined}
       />
     ),
@@ -164,6 +210,9 @@ export default function ProjectScreen() {
           headerRight: () => (
             <View style={styles.headerButtons}>
               <HeaderButton icon="reader-outline" accessibilityLabel="Note" onPress={() => { openNote(project.id); }} />
+              {tab === 'session'
+                ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
+                : null}
               {tab === 'session' && !cards
                 ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={() => setSessionActions(true)} />
                 : <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Project actions" onPress={() => setActions(true)} />}
@@ -190,7 +239,7 @@ export default function ProjectScreen() {
         </SwipeTabs>
       </ProjectSessionContext.Provider>
 
-      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onRemoved={() => router.back()} />
+      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onOverview={() => selectTab('overview')} onRemoved={() => { dropEdit(project.id); setTimeout(() => router.back(), 0); }} />
       <Sheet visible={folderSheet} title="Folders" onClose={() => setFolderSheet(false)}>
         <FolderChips chips={chips} onAttach={() => { setFolderSheet(false); attachFolder(); }} />
       </Sheet>

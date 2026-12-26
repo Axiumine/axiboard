@@ -9,6 +9,8 @@ import { registerKnowledgeView } from './registry';
 import type { KnowledgeViewProps } from './registry';
 import { knState } from './state';
 import { knowledgeHarness, newBody, project, ready, settle } from './knowledge.scenarios';
+import { pickOf } from '../../../../testing/dom-query';
+import { must } from '../../../../testing/dom-query';
 
 const h = knowledgeHarness();
 
@@ -16,12 +18,12 @@ describe('the bar', () => {
   test('the size of the graph shown, with its date when it has one and without when it has not', async () => {
     const body = newBody(h);
     h.answers.getKnowledgeStatus = () => ({ binary: { found: { path: '/x', version: '1', ok: true } }, settings: { enabled: true }, folders: [{ path: '/work/api', indexed: true, index: { nodes: 1500, edges: 3 } }, ready('/work/web', 'web')] });
-    act(() => { drawKnowledgeTab(h.page.selected as never, body); });
+    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
     await settle();
     expect(body.querySelector('.kn-subnav-meta')?.textContent).toBe('1,500 nodes · 3 links');
-    act(() => { (body.querySelector('.kn-folder-select') as HTMLSelectElement).value = '/work/web'; });
-    knState(h.page.selected as never).folder = '/work/web';
-    act(() => { drawKnowledgeTab(h.page.selected as never, body); });
+    act(() => { pickOf(body, '.kn-folder-select', HTMLSelectElement).value = '/work/web'; });
+    knState(must(h.page.selected)).folder = '/work/web';
+    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
     expect(body.querySelector('.kn-subnav-meta')?.textContent).toMatch(/^10 nodes · 20 links · /);
   });
 
@@ -42,7 +44,7 @@ describe('the whole tab', () => {
   test('a view can ask for it to be drawn again, and it is', async () => {
     let seen: KnowledgeViewProps | null = null;
     registerKnowledgeView('search', (props) => { seen = props; return <div className="probe" />; });
-    const proj = h.page.selected as never;
+    const proj = must(h.page.selected);
     knState(proj).view = 'search';
     const body = newBody(h);
     act(() => { drawKnowledgeTab(proj, body); });
@@ -58,7 +60,7 @@ describe('the whole tab', () => {
     const body = newBody(h);
     const unhandled = vi.fn();
     process.on('unhandledRejection', unhandled);
-    act(() => { drawKnowledgeTab(h.page.selected as never, body); });
+    act(() => { drawKnowledgeTab(must(h.page.selected), body); });
     await settle();
     process.off('unhandledRejection', unhandled);
     expect(unhandled).not.toHaveBeenCalled();

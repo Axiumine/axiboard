@@ -7,8 +7,11 @@ import { need } from '../../../testing/need-value';
 import { setupBudget } from '../../../testing/terminal-gpu-fakes';
 import { findWebglContextLoser, installTerminalGpu, pageGpu, setPageGpu } from './terminal-gpu';
 import type { GpuBudget } from './terminal-gpu';
+import { must } from '../../../testing/must';
 
-const win = window as unknown as { api?: unknown; WebglAddon?: unknown };
+/** The test's window, kept: some tests stub the global away. */
+const win: object = window;
+
 
 describe('re-keys and holds', () => {
   test('a focus that arrives after the terminal was unregistered touches nothing', () => {
@@ -17,7 +20,7 @@ describe('re-keys and holds', () => {
     const b = make('b');
     let focus!: () => void;
     const add = a.element.addEventListener.bind(a.element);
-    a.element.addEventListener = ((type: string, listener: () => void) => { focus = listener; add(type, listener); }) as typeof a.element.addEventListener;
+    Object.defineProperty(a.element, 'addEventListener', { value: (type: string, listener: () => void) => { focus = listener; add(type, listener); } });
     register(a, b);
     show(a); show(b);
     budget.unregister('a');
@@ -110,7 +113,7 @@ describe('findWebglContextLoser', () => {
   function canvasOf(className: string, getContext: () => unknown): HTMLCanvasElement {
     const canvas = document.createElement('canvas');
     canvas.className = className;
-    canvas.getContext = getContext as HTMLCanvasElement['getContext'];
+    Object.defineProperty(canvas, 'getContext', { value: getContext });
     return canvas;
   }
   function terminalWith(...canvases: HTMLCanvasElement[]): HTMLElement {
@@ -146,8 +149,8 @@ describe('the page budget', () => {
   afterEach(() => {
     setPageGpu(undefined);
     vi.unstubAllGlobals();
-    delete win.api;
-    delete win.WebglAddon;
+    Reflect.deleteProperty(win, 'api');
+    Reflect.deleteProperty(win, 'WebglAddon');
     globalThis.IntersectionObserver = real;
   });
   beforeEach(() => {
@@ -171,8 +174,8 @@ describe('the page budget', () => {
       disconnect() { this.disconnected = true; }
     });
     const made: unknown[] = [];
-    win.WebglAddon = { WebglAddon: class { constructor() { made.push(this); } onContextLoss() {} dispose() {} } };
-    const budget = pageGpu() as GpuBudget;
+    Reflect.set(win, 'WebglAddon', { WebglAddon: class { constructor() { made.push(this); } onContextLoss() {} dispose() {} } });
+    const budget = must(pageGpu());
     expect(pageGpu()).toBe(budget);
     const element = document.createElement('div');
     budget.register('a', { loadAddon() {} }, element);
@@ -192,10 +195,10 @@ describe('the page budget', () => {
   test('installTerminalGpu follows the sessions\' re-keys', () => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
     const listeners: Record<string, (oldId: unknown, newId: unknown) => void> = {};
-    win.api = {
+    Reflect.set(win, 'api', {
       onSessionDetected: (fn: (oldId: unknown, newId: unknown) => void) => { listeners.detected = fn; },
       onSessionForked: (fn: (oldId: unknown, newId: unknown) => void) => { listeners.forked = fn; },
-    };
+    });
     const rekeys: string[] = [];
     setPageGpu({ register() {}, unregister() {}, touch() {}, hold() {}, active: () => [], rekey: (a, b) => rekeys.push(`${a}>${b}`) });
     installTerminalGpu();
@@ -206,9 +209,9 @@ describe('the page budget', () => {
 
   test('installTerminalGpu without the page\'s api subscribes to nothing', () => {
     vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} });
-    delete win.api;
+    Reflect.deleteProperty(win, 'api');
     expect(() => installTerminalGpu()).not.toThrow();
-    win.api = {};
+    Reflect.set(win, 'api', {});
     expect(() => installTerminalGpu()).not.toThrow();
   });
 });

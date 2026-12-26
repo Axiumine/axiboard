@@ -19,6 +19,9 @@ vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios
 import * as tab from './sessions-tab';
 import { openSessions } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
+import { must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 
 beforeEach(() => {
   resetWorld(tab.sessionsTab);
@@ -47,9 +50,9 @@ function drag(init: { target?: Element | null; currentTarget?: Element | null; t
     preventDefault() { event.prevented = true; },
     stopPropagation() { event.stopped = true; },
   };
-  return event as unknown as DragEvent & { prevented: boolean; stopped: boolean };
+  return unchecked<DragEvent & { prevented: boolean; stopped: boolean }>(event);
 }
-const pane = (): Element => document.getElementById('pane') as Element;
+const pane = (): Element => must(document.getElementById('pane'));
 const hint = (): HTMLElement | null => document.getElementById('session-drop-hint');
 
 test('a session may be dropped beside another of the same project, open and alive, never on itself', () => {
@@ -64,17 +67,17 @@ test('a session may be dropped beside another of the same project, open and aliv
   expect(tab.canDropSession('a', 'zzz')).toBe(false);
   openSession('b', { closed: true });
   expect(tab.canDropSession('b', 'a')).toBe(false);
-  openSession('b', { shadow: {} });
+  openSession('b', { shadow: true });
   expect(tab.canDropSession('b', 'a')).toBe(false);
   openSession('c');
   expect(tab.canDropSession('c', 'a')).toBe(false);
 });
 
 test('a drop works with the session or the target known only by its terminal entry', () => {
-  openSessions.set('lone', { session: { sessionId: 'lone', projectId: 'p' } } as never);
+  openSessions.set('lone', partly<TerminalEntry>({ session: { sessionId: 'lone', projectId: 'p' } }));
   expect(tab.canDropSession('lone', 'a')).toBe(true);
   expect(tab.canDropSession('a', 'lone')).toBe(true);
-  openSessions.set('bare', {} as never);
+  openSessions.set('bare', partly<TerminalEntry>({}));
   expect(tab.canDropSession('bare', 'a')).toBe(false);
 });
 
@@ -102,14 +105,14 @@ test('a drag starts for an open session with its id and title; none for a stoppe
   expect(row.prevented).toBe(false);
   openSession('b', { closed: true });
   tab.startSessionDrag(drag({ currentTarget: header }), 'b');
-  openSession('b', { shadow: {} });
+  openSession('b', { shadow: true });
   tab.startSessionDrag(drag(), 'b');
   expect(tab.sessionsTab.dragId).toBeNull();
   tab.startSessionDrag(drag({ currentTarget: null }), 'nope');
 });
 
 test('the title of a session known only by its terminal entry goes with the drag', () => {
-  openSessions.set('lone', { session: { sessionId: 'lone', projectId: 'p' } } as never);
+  openSessions.set('lone', partly<TerminalEntry>({ session: { sessionId: 'lone', projectId: 'p' } }));
   const t = transfer();
   tab.startSessionDrag(drag({ transfer: t }), 'lone');
   expect(t.data['text/plain']).toBe('title lone');
@@ -151,7 +154,9 @@ test('only a session drag over the terminals is theirs to place', () => {
   expect(tab.isSessionDragOverTerminals(drag({ target: null }))).toBe(false);
   expect(tab.isSessionDragOverTerminals(drag({ target: pane(), transfer: transfer(['Files']) }))).toBe(false);
   expect(tab.isSessionDragOverTerminals(drag({ target: pane(), transfer: null }))).toBe(false);
-  expect(tab.isSessionDragOverTerminals(drag({ target: pane(), transfer: { ...transfer(), types: undefined } as unknown as FakeTransfer }))).toBe(false);
+  const untyped = transfer();
+  Reflect.deleteProperty(untyped, 'types');
+  expect(tab.isSessionDragOverTerminals(drag({ target: pane(), transfer: untyped }))).toBe(false);
 });
 
 test('dragenter and dragleave over the terminals stop there; elsewhere they go on', () => {
@@ -228,8 +233,8 @@ test('dropping anywhere else ends the drag a moment later, and without a drag do
 
 test('ending the drag clears it, hides the hint and puts the armed row back', () => {
   document.getElementById('terminals')?.insertAdjacentHTML('afterend', '<div id="sidebar"><div class="pane-session" data-session-id="a"></div></div>');
-  const row = document.querySelector('.pane-session') as HTMLElement;
-  tab.armSessionRowDrag({ button: 0, target: row } as unknown as MouseEvent);
+  const row = must(document.querySelector<HTMLElement>('.pane-session'));
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: row }));
   expect(row.draggable).toBe(true);
   tab.sessionDropHint().hidden = false;
   tab.sessionsTab.dragId = 'a';
@@ -252,38 +257,38 @@ test('the pointer leaving the window hides the hint, while a pointer moving to a
 
 function sidebarRows(): { row: HTMLElement; inner: HTMLElement; button: HTMLElement } {
   document.body.insertAdjacentHTML('beforeend', '<div id="sidebar"><div class="pane-session" data-session-id="a"><span class="t"></span><button class="b"></button></div></div>');
-  return { row: document.querySelector('.pane-session') as HTMLElement, inner: document.querySelector('.t') as HTMLElement, button: document.querySelector('.b') as HTMLElement };
+  return { row: must(document.querySelector<HTMLElement>('.pane-session')), inner: must(document.querySelector<HTMLElement>('.t')), button: must(document.querySelector<HTMLElement>('.b')) };
 }
 
 test('a press on a row of an open session makes it draggable for that press; a press on its button, another button or a closed session does not', () => {
   const { row, inner, button } = sidebarRows();
-  tab.armSessionRowDrag({ button: 2, target: inner } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 2, target: inner }));
   expect(row.draggable).toBe(false);
-  tab.armSessionRowDrag({ button: 0, target: document.body } as unknown as MouseEvent);
-  tab.armSessionRowDrag({ button: 0, target: null } as unknown as MouseEvent);
-  tab.armSessionRowDrag({ button: 0, target: button } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: document.body }));
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: null }));
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: button }));
   expect(row.draggable).toBe(false);
   openSession('a', { closed: true });
-  tab.armSessionRowDrag({ button: 0, target: inner } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: inner }));
   expect(row.draggable).toBe(false);
-  openSession('a', { shadow: {} });
-  tab.armSessionRowDrag({ button: 0, target: inner } as unknown as MouseEvent);
+  openSession('a', { shadow: true });
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: inner }));
   expect(row.draggable).toBe(false);
   openSession('a');
-  tab.armSessionRowDrag({ button: 0, target: inner } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: inner }));
   expect(row.draggable).toBe(true);
   expect(tab.sessionsTab.armedRow).toBe(row);
   // Already draggable: left as it was, nothing armed again.
   tab.disarmSessionRowDrag();
   expect(row.draggable).toBe(false);
   row.draggable = true;
-  tab.armSessionRowDrag({ button: 0, target: inner } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: inner }));
   expect(tab.sessionsTab.armedRow).toBeNull();
 });
 
 test('a row of a group that reorders stays draggable when the press ends', () => {
   const { row, inner } = sidebarRows();
-  tab.armSessionRowDrag({ button: 0, target: inner } as unknown as MouseEvent);
+  tab.armSessionRowDrag(partly<MouseEvent>({ button: 0, target: inner }));
   row.dataset.orderGroup = 'pinned';
   tab.disarmSessionRowDrag();
   expect(row.draggable).toBe(true);
@@ -337,12 +342,12 @@ test('the tab installs itself on the page\'s first DOMContentLoaded, only where 
   const add = vi.spyOn(document, 'addEventListener');
   tab.installSessionsTab();
   expect(add).not.toHaveBeenCalled();
-  (window as unknown as { api: unknown }).api = {};
+  Object.assign(window, { api: {} });
   document.body.insertAdjacentHTML('afterbegin', '<div id="terminal-area"></div>');
   tab.installSessionsTab();
   expect(add).toHaveBeenCalledWith('DOMContentLoaded', expect.any(Function), { once: true });
   document.dispatchEvent(new Event('DOMContentLoaded'));
   expect(tab.sessionsTab.bar).not.toBeNull();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   add.mockRestore();
 });

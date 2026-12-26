@@ -7,6 +7,7 @@ import type { FactoryPreflight } from '../../../common/ipc/factory-api';
 import { installApi, restoreApi, settingsOf } from './panels.scenarios';
 import { FolderSection } from './FolderSection';
 import { folderDraftOf } from '../../../../shared/src/factory-settings-draft';
+import { callsOf } from '../../../../testing/must';
 
 afterEach(restoreApi);
 
@@ -67,7 +68,7 @@ test('each field reports its change', () => {
   fireEvent.change(screen.getByLabelText('Base branch'), { target: { value: 'develop' } });
   fireEvent.change(screen.getByLabelText('Commit style'), { target: { value: 'conventional' } });
   fireEvent.change(screen.getByLabelText('Protected paths'), { target: { value: 'a\nb' } });
-  expect(onChange.mock.calls).toEqual([
+  expect(callsOf(onChange)).toEqual([
     [{ checkCommand: 'npm test' }], [{ setupCommand: 'npm ci' }], [{ baseBranch: 'develop' }], [{ commitStyle: 'conventional' }], [{ protectedPaths: 'a\nb' }],
   ]);
   expect(screen.getByRole('heading', { name: FOLDER })).toBeInTheDocument();
@@ -179,4 +180,23 @@ test('the hint of the code graph says that only the stages on Claude Code use it
   setup(result());
   expect(screen.getByText(/the stages of each job that run on Claude Code a graph of the code/)).toBeInTheDocument();
   expect(screen.getByText(/Stages on another provider do not use it/)).toBeInTheDocument();
+});
+
+test.each([
+  ['the review diff leaves lock files out', 'Leave lock files out of the review diff', 'leaveLockFilesOut'],
+  ['a job that removes tests asks', 'Ask me when tests are removed', 'askOnTestRemoval'],
+])('%s unless the folder says no, and the box changes it', (_what, label, key) => {
+  const { onChange } = setup({}, found());
+  const box = screen.getByLabelText<HTMLInputElement>(label);
+  expect(box.checked).toBe(true);
+  fireEvent.click(box);
+  expect(onChange).toHaveBeenCalledWith({ [key]: false });
+});
+
+test('the screenshot command is blank for a folder that has none, and the box changes it', () => {
+  const { onChange } = setup({}, found());
+  const box = screen.getByLabelText<HTMLInputElement>('Screenshot command');
+  expect(box.value).toBe('');
+  fireEvent.change(box, { target: { value: 'npm run shots' } });
+  expect(onChange).toHaveBeenCalledWith({ screenshotCommand: 'npm run shots' });
 });

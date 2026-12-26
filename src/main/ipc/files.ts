@@ -10,18 +10,18 @@
 // is called where main.js registered the handlers, and main.js's state is read
 // through `get` when a page asks.
 
-import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import type { BrowserWindow, Shell, WebContents } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
-import type { IpcMainLike } from './handler-types';
+import type { Dialogs, IpcMainLike } from './handler-types';
+import { fieldOf, messageIn } from '../../common/unknown-values';
 import { savePanelFile } from '../panel-save';
 import type { PanelSaveOptions } from '../panel-save';
+import { listFileNames } from '../quick-open';
 
 interface IpcEvent {
   sender: WebContents;
 }
-
-type ErrorWithCode = Error & { code?: string };
 
 /** What a file operation answers: spread into the handler's answer, then followed by the drafts. */
 type Done = object;
@@ -40,7 +40,7 @@ export interface FilesDeps {
   shell: Shell;
   log: { warn(...args: unknown[]): void };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  ShareMenu: new (options: { filePaths: string[] }) => { popup(options: { window: BrowserWindow | null }): void };
+  ShareMenu: new (options: { filePaths: string[] }) => { popup(options: object): void };
   shareFile(filePath: unknown, options: { share(file: string): void }): Done;
   readPreviewFile(filePath: unknown, projectRoot?: unknown, options?: { withVersion?: boolean }): Done;
   stagedVersion(filePath: unknown): Promise<unknown>;
@@ -49,8 +49,8 @@ export interface FilesDeps {
     shell: Shell;
     confirmTrash(filePath: string, isDirectory: boolean): Promise<boolean>;
   }): Promise<Done>;
-  dialog: Pick<Dialog, 'showMessageBox' | 'showOpenDialog'>;
-  mainWindow: BrowserWindow;
+  dialog: Pick<Dialogs, 'showMessageBox' | 'showOpenDialog'>;
+  mainWindow: BrowserWindow | null;
   path: Pick<typeof PathModule, 'basename' | 'isAbsolute' | 'relative' | 'resolve' | 'dirname'>;
   drafts: { follow(result: unknown): void };
   trashProjectEntries(projectPath: unknown, relativePaths: unknown, options: {
@@ -83,10 +83,17 @@ function openFileExternallyHandler(get: () => FilesDeps) {
       if (opened.unconfirmed) log.warn('[open-file-externally] the system did not say whether it opened the file in time:', filePath);
       return { ok: true, ...opened };
     } catch (err) {
-      log.warn('[open-file-externally] could not open', filePath, (err as Error).message);
-      return { ok: false, error: (err as Error).message };
+      log.warn('[open-file-externally] could not open', filePath, messageIn(err));
+      return { ok: false, error: messageIn(err) };
     }
   };
+}
+
+/** Finding files: Go to File's names, and search and replace across a folder's files, as VS Code's Search view does. */
+function registerSearch(ipcMain: IpcMainLike, get: () => FilesDeps): void {
+  ipcMain.handle('list-project-file-names', (_event: unknown, folders: unknown) => listFileNames(folders));
+  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(String(root || ''), options || {}));
+  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
 }
 
 export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
@@ -107,7 +114,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
       const window = BrowserWindow.fromWebContents(event.sender);
       return { ok: true, ...shareFile(filePath, { share: file => new ShareMenu({ filePaths: [file] }).popup({ window }) }) };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -117,7 +124,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     try {
       return { ok: true, ...readPreviewFile(filePath, undefined, { withVersion: true }) };
     } catch (err) {
-      return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
+      return { ok: false, error: messageIn(err), code: fieldOf(err, 'code') };
     }
   });
 
@@ -129,7 +136,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     try {
       return { ok: true, entries: await listProjectDirectory(projectPath, relativePath) };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -153,7 +160,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
       drafts.follow(result);
       return { ok: true, ...result };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -181,7 +188,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
       drafts.follow(result);
       return { ok: true, ...result };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -190,7 +197,7 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     try {
       return { ok: true, ...await fn(...args) };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   };
   ipcMain.handle('create-project-entry', explorerAction((projectPath: unknown, folderRelative: unknown, name: unknown, kind: unknown) => get().createProjectEntry(projectPath, folderRelative, name, kind)));
@@ -228,21 +235,19 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }
     if (typeof app !== 'string' || !path.isAbsolute(app) || !/\.app$/i.test(app) || !fs.existsSync(app)) throw new Error('Not an application');
     await new Promise<void>((resolve, reject) => {
-      execFile('open', ['-a', app as string, resolved], (err, _stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
+      execFile('open', ['-a', app, resolved], (err, _stdout, stderr) => (err ? reject(new Error(String(stderr || err.message).trim())) : resolve()));
     });
     return { appPath: app, appName: path.basename(app, '.app') };
   }));
 
-  // Search and replace across a folder's files, as VS Code's Search view does.
-  ipcMain.handle('search-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.search(String(root || ''), options || {}));
-  ipcMain.handle('replace-in-project-files', (_event: unknown, root: unknown, options: unknown) => get().projectSearch.replace(String(root || ''), options || {}));
+  registerSearch(ipcMain, get);
 
   ipcMain.handle('read-project-file', async (_event: unknown, projectPath: unknown, relativePath: unknown) => {
     const { readProjectFile } = get();
     try {
       return { ok: true, ...readProjectFile(projectPath, relativePath, { withVersion: true }) };
     } catch (err) {
-      return { ok: false, error: (err as ErrorWithCode).message, code: (err as ErrorWithCode).code };
+      return { ok: false, error: messageIn(err), code: fieldOf(err, 'code') };
     }
   });
 

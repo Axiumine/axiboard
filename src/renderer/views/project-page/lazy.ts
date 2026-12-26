@@ -6,6 +6,9 @@
 // A leaf module on purpose: shell-page.ts, tabs-page.ts, shell-calls.ts and tabs-calls.ts all use it.
 export type AnyFn = (...args: never[]) => unknown;
 
-export function lazy<F extends AnyFn>(get: () => F): F {
-  return ((...args: unknown[]): unknown => (get() as unknown as (...a: unknown[]) => unknown)(...args)) as unknown as F;
+export function lazy<F extends AnyFn>(get: () => F): F;
+export function lazy(get: () => AnyFn): (...args: unknown[]) => unknown {
+  return (...args) => {
+    return Reflect.apply(get(), undefined, args) as unknown;
+  };
 }

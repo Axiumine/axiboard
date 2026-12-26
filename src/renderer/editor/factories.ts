@@ -23,7 +23,7 @@ type EditorGlobalName =
   | 'createCodeEditor' | 'createPlanEditor' | 'createReadOnlyViewer' | 'createEditableViewer'
   | 'createMergeViewer' | 'createUnifiedMergeViewer'
   | 'cmHighlightLines' | 'cmSyntaxCheck'
-  | 'cmOpenSearch' | 'cmOpenGotoLine' | 'cmFindNext' | 'cmOpenSymbolPicker' | 'cmRunEditorKeys' | 'cmCreatePreviewFind'
+  | 'cmOpenSearch' | 'cmOpenGotoLine' | 'cmFindNext' | 'cmOpenSymbolPicker' | 'cmDocumentSymbols' | 'cmFormatDocument' | 'cmNavigate' | 'cmRunEditorKeys' | 'cmCreatePreviewFind'
   | 'cmGetText' | 'cmSetText' | 'cmSetChangeBase' | 'cmDetectEol' | 'cmNormalizeEol'
   | 'cmEditorPrefs';
 
@@ -45,9 +45,11 @@ function requireEditorGlobal<K extends EditorGlobalName>(name: K): EditorGlobals
 }
 
 /** A function that calls the editor's member `name` when it is called (same arguments, same result). */
-function late<K extends Exclude<EditorGlobalName, 'cmEditorPrefs'>>(name: K): EditorGlobals[K] {
-  const call = (...args: unknown[]): unknown => (requireEditorGlobal(name) as unknown as (...a: unknown[]) => unknown)(...args);
-  return call as unknown as EditorGlobals[K];
+function late<K extends Exclude<EditorGlobalName, 'cmEditorPrefs'>>(name: K): EditorGlobals[K];
+function late(name: Exclude<EditorGlobalName, 'cmEditorPrefs'>): (...args: unknown[]) => unknown {
+  return (...args) => {
+    return Reflect.apply(requireEditorGlobal(name), undefined, args) as unknown;
+  };
 }
 
 /**
@@ -67,6 +69,9 @@ const editor = {
   openGotoLine: late('cmOpenGotoLine'),
   findNext: late('cmFindNext'),
   openSymbolPicker: late('cmOpenSymbolPicker'),
+  documentSymbols: late('cmDocumentSymbols'),
+  formatDocument: late('cmFormatDocument'),
+  navigate: late('cmNavigate'),
   runEditorKeys: late('cmRunEditorKeys'),
   createPreviewFind: late('cmCreatePreviewFind'),
   getText: late('cmGetText'),

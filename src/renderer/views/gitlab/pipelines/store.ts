@@ -8,6 +8,7 @@ import { isActive } from './format';
 import type {
   CiFile, Edited, Filters, JobDetail, JobLog, ManageAnswer, Page, PipelineDetail, PipelineList, RunForm, Schedule, Section,
 } from './types';
+import { wantedPipelines, type WantedPipeline } from './wanted-pipeline';
 
 type ApiMethod = 'getGitlabPipelines' | 'getGitlabPipeline' | 'getGitlabJob' | 'getGitlabJobLog' | 'getGitlabCiFile'
   | 'getGitlabRunForm' | 'getGitlabPipelinesManage' | 'editGitlabPipelines' | 'saveGitlabJobLog' | 'saveGitlabJobArtifacts';
@@ -106,9 +107,10 @@ export class PipelinesStore {
   }
 
   /** One call to main for this folder and remote; a failure of the call itself is a failure result. */
-  async ask<T>(method: ApiMethod, opts: Record<string, unknown> = {}): Promise<Answer<T>> {
+  ask<T>(method: ApiMethod, opts?: Record<string, unknown>): Promise<Answer<T>>;
+  async ask(method: ApiMethod, opts: Record<string, unknown> = {}): Promise<object> {
     try {
-      const answer = await window.api[method](this.projectId, this.repoPath, { remote: this.remote, ...opts }) as Answer<T> | null;
+      const answer = await window.api[method](this.projectId, this.repoPath, { remote: this.remote, ...opts });
       return answer ?? { error: 'Main gave no answer.', code: 'glab-failed' };
     } catch (err) {
       return { error: messageOf(err), code: 'glab-failed' };
@@ -200,9 +202,21 @@ export class PipelinesStore {
     }
   }
 
-  /** Read the first page when the view comes on screen. */
+  /** Read the first page when the view comes on screen, or the pipeline asked for from elsewhere. */
   open(): void {
+    const wanted = wantedPipelines.take(this.projectId, this.repoPath);
+    if (wanted) {
+      void this.showWanted(wanted);
+      return;
+    }
     if (this.list.at === 0 && !this.list.loading) this.loadPage(this.page);
+  }
+
+  private async showWanted({ id, onGone }: WantedPipeline): Promise<void> {
+    if (this.page.kind !== 'pipeline' || this.page.id !== id) this.trail.push(this.page);
+    this.page = { kind: 'pipeline', id };
+    await this.loadPipeline(id);
+    if (this.slot(this.pipelines, id).code === 'not-found') onGone();
   }
 
   /** Go to a page, keeping the one left to come back to. */

@@ -29,9 +29,19 @@ describe('submenuPlacement', () => {
     expect(submenuPlacement({ w: 50, h: 30 }, { left: 10, top: 20, right: 60, bottom: 40 }, view)).toEqual({ left: 62, top: 15 });
   });
 
-  test('goes at the left when there is no room at the right, and stays inside a narrow window', () => {
+  test('goes at the left when there is no room at the right', () => {
     expect(submenuPlacement({ w: 50, h: 30 }, { left: 100, top: 20, right: 190, bottom: 40 }, view)).toEqual({ left: 48, top: 15 });
-    expect(submenuPlacement({ w: 500, h: 30 }, { left: 100, top: 20, right: 190, bottom: 40 }, view)).toEqual({ left: 8, top: 15 });
+  });
+
+  test('with no room on either side goes under its row, not over the menu it comes from, and stays inside the window', () => {
+    expect(submenuPlacement({ w: 150, h: 30 }, { left: 20, top: 20, right: 180, bottom: 40 }, view)).toEqual({ left: 20, top: 40 });
+    expect(submenuPlacement({ w: 150, h: 30 }, { left: 100, top: 20, right: 190, bottom: 40 }, view)).toEqual({ left: 42, top: 40 });
+    expect(submenuPlacement({ w: 500, h: 30 }, { left: 100, top: 20, right: 190, bottom: 40 }, view)).toEqual({ left: 8, top: 40 });
+  });
+
+  test('goes over its row when there is no room under it either, and beside nothing it is lifted as before', () => {
+    expect(submenuPlacement({ w: 150, h: 40 }, { left: 20, top: 60, right: 180, bottom: 80 }, view)).toEqual({ left: 20, top: 20 });
+    expect(submenuPlacement({ w: 150, h: 70 }, { left: 20, top: 40, right: 180, bottom: 60 }, view)).toEqual({ left: 20, top: 22 });
   });
 
   test('is lifted when it would run past the bottom', () => {

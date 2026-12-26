@@ -39,6 +39,7 @@ function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null
   const file = toolFilePath(tool.name, tool.input);
   const kind = toolKind(tool.name);
   const diff = kind === 'edit' || kind === 'write' ? diffLines(tool.name, tool.input) : null;
+  const { images } = tool;
   const command = kind === 'command' ? commandOf(tool.input) : '';
   return (
     <div className="chat-tool-details" data-find-content={tool.id}>
@@ -56,7 +57,7 @@ function Details({ tool, sessionId }: { tool: ToolItem; sessionId: string | null
       ) : tool.result && (!diff || tool.error) ? (
         <pre className={'chat-mono chat-output' + (tool.error ? ' chat-error' : '')}>{tool.result}</pre>
       ) : null}
-      {tool.images?.map((_, index) => <ResultImage key={index} images={tool.images!} index={index} />)}
+      {images?.map((_, index) => <ResultImage key={index} images={images} index={index} />)}
       {!tool.result && !command && !diff?.lines.length && !tool.images ? <div className="chat-faint">{tool.summary || 'No details'}</div> : null}
       {file && sessionId && !isFolderPath(file) ? (
         <button type="button" className="chat-link" onClick={(event) => { void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY }); }}>

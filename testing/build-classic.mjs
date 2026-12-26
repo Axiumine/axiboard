@@ -50,10 +50,13 @@ const GLOBALS = {
   'repo-selection': 'RepoSelection',
   'action-icons': 'ActionIcons',
   'pinned-order': 'PinnedOrder',
+  'session-next-step': 'SessionNextStep',
   'command-catalog-model': 'CommandCatalogModel',
   'env-files-model': 'EnvFilesModel',
   'prompt-improver-model': 'PromptImproverModel',
   'settings-choices': 'SettingsChoices',
+  'settings-work': 'SettingsWork',
+  'settings-voice': 'SettingsVoice',
   'settings-model': 'SettingsModel',
   'markdown-links': 'MarkdownLinks',
   'terminal-links': 'TerminalFileLinks',
@@ -66,6 +69,10 @@ const GLOBALS = {
 const WINDOW = "typeof window !== 'undefined' ? window : globalThis";
 /** @type {Record<string, string>} */
 const ROOT_OF = { 'session-view-model': "typeof globalThis !== 'undefined' ? globalThis : window" };
+
+// A module whose copy goes in front of another's: a page that has always loaded the other alone still works.
+/** @type {Record<string, string>} */
+const IN_FRONT = { 'session-view-model': 'session-next-step' };
 
 /** @param {string} name */
 const header = (name) =>
@@ -90,7 +97,7 @@ function exportsOf(name, source) {
 
 /**
  * The classic script of a module.
- * @param {any} esbuild
+ * @param {typeof import('esbuild')} esbuild
  * @param {string} name
  * @param {string} source
  */
@@ -101,7 +108,7 @@ function classicCode(esbuild, name, source) {
   // Its own export statement goes: the API object below takes its place.
   code = code.replace(/^export\s*\{[^}]*};\n?/m, '');
   // A module it needs: required, or read from the global its classic script sets.
-  code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (_, what, dep) => {
+  code = code.replace(/^import (.+?) from "\.\/([a-z-]+)";$/gm, (/** @type {string} */ _, /** @type {string} */ what, /** @type {string} */ dep) => {
     const global = GLOBALS[dep];
     if (!global) throw new Error(`${name}.ts imports ./${dep}, which sets no global of its own`);
     const binding = what.startsWith('* as ') ? what.slice(5) : what.replace(/\s+as\s+/g, ': ');
@@ -121,11 +128,15 @@ function classicCode(esbuild, name, source) {
 
 /** Writes the classic copies that are missing or out of date; returns how many it wrote. */
 export function buildClassic() {
+  /** @type {typeof import('esbuild')} */
   const esbuild = createRequire(join(ROOT, 'package.json'))('esbuild');
   mkdirSync(OUT, { recursive: true });
+  /** @param {string} name */
+  const codeOf = (name) => classicCode(esbuild, name, readFileSync(join(SHARED, `${name}.ts`), 'utf8'));
   let written = 0;
   for (const name of Object.keys(GLOBALS)) {
-    const content = header(name) + classicCode(esbuild, name, readFileSync(join(SHARED, `${name}.ts`), 'utf8'));
+    const needed = IN_FRONT[name];
+    const content = header(name) + (needed ? codeOf(needed) : '') + codeOf(name);
     const target = join(OUT, `${name}.js`);
     if (existsSync(target) && readFileSync(target, 'utf8') === content) continue;
     // Written beside it and renamed, so a test process running at the same time never reads half a file.

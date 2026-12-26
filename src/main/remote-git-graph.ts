@@ -16,6 +16,9 @@
 //   - a file is reset only by its literal name: git reads `*`, `?`, `[`, `]`
 //     and a leading `:` as a pattern, which could reset many files;
 //   - a stash must still be the one the phone saw.
+// The phone's Mercurial screen calls the same methods with the project id
+// scoped to Mercurial ("hg:<id>"): the window's handlers route them
+// (vcs-router.ts), and what is looked up here asks which of the two it is.
 //
 // Not the window's channels, but phone forms of them, because the originals
 // ask the desktop's user with a native dialog:
@@ -32,13 +35,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { allow, allowEvent } from './remote-api';
+import { listShelves } from './hg-graph-shelves';
+import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
+import { isList } from '../common/unknown-values';
+import { splitVcsId } from '../../shared/src/vcs-id';
 
 /** A parameter check, as remote-api's allow() takes it. */
 type Params = Record<string, unknown>;
 /** The window's handler of an IPC channel (ipc-registry.js). */
 type Handler = { fn: (...args: unknown[]) => unknown };
-type GetHandler = (channel: string) => Handler;
+type GetHandler = {
+  // The one handler whose answer this module reads; what the others give back is passed on as it comes.
+  (channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> };
+  (channel: string): Handler;
+};
 
 interface ArchiveSpec {
   ref: string;
@@ -58,10 +69,10 @@ const isRelative = (v: unknown): v is string => isInside(v) && v.length > 0;
 const isRev = (v: unknown): v is string => isString(300)(v) && !v.startsWith('-');
 const isHash = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{4,40}$/.test(v);
 const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
-const isInt = (min: number, max: number) => (v: unknown): v is number => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
+const isInt = (min: number, max: number) => (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 const optional = (check: Check) => (v: unknown): boolean => v === undefined || v === null || check(v);
 const isPlainObject = (v: unknown): v is Params => !!v && typeof v === 'object' && !Array.isArray(v);
-const selection = (v: unknown): boolean => v === 'all' || (Array.isArray(v) && v.length <= 1000 && v.every(isRev));
+const selection = (v: unknown): boolean => v === 'all' || (isList(v) && v.length <= 1000 && v.every(isRev));
 const oneOf = (...values: unknown[]) => (v: unknown): boolean => values.includes(v);
 /** An object with only these keys, each passing its check; `required` keys must be there. */
 const fields = (checks: Record<string, Check>, required: string[] = []) => (v: unknown): boolean => isPlainObject(v)
@@ -69,7 +80,7 @@ const fields = (checks: Record<string, Check>, required: string[] = []) => (v: u
   && Object.keys(v).every(key => Object.hasOwn(checks, key) && checks[key](v[key]));
 
 const GRAPH_OPTIONS = fields({
-  limit: isInt(1, 5000), skip: isInt(0, 10_000_000), order: (v: unknown) => ['date', 'author-date', 'topo'].includes(v as string),
+  limit: isInt(1, 5000), skip: isInt(0, 10_000_000), order: (v: unknown) => ['date', 'author-date', 'topo'].some((known) => known === v),
   branches: selection, tags: selection, showRemote: isBool, showTags: isBool, includeReflogCommits: isBool,
   firstParentOnly: isBool, refsUnchanged: isBool, showStashes: isBool, showUncommittedChanges: isBool,
 });
@@ -208,21 +219,33 @@ allow('clear-git-graph-avatar-cache');
 const { getHandler } = require('./ipc-registry') as { getHandler: GetHandler };
 const git = require('./git') as { run: (args: string[], cwd: string) => Promise<unknown> };
 const remoteNames = async (projectId: string, folderPath: string): Promise<string[]> => {
-  const result = await getHandler('get-git-graph-remotes').fn(null, projectId, folderPath) as { remotes?: { name: string }[] } | undefined;
+  const result = await getHandler('get-git-graph-remotes').fn(null, projectId, folderPath);
   return (result?.remotes || []).map((remote) => remote.name);
 };
 // What the phone forms below reach for, looked up when used: projects.js needs
 // the app's database, and a test swaps them.
+const isMercurial = (projectId: string): boolean => splitVcsId(projectId).vcs === 'hg';
+
+/** The hash of what the stash `ref` names now: Git's stash, or on the Mercurial screen the shelve of that name. */
+function stashHashOf(projectId: string, folderPath: string): (ref: string) => Promise<string | null> {
+  if (!isMercurial(projectId)) return (ref) => git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then((out) => String(out).trim(), () => null);
+  return async (ref) => (await listShelves(rootOf(folderPath))).find((shelf) => shelf.ref === ref)?.hash ?? null;
+}
+
 const wiring = {
-  setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => (require('./projects') as {
-    setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
-  }).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host),
+  setGitLabHost: (projectId: string, folderPath: string, host: string | null): unknown => {
+    // GitLab's views are not offered for Mercurial, and projects.ts does not know the scoped id.
+    if (isMercurial(projectId)) return { error: 'A GitLab host is set for Git repositories only' };
+    return (require('./projects') as {
+      setProjectGitGraphAvatarsSelfHostedGitLabHost: (projectId: string, folderPath: string, host: string | null) => unknown;
+    }).setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
+  },
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
 };
-allow('run-git-graph-action', [isId, isPath, (v: unknown) => PHONE_ACTIONS.has(v as string), isPlainObject], {
+allow('run-git-graph-action', [isId, isPath, (v: unknown) => typeof v === 'string' && PHONE_ACTIONS.has(v), isPlainObject], {
   run: (client: unknown, projectId: string, folderPath: string, actionId: string, params: Params) => runForPhone(checkPhoneAction({
     remotesOf: () => remoteNames(projectId, folderPath),
-    revParse: (ref: string) => git.run(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], folderPath).then((out) => String(out).trim(), () => null),
+    revParse: stashHashOf(projectId, folderPath),
   }), getHandler)(client, projectId, folderPath, actionId, params),
 });
 allow('cancel-git-graph-action', [isId, isPath, optional(isString(100))]);
@@ -243,6 +266,11 @@ allow('commit-project-git-staged', [isId, isPath, isString(100_000), isBranch], 
 allow('pull-project-git-branch', [isId, isPath, isBranch], {
   run: (client: unknown, projectId: string, folderPath: string, expectedBranch: string) => pullForPhone(getHandler)(client, projectId, folderPath, expectedBranch),
 });
+
+// git init of a project folder that is not a repository (projects.ts refuses one that is), and the message the
+// window's Write commit message button writes from what is staged (rules, no AI).
+allow('init-project-folder-git', [isId]);
+allow('get-project-git-commit-message', [isId, isPath]);
 
 // The host gets this repository's commit author addresses for avatar lookups,
 // so the phone confirms it with its user, naming the host, before it calls.

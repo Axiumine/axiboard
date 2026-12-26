@@ -18,7 +18,7 @@ export interface PopoverActions {
   closeTaskPopover(): void;
   showTaskLog(projectPath: string, label: string): Promise<void>;
   runProjectTask(projectPath: string, label: string, options: { showLog: boolean }): Promise<void>;
-  restartProjectTask(projectPath: string, label: string, options: { showLog: boolean }): Promise<void>;
+  restartProjectTask(projectPath: string, label: string, options: { showLog: boolean }): Promise<unknown>;
 }
 
 const STOP_ICON = '<svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="8" height="8" rx="1"/></svg><span>Stop all</span>';
@@ -158,7 +158,7 @@ export function TaskPopoverBody({ project, actions }: { project: TaskProject; ac
         <div className="task-popover-group" key={`group-${index}`}>
           {task.groupLabel || pathBasename(taskPath)}
           {source?.inherited && (
-            <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(source.parentPath as string)}`}</div>
+            <div className="task-popover-inherited" title={String(source.filePath)}>{`Inherited from ${pathBasename(String(source.parentPath))}`}</div>
           )}
         </div>,
       );

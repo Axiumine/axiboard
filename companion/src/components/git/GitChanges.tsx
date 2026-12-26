@@ -11,12 +11,13 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { useGitInfo, useRefreshOnRepoChange } from '@/git/info-query';
 import { repoLabel, type RepoRef } from '@/git/repo-choice';
 import { refreshGit, refreshRepo, useCanStage } from '@/git/stage-requests';
+import { vcsOf } from '@/git/vcs';
 import { colors, spacing } from '@/theme';
 
-/** The caption of the page: the repository's changes (by the label the desktop gives it, among `repos`), or the project's Git. */
-export function gitChangesTitle(folder: string | undefined, title: string | undefined, repos?: readonly RepoRef[] | null): string {
+/** The caption of the page: the repository's changes (by the label the desktop gives it, among `repos`), or the project's Git or Mercurial (`tool`). */
+export function gitChangesTitle(folder: string | undefined, title: string | undefined, repos?: readonly RepoRef[] | null, tool = 'Git'): string {
   if (folder) return `Changes · ${repoLabel(folder, repos)}`;
-  return title ? `${title} · Git` : 'Git';
+  return title ? `${title} · ${tool}` : tool;
 }
 
 /**
@@ -49,7 +50,7 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
     <View style={styles.screen}>
       <Stack.Screen
         options={{
-          title: gitChangesTitle(folder, title, all),
+          title: gitChangesTitle(folder, title, all, vcsOf(projectId) === 'hg' ? 'Mercurial' : 'Git'),
           headerRight: () => (
             <View style={styles.headerButtons}>
               <HeaderButton icon="refresh" accessibilityLabel="Refresh" onPress={() => { refresh().catch(() => {}); }} />

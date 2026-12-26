@@ -6,9 +6,9 @@ import { basename } from '@/worktrees/model';
 
 // What a window of its own shows (WindowRoot), sent to it as JSON. The same
 // as the desktop's pop-out windows: one tab of a project, Stats, the Task
-// Manager, Notifications, a project's note, a pull request's page on GitHub, a session's
-// Commands panel, and one repository's uncommitted changes. Not the Session tab: as on the desktop the terminal stays
-// in the main window.
+// Manager, Notifications, a project's note, a pull request's page on GitHub, a session,
+// its Commands panel, and one repository's uncommitted changes. Not the Session tab: a
+// session has a window of its own, whatever its project.
 
 export type WindowTab = Exclude<ProjectTab, 'session'>;
 
@@ -23,6 +23,8 @@ export type WindowSpec =
   | { kind: 'processes' }
   | { kind: 'notifications' }
   | { kind: 'web'; url: string; title: string }
+  /** A session, as its own screen shows it. Its title is not here: it changes, and a computer knows a window by its spec. */
+  | { kind: 'session'; sessionId: string }
   /** A session's command catalog (CommandsPanel 'window'): a pick types into that session. */
   | { kind: 'commands'; sessionId: string; runtime: string | null; type: string | null; title: string }
   /** One repository's uncommitted changes (the Git Graph's Uncommitted Changes row, in a window of its own). */
@@ -41,6 +43,7 @@ export function parseWindowSpec(json: string | undefined): WindowSpec | null {
     return url ? { kind: 'web', url, title: typeof spec.title === 'string' ? spec.title.slice(0, 200) : '' } : null;
   }
   if (spec.kind === 'note' && typeof spec.projectId === 'string' && spec.projectId) return { kind: 'note', projectId: spec.projectId };
+  if (spec.kind === 'session' && typeof spec.sessionId === 'string' && spec.sessionId) return { kind: 'session', sessionId: spec.sessionId };
   if (spec.kind === 'commands' && typeof spec.sessionId === 'string' && spec.sessionId) {
     const text = (value: unknown, max: number) => (typeof value === 'string' ? value.slice(0, max) : '');
     return { kind: 'commands', sessionId: spec.sessionId, runtime: text(spec.runtime, 40) || null, type: text(spec.type, 40) || null, title: text(spec.title, 200) };
@@ -55,15 +58,16 @@ export function parseWindowSpec(json: string | undefined): WindowSpec | null {
   return null;
 }
 
-/** A window's title (its caption in DeX, its name in Recents): the project and the tab, "Note", the pull request, or the repository's changes. */
-export function windowTitle(spec: WindowSpec, projectName?: string): string {
+/** A window's title (its caption in DeX, its name in Recents): the project and the tab, "Note", the session, the pull request, or the repository's changes. `name` is the project's or the session's. */
+export function windowTitle(spec: WindowSpec, name?: string): string {
+  if (spec.kind === 'session') return name || 'Session';
   if (spec.kind === 'web') return spec.title || 'Pull request';
   if (spec.kind === 'stats') return 'Stats';
   if (spec.kind === 'processes') return 'Task Manager';
   if (spec.kind === 'notifications') return 'Notifications';
   if (spec.kind === 'commands') return spec.title ? `Commands · ${spec.title}` : 'Commands';
   if (spec.kind === 'git-changes') return `Changes · ${basename(spec.folder) || spec.folder}`;
-  if (spec.kind === 'note') return projectName ? `${projectName} · Note` : 'Note';
+  if (spec.kind === 'note') return name ? `${name} · Note` : 'Note';
   const tab = PROJECT_TABS.find((t) => t.key === spec.tab)?.label ?? spec.tab;
-  return projectName ? `${projectName} · ${tab}` : tab;
+  return name ? `${name} · ${tab}` : tab;
 }

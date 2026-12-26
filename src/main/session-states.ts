@@ -3,6 +3,8 @@
 // A snapshot of every live PTY, for a client that connects after the
 // busy / attention transitions it would otherwise have heard about.
 
+import type { ContextUsage, SessionQuiet } from '../../shared/src/remote/dto';
+
 /** What the snapshot reads of a live session. */
 export interface LiveSession {
   realSessionId?: string | null;
@@ -16,8 +18,12 @@ export interface LiveSession {
   _subagentsBusy?: boolean;
   _titleAttention?: boolean;
   _needsAttention?: boolean;
+  /** A question of Axiboard's waits for the user (app/confirmation-wiring.ts). */
+  _confirming?: boolean;
   pendingLaunch?: unknown;
   _openedAt?: number | null;
+  _context?: ContextUsage;
+  _quiet?: SessionQuiet;
 }
 
 /** The snapshot of one live session. */
@@ -31,13 +37,19 @@ export interface SessionState {
   busy: boolean;
   subagents: boolean;
   attention: boolean;
+  /** The attention is for a question of Axiboard's; left out when there is none. */
+  confirming?: boolean;
   exited: boolean;
   starting: boolean;
   startedAt: number | null;
+  /** The tokens in its context (context-usage.ts); left out while unknown or switched off. */
+  context?: ContextUsage;
+  /** It works, and has been quiet for a while (session-quiet.ts). */
+  quiet?: SessionQuiet;
 }
 
 /** One entry per live session, under the id the rest of the app uses for it. */
-export function sessionStates(activeSessions: Iterable<[string, LiveSession]>): SessionState[] {
+export function sessionStates(activeSessions: Iterable<[string, LiveSession], unknown, unknown>): SessionState[] {
   const seen = new Set<LiveSession>();
   const states: SessionState[] = [];
   for (const [key, session] of activeSessions) {
@@ -55,11 +67,15 @@ export function sessionStates(activeSessions: Iterable<[string, LiveSession]>): 
       subagents: !session.exited && !!session._subagentsBusy,
       // Waiting for the user: a permission or a question, from the title (codex)
       // or a notification (Claude). Cleared when the CLI starts working again.
-      attention: !!(session._titleAttention || session._needsAttention),
+      // Or a question of Axiboard's, until it is closed.
+      attention: !!(session._titleAttention || session._needsAttention || session._confirming),
+      ...(session._confirming && { confirming: true }),
       exited: !!session.exited,
       // Launched, but the CLI has not written the transcript that gives it its real id yet.
       starting: !!(session.pendingLaunch && !session.realSessionId),
       startedAt: session._openedAt || null,
+      ...(session._context && { context: session._context }),
+      ...(session._quiet && { quiet: session._quiet }),
     });
   }
   return states;

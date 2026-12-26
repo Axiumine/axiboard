@@ -8,11 +8,13 @@ import { memo, useState } from 'react';
 import type { SubmitEvent, MouseEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Coverage, DirGroup, IndexGaps, Modules } from '../../../../shared/src/knowledge-model';
+import { present } from '../../../common/present';
+import { fieldOf, fieldsIn } from '../../../common/unknown-values';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
 import { knApi, knCall, knEditIgnore, knFolderStatus, knLoadStatus, knNumber, knOpenInFiles, knToastError, knViewData } from './state';
-import type { KnProject, KnResult, KnTabState } from './state';
+import type { KnInnerGraph, KnProject, KnTabState } from './state';
 
 /** The Coverage view's data of a folder (legacy knCoverageState). */
 export interface CoverageView {
@@ -118,13 +120,8 @@ function KnModules({ d, onAttach }: { d: CoverageView; onAttach: (e: MouseEvent<
   );
 }
 
-interface InnerGraph {
-  rel: string;
-  name: string;
-}
-
 /** Other CBM graphs of folders inside this one (made by a session that started in a subfolder): its files are here already. */
-function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: InnerGraph) => void }) {
+function KnInnerGraphs({ inner, onDelete }: { inner: KnInnerGraph[]; onDelete: (e: MouseEvent<HTMLButtonElement>, graph: KnInnerGraph) => void }) {
   if (!inner.length) return null;
   return (
     <div className="ws-card" data-kn-inner=""><div className="ws-card-h"><span className="ws-card-title">Other graphs inside this folder</span><span className="ws-card-meta">{knNumber(inner.length)}</span></div>
@@ -142,13 +139,12 @@ function KnInnerGraphs({ inner, onDelete }: { inner: InnerGraph[]; onDelete: (e:
 /** The answer of check_index_coverage as a table. */
 function KnCheck({ c }: { c: NonNullable<CoverageView['check']> }) {
   if (c.error) return <div className="kn-notice-error">{knErrorText(c.error)}</div>;
-  const model = c.model as Coverage;
-  const scopes = model.scopes as Record<string, unknown>[];
+  const model = present(c.model, 'coverage answer');
   return (
     <div className="kn-table-wrap"><table className="kn-table"><thead><tr><th>file or folder</th><th>status</th><th>freshness</th><th>what to do</th></tr></thead>
       <tbody>
         {model.paths.map((p, i) => <tr key={`p${i}`}><td>{p.path}</td><td>{p.status || ''}</td><td>{p.freshness || ''}</td><td>{(p.action || '').replace(/_/g, ' ')}</td></tr>)}
-        {scopes.map((sc, i) => <tr key={`s${i}`}><td>{`${String(sc.scope || sc.requested_scope || '')}/`}</td><td>{String(sc.status || '')}</td><td></td><td>{`${knNumber(sc.total || 0)} gap${Number(sc.total) === 1 ? '' : 's'}`}</td></tr>)}
+        {model.scopes.map((sc, i) => <tr key={`s${i}`}><td>{`${String(fieldOf(sc, 'scope') || fieldOf(sc, 'requested_scope') || '')}/`}</td><td>{String(fieldOf(sc, 'status') || '')}</td><td></td><td>{`${knNumber(fieldOf(sc, 'total') || 0)} gap${Number(fieldOf(sc, 'total')) === 1 ? '' : 's'}`}</td></tr>)}
       </tbody></table></div>
   );
 }
@@ -215,18 +211,18 @@ const CoveragePageView = memo(function CoveragePageView({ project, folder, state
     const m = d.modules?.modules[i];
     if (!m) return;
     btn.disabled = true;
-    const r = await knCall<KnResult>('attachProjectFolder', project.id, { path: m.path, mode: 'in-place' });
-    if (knToastError(r)) { btn.disabled = false; return; }
+    const r = await window.api.attachProjectFolder(project.id, { path: m.path, mode: 'in-place' });
+    if (knToastError(fieldsIn(r))) { btn.disabled = false; return; }
     d.modules = null;
     s.stale = true;
     await knLoadStatus(project);
     if (viewConnected(hostRef)) full();
   };
-  const innerGraphs = ((fstatus?.inner || []) as InnerGraph[]);
-  const onInnerDelete = async (e: MouseEvent<HTMLButtonElement>, inner: InnerGraph) => {
+  const innerGraphs = fstatus?.inner || [];
+  const onInnerDelete = async (e: MouseEvent<HTMLButtonElement>, inner: KnInnerGraph) => {
     const btn = e.currentTarget;
     btn.disabled = true;
-    const r = await knCall<KnResult>('knowledgeDeleteInnerGraph', project.id, folder, inner.name);
+    const r = await knCall('knowledgeDeleteInnerGraph', project.id, folder, inner.name);
     if (knToastError(r)) { btn.disabled = false; return; }
     s.stale = true;
     await knLoadStatus(project);

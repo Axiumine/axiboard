@@ -35,7 +35,9 @@ import { listenOnBothWindows, listenOnThisWindow, queryAllInPage } from '../side
 import { setActiveSession } from '../../app/shell/core';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
 import { app, el } from '../../app/shell/state';
+import { nodeOf } from '../../ui/event-target';
 import { shortProjectPath } from '../../ui/utils';
+import { saidBy } from '../../../common/unknown-values';
 import { hideViewerPanels } from '../plans/controller';
 import { projectHelpers } from '../projects/helpers-island';
 import { onTaskLogShown } from '../project-page/routing';
@@ -53,7 +55,7 @@ export type { ProjectTask, TaskListing, TaskProject, TaskRun } from './model';
 
 /** The project helpers' findTreeProject and taskPseudoProject (a page without them has none: the guards keep what the calls did). */
 const helpers = (): { findTreeProject?(id: string | null | undefined): unknown; taskPseudoProject?(node: unknown): TaskProject } =>
-  projectHelpers() as unknown as { findTreeProject?(id: string | null | undefined): unknown; taskPseudoProject?(node: unknown): TaskProject };
+  projectHelpers();
 
 /** The task log on screen, kept in the page's activeTaskView (sidebar, overview and tiles read it). */
 interface ActiveTaskView { projectPath: string; label: string }
@@ -105,7 +107,7 @@ export async function hydrateProjectTasks(projectLists: TaskProject[][], extraPa
   const paths = [...new Set([...projects.map(project => project.projectPath), ...extraPaths])];
   if (!paths.length) return;
   let results: Record<string, TaskListing | undefined>;
-  try { results = (await window.api.listTasksForProjects(paths)) as Record<string, TaskListing | undefined>; } catch { return; }
+  try { results = await window.api.listTasksForProjects(paths); } catch { return; }
   for (const p of paths) {
     const result = results[p] || { tasks: [], error: null, hasTaskFile: false };
     tasksByPath.set(p, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
@@ -155,9 +157,10 @@ export function updateProjectTaskButtons(projectPath: string): void {
     if (button.dataset.projectPaths) {
       // Projects tab: the button is a union over several folders.
       if (!button.dataset.projectPaths.split('\n').includes(projectPath)) return;
-      if (typeof helpers().findTreeProject !== 'function' || typeof helpers().taskPseudoProject !== 'function') return;
-      const node = helpers().findTreeProject!(button.dataset.projectId);
-      if (node) updateTaskButton(button, helpers().taskPseudoProject!(node));
+      const tree = helpers();
+      if (typeof tree.findTreeProject !== 'function' || typeof tree.taskPseudoProject !== 'function') return;
+      const node = tree.findTreeProject(button.dataset.projectId);
+      if (node) updateTaskButton(button, tree.taskPseudoProject(node));
       return;
     }
     if (button.dataset.projectPath === projectPath) updateTaskButton(button, project);
@@ -222,7 +225,7 @@ function listenForTaskPopoverDismiss(): void {
 }
 
 export function dismissTaskPopover(event: Event): void {
-  if (taskPopover?.element.contains(event.target as Node) || taskPopover?.anchor.contains(event.target as Node)) {
+  if (taskPopover?.element.contains(nodeOf(event.target)) || taskPopover?.anchor.contains(nodeOf(event.target))) {
     listenForTaskPopoverDismiss();
     return;
   }
@@ -255,7 +258,7 @@ export function createTaskLogView(projectPath: string, label: string): TaskLogEn
   terminal.loadAddon(new UnicodeGraphemesAddon());
   terminal.unicode.activeVersion = '15';
   terminal.open(container);
-  container.style.backgroundColor = terminalTheme().background as string;
+  Object.assign(container.style, { backgroundColor: terminalTheme().background });
   // WebGL only while the log is on screen and within the page's budget (after terminal.open(): it needs the attached DOM).
   pageGpu()?.register(gpuId(key), terminal, container);
 
@@ -319,11 +322,11 @@ async function loadRetainedOutput(entry: TaskLogEntry): Promise<TaskRun | null> 
   entry.queued = [];
   let run: TaskRun | null = null;
   try {
-    run = (await window.api.getTaskRun(projectPath, label)) as TaskRun | null;
+    run = await window.api.getTaskRun(projectPath, label);
   } catch (error) {
     run = {
       projectPath, label, state: 'failed', running: false,
-      output: `\r\n[Could not load retained task output: ${(error as Error).message}]\r\n`,
+      output: `\r\n[Could not load retained task output: ${saidBy(error)}]\r\n`,
     };
   }
   // A log that was left while it loaded has no terminal any more: there is nothing to write to.
@@ -357,7 +360,7 @@ export function leaveTaskLogView(): void {
 }
 
 export async function runProjectTask(projectPath: string, label: string, { showLog = true }: { showLog?: boolean } = {}): Promise<void> {
-  const run = (await window.api.startTask(projectPath, label)) as TaskRun;
+  const run = await window.api.startTask(projectPath, label);
   applyTaskRun(run);
   if (!showLog) return;
   await showTaskLog(projectPath, label);
@@ -367,7 +370,7 @@ export async function runProjectTask(projectPath: string, label: string, { showL
   }
 }
 
-export async function restartProjectTask(projectPath: string, label: string, { showLog = true }: { showLog?: boolean } = {}): Promise<void> {
+export async function restartProjectTask(projectPath: string, label: string, { showLog = true }: { showLog?: boolean } = {}): Promise<TaskRun | null> {
   const entry = taskLogViews.get(taskViewKey(projectPath, label));
   if (entry) {
     entry.terminal.reset();
@@ -375,9 +378,10 @@ export async function restartProjectTask(projectPath: string, label: string, { s
     entry.loading = false;
     entry.queued = [];
   }
-  const run = (await window.api.restartTask(projectPath, label)) as TaskRun | null;
+  const run = await window.api.restartTask(projectPath, label);
   if (run) applyTaskRun(run);
   if (showLog) await showTaskLog(projectPath, label);
+  return run;
 }
 
 export function applyTaskRun(run: TaskRun | null | undefined): void {
@@ -392,8 +396,9 @@ export function applyTaskRun(run: TaskRun | null | undefined): void {
   updateProjectTaskButtons(run.projectPath);
   updateTaskHeader(run);
   if (taskPopover?.projectPaths?.includes(run.projectPath)) {
-    const node = typeof helpers().findTreeProject === 'function' ? helpers().findTreeProject!(taskPopover.projectId) : null;
-    if (node && typeof helpers().taskPseudoProject === 'function') renderTaskPopover(helpers().taskPseudoProject!(node), taskPopover.element);
+    const tree = helpers();
+    const node = typeof tree.findTreeProject === 'function' ? tree.findTreeProject(taskPopover.projectId) : null;
+    if (node && typeof tree.taskPseudoProject === 'function') renderTaskPopover(tree.taskPseudoProject(node), taskPopover.element);
   } else if (taskPopover?.projectPath === run.projectPath) {
     const project = findProject(run.projectPath);
     if (project) renderTaskPopover(project, taskPopover.element);
@@ -422,18 +427,18 @@ export function installTaskRunner(): void {
   // The pages always have the preload's api; the islands bundle loaded without it (its own test) skips these.
   if (window.api) {
     window.api.onTaskOutput((projectPath, label, data) => {
-      const entry = taskLogViews.get(taskViewKey(projectPath as string, label as string));
+      const entry = taskLogViews.get(taskViewKey(projectPath, label));
       if (!entry) return;
-      if (entry.loading) entry.queued.push(data as string);
-      else writeTaskOutput(entry, data as string);
+      if (entry.loading) entry.queued.push(data);
+      else writeTaskOutput(entry, data);
     });
 
-    window.api.onTaskStateChanged(run => applyTaskRun(run as TaskRun));
+    window.api.onTaskStateChanged(run => applyTaskRun(run));
 
     window.api.onProjectTasksChanged(async projectPath => {
       let result: TaskListing;
-      try { result = (await window.api.listProjectTasks(projectPath)) as TaskListing; } catch { return; }
-      tasksByPath.set(projectPath as string, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
+      try { result = await window.api.listProjectTasks(projectPath); } catch { return; }
+      tasksByPath.set(projectPath, { tasks: result.tasks || [], error: result.error || null, hasTaskFile: !!result.hasTaskFile });
       for (const projects of projectLists()) {
         const project = projects.find(item => item.projectPath === projectPath);
         if (!project) continue;
@@ -449,9 +454,9 @@ export function installTaskRunner(): void {
   document.getElementById('terminal-stop-btn')?.addEventListener('click', async () => {
     if (!taskView) return;
     const { projectPath, label } = taskView;
-    const result = (await window.api.stopTask(projectPath, label)) as { ok?: boolean };
+    const result = await window.api.stopTask(projectPath, label);
     if (result.ok) {
-      const run = (await window.api.getTaskRun(projectPath, label)) as TaskRun | null;
+      const run = await window.api.getTaskRun(projectPath, label);
       applyTaskRun(run);
     }
   });

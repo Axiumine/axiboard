@@ -8,12 +8,11 @@
 // register() is called where main.js registered the handlers, and main.js's
 // state is read through `get` when a page asks.
 
-import type { IpcMainLike, Wrappers } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { IpcMainLike, Method, Wrappers } from './handler-types';
 
 interface PlanResult {
   ok?: boolean;
+  error?: string;
 }
 
 export interface ProjectFilesDeps {
@@ -22,7 +21,7 @@ export interface ProjectFilesDeps {
     | 'excludeEnvFile' | 'addProjectFiles' | 'listRecentProjectFiles' | 'readProjectPlan' | 'adoptPlan' | 'listTemplates'
     | 'applyPlanOps' | 'exportPlanFiles' | 'retryPlanMigration',
     Method
-  > & Record<'setPlanItem' | 'appendPlanItem' | 'editPlanItem', (...args: unknown[]) => PlanResult | null | undefined>
+  > & Record<'setPlanItem' | 'appendPlanItem' | 'editPlanItem', Method<PlanResult | null | undefined>>
     & { planBackupFolder(id: unknown): { ok?: boolean; dir?: string; error?: string } };
   emit(channel: string, ...args: unknown[]): void;
   /** Opens a folder in the system's file manager: '' when it did, else why not (Electron's shell.openPath). */

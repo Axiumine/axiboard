@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
 import { DEFAULT_ACCOUNT } from '../claude-accounts';
 import type { LiveStatus, StatusReport } from '../cli-state';
+import { fieldOf } from '../../common/unknown-values';
 
 const textOf = (said: unknown): string => (typeof said === 'string' ? said : '');
 
@@ -49,11 +50,11 @@ export function titleFromTerminal(title: unknown): string | null {
 
 // "Claude Code · <the session's title>: <text>", since 2.1.351. The text is Claude's last message, or its question, or
 // "Claude needs your permission: Bash": words of the conversation, so only Claude's own phrase is read in it.
-const TITLED_NOTICE = 'Claude Code · ';
+export const TITLED_NOTICE = 'Claude Code · ';
 const ASKS_IN_TITLED = /^Claude (?:Code )?(?:needs your|wants to enter) /;
 
 /** The text of a titled notice: after the session's title, when it is known, else after the first colon. */
-function textInTitled(notice: string, title: unknown): string {
+export function textInTitled(notice: string, title: unknown): string {
   const rest = notice.slice(TITLED_NOTICE.length);
   const known = `${textOf(title)}: `;
   return rest.startsWith(known) ? rest.slice(known.length) : rest.split(': ').slice(1).join(': ');
@@ -128,7 +129,7 @@ function runs(pid: unknown): boolean {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return fieldOf(error, 'code') === 'EPERM';
   }
 }
 

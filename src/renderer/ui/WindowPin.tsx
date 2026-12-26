@@ -8,12 +8,7 @@
 import { useEffect, useState } from 'react';
 import { ICONS } from './icons';
 
-interface WindowPinApi {
-  getWindowOnTop(): Promise<boolean>;
-  setWindowOnTop(onTop: boolean): Promise<boolean>;
-}
-
-const api = (): WindowPinApi => (window as unknown as { api: WindowPinApi }).api;
+const api = () => window.api;
 const pinIcon = (): string => ICONS.pin(14);
 
 const ABOVE = 'Kept above other windows: click to let it go behind them';

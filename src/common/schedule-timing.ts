@@ -5,6 +5,7 @@
 // 'once'`, a task that runs at the minute of its `runAt` and never again.
 // Main and the renderer ask here, and get schedule-time's own answer for any
 // other timing. Pure functions, no timers, no I/O.
+import { narrowed } from './narrow';
 import * as ScheduleTimeModule from './schedule-time';
 
 /** A schedule row's timing fields, as far as they are read here. */
@@ -36,14 +37,18 @@ interface RepeatingTimes {
   nextDueAt(schedule: Schedule, fromMs: number): number | null;
   missedRun(schedule: Schedule, nowMs: number): boolean;
   describeTiming(schedule: Schedule): string;
+  presetFromCron(cron: unknown): { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
 }
 
 const MINUTE_MS = 60 * 1000;
 
+const hasDefault = (value: object): value is { default: unknown } => 'default' in value;
+const isRepeatingTimes = (value: unknown): value is RepeatingTimes => typeof value === 'object' && value !== null && 'EVERY_VALUES' in value;
+
 /** schedule-time's API: a classic script for the pages, a CommonJS module for main. */
 function repeating(): RepeatingTimes {
-  const module = ScheduleTimeModule as unknown as { default?: unknown };
-  return (module.default ?? module) as RepeatingTimes;
+  const module: object = ScheduleTimeModule;
+  return narrowed((hasDefault(module) && module.default) || module, isRepeatingTimes, 'the repeating times of schedule-time');
 }
 
 /** The choices of the dialog: the repeating ones, then the one-shot. */
@@ -61,6 +66,9 @@ const minuteOf = (iso: string | null | undefined): number => Math.floor(Date.par
 const ran = (schedule: Timing, at: number): boolean => Date.parse(schedule.lastRunAt || '') >= at;
 
 const isOnce = (schedule: Schedule): schedule is Timing => schedule?.every === 'once';
+
+/** The preset an imported cron expression is, when it is one. */
+export const presetFromCron: RepeatingTimes['presetFromCron'] = (cron) => repeating().presetFromCron(cron);
 
 /** Does this schedule fire in the minute containing `date`? */
 export function dueThisMinute(schedule: Schedule, date: Date): boolean {

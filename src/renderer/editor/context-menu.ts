@@ -20,10 +20,11 @@ import {
 } from './text-commands';
 import { PREFS, readPref, togglePref, editorContext } from './prefs';
 import { goToDefinition, renameSymbol, linkOf } from './lsp-hook';
+import { findUsages, goToImplementation, goToSuper, goToTypeDeclaration } from './navigation';
 import { formatDocument, formatSelection } from './format';
 
 /** The preferences at the foot of the menu, with a tick when on, in this order. */
-const MENU_PREFS = ['minimap', 'stickyScroll', 'whitespace', 'vim'];
+const MENU_PREFS = ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim'];
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -58,16 +59,34 @@ function cut(view: EditorView) {
   view.focus();
 }
 
+/** The preferences the menu switches, the ones this editor has. */
+function prefItems(): MenuItem[] {
+  return MENU_PREFS.flatMap((name) => {
+    const pref = PREFS.get(name);
+    return pref ? [{ label: pref.label, checked: readPref(name), run: () => togglePref(name) }] : [];
+  });
+}
+
+/** What is tied to the symbol at the cursor, for a file on disk. */
+function symbolItems(view: EditorView, editable: boolean): MenuItem[] {
+  if (!view.state.facet(editorContext).file) return [];
+  const connection = linkOf(view)?.connection;
+  return [
+    { label: 'Go to Definition', hint: 'F12', run: () => goToDefinition(view) },
+    { label: 'Find Usages', hint: keyHint('⇧F12', 'Shift+F12'), run: () => findUsages(view) },
+    { label: 'Go to Implementation', hint: keyHint('⌘F12', 'Ctrl+F12'), run: () => goToImplementation(view) },
+    connection ? { label: 'Go to Type Declaration', run: () => goToTypeDeclaration(view) } : null,
+    { label: 'Go to What It Implements', run: () => goToSuper(view) },
+    editable && connection?.canRename() ? { label: 'Rename Symbol', hint: 'F2', run: () => renameSymbol(view) } : null,
+  ];
+}
+
 function menuItems(view: EditorView): MenuItem[] {
   const editable = view.state.facet(EditorView.editable) && !view.state.readOnly;
   const hasSelection = view.state.selection.ranges.some(r => !r.empty);
   const run = (command: (view: EditorView) => unknown) => () => { command(view); view.focus(); };
-  const onDisk = !!view.state.facet(editorContext).file;
-  const link = linkOf(view);
-  const canRename = editable && !!(link && link.connection && link.connection.canRename());
   const items: MenuItem[] = [
-    onDisk ? { label: 'Go to Definition', hint: 'F12', run: () => goToDefinition(view) } : null,
-    canRename ? { label: 'Rename Symbol', hint: 'F2', run: () => renameSymbol(view) } : null,
+    ...symbolItems(view, editable),
     { label: 'Go to Symbol…', hint: keyHint('⇧⌘O', 'Ctrl+Shift+O'), run: () => openSymbolPicker(view) },
     { label: 'Go to Line…', hint: 'Ctrl+G', run: () => openGotoLine(view) },
     { sep: true },
@@ -104,7 +123,7 @@ function menuItems(view: EditorView): MenuItem[] {
     { label: 'Fold All', hint: keyHint('⌘K ⌘0', 'Ctrl+K Ctrl+0'), run: run(foldAll) },
     { label: 'Unfold All', hint: keyHint('⌘K ⌘J', 'Ctrl+K Ctrl+J'), run: run(unfoldAll) },
     { sep: true },
-    ...MENU_PREFS.filter(name => PREFS.has(name)).map(name => ({ label: PREFS.get(name)!.label, checked: readPref(name), run: () => togglePref(name) })),
+    ...prefItems(),
   );
   return items;
 }

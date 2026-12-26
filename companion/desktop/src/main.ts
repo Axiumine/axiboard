@@ -1,18 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { WebSocket } from 'ws';
 
+import { screenLock } from '../../../src/main/screen/lock';
+import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
 import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
+import { watchLock } from './lock';
+import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
 import { guardWebview, isBrowserUrl, isWebPageUrl, WEB_PARTITION, webPageMayLoad, webPagePermission } from './web-pages';
@@ -32,6 +38,7 @@ const CRASH_WINDOW_MS = 60_000;
 const MAX_CRASHES = 3;
 // For development, never in a packaged app: the page from Metro (npm run desktop:dev), and data of its own.
 const devUrl = app.isPackaged ? null : process.env.AXIBOARD_REMOTE_URL || null;
+const defaultUserData = app.getPath('userData');
 if (process.env.AXIBOARD_REMOTE_DATA_DIR) app.setPath('userData', path.resolve(process.env.AXIBOARD_REMOTE_DATA_DIR));
 app.setAppUserModelId(APP_ID);
 
@@ -45,8 +52,10 @@ type View = {
   /** The page hears commands once it is up. */
   ready: boolean;
   crashes: number[];
-  /** Who waits to know whether it closed. */
+  /** Who waits to know whether it closed or, for the main window, whether its page lets it. */
   closing: ((gone: boolean) => void)[];
+  /** The main window is closing: `asks` until its page has let it go, then `goes`. */
+  leaving: 'no' | 'asks' | 'goes';
 };
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -65,6 +74,8 @@ function start() {
   let tray: Tray | null = null;
   let keepText: string | null = null;
   let quitting = false;
+  /** The system's session ends: nothing may hold that. */
+  let ending = false;
   let state: WindowState = readWindowState(stateFile);
   const keep = (change: Partial<WindowState>) => { state = { ...state, ...change }; writeWindowState(stateFile, state); };
   // What the main page has to hear once it is up (a pairing link can start the app).
@@ -73,12 +84,19 @@ function start() {
   if (opening) commands.push({ type: 'open-path', path: opening });
 
   const files = createFiles({ document: path.join(userData, 'files'), cache: path.join(userData, 'transfer') });
+  // The mode is the build's: the release workflow's builds use the system keychain, any other build on a Mac its own key (secret-box.ts).
+  const secrets = createSecretBoxFor({
+    service: 'Axiboard Remote secret key',
+    dataDir: process.env.AXIBOARD_REMOTE_DATA_DIR,
+    defaultDataDir: defaultUserData,
+    releaseBuild: isReleaseBuild(),
+    platform,
+    safeStorage: () => safeStorage,
+  });
   const vault = createVault({
     file: path.join(userData, 'computers.json'),
-    cipher: {
-      encrypt: async (text) => (await safeStorage.encryptStringAsync(text)).toString('base64'),
-      decrypt: async (text) => (await safeStorage.decryptStringAsync(Buffer.from(text, 'base64'))).result,
-    },
+    cipher: secrets,
+    warn: (message) => console.warn(message),
   });
   const send = ({ window }: View, channel: string, value: unknown) => { if (!window.isDestroyed()) window.webContents.send(channel, value); };
 
@@ -128,7 +146,7 @@ function start() {
     const contents = created.webContents;
     const { id } = contents;
     const view: View = {
-      window: created, spec, ready: false, crashes: [], closing: [],
+      window: created, spec, ready: false, crashes: [], closing: [], leaving: 'no',
       sockets: createSockets({ WebSocket: WebSocket as unknown as WsConstructor, emit: (event) => send(view, CHANNEL.socketEvent, event) }),
     };
     views.set(id, view);
@@ -140,16 +158,26 @@ function start() {
       view.sockets.closeAll();
       for (const done of view.closing.splice(0)) done(true);
     });
-    // Windows is shutting down, or the user signs out: nothing may hold that.
-    created.on('query-session-end', () => { quitting = true; });
-    created.on('session-end', () => { quitting = true; });
+    // Windows is shutting down, or the user signs out.
+    const end = () => { quitting = true; ending = true; };
+    created.on('query-session-end', end);
+    created.on('session-end', end);
     created.on('focus', () => send(view, CHANNEL.focus, true));
     created.on('blur', () => send(view, CHANNEL.focus, false));
+    created.on('minimize', () => send(view, CHANNEL.focus, false));
     contents.on('did-start-navigation', (details) => {
       // Loaded again (a new theme): what the last page held goes with it.
       if (!details.isMainFrame || details.isSameDocument) return;
       view.ready = false;
       view.sockets.closeAll();
+    });
+    // The page holds its unload while something in it is unsaved, and Electron then keeps the window without a word. Only
+    // the main one, as it closes, is asked for it: what loads its page again, or closes one of its own, has asked before.
+    contents.on('will-prevent-unload', (event) => {
+      const asks = view.leaving === 'asks' && !ending;
+      view.leaving = 'no';
+      if (asks) askToLeave(view);
+      else event.preventDefault();
     });
     contents.on('did-finish-load', () => contents.setZoomFactor(factor()));
     contents.on('render-process-gone', (_event, details) => {
@@ -187,15 +215,34 @@ function start() {
     created.on('close', (event) => {
       if (!created.isMinimized()) keep({ bounds: created.getNormalBounds(), maximized: created.isMaximized() });
       // Kept running: the page stays, with its connection, and only goes out of sight.
-      if (quitting || keepText === null) return;
+      if (quitting || keepText === null) {
+        if (view.leaving === 'no') view.leaving = 'asks';
+        return;
+      }
       event.preventDefault();
       sayItStays();
+      const putAway = () => { created.hide(); send(view, CHANNEL.focus, false); };
       if (created.isFullScreen()) {
-        created.once('leave-full-screen', () => created.hide());
+        created.once('leave-full-screen', putAway);
         created.setFullScreen(false);
-      } else created.hide();
+      } else putAway();
     });
     created.on('closed', () => { if (main === view) main = null; });
+  }
+
+  /** The main window was held by what is unsaved in its page. That asks the user, and then the window, or the app, goes; meanwhile neither is closing. */
+  function askToLeave(view: View) {
+    const wasQuitting = quitting;
+    quitting = false;
+    view.closing.push((goes) => {
+      if (!goes) return;
+      view.leaving = 'goes';
+      if (wasQuitting) app.quit();
+      else if (!view.window.isDestroyed()) view.window.close();
+    });
+    // It may be out of sight, in the tray.
+    bringToFront(view.window);
+    send(view, CHANNEL.command, { type: 'close' } satisfies ShellCommand);
   }
 
   /** The kind of thing a window of its own shows, or null for what is not one. */
@@ -212,7 +259,9 @@ function start() {
     if (!kind) return;
     const open = [...views.values()].find((view) => view.spec === spec);
     if (open) { bringToFront(open.window); return; }
-    const place = from.getBounds();
+    // Several opened together (the sessions of a list) go down as steps, not one over the other.
+    const last = [...views.values()].filter((view) => view.spec !== null && kindOf(view.spec) === kind).at(-1);
+    const place = (last?.window ?? from).getBounds();
     const view = openView(spec, title, placeBeside(state.owned[kind], place, screen.getDisplayMatching(place).workArea));
     const created = view.window;
     let stuck = false;
@@ -398,6 +447,10 @@ function start() {
     if (!isBrowserUrl(url)) throw new Error('This address cannot be opened');
     await shell.openExternal(url);
   });
+  handle(CHANNEL.microphoneSettings, async () => {
+    const settings = MICROPHONE_SETTINGS[platform];
+    if (settings) await shell.openExternal(settings);
+  });
 
   on(CHANNEL.ready, (view) => {
     view.ready = true;
@@ -415,9 +468,8 @@ function start() {
   });
   handle(CHANNEL.windowsClose, closeOwned);
   on(CHANNEL.windowAnswer, (view, goes: unknown) => {
-    if (view.spec === null) return;
-    if (goes === true) view.window.destroy();
-    else for (const done of view.closing.splice(0)) done(false);
+    if (view.spec !== null && goes === true) view.window.destroy();
+    else for (const done of view.closing.splice(0)) done(goes === true);
   });
   on(CHANNEL.pointer, (_view, pointer: unknown) => {
     const now = pointer === 'touch' ? 'touch' : 'mouse';
@@ -522,14 +574,23 @@ function start() {
         return new Response('Not found', { status: 404 });
       }
     });
-    // The app's page: the camera (the pairing code) and the clipboard. GitHub's: less.
-    const isOwnPage = (contents: Electron.WebContents | null) => !!contents && views.has(contents.id);
-    const ownPermissions = new Set(['media', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen']);
+    // Behind a locked screen no window is in front, and no microphone stays open.
+    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
+    const microphoneOpened = platform === 'linux'
+      ? watchLock({ isLocked: screenLock({ platform, env: process.env, powerMonitor, run: promisify(execFile) }), onChange: tellFocus })
+      : () => { /* macOS and Windows say it by themselves. */ };
+    powerMonitor.on('lock-screen', () => tellFocus(true));
+    powerMonitor.on('unlock-screen', () => tellFocus(false));
+    // The app's page: the camera, the microphone and the clipboard. GitHub's: less.
+    const isOwnPage = (contents: Electron.WebContents | null, isMainFrame: boolean) => !!contents && views.has(contents.id) && isMainFrame && isOurs(contents.getURL());
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
-      const microphone = permission === 'media' && 'mediaTypes' in details && !!details.mediaTypes?.includes('audio');
-      callback(isOwnPage(contents) && ownPermissions.has(permission) && !microphone);
+      const allowed = pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame), ...('mediaTypes' in details && details.mediaTypes ? { mediaTypes: details.mediaTypes } : {}) });
+      if (allowed === 'ask-for-microphone') microphoneOpened();
+      // A Mac asks its user the first time, and never again.
+      if (allowed === 'ask-for-microphone' && platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback, () => callback(false));
+      else callback(allowed !== 'no');
     });
-    session.defaultSession.setPermissionCheckHandler((contents, permission) => isOwnPage(contents) && ownPermissions.has(permission));
+    session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) => pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame) }) !== 'no');
     const web = session.fromPartition(WEB_PARTITION);
     web.setPermissionRequestHandler((_contents, permission, callback) => callback(webPagePermission(permission)));
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));

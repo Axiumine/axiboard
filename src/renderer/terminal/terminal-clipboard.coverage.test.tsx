@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Copy and paste in a terminal: the keys off the Mac, and the right-click menu. xterm is a fake.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { apiCalls, calls, FakeTerminal, installTerminalWorld, removeTerminalWorld } from '../../../testing/terminal-world';
+import { apiCalls, calls, FakeTerminal, installTerminalWorld, removeTerminalWorld, xtermOf } from '../../../testing/terminal-world';
 import { need } from '../../../testing/need-value';
 import * as platform from './platform';
 import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
@@ -72,7 +72,7 @@ describe('the right-click menu', () => {
   beforeEach(() => {
     container = document.createElement('div');
     document.body.appendChild(container);
-    attachTerminalMenu(terminal as never, container);
+    attachTerminalMenu(xtermOf(terminal), container);
   });
   afterEach(() => {
     Reflect.deleteProperty(navigator, 'clipboard');

@@ -122,10 +122,15 @@ export async function withFile<T>(uri: string, fn: (reader: PieceReader) => Prom
  * Upload the files picked into `folder` of `root`, one after the other, with
  * their progress in the bar. A file that fails does not stop the others;
  * Cancel stops them all, and the computer drops what came of the file on its
- * way. `done` counts the files that arrived; `uploaded` says where.
+ * way. `done` counts the files that arrived; `uploaded` says where. `prepare`
+ * runs before the first one, with the bar already on it.
  */
-export function uploadFiles(root: string, folder: string, items: UploadItem[], conflict: UploadConflict): Promise<TransferOutcome & { uploaded: Uploaded[] }> {
+export function uploadFiles(root: string, folder: string, items: UploadItem[], conflict: UploadConflict, prepare?: () => Promise<void>): Promise<TransferOutcome & { uploaded: Uploaded[] }> {
   return oneTransfer(() => keptAwake(async () => {
+    if (prepare && items[0]) {
+      showInBar(items[0].name, { upload: true, index: 1, count: items.length });
+      await prepare();
+    }
     const outcome = { done: 0, failed: [] as TransferOutcome['failed'], cancelled: false, uploaded: [] as Uploaded[] };
     for (const [i, item] of items.entries()) {
       if (barProgress.cancelled()) { outcome.cancelled = true; break; }

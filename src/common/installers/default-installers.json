@@ -35,6 +35,56 @@
       "url": "https://github.com/cline/cline/tree/main/.agents/skills/opentui",
       "description": "OpenTUI is a comprehensive skill designed for developers looking to create terminal user interfaces (TUIs) using the OpenTUI framework.\nThis skill provides detailed guidance on utilizing the core imperative API, as well as React and Solid reconciler options for building interactive and responsive TUIs.\nIt encompasses a wide range of functionalities, including component creation, layout management, keyboard handling, animations, and testing, making it a valuable resource for any TUI development task.",
       "category": "Developer tools"
+    },
+    {
+      "url": "https://github.com/tt-a1i/archify",
+      "description": "Turns a description, a Mermaid draft or a codebase into an interactive diagram: architecture, workflow, sequence, data flow, lifecycle and more. Each one is a single HTML file that opens offline and exports to images.\nIt can also answer a question as a one-page explainer, map the dependencies, cycles and hotspots of a repository, and draw what a pull request changes.\nInstalls two skills, archify and archify-pr: the second offers a diagram by itself when you prepare a large pull request. Needs Node.js.",
+      "category": "Diagrams"
+    },
+    {
+      "url": "https://github.com/elementalsouls/Claude-BugHunter",
+      "description": "Skills for bug bounty hunting and external red-team work, only on targets you are authorized to test.\nThey cover the method, the recon, the web vulnerability classes with patterns from disclosed reports, the attack chains of enterprise platforms and cloud identity, and the validation and writing of a report.\nMade for Claude Code, as a plugin with its slash commands; Codex and OpenCode get the skills only. A HackerOne account is optional. It brings more than 80 skills: install it where you do security work.",
+      "category": "Security"
+    },
+    {
+      "url": "https://github.com/mvanhorn/last30days-skill",
+      "description": "Researches what people said about a topic, a person or a company in the last 30 days, and writes one brief with its sources.\nIt searches Reddit, X, YouTube, TikTok, Hacker News, Polymarket, GitHub and more, and ranks what it finds by real engagement: upvotes, likes, views and betting odds. It can also compare tools and find the topics that are growing.\nNeeds Python 3.12 or later and Node.js. Reddit, Hacker News, Polymarket and GitHub work at once; other sources ask for a key, some of them paid, or for your login in the browser.",
+      "category": "Research"
+    },
+    {
+      "url": "https://github.com/promptfoo/promptfoo",
+      "description": "Tests the prompts, agents and RAG of your project: cases and checks in a config file, models compared side by side, and red-team scans.\nInstall only its eval and red-team skills, not the enterprise ones.\nNeeds Node.js 22.22.2, 24.15.0 or 26 and later. Most providers need an API key, billed apart from your subscription. Telemetry is on by default: PROMPTFOO_DISABLE_TELEMETRY=1 turns off most of it.",
+      "category": "Code quality"
+    },
+    {
+      "url": "https://github.com/alibaba/open-code-review",
+      "description": "Code review in which a program picks the changed files and the rules for each language, and your own agent does the review, so no API key is needed.\nInstall the open-code-review-delegate skill. Every file has to be reviewed or skipped with a reason.\nNeeds Git 2.41 or later. Prefer the binary of the releases: the npm package updates itself in the background unless OCR_NO_UPDATE=1 is always set.",
+      "category": "Code quality"
+    },
+    {
+      "url": "https://github.com/RUC-NLPIR/Arbor",
+      "description": "An experiment loop for anything you can measure: your agent proposes hypotheses, tries each in its own git worktree, scores it with your command and keeps what worked and what failed.\nWorks in Claude Code and Codex with their own model. To keep its skills in this project, install it with arbor install --project in Claude Code, or with arbor install --target .agents/skills in Codex.\nNeeds Python 3.10+, Git and a clean repository. It runs shell commands and merges branches, and a long run can use much of your quota.",
+      "category": "Development workflow"
+    },
+    {
+      "url": "https://github.com/rtk-ai/rtk",
+      "description": "Shortens the output of shell commands (tests, git, search, logs) before your agent reads it.\nUse the rtk-oss edition (brew install rtk-ai/tap/rtk-oss) and set it up with rtk init -g --agent claude for Claude Code, rtk init -g --codex for Codex or rtk init -g --opencode for OpenCode. Leave pipelines and the API proxy off.\nIt changes your global CLI settings, so it applies to every session, and it rewrites commands: check your permission rules afterwards. Diffs can be cut: ask for the full diff in code reviews. Savings cover command output only, not your whole bill.",
+      "category": "Agent tools"
+    },
+    {
+      "url": "https://github.com/aipoch/open-science",
+      "description": "A workbench for scientific research that your agent can drive: search and screen literature, run tracked research sessions and collect their files with how they were made.\nFollow \"Connect your own agent through MCP\" in its README. Do not install the desktop app unless asked.\nAdds three MCP servers. Needs Node.js 22.13 or later and a large download. Its research runs use a model of their own or your Claude or Codex subscription.",
+      "category": "Research"
+    },
+    {
+      "url": "https://github.com/hindsightai/hindsight",
+      "description": "Long-term memory for coding agents: keeps decisions from past sessions and git history and brings them back in new ones.\nAsk me where to store it before installing: Hindsight Cloud, my own server or a local daemon. Set optInOnly and list the projects I choose in optInPaths, so that it works only there.\nAdds hooks and an MCP server to your user configuration. Prompts and answers go to the server you choose.",
+      "category": "Memory"
+    },
+    {
+      "url": "https://github.com/stefanpenner/git-mq",
+      "description": "A local merge queue for agents that work at the same time: each commits in its own worktree and submits, the queue verifies the commits in batches with your tests and lands only what passes.\nInstall exactly this commit, the one Axiboard is written for: cargo install --git https://github.com/stefanpenner/git-mq --rev f77195b3d0d77eb9443562eae8894c0a2ec45974 --locked\nNeeds Rust (cargo) and Git 2.38 or later. It is tried on macOS and Linux, not on Windows. Do not run git mq init or git mq hook install unless asked.",
+      "category": "Development workflow"
     }
   ]
 }

@@ -9,12 +9,12 @@
 // equal), and its fill and stroke.
 import * as AppThemeData from '../../../shared/src/app-theme-data';
 import * as AppThemes from '../../../shared/src/app-themes';
-import type { Slot } from '../../../shared/src/app-themes';
 import palette from './palette.generated.json';
 import { installAccent } from './accent';
-import { installAppTheme } from './app-theme';
+import { generatedManifest, installAppTheme } from './app-theme';
 import { installFont } from './font';
 import type { ThemeWindow } from './types';
+import { must } from '../../../testing/must';
 
 /** The elements whose colours scripts set (the INLINE observer's selector until R23). */
 export const INLINE = [
@@ -37,7 +37,7 @@ export function installThemeRuntime(): ThemeWindow {
   win.AppThemeData = { ...AppThemeData };
   win.AppThemes = { ...AppThemes };
   installAccent(win);
-  installAppTheme(win, palette.variables as Record<string, Slot>);
+  installAppTheme(win, generatedManifest(palette.variables));
   installFont(win);
   return win;
 }
@@ -45,7 +45,7 @@ export function installThemeRuntime(): ThemeWindow {
 /** One element's colours: where it is, its style (serialized by the page), its fill and stroke. */
 export function inlineColors(container: ParentNode): string[] {
   return Array.from(container.querySelectorAll<HTMLElement | SVGElement>(INLINE)).map((el) => {
-    const where = `${el.tagName.toLowerCase()}${el.getAttribute('class') ? `.${el.getAttribute('class')!.trim().split(/\s+/).join('.')}` : ''}`;
+    const where = `${el.tagName.toLowerCase()}${el.getAttribute('class') ? `.${must(el.getAttribute('class')).trim().split(/\s+/).join('.')}` : ''}`;
     const parts = [where, `style=${el.style ? el.style.cssText : el.getAttribute('style') ?? ''}`];
     for (const name of ['fill', 'stroke']) if (el.hasAttribute(name)) parts.push(`${name}=${el.getAttribute(name)}`);
     return parts.join(' | ');

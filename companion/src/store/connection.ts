@@ -6,6 +6,7 @@ import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, 
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { countsFor } from '@axiboard/shared/notifications-model';
+import { overviewLayoutKey } from '@/overview/keys';
 import { queryClient } from '@/remote/query';
 import type { PairingPayload } from '@/remote/pairing';
 import { notificationsChanged } from '@/notifications/cache';
@@ -13,6 +14,7 @@ import { applyDiffEvent, diffsFrom, type PendingDiffs } from '@/diffs/model';
 import { OWN_WINDOW } from '@/shell/own-window';
 import { tellWindows } from '@/shell/windows';
 import { applyLiveEvent, liveFromStates, noticesFrom, type LiveState, type Notices } from '@/sessions/model';
+import { listRefresh } from '@/sessions/refresh';
 import { desktopFromPairing, keyPairOf, linkOf, loadPaired, removeAllDesktops, removeDesktop, removeOlder, saveDesktop, setActiveDesktop, withHello, type SavedDesktop } from './desktops';
 
 // The paired computers, the one in use, the connection to it, and the live
@@ -116,9 +118,29 @@ export function knowledgeChangedKeys(payload: unknown): string[][] {
   return [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
 }
 
+/** The computer's speech engines, and whether one is there to dictate with. */
+const SPEECH_KEYS = [['speech'], ['dictation']];
+
+/** What to read again when the computer's settings changed: which engine and which model are in use are two of them. */
+export function settingsChangedKeys(change: unknown): string[][] {
+  const changed = (change as { changed?: unknown } | undefined)?.changed;
+  const isOfVoice = Array.isArray(changed) && changed.some((key) => String(key).startsWith('voice'));
+  return [['global-settings'], ...(isOfVoice ? [...SPEECH_KEYS, ['local-model']] : [])];
+}
+
 /** The query a factory-changed event reads again (remote-factory.ts): the project's, or every project's without an id. */
 export function factoryChangedKey(payload: unknown): string[] {
   return typeof payload === 'string' && payload ? ['factory', payload] : ['factory'];
+}
+
+/** The query a merge-queue-changed event reads again (remote-merge-queue.ts): the project's, or every project's without an id. */
+export function mergeQueueChangedKey(payload: unknown): string[] {
+  return typeof payload === 'string' && payload ? ['merge-queue', payload] : ['merge-queue'];
+}
+
+/** The queries an activity-changed event reads again (remote-activity.ts): the project's, or every project's when the event names none (or a project the phone has no use for). */
+export function activityChangedKey(payload: unknown): string[] {
+  return typeof payload === 'string' && payload ? ['activity', payload] : ['activity'];
 }
 
 /** Whether the computer is connected and offers `method` (older desktops lack newer ones). */
@@ -132,10 +154,22 @@ export function useCapability(method: RemoteMethod): boolean {
 }
 
 export const useConnection = create<ConnectionStore>((set, get) => {
+  /** The states of the computer in use were read once: a session they did not hold has started since. */
+  let liveRead = false;
+
+  /** The live states as they are now. A session that started, here or on the computer, is in the lists at once: they may be resting. */
+  function setLive(live: Record<string, LiveState>) {
+    const before = get().live;
+    if (live === before) return;
+    set({ live });
+    if (liveRead && Object.keys(live).some((id) => !(id in before))) listRefresh.now();
+  }
+
   async function refreshLive() {
     try {
       const states = await request<any[]>('get-session-states');
-      set({ live: liveFromStates(states, get().live) });
+      setLive(liveFromStates(states, get().live));
+      liveRead = true;
     } catch {}
   }
 
@@ -172,6 +206,8 @@ export const useConnection = create<ConnectionStore>((set, get) => {
   function startUsing(desktop: SavedDesktop | null) {
     client?.stop();
     client = null;
+    liveRead = false;
+    listRefresh.cancel();
     set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, live: {}, notices: noNotices(), diffs: {}, viewing: null });
     // First: the screens on show ask again at once, and the new computer is the one they ask.
     if (desktop) connect(desktop);
@@ -219,13 +255,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           return;
         }
         if (event === 'projects-changed') {
-          queryClient.invalidateQueries({ queryKey: ['projects'] });
+          // 'sessions': one wrote, was renamed or archived. Anything else changes the projects themselves.
+          if (args[0] === 'sessions') listRefresh.ask();
+          else listRefresh.now();
           // A session just started sends nothing else until it works.
           refreshLive();
-          // Project pages list sessions too.
-          queryClient.invalidateQueries({ queryKey: ['project-tree'] });
-          // Worktree changes reach phones only through this event (remote-worktrees.js).
-          queryClient.invalidateQueries({ queryKey: ['worktrees'] });
           if (args[0] === 'project') queryClient.invalidateQueries({ queryKey: ['project-plan'] });
           return;
         }
@@ -240,7 +274,17 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'global-settings-changed') {
           // Changed on the computer, by another phone or by this one (remote-settings.js).
           // The event carries the stored settings, not the values in force: read those again.
-          queryClient.invalidateQueries({ queryKey: ['global-settings'] });
+          for (const queryKey of settingsChangedKeys(args[0])) void queryClient.invalidateQueries({ queryKey });
+          return;
+        }
+        if (event === 'voice-changed') {
+          // It hears, thinks or does something else, or its plan is at another step.
+          void queryClient.invalidateQueries({ queryKey: ['voice'] });
+          return;
+        }
+        if (event === 'speech-changed') {
+          // A speech engine is on its way, came, was chosen or deleted, on the computer or from another device.
+          for (const queryKey of SPEECH_KEYS) void queryClient.invalidateQueries({ queryKey });
           return;
         }
         if (event === 'notifications-changed') {
@@ -262,6 +306,49 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: factoryChangedKey(args[0]) });
           return;
         }
+        if (event === 'merge-queue-changed') {
+          // A commit was sent, checked or landed, or the queue was paused, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: mergeQueueChangedKey(args[0]) });
+          return;
+        }
+        if (event === 'overview-layout-changed') {
+          // A project's Overview was composed again, or the common one, on the computer or from another device. Its sources: overview/queries.
+          queryClient.invalidateQueries({ queryKey: overviewLayoutKey(args[0]) });
+          return;
+        }
+        if (event === 'installers-changed') {
+          // An install moved, or the list or its settings changed, on the computer or from another device.
+          queryClient.invalidateQueries({ queryKey: ['installers'] });
+          return;
+        }
+        if (event === 'activity-changed') {
+          // More of the past was read, a switch changed, or a review started, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: activityChangedKey(args[0]) });
+          return;
+        }
+        if (event === 'sessions-later-changed') {
+          // Set aside or brought back, on the computer, by another phone or by its date.
+          queryClient.invalidateQueries({ queryKey: ['sessions-later'] });
+          return;
+        }
+        if (event === 'session-pull-requests-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
+          return;
+        }
+        if (event === 'session-changes-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-changes'] });
+          return;
+        }
+        if (event === 'confirmations-changed') {
+          // A session asked for a yes or no, or a question was answered or closed.
+          queryClient.invalidateQueries({ queryKey: ['confirmations'] });
+          return;
+        }
+        if (event === 'database-changed') {
+          // It was compacted, or a project's old data was deleted, on the computer or from another phone.
+          queryClient.invalidateQueries({ queryKey: ['database'] });
+          return;
+        }
         if (event === 'knowledge-changed') {
           // A finished job, or CBM's settings changed elsewhere, changes their answers.
           for (const queryKey of knowledgeChangedKeys(args[0])) queryClient.invalidateQueries({ queryKey });
@@ -270,8 +357,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'process-exited' || event === 'session-detected' || event === 'session-forked') {
           queryClient.invalidateQueries({ queryKey: ['projects'] });
         }
-        const live = applyLiveEvent(get().live, event, args);
-        if (live !== get().live) set({ live });
+        setLive(applyLiveEvent(get().live, event, args));
         const diffs = applyDiffEvent(get().diffs, event, args);
         if (diffs !== get().diffs) set({ diffs });
       },

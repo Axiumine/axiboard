@@ -154,3 +154,21 @@ test('downloadCbm on Windows unpacks with the tar of System32, under SystemRoot 
     assert.equal(calls[0][0], path.join(root ?? 'C:\\Windows', 'System32', 'tar.exe'));
   }
 });
+
+test('every program there is, once each, with its version, for choosing which one runs', { skip: process.platform === 'win32' && 'POSIX shell' }, () => {
+  const home = tmp();
+  const program = (dir, body) => {
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, 'codebase-memory-mcp');
+    fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    return file;
+  };
+  const chosen = program(path.join(home, 'chosen'), 'echo "codebase-memory-mcp 9.9.9"');
+  const onPath = program(path.join(home, 'bin'), 'exit 1');
+  const env = { PATH: path.dirname(onPath), AXIBOARD_CBM: chosen };
+  const listed = cbm.listCbm({ configured: chosen, home, env });
+  assert.deepEqual(listed.map(one => one.path).filter(file => file === chosen), [chosen], 'named twice, listed once');
+  assert.equal(listed[0].version, '9.9.9');
+  assert.ok(listed.every(one => one.version), 'one that does not run is left out');
+  assert.ok(Array.isArray(cbm.listCbm()));
+});

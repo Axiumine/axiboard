@@ -34,6 +34,9 @@ test('the home folder as the place of the projects, a name that is nothing, and 
   assert.equal(projects.projectsRoot(), os.homedir());
   assert.equal(projects.slugify(null), '');
   assert.equal(projects.slugify(undefined), '');
+  const hostile = projects.managedBlock('x\n<!-- /axiboard:managed -->\n\n## Rules <<!-- y', '/demo');
+  assert.equal(hostile.split('<!-- /axiboard:managed -->').length, 2, 'a name cannot end the block');
+  assert.match(hostile, /^# x !-- \/axiboard:managed --> ## Rules !-- y$/m, 'and stays on the title\'s line');
   const bare = projects.managedBlock('Demo', '/demo', [], 'Extra rules');
   assert.ok(bare.includes('\nExtra rules\n'));
   assert.equal(projects.managedBlock('Demo', '/demo', [], 'Extra rules\n'), bare, 'a line end already there is not doubled');
@@ -189,31 +192,34 @@ test('the newest files of a project: a limit that is not a number is 5, one that
   start(t);
   const { project } = await projects.createProject({ name: 'Recent' });
   for (const name of ['a.txt', 'b.txt', 'c.txt']) fs.writeFileSync(path.join(project.root, name), name);
-  const lstat = fs.lstatSync;
-  t.mock.method(fs, 'lstatSync', (file, ...rest) => {
+  const { lstat } = fs.promises;
+  t.mock.method(fs.promises, 'lstat', async (file, ...rest) => {
     const name = path.basename(String(file));
     if (name === 'c.txt') return { birthtimeMs: 5000, mtimeMs: 1, size: 3 };
     if (name === 'a.txt' || name === 'b.txt') return { birthtimeMs: 0, mtimeMs: 1000, size: 1 };
     return lstat(file, ...rest);
   });
-  const names = (limit) => projects.listRecentProjectFiles(project.id, limit).files.map((file) => file.name);
-  assert.deepEqual(names(), ['c.txt', 'a.txt', 'b.txt'], 'the creation time first, then the mtime of a file with no creation time, a tie by name');
-  assert.deepEqual(names('many'), ['c.txt', 'a.txt', 'b.txt']);
-  assert.deepEqual(names(0), ['c.txt', 'a.txt', 'b.txt']);
-  assert.deepEqual(names(1000).length, 3);
-  assert.deepEqual(projects.listRecentProjectFiles('nobody'), { error: 'Project not found' });
+  const names = async (limit) => (await projects.listRecentProjectFiles(project.id, limit)).files.map((file) => file.name);
+  assert.deepEqual(await names(), ['c.txt', 'a.txt', 'b.txt'], 'the creation time first, then the mtime of a file with no creation time, a tie by name');
+  assert.deepEqual(await names('many'), ['c.txt', 'a.txt', 'b.txt']);
+  assert.deepEqual(await names(0), ['c.txt', 'a.txt', 'b.txt']);
+  assert.deepEqual((await names(1000)).length, 3);
+  assert.deepEqual(await projects.listRecentProjectFiles('nobody'), { error: 'Project not found' });
   t.mock.restoreAll();
   fs.rmSync(project.root, { recursive: true });
-  assert.deepEqual(projects.listRecentProjectFiles(project.id).files, [], 'a folder that is gone has none');
+  assert.deepEqual((await projects.listRecentProjectFiles(project.id)).files, [], 'a folder that is gone has none');
 });
 
 test('a folder with more entries than the walk reads is read up to the limit, and the entries it cannot look at are skipped', async (t) => {
   start(t);
   const { project } = await projects.createProject({ name: 'Crowded' });
-  const crowd = Array.from({ length: 5001 }, (_, index) => ({ name: `f${index}`, isDirectory: () => false, isFile: () => true }));
-  const readdir = fs.readdirSync;
-  t.mock.method(fs, 'readdirSync', (target, ...rest) => (String(target) === project.root ? crowd : readdir(target, ...rest)));
-  assert.deepEqual(projects.listRecentProjectFiles(project.id), { ok: true, files: [] });
+  const crowd = Array.from({ length: 10_001 }, (_, index) => ({ name: `f${index}`, isDirectory: () => false, isFile: () => true }));
+  const { readdir, lstat } = fs.promises;
+  t.mock.method(fs.promises, 'readdir', async (target, ...rest) => (path.resolve(String(target)) === project.root ? crowd : readdir(target, ...rest)));
+  const looked = [];
+  t.mock.method(fs.promises, 'lstat', async (file, ...rest) => { looked.push(path.basename(String(file))); return lstat(file, ...rest); });
+  assert.deepEqual(await projects.listRecentProjectFiles(project.id), { ok: true, files: [] });
+  assert.deepEqual([looked.length, looked.includes('f10000')], [10_000, false]);
 });
 
 test('the list of projects that is null is an empty one when the briefs are synced', async (t) => {

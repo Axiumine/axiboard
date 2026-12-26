@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { GIT_VIEW_LABELS, gitViewFor, gitViewsFor, isGitView, type Forges, type GitViewId } from '@axiboard/shared/git-views';
 
+import type { VcsTabs } from '@/git/vcs';
 import { parseGitlabView } from '@/gitlab/model';
 
-export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'factory' | 'knowledge' | 'env' | 'settings';
+export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
 
 /**
  * The project page's tabs, in the desktop's order. Sessions shows the session
@@ -18,8 +19,14 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'todos', label: 'Todos' },
   { key: 'files', label: 'Files' },
   { key: 'git', label: 'Git' },
+  // The project's Mercurial repositories, when it has one (git/vcs.ts): the Git tab's history and changes.
+  { key: 'hg', label: 'Mercurial' },
+  // The merge queue: the commits the sessions sent, their checks and what landed, when the computer offers it.
+  { key: 'queue', label: 'Queue' },
   // Plan items, todos and issues taken to a pull request by the computer's software factory, when it offers it.
   { key: 'factory', label: 'Factory' },
+  // What the agents did in the project, with its tokens, cost and signals, when the computer offers it and the project shows it.
+  { key: 'activity', label: 'Activity' },
   // The code graph of the attached folders (codebase-memory-mcp), when the computer offers it.
   { key: 'knowledge', label: 'Node Knowledge' },
   // The local.sh of the project folder and of each attached folder, when the computer offers it.
@@ -27,8 +34,22 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'settings', label: 'Settings' },
 ];
 
-/** The tab the page shows: the one asked for, or Overview when the bar no longer has it (the computer went, and with it the Factory tab). */
-export const shownTab = (tabs: readonly { key: ProjectTab }[], asked: ProjectTab): ProjectTab => (tabs.some(({ key }) => key === asked) ? asked : 'overview');
+/** Whether the project has what `key` reads: the Git and Mercurial tabs need a repository of theirs, the others nothing. */
+export const vcsTabShown = (key: ProjectTab, vcs: VcsTabs): boolean => (key !== 'git' && key !== 'hg') || vcs[key];
+
+/** Git's and Mercurial's tabs stand in for each other, as on the desktop: a project remembered on one it no longer has opens the other. */
+const OTHER_VCS: Partial<Record<ProjectTab, ProjectTab>> = { git: 'hg', hg: 'git' };
+
+/**
+ * The tab the page shows: the one asked for, or, when the bar does not have it, the other of Git and Mercurial, or
+ * Overview (the computer went, and with it the Factory tab).
+ */
+export function shownTab(tabs: readonly { key: ProjectTab }[], asked: ProjectTab): ProjectTab {
+  const has = (tab: ProjectTab | undefined) => tabs.some(({ key }) => key === tab);
+  if (has(asked)) return asked;
+  const other = OTHER_VCS[asked];
+  return other && has(other) ? other : 'overview';
+}
 
 /**
  * The notes after the Plan and Todos tabs, as on the desktop: the phases done

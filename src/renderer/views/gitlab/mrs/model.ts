@@ -116,6 +116,8 @@ export interface Answer {
   ok?: boolean;
   error?: string;
   code?: string;
+  /** What a change made (create): the new item's number. */
+  result?: { iid?: number } | null;
   remote?: string;
   remotes?: { name: string; slug: string }[];
   [field: string]: unknown;

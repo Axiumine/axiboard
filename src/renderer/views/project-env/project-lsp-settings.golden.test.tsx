@@ -12,6 +12,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { renderProjectLanguageServers } from './project-lsp-settings';
 import type { ServerRow } from './project-lsp-settings';
+import { instance, must } from '../../../../testing/must';
 
 const require = createRequire(import.meta.url);
 const golden = require('../../../../testing/golden/index.js') as {
@@ -48,8 +49,8 @@ function setup(opts: Opts = {}) {
   Object.assign(window, { api });
   window.alert = (msg?: unknown) => { calls.push(['alert', msg]); };
   document.body.innerHTML = '<div id="ws-set-lsp"></div><button id="ws-set-lsp-detect">Detect again</button>';
-  const el = document.getElementById('ws-set-lsp')!;
-  const btn = document.getElementById('ws-set-lsp-detect') as HTMLButtonElement;
+  const el = must(document.getElementById('ws-set-lsp'));
+  const btn = instance(document.getElementById('ws-set-lsp-detect'), HTMLButtonElement);
   const snaps: Record<string, unknown>[] = [];
   const snap = (step: string) => snaps.push({ step, html: golden.normalizeHtml(el, { inner: true }), detectDisabled: btn.disabled, calls: calls.splice(0) });
   return { el, btn, snap, snaps, start: () => renderProjectLanguageServers({ id: 'p1' }, el, btn) };
@@ -70,7 +71,7 @@ test('lsp: nothing found, and off for the whole app, then Switch On', async () =
   const t = setup({ on: false, rows: [row({ id: 'rust', label: 'Rust' })] });
   await t.start(); await tick();
   t.snap('off');
-  (t.el.querySelector('.ws-lsp-off button') as HTMLButtonElement).click();
+  must(t.el.querySelector<HTMLButtonElement>('.ws-lsp-off button')).click();
   await tick(8);
   t.snap('switched on');
   golden.matchGolden('lsp-off', t.snaps, { dir: GOLDENS });
@@ -108,14 +109,14 @@ test('lsp: Detect again, then a detection that fails', async () => {
 test('lsp: a switch that saves, one that fails and goes back, the copy button', async () => {
   const t = setup({ toggle: { error: 'Cannot save' } });
   await t.start(); await tick();
-  const go = t.el.querySelector('.ws-lsp-toggle[data-server="go"]') as HTMLInputElement;
+  const go = must(t.el.querySelector<HTMLInputElement>('.ws-lsp-toggle[data-server="go"]'));
   go.click(); await tick();
   t.snap('failed toggle');
   const ok = setup();
   await ok.start(); await tick();
-  (ok.el.querySelector('.ws-lsp-toggle[data-server="rust"]') as HTMLInputElement).click(); await tick();
+  must(ok.el.querySelector<HTMLInputElement>('.ws-lsp-toggle[data-server="rust"]')).click(); await tick();
   ok.snap('saved toggle');
-  (ok.el.querySelector('.ws-lsp-copy[data-install]') as HTMLButtonElement).click(); await tick(1);
+  must(ok.el.querySelector<HTMLButtonElement>('.ws-lsp-copy[data-install]')).click(); await tick(1);
   ok.snap('copied');
   golden.matchGolden('lsp-switches', [...t.snaps, ...ok.snaps], { dir: GOLDENS });
 });

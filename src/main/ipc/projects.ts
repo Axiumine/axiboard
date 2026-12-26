@@ -18,6 +18,9 @@ import type { BrowserWindow, IpcMainInvokeEvent, OpenDialogOptions, OpenDialogRe
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type * as ProjectsModule from '../projects';
+import type { Guarded } from './handler-types';
+import { messageIn } from '../../common/unknown-values';
+import { atMostEvery } from '../../../shared/src/at-most-every';
 
 type Projects = typeof ProjectsModule;
 
@@ -38,9 +41,6 @@ interface ActiveSession {
   stopRequested?: boolean;
   pty: { kill(): void };
 }
-
-/** main.js's guarded: an IPC handler that logs and returns { error } on a throw. */
-type Guarded = <A extends unknown[], R>(fn: (...args: A) => R) => (event: unknown, ...args: A) => Promise<Awaited<R> | { error: string }>;
 
 export interface ProjectsDeps {
   activeSessions: Map<string, ActiveSession>;
@@ -113,7 +113,23 @@ function hideProject(ctx: ProjectsDeps, projectPath: string): void {
   });
 }
 
+/**
+ * The check of every session folder a list asks for, once every 30 seconds however many lists are asked for. Each window
+ * and each device asks for them after every change, and a check that finds one is a change itself: without a rest, the
+ * lists and the checks kept each other going while any session wrote. What is written meanwhile is not waited for: the
+ * watchers (app/projects-watcher.ts, app/harness-watchers.ts) index its folder, and this only finds what they missed.
+ */
+const FOLDER_CHECK_REST_MS = 30_000;
+const restingFolderCheck = (ctx: ProjectsDeps) => atMostEvery({
+  run: () => { ctx.reconcileCacheFromFilesystem(); },
+  restMs: FOLDER_CHECK_REST_MS,
+  // It never keeps the process from ending.
+  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms).unref(), clearTimeout: timer => clearTimeout(timer) },
+  onError: err => ctx.console.error('Error checking the session folders:', err),
+});
+
 export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
+  const folderCheck = restingFolderCheck(ctx);
   // --- IPC: browse-folder ---
   const browse = async (event: IpcMainInvokeEvent, lastAdded: unknown, several: boolean): Promise<string[] | null> => {
     const { BrowserWindow, LAST_ADDED_FOLDER_KEY, dialog, getSetting, pickerStartFolder } = ctx;
@@ -148,10 +164,10 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
 
       // Seed a minimal .jsonl so deriveProjectPath can read the cwd
       if (!fs.readdirSync(folderPath).some(f => f.endsWith('.jsonl'))) {
-        const seedId = require('crypto').randomUUID();
+        const { randomUUID }: typeof import('crypto') = require('crypto'); const seedId = randomUUID();
         const seedFile = path.join(folderPath, seedId + '.jsonl');
         const now = new Date().toISOString();
-        const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: require('crypto').randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
+        const line = JSON.stringify({ type: 'user', cwd: projectPath, sessionId: seedId, uuid: randomUUID(), timestamp: now, message: { role: 'user', content: 'New project' } });
         fs.writeFileSync(seedFile, line + '\n');
       }
 
@@ -162,7 +178,7 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
 
       return { ok: true, folder, projectPath };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   // --- IPC: remove-project ---
@@ -181,7 +197,7 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
       notifyRendererProjectsChanged();
       return { ok: true };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: messageIn(err) };
     }
   });
   ipcMain.handle('get-project-tree', ctx.guarded((showArchived: unknown) => {
@@ -277,9 +293,8 @@ export function register(ipcMain: IpcMainLike, ctx: ProjectsDeps): void {
       }
 
       // Pick up folders changed while the app was closed, or never indexed by an
-      // older build, so sessions/worktrees don't silently go missing. Stat-gated,
-      // so it's cheap when nothing has changed.
-      reconcileCacheFromFilesystem();
+      // older build, so sessions/worktrees don't silently go missing.
+      if (sessionIndexer.initialComplete) folderCheck.ask(); else reconcileCacheFromFilesystem();
       // Backstop for a dropped fs.watch event: a session waiting for its
       // transcript would otherwise stay stuck under its temporary id. Only runs
       // while something is actually waiting.

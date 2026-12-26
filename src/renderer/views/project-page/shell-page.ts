@@ -27,6 +27,8 @@ import { renderProjectGitWorkspace, projectGitView } from '../git-workspace/work
 import { renderKnowledgeTab } from '../knowledge/state';
 import { renderEnvTab } from '../project-env/env-island';
 import { renderFactoryTab } from '../factory/factory-island';
+import { renderMergeQueueTab } from '../merge-queue/merge-queue-island';
+import { renderActivityTab } from '../activity/activity-island';
 import { repoWebLinks } from '../project-env/island';
 import { gitGraphRenderCompareView } from '../git-graph/compare/compare';
 import { gitGraphRenderFileWindow } from '../git-graph/file-view';
@@ -38,10 +40,10 @@ import { closeSessionOverview, isSessionOverviewOpen, overviewProjectScope } fro
 import { archivedCounts, loadProjectFiles, fileContent } from './project-files';
 import { renderPlanTab } from './plan-tab';
 import { renderSettings } from './settings';
-import { renderSideCards } from './side-cards';
 import { lazy } from './lazy';
 import type { SplitGroup } from '../projects/split-groups';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../projects/types';
+import type { MenuEntry } from '../../ui/menu-model';
 
 type MenuAnchor = { anchor: Element } | { x: number; y: number };
 
@@ -66,7 +68,7 @@ export const call = {
   findTreeProject: lazy<(id: string | null | undefined) => PProject | null | undefined>(() => projectHelpers().findTreeProject),
   projectNavigation: lazy<(project: PProject) => ProjectNavigation>(() => projectHelpers().projectNavigation),
   projectTab: lazy<(project: PProject) => string>(() => projectHelpers().projectTab),
-  setProjectTab: lazy<(project: PProject, tab: string) => void>(() => projectHelpers().setProjectTab),
+  setProjectTab: lazy<(project: { id: string }, tab: string) => void>(() => projectHelpers().setProjectTab),
   projectTabSession: lazy<(project: PProject) => PSession | null>(() => projectHelpers().projectTabSession),
   rememberProjectOverview: lazy<(project: PProject) => void>(() => projectHelpers().rememberProjectOverview),
   rememberProjectSession: lazy<(project: PProject, sessionId: string) => void>(() => projectHelpers().rememberProjectSession),
@@ -83,7 +85,7 @@ export const call = {
   markHtml: lazy<(project: PProject, size?: number, extraClass?: string) => string>(() => projectHelpers().markHtml),
   projectStatusChip: lazy<(project: PProject) => string>(() => projectFlows().projectStatusChip),
   trackColors: lazy<(project: PProject, track: PTrack | null) => { fg: string; bg: string }>(() => projectHelpers().trackColors),
-  taskPseudoProject: lazy<(project: PProject) => { projectPaths: string[] }>(() => projectHelpers().taskPseudoProject),
+  taskPseudoProject: lazy(() => projectHelpers().taskPseudoProject),
   runningTasksFor: lazy<(project: PProject) => number>(() => projectHelpers().runningTasksFor),
   scheduleButtonHtml: lazy<(project: PProject, id: string) => string>(() => projectHelpers().scheduleButtonHtml),
   updateProjectStatusDots: lazy<() => void>(() => projectHelpers().updateProjectStatusDots),
@@ -100,16 +102,16 @@ export const call = {
   paneGroupMode: lazy<(project: PProject) => string>(() => paneGroupMode),
   groupSessions: lazy<(project: PProject, mode: string) => Array<{ key: string; unlimited?: boolean; sessions: PSession[]; splits?: SplitGroup[] }>>(() => groupSessions),
   sessionsWithoutProject: lazy<() => Array<{ folder: { projectPath: string }; sessions: PSession[]; splits?: SplitGroup[] }>>(() => sessionsWithoutProject),
-  trackMenuItems: lazy<(project: PProject, track: PTrack) => unknown>(() => trackMenuItems),
-  projectMenuItems: lazy<(project: PProject, options: { fromPage: boolean }) => unknown>(() => projectMenuItems),
+  trackMenuItems: lazy<(project: PProject, track: PTrack) => MenuEntry[]>(() => trackMenuItems),
+  projectMenuItems: lazy<(project: PProject, options: { fromPage: boolean }) => MenuEntry[]>(() => projectMenuItems),
   showNewSessionMenu: lazy<(project: PProject, track: PTrack | null, anchor: Element) => unknown>(() => showNewSessionMenu),
-  showContextMenu: lazy<(items: unknown, at: MenuAnchor) => unknown>(() => showContextMenu as unknown as (items: unknown, at: MenuAnchor) => unknown),
+  showContextMenu: lazy<(items: readonly MenuEntry[], at: MenuAnchor) => unknown>(() => showContextMenu),
   // The project flows, the dialogs and the popovers of the page
   attachFolderAsk: lazy<(project: PProject) => unknown>(() => attachFolderAsk),
   detachFolderFlow: lazy<(project: PProject, folder: PFolder) => unknown>(() => projectFlows().detachFolderFlow),
   promptNewTrack: lazy<(project: PProject) => unknown>(() => projectFlows().promptNewTrack),
   openProjectNote: lazy<(project: PProject) => unknown>(() => openProjectNote),
-  showTaskPopover: lazy<(project: unknown, anchor: Element) => unknown>(() => showTaskPopover as unknown as (project: unknown, anchor: Element) => unknown),
+  showTaskPopover: lazy<typeof showTaskPopover>(() => showTaskPopover),
   showProjectScheduleMenu: lazy<(project: PProject, anchor: Element) => unknown>(() => showProjectScheduleMenu),
   // The tabs of the page (other converted modules and the second half of this one)
   renderNoteWindow: lazy<(project: PProject, body: HTMLElement) => void>(() => renderNoteWindow),
@@ -120,20 +122,21 @@ export const call = {
   renderKnowledgeTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderKnowledgeTab),
   renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderEnvTab),
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),
-  renderSideCards: lazy<(project: PProject, side: HTMLElement) => void>(() => renderSideCards),
+  renderMergeQueueTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderMergeQueueTab),
+  renderActivityTab: lazy<(project: PProject, body: HTMLElement, onLeave: () => void) => void>(() => renderActivityTab),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),
   archivedCounts: lazy<typeof archivedCounts>(() => archivedCounts),
   parsePlan: lazy<(text: string | null) => { phases: unknown[]; done: number }>(() => parsePlan),
   parseTodos: lazy<(text: string | null) => Array<{ done: boolean }>>(() => parseTodos),
-  gitGraphRenderCompareView: lazy<(body: HTMLElement, options: { projectId: string; repoPath: string; hashes: unknown[]; labels: unknown[]; subjects: unknown[] }) => void>(() => gitGraphRenderCompareView as unknown as (body: HTMLElement, options: { projectId: string; repoPath: string; hashes: unknown[]; labels: unknown[]; subjects: unknown[] }) => void),
-  gitGraphRenderFileWindow: lazy<(body: HTMLElement, projectId: string, file: unknown) => void>(() => gitGraphRenderFileWindow as unknown as (body: HTMLElement, projectId: string, file: unknown) => void),
-  renderProjectGitTab: lazy<(project: PProject, body: HTMLElement, opts?: { repoPath?: string | null }) => void>(() => renderProjectGitTab as unknown as (project: PProject, body: HTMLElement, opts?: { repoPath?: string | null }) => void),
+  gitGraphRenderCompareView: lazy<typeof gitGraphRenderCompareView>(() => gitGraphRenderCompareView),
+  gitGraphRenderFileWindow: lazy<typeof gitGraphRenderFileWindow>(() => gitGraphRenderFileWindow),
+  renderProjectGitTab: lazy<typeof renderProjectGitTab>(() => renderProjectGitTab),
   drawWithFilesViewFromMain: lazy<(project: PProject, draw: () => unknown) => void>(() => drawWithFilesViewFromMain),
   setupWindowPin: lazy<(pin: HTMLElement | null) => void>(() => setupWindowPin),
   // The terminals and the page (the app shell, terminal-manager)
   hideAllViewers: lazy<() => void>(() => hideAllViewers),
-  fitAndScroll: lazy<(entry: unknown) => void>(() => fitAndScroll as unknown as (entry: unknown) => void),
+  fitAndScroll: lazy<typeof fitAndScroll>(() => fitAndScroll),
 };
 
 /**

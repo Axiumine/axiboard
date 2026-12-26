@@ -24,11 +24,12 @@ import {
   createTooltip,
   formatTarget,
 } from '../../../shared/src/terminal-links';
-import type { FileTarget, LinkEvent, TooltipContainer } from '../../../shared/src/terminal-links';
+import type { FileTarget, LinkEvent } from '../../../shared/src/terminal-links';
 import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './terminal-themes';
 import { isMac } from './platform';
 import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
 import { commandOf, isShortcut } from '../app/shortcuts/bindings';
+import { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
@@ -54,6 +55,9 @@ import { syncTileLayout } from '../views/tiles/tile-view';
 import { onSessionShown } from '../views/project-page/routing';
 import { noteScreen } from '../app/nav/nav-back';
 import { projectHelpers } from '../views/projects/helpers-island';
+import { present } from '../../common/present';
+import { isList } from '../../common/unknown-values';
+import { isHistoryStore, isSessionRow, type HistoryStore } from './history-guards';
 
 /** A session row, as the app shell keeps it (the fields the terminals read). */
 export interface TerminalSession {
@@ -63,7 +67,7 @@ export interface TerminalSession {
   trackId?: string | null;
   formerTrackName?: string | null;
   type?: string;
-  archived?: unknown;
+  archived?: number | boolean;
   modified?: string;
   created?: string;
   [key: string]: unknown;
@@ -235,36 +239,8 @@ export function setupTerminalKeyBindings(
   }
 }
 
-// Check whether a terminal is scrolled to the bottom using xterm's buffer API.
-export function isAtBottom(terminal: Terminal): boolean {
-  const buf = terminal.buffer.active;
-  return buf.viewportY >= buf.baseY;
-}
-
-// Fit terminal to container, subtracting 1 row to avoid partial-row clipping.
-export function safeFit(entry: Pick<TerminalEntry, 'terminal' | 'fitAddon'>): void {
-  const dims = entry.fitAddon.proposeDimensions();
-  if (dims && dims.rows > 1) {
-    entry.terminal.resize(dims.cols, dims.rows);
-  } else {
-    entry.fitAddon.fit();
-  }
-}
-
-// Fit a terminal that just became visible (from display:none or reparent).
-// Defers to requestAnimationFrame so the container has dimensions.
-export function fitAndScroll(entry: TerminalEntry): void {
-  const wasAtBottom = isAtBottom(entry.terminal);
-  requestAnimationFrame(() => {
-    // A session stopped between the call and this frame has no renderer left;
-    // fitting or scrolling it then throws inside xterm.
-    if (!entry.element?.isConnected) return;
-    try {
-      safeFit(entry);
-      if (wasAtBottom) entry.terminal.scrollToBottom();
-    } catch {}
-  });
-}
+// Fitting a terminal to its container: terminal-fit.ts.
+export { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 
 // --- Terminal write buffering ---
 // Batch incoming terminal data to coalesce IPC chunks into fewer write() calls.
@@ -287,9 +263,6 @@ const TERMINAL_HISTORY_MAX_CHARS = 48 * 1024;
 const TERMINAL_HISTORY_SAVE_DELAY = 1200;
 export const PERSISTED_TERMINALS_KEY = 'persistedRawTerminals.v1';
 
-/** The saved tails, by session id. */
-type HistoryStore = Record<string, { text: string; savedAt: number }>;
-
 /** The buffer fields the history reads (xterm's IBuffer, or a test's stand-in). */
 interface HistoryBuffer {
   length: number;
@@ -308,8 +281,8 @@ export function terminalBufferText(buffer: HistoryBuffer | null | undefined, max
     if (line.isWrapped && logical.length) logical[logical.length - 1] += text;
     else logical.push(text);
   }
-  while (logical.length && !logical[0]!.trim()) logical.shift();
-  while (logical.length && !logical[logical.length - 1]!.trim()) logical.pop();
+  while (logical[0]?.trim() === '') logical.shift();
+  while (logical.at(-1)?.trim() === '') logical.pop();
   let text = logical.join('\n');
   if (text.length > maxChars) {
     text = text.slice(-maxChars);
@@ -328,8 +301,8 @@ export function restoredTerminalHistoryAnsi(text: unknown): string {
 
 function readTerminalHistoryStore(): HistoryStore {
   try {
-    const value = JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) || '{}');
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    const value: unknown = JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) || '{}');
+    return isHistoryStore(value) ? value : {};
   } catch { return {}; }
 }
 
@@ -346,7 +319,7 @@ export function forgetTerminalHistory(sessionId: string | null | undefined): voi
     entry.historySaveTimer = null;
   }
   const store = readTerminalHistoryStore();
-  if (!Object.prototype.hasOwnProperty.call(store, sessionId)) return;
+  if (!Object.hasOwn(store, sessionId)) return;
   delete store[sessionId];
   writeTerminalHistoryStore(store);
 }
@@ -413,11 +386,11 @@ export function persistedTerminalRecord(session: Partial<TerminalSession> | null
 export function parsePersistedTerminalSessions(raw: string | null | undefined): TerminalSession[] {
   let rows: unknown;
   try { rows = JSON.parse(raw || '[]'); } catch { return []; }
-  if (!Array.isArray(rows)) return [];
+  if (!isList(rows)) return [];
   const seen = new Set<string>();
   const sessions: TerminalSession[] = [];
-  for (const row of rows) {
-    const session = persistedTerminalRecord(row as Partial<TerminalSession> | null);
+  for (const row of rows.filter(isSessionRow)) {
+    const session = persistedTerminalRecord(row);
     if (!session || seen.has(session.sessionId)) continue;
     seen.add(session.sessionId);
     sessions.push(session);
@@ -453,10 +426,10 @@ export function forgetPersistedTerminalSession(sessionId: string | null | undefi
 export function rekeyTerminalHistory(oldId: string | null | undefined, newId: string | null | undefined): void {
   if (!oldId || !newId || oldId === newId) return;
   const store = readTerminalHistoryStore();
-  if (!store[oldId]) return;
-  if (!store[newId] || Number(store[oldId]!.savedAt || 0) > Number(store[newId]!.savedAt || 0)) {
-    store[newId] = store[oldId]!;
-  }
+  const old = store[oldId];
+  if (!old) return;
+  const kept = store[newId];
+  if (!kept || Number(old.savedAt || 0) > Number(kept.savedAt || 0)) store[newId] = old;
   delete store[oldId];
   writeTerminalHistoryStore(store);
 }
@@ -464,7 +437,7 @@ export function rekeyTerminalHistory(oldId: string | null | undefined, newId: st
 export function flushTerminalBuffer(sessionId: string): void {
   const buf = terminalWriteBuffers.get(sessionId);
   if (!buf) return;
-  clearTimeout(buf.timerId as ReturnType<typeof setTimeout>);
+  clearTimeout(buf.timerId);
   cancelAnimationFrame(buf.rafId);
   terminalWriteBuffers.delete(sessionId);
 
@@ -499,10 +472,10 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   container.className = 'terminal-container';
   el('terminalsEl').appendChild(container);
 
-  const linkTooltip = createTooltip(container as unknown as TooltipContainer);
+  const linkTooltip = createTooltip<HTMLElement>(container);
   const linkActions = {
     getContext: () => {
-      const found = projectHelpers().projectForSession(entry.session as never) as { project?: { root?: string; folders?: { path: string }[] } } | null | undefined;
+      const found = projectHelpers().projectForSession(entry.session);
       const project = found?.project;
       return {
         cwd: entry.cwd || entry.session.projectPath,
@@ -511,7 +484,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
         folders: (project?.folders || []).map(folder => folder.path),
       };
     },
-    resolve: (references: string[]) => window.api.resolveTerminalFiles(references, linkActions.getContext()) as Promise<(FileTarget | null | undefined)[] | null | undefined>,
+    resolve: (references: string[]) => window.api.resolveTerminalFiles(references, linkActions.getContext()),
     chooseFile: (event: LinkEvent | undefined, choices: FileTarget[], open: (choice: FileTarget) => unknown) => {
       const position = { x: event?.clientX || 20, y: event?.clientY || 20 };
       const menu = showContextMenu([
@@ -522,7 +495,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
       menu.querySelectorAll<HTMLElement>('.ctx-item').forEach((row, index) => {
         row.tabIndex = 0;
         row.setAttribute('role', 'button');
-        row.title = formatTarget(choices[index]!);
+        row.title = formatTarget(present(choices[index], 'choice of the row'));
         row.onkeydown = e => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); row.click(); }
         };
@@ -532,7 +505,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
     },
     showTooltip: linkTooltip.show,
     hideTooltip: linkTooltip.hide,
-    openFile: (...args: unknown[]) => (openFileInPanel as (...args: unknown[]) => unknown)(...args),
+    openFile: (sessionId: string, filePath: string, choice: FileTarget) => openFileInPanel(sessionId, filePath, choice),
     openExternal: (uri: string) => window.api.openExternal(uri),
   };
   // Read the entry at click time: Codex replaces a provisional session ID
@@ -542,7 +515,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   const activateLink = (event: MouseEvent, uri: string) => {
     const genUiId = genUiIdOfUri(uri);
     if (genUiId) { linkHandler.leave(); openGenUiDialog({ id: genUiId, sessionId: entry.session.sessionId }); return Promise.resolve(); }
-    return linkHandler.activate(event, uri).catch(err => console.warn('[terminal] Could not open link:', err));
+    return linkHandler.activate(event, uri).catch((err: unknown) => console.warn('[terminal] Could not open link:', err));
   };
 
   const terminal = new Terminal({
@@ -596,7 +569,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   terminal.loadAddon(new UnicodeGraphemesAddon());
   terminal.unicode.activeVersion = '15';
   terminal.open(container);
-  container.style.backgroundColor = terminalTheme().background!;
+  container.style.backgroundColor = String(terminalTheme().background);
 
   // GPU-accelerated rendering via WebGL — drops renderer+compositor CPU ~50-70%.
   // terminal-gpu.js gives it only to terminals on screen (after terminal.open(),
@@ -608,7 +581,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   // The matches' colours, in the app theme's terms when the terminal follows it.
   // The current match also gets an outline: the selection is drawn over its background.
   const searchDecorations = (): SearchDecorations => {
-    const color = (value: string) => (appTerminalTheme() ? appTheme()!.color(value, 'backgroundColor') : value);
+    const color = (value: string) => (appTerminalTheme() ? present(appTheme(), 'app theme').color(value, 'backgroundColor') : value);
     const match = color('#515C6A');
     const active = color('#EAA549');
     return { matchBackground: match, activeMatchBackground: active, activeMatchBorder: active, matchOverviewRuler: match, activeMatchColorOverviewRuler: active };
@@ -636,7 +609,7 @@ export function createTerminalEntry(session: TerminalSession): TerminalEntry {
   const fileLinks = createFileLinkProvider(terminal, {
     getSession: () => entry.session, ...linkActions,
   });
-  const fileLinkRegistration: IDisposable = terminal.registerLinkProvider(fileLinks as unknown as Parameters<Terminal['registerLinkProvider']>[0]);
+  const fileLinkRegistration: IDisposable = terminal.registerLinkProvider(fileLinks);
   // The plain-text axiboard-ui://<id> of show_ui's result line; the session is read at click time (Codex re-keys, forks).
   const genUiLinks = createGenUiLinkProvider(terminal, id => {
     openGenUiDialog({ id, sessionId: entry.session.sessionId });
@@ -795,7 +768,7 @@ export function setupDragAndDrop(container: HTMLElement, getSessionId: () => str
   });
   container.addEventListener('dragover', (e) => {
     e.preventDefault();
-    e.dataTransfer!.dropEffect = 'copy';
+    present(e.dataTransfer, 'drag data').dropEffect = 'copy';
   });
   container.addEventListener('dragleave', () => {
     dragCounter--;
@@ -808,7 +781,7 @@ export function setupDragAndDrop(container: HTMLElement, getSessionId: () => str
     e.preventDefault();
     dragCounter = 0;
     container.classList.remove('drag-over');
-    const files = e.dataTransfer!.files;
+    const { files } = present(e.dataTransfer, 'drag data');
     if (!files.length) return;
     const paths = Array.from(files).map(f => shellEscape(window.api.getPathForFile(f)));
     window.api.sendInput(getSessionId(), paths.join(' '));
@@ -821,6 +794,6 @@ export function setupDragAndDrop(container: HTMLElement, getSessionId: () => str
  */
 export function installTerminalManager(): void {
   // The zoom refits through this module's functions (terminal-zoom.ts cannot import them: this module imports it).
-  setTerminalFit({ isAtBottom, safeFit: safeFit as (entry: unknown) => void });
+  setTerminalFit({ isAtBottom, safeFit });
   window.addEventListener('beforeunload', saveTerminalsOnUnload);
 }

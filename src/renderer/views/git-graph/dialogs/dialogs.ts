@@ -30,15 +30,14 @@
 import { confirmDestructive, openFormDialog } from '../../../ui/form-dialog';
 import type { FormDialogHandle, FormDialogOptions } from '../../../ui/form-dialog';
 import { escapeAttr, escapeHtml } from '../../../ui/utils';
+import { present } from '../../../../common/present';
+import { hgDialog } from '../../git-workspace/vcs-words';
+import type { GitGraphActionAnswer } from '../../../../common/ipc/types';
 
 // --- Types ---
 
 /** What window.api.runGitGraphAction resolves to: an `error` message, or the action's own result. */
-export interface ActionResult {
-  error?: string;
-  ok?: boolean;
-  [key: string]: unknown;
-}
+export type ActionResult = GitGraphActionAnswer;
 
 /** The identity and callbacks every dialog takes. */
 export interface DialogContext {
@@ -151,7 +150,7 @@ function canRunActions(): boolean {
 
 export async function gitGraphRunDialogAction(params: DialogContext, actionId: string, actionParams?: unknown): Promise<ActionResult> {
   if (!canRunActions()) return { error: NO_ACTIONS };
-  const result = await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams) as ActionResult | null | undefined;
+  const result = await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams);
   if (!result) return { error: 'No response from the action.' };
   if (!result.error && typeof params.refresh === 'function') params.refresh();
   return result;
@@ -163,7 +162,7 @@ export async function gitGraphRunDialogActionMulti(params: DialogContext, action
   let anyOk = false;
   for (const actionParams of actionParamsList) {
     const result = canRunActions()
-      ? await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams) as ActionResult | null | undefined
+      ? await window.api.runGitGraphAction(params.projectId, params.folderPath, actionId, actionParams)
       : { error: NO_ACTIONS };
     if (result && result.error) errors.push(result.error);
     else anyOk = true;
@@ -208,13 +207,12 @@ export function gitGraphFieldRemoteList(idPrefix: string, remotes?: RemoteRef[],
  * under the name the pages call.
  */
 export function gitGraphOpenDialog(options: FormDialogOptions): FormDialogHandle {
-  return openFormDialog(options);
+  return openFormDialog(hgDialog(options));
 }
 
 // --- Small DOM helpers ---
-
-/** The form control `selector` of a dialog: a missing one fails on first use, as it did. */
-const control = (root: ParentNode, selector: string): HTMLInputElement => root.querySelector(selector) as HTMLInputElement;
+/** The form control `selector` of a dialog, which its markup holds: a missing one fails. */
+const control = (root: ParentNode, selector: string): HTMLInputElement => present(root.querySelector<HTMLInputElement>(selector), selector);
 const checkedValues = (root: ParentNode, selector: string): string[] => Array.from(root.querySelectorAll<HTMLInputElement>(selector)).map(el => el.value);
 const spaceModeOf = (params: DialogContext): string => params.spaceSubstitution || GIT_GRAPH_DIALOG_DEFAULTS.referenceInputSpaceSubstitution;
 const parentOptions = (parents: ParentHash[]): SelectOption[] => parents.map((p, i) => ({ value: String(i + 1), label: `${i + 1}. ${(p || '').slice(0, 8)}` }));

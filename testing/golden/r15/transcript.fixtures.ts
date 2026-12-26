@@ -9,6 +9,9 @@
 // src/renderer/views/stopped-session) runs the same steps and must match them.
 /// <reference lib="dom" />
 
+import { need } from '../../need-value';
+import { callPage, copyOf, element, evaluate, list, pageFunction } from '../read';
+
 type Win = Window & typeof globalThis & Record<string, unknown>;
 
 /** What the harness env gives (testing/golden/env.js, with the interactions). */
@@ -19,7 +22,7 @@ export interface Env {
   console: unknown[];
   click(selector: string | Element): Promise<unknown>;
   input(selector: string, value: string): Promise<unknown>;
-  keydown(selector: string, key: string, init?: object): Promise<unknown>;
+  keydown(selector: string | Element, key: string, init?: object): Promise<unknown>;
   dispatch(selector: string | Element, type: string, init?: object, ctor?: string): Promise<unknown>;
   tick(ms: number): Promise<unknown>;
   run(fn: (window: Win) => unknown): Promise<unknown>;
@@ -245,22 +248,18 @@ export async function playScenario(
 ): Promise<unknown[]> {
   const steps: unknown[] = [];
   const win = env.window;
-  const log = () => (win.__log as unknown[]).splice(0);
-  const body = () => env.document.getElementById('jsonl-viewer-body') as HTMLElement;
+  const log = () => list(win.__log).splice(0);
+  const body = () => element(env.document.getElementById('jsonl-viewer-body'));
   const h: Helpers = {
     env,
     async call(name, ...args) {
-      const fn = win[name];
-      if (typeof fn !== 'function') throw new Error(`fixtures: the page has no ${name}`);
-      return await (fn as (...a: unknown[]) => unknown)(...args);
+      return await pageFunction(win, name)(...args);
     },
     start(name, ...args) {
-      const fn = win[name];
-      if (typeof fn !== 'function') throw new Error(`fixtures: the page has no ${name}`);
-      return Promise.resolve((fn as (...a: unknown[]) => unknown)(...args));
+      return Promise.resolve(pageFunction(win, name)(...args));
     },
     snap(label, extra) {
-      const active = env.document.activeElement as HTMLElement | null;
+      const active = env.document.activeElement;
       const overlay = env.document.body.querySelector(':scope > .jsonl-screenshot-fullscreen');
       steps.push({
         label,
@@ -268,29 +267,27 @@ export async function playScenario(
         overlays: overlay ? normalize(overlay) : null,
         calls: env.fake.take(),
         log: log(),
-        highlights: (win.__highlights as () => unknown)(),
-        viewer: (env.document.getElementById('jsonl-viewer') as HTMLElement).style.display,
+        highlights: callPage(win, '__highlights'),
+        viewer: element(env.document.getElementById('jsonl-viewer')).style.display,
         scrollTop: body().scrollTop,
         focus: active && active !== env.document.body ? (active.id || active.className) : null,
         console: env.console.splice(0),
         extra: extra ?? null,
       });
     },
-    record(label, value) { steps.push({ label, value: JSON.parse(JSON.stringify(value ?? null)) }); },
-    global(name) { return (win as unknown as { eval(code: string): unknown }).eval(`typeof ${name} === 'undefined' ? undefined : ${name}`); },
+    record(label, value) { steps.push({ label, value: copyOf(value) }); },
+    global(name) { return inPage(env, `typeof ${name} === 'undefined' ? undefined : ${name}`); },
     answer(method, result) { env.fake.setResult(method, result); },
   };
-  (win as unknown as { eval(code: string): unknown }).eval(MARKED);
+  inPage(env, MARKED);
   await scenario.run(h);
   await env.settle();
   steps.push({ label: 'end', calls: env.fake.take(), log: log(), console: env.console.splice(0) });
   return steps;
 }
 
-const asWin = (env: Env) => env.window as unknown as { eval(code: string): unknown };
-
 /** Runs code in the page. */
-const inPage = (env: Env, code: string) => asWin(env).eval(code);
+const inPage = (env: Env, code: string): unknown => evaluate(env.window, code);
 
 const sessionRow = (env: Env, id: string) => {
   const row = env.document.createElement('div');
@@ -331,7 +328,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       h.snap('first toggle opened');
       await env.click('.jsonl-toggle');
       h.snap('first toggle closed');
-      const thinking = env.document.querySelectorAll('.jsonl-toggle')[1] as HTMLElement;
+      const thinking = element(env.document.querySelectorAll('.jsonl-toggle')[1]);
       await env.click(thinking);
       await env.click('.jsonl-clickable-img');
       h.snap('image opened');
@@ -344,8 +341,8 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       h.record('state', {
         request: h.global('jsonlSearch'),
         entries: [...body(env).children].length,
-        title: (env.document.getElementById('jsonl-viewer-title') as HTMLElement).textContent,
-        id: (env.document.getElementById('jsonl-viewer-session-id') as HTMLElement).textContent,
+        title: element(env.document.getElementById('jsonl-viewer-title')).textContent,
+        id: element(env.document.getElementById('jsonl-viewer-session-id')).textContent,
       });
     },
   }),
@@ -357,7 +354,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       await h.call('showJsonlViewer', SESSION2);
       h.snap('shown');
       h.record('text', {
-        fallback: h.env.window.renderJsonlText ? (h.env.window.renderJsonlText as (t: string) => string)('a **b** `c` <d>') : null,
+        fallback: h.env.window.renderJsonlText ? callPage(h.env.window, 'renderJsonlText', 'a **b** `c` <d>') : null,
       });
     },
   }),
@@ -391,7 +388,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       const first = deferred();
       const second = deferred();
       const replies = [first, second];
-      h.answer('readSessionJsonl', () => replies.shift()!.promise);
+      h.answer('readSessionJsonl', () => need(replies.shift()).promise);
       const a = h.start('showJsonlViewer', SESSION);
       h.snap('first loading');
       const b = h.start('showJsonlViewer', SESSION2);
@@ -406,7 +403,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       const third = h.call('openJsonlViewer', SESSION);
       await third;
       h.record('current', [
-        h.env.window.isJsonlViewCurrent ? (h.env.window.isJsonlViewCurrent as (r: number, s: object) => boolean)(99, SESSION) : null,
+        h.env.window.isJsonlViewCurrent ? callPage(h.env.window, 'isJsonlViewCurrent', 99, SESSION) : null,
       ]);
       h.snap('opened by itself');
     },
@@ -477,10 +474,10 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       const { env } = h;
       await h.call('showJsonlViewer', SESSION);
-      const text = env.document.querySelector('.jsonl-text strong') as HTMLElement;
+      const text = element(env.document.querySelector('.jsonl-text strong'));
       const range = env.document.createRange();
       range.selectNodeContents(text);
-      const selection = env.window.getSelection() as Selection;
+      const selection = need(env.window.getSelection());
       selection.removeAllRanges();
       selection.addRange(range);
       await find(h);
@@ -496,8 +493,8 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       panel.appendChild(input);
       env.document.body.appendChild(panel);
       await press(h, 'Escape');
-      await env.keydown(input as unknown as string, 'f', { ctrlKey: true });
-      h.snap('editor keeps its find', { bar: (env.document.querySelector('.message-search-bar') as HTMLElement).style.display });
+      await env.keydown(input, 'f', { ctrlKey: true });
+      h.snap('editor keeps its find', { bar: element(env.document.querySelector('.message-search-bar')).style.display });
     },
   }),
 
@@ -508,7 +505,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       await h.call('selectSession', stopped());
       h.snap('shown');
-      h.record('shown', { shown: h.env.window.stoppedSessionShown ? (h.env.window.stoppedSessionShown as (id: string) => boolean)('s1') : null });
+      h.record('shown', { shown: h.env.window.stoppedSessionShown ? callPage(h.env.window, 'stoppedSessionShown', 's1') : null });
     },
   }),
 
@@ -616,7 +613,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       h.snap('fork');
       await h.call('selectSession', stopped({ runtime: 'opencode' }));
       h.snap('no fork for it');
-      h.record('shown', { s1: h.env.window.stoppedSessionShown ? (h.env.window.stoppedSessionShown as (id: string) => boolean)('s1') : null });
+      h.record('shown', { s1: h.env.window.stoppedSessionShown ? callPage(h.env.window, 'stoppedSessionShown', 's1') : null });
     },
   }),
 
@@ -638,9 +635,9 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       await h.call('syncStoppedSession');
       h.snap('sync with none');
       inPage(env, "openSessions.set('s1', { closed: false })");
-      h.record('shown while it runs', { s1: (h.env.window.stoppedSessionShown as (id: string) => boolean)('s1') });
+      h.record('shown while it runs', { s1: callPage(h.env.window, 'stoppedSessionShown', 's1') });
       inPage(env, "openSessions.set('s1', { closed: true })");
-      h.record('shown when it ended', { s1: (h.env.window.stoppedSessionShown as (id: string) => boolean)('s1') });
+      h.record('shown when it ended', { s1: callPage(h.env.window, 'stoppedSessionShown', 's1') });
     },
   }),
 
@@ -751,5 +748,5 @@ export const SCENARIOS: Record<string, () => Scenario> = {
 };
 
 function body(env: Env): HTMLElement {
-  return env.document.getElementById('jsonl-viewer-body') as HTMLElement;
+  return element(env.document.getElementById('jsonl-viewer-body'));
 }

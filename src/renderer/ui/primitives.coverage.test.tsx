@@ -10,15 +10,13 @@ import { Popover } from './Popover';
 import { Splitter } from './Splitter';
 import { Tooltip } from './Tooltip';
 
-const g = globalThis as unknown as { sidebarBridge?: unknown };
-
 beforeEach(() => {
   vi.useFakeTimers();
   document.body.innerHTML = '';
 });
 afterEach(() => {
   cleanup();
-  delete g.sidebarBridge;
+  Reflect.deleteProperty(globalThis, 'sidebarBridge');
   vi.useRealTimers();
 });
 
@@ -55,7 +53,7 @@ describe('Popover', () => {
 
   test('is placed in the window the user is in, by this page\'s window when that document has no view', () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
-    g.sidebarBridge = { activeWindow: () => ({ document: doc }) };
+    Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     mount();
     const popover = need(doc.body.querySelector<HTMLElement>('.demo-popover'), 'popover');
     expect(popover.style.top).toMatch(/px$/);

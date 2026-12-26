@@ -10,13 +10,15 @@
 // passed in as `ctx`.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { NEXT_STEPS, nextStepOf, type SessionPullRequest } from './session-next-step';
+
 type StatusFilter = 'all' | 'running' | 'attention' | 'stopped';
 type PinFilter = 'all' | 'pinned' | 'unpinned';
 type Period = 'any' | 'today' | 'yesterday' | '3d' | '7d' | '30d';
 type Cli = 'claude' | 'codex' | 'opencode' | 'terminal';
 type SortBy = 'activity' | 'priority' | 'created' | 'name' | 'status' | 'place';
 type SortDir = 'desc' | 'asc';
-type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher';
+type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next';
 type LiveStateKey = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
 type Place = { kind: 'folder'; path: string } | { kind: 'project'; id: string };
 
@@ -51,10 +53,7 @@ type ViewSession = {
   type?: string;
 };
 
-type StatusContext = {
-  isRunning(id: string): boolean;
-  needsInput(id: string): boolean;
-};
+type StatusContext = { isRunning(id: string): boolean; needsInput(id: string): boolean };
 
 type FilterContext<S> = StatusContext & {
   /** The time of the session's last event, in ms. */
@@ -64,16 +63,14 @@ type FilterContext<S> = StatusContext & {
   projectOf(session: S): { id: string; name: string } | null;
 };
 
-type CardContext<S> = FilterContext<S> & {
-  isBusy(id: string): boolean;
-  isResponseReady(id: string): boolean;
-  inProject?: boolean;
-};
+type CardContext<S> = FilterContext<S> & { isBusy(id: string): boolean; isResponseReady(id: string): boolean; inProject?: boolean };
 
 type GroupContext<S> = {
   folderOf(session: S): { key: string; label: string };
   projectOf(session: S): { id: string; name: string } | null;
-  launchGroupOf?(session: S): { key: string; label: string; last?: boolean };
+  launchGroupOf(session: S): { key: string; label: string; last?: boolean };
+  /** For "Next step"; left out where they are not known. */
+  pullRequestsOf?(id: string): readonly SessionPullRequest[];
   now: number;
 };
 
@@ -146,6 +143,7 @@ const GROUPS: Choices<GroupBy> = [
   ['period', 'Period'],
   ['pinned', 'Pinned'],
   ['launcher', 'Launched by'],
+  ['next', 'Next step'],
 ];
 // Groups of these kinds have an order of their own. The exclusive bands of "Group by period":
 const PERIOD_BUCKETS: Choices<string> = [
@@ -186,11 +184,11 @@ function defaults(): SessionView {
 // ---- The choices ----
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 
+const offers = <V>(list: Choices<V>, value: unknown): value is V => list.some(([v]) => v === value);
 /** `value` when `list` ([value, label] pairs) offers it, else `fallback`. */
-function choice<V>(list: Choices<V>, value: unknown, fallback: V): V {
-  return list.some(([v]) => v === value) ? (value as V) : fallback;
-}
+const choice = <V>(list: Choices<V>, value: unknown, fallback: V): V => (offers(list, value) ? value : fallback);
 
 /** The place filter: a folder (by path), a project (by id), or null for all places. */
 function normalizePlace(raw: unknown): Place | null {
@@ -213,7 +211,7 @@ function normalizeView(raw: unknown): SessionView {
     filters: {
       status: choice(STATUS_FILTERS, f.status, DEFAULTS.filters.status),
       pinned: choice(PIN_FILTERS, f.pinned, DEFAULTS.filters.pinned),
-      clis: Array.isArray(f.clis) ? CLIS.filter(cli => (f.clis as unknown[]).includes(cli)) : [],
+      clis: CLIS.filter(cli => isList(f.clis) && f.clis.includes(cli)),
       period: choice(PERIODS, f.period, DEFAULTS.filters.period),
       place: normalizePlace(f.place),
     },
@@ -230,9 +228,9 @@ function sortChoices(inProject = false): Choices<SortBy> {
   return inProject ? SORTS.map(([value, label]): [SortBy, string] => [value, value === 'place' ? 'Folder' : label]) : SORTS;
 }
 
-/** The groupings offered: inside a project there is nothing to group by project. */
-function groupChoices(inProject = false): Choices<GroupBy> {
-  return inProject ? GROUPS.filter(([value]) => value !== 'project') : GROUPS;
+/** The groupings offered: inside a project there is nothing to group by project, and "Next step" needs the pull requests. */
+function groupChoices(inProject = false, knowsPullRequests = false): Choices<GroupBy> {
+  return GROUPS.filter(([value]) => (value !== 'project' || !inProject) && (value !== 'next' || knowsPullRequests));
 }
 
 /**
@@ -255,8 +253,7 @@ function scopeView<V extends SessionView>(view: V, { inProject = false, folderKe
 
 /** Whether a status, pinned, CLI, period or place filter is set (and so hides some sessions). Sort and group never do. */
 function filtersActive(filters: SessionFilters): boolean {
-  return filters.status !== 'all' || filters.pinned !== 'all' || filters.clis.length > 0
-    || filters.period !== 'any' || !!filters.place;
+  return filters.status !== 'all' || filters.pinned !== 'all' || filters.clis.length > 0 || filters.period !== 'any' || !!filters.place;
 }
 
 /** Whether closed sessions are listed: when asked for, and always for "Not running", which is made of them. */
@@ -279,7 +276,7 @@ function isListed(session: ViewSession, view: SessionView, { isOpen = false, sea
 
 function cliOf(session: ViewSession): Cli {
   if (session.type === 'terminal') return 'terminal';
-  return CLIS.includes(session.runtime as Cli) ? (session.runtime as Cli) : 'claude';
+  return CLIS.find(cli => cli === session.runtime) ?? 'claude';
 }
 
 function titleOf(session: ViewSession): string {
@@ -287,8 +284,8 @@ function titleOf(session: ViewSession): string {
 }
 
 function createdTime(session: ViewSession): number {
-  const created = Date.parse(session.created as string);
-  return Number.isFinite(created) ? created : Date.parse(session.modified as string) || 0;
+  const created = Date.parse(String(session.created));
+  return Number.isFinite(created) ? created : Date.parse(String(session.modified)) || 0;
 }
 
 /** Running and pinned 3, running 2, pinned 1, the rest 0. */
@@ -409,7 +406,7 @@ function sortCards<S extends ViewSession, C extends SessionCard<S>>(cards: reado
 
 // ---- Groups ----
 
-const bucket = (list: Choices<string>, key: string, kind: SessionGroup<never>['kind'] = 'other') => ({ key, label: list.find(([k]) => k === key)![1], kind });
+const bucket = (list: Choices<string>, key: string, kind: SessionGroup<never>['kind'] = 'other') => ({ key, label: String(list.find(([k]) => k === key)?.[1]), kind });
 
 /**
  * The group of a card under grouping `by`: { key, label, kind, … }. `ctx` has
@@ -440,10 +437,12 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
       return bucket(PINNED_BUCKETS, card.pinned ? 'pinned' : 'others');
     case 'status':
       return bucket(STATUS_BUCKETS, card.state);
+    case 'next':
+      return bucket(NEXT_STEPS, nextStepOf(card.state, ctx.pullRequestsOf?.(card.id) ?? []));
     case 'period':
       return bucket(PERIOD_BUCKETS, periodOf(card.sortTime, ctx.now));
     case 'launcher':
-      return { ...ctx.launchGroupOf!(session), kind: 'other' };
+      return { ...ctx.launchGroupOf(session), kind: 'other' };
     default:
       return { key: ALL_KEY, label: '', kind: 'none' };
   }
@@ -451,7 +450,7 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
 
 /** The fixed order of a grouping's groups ([key, label] pairs), or null when the cards give it. */
 function fixedGroups(by: GroupBy): Choices<string> | null {
-  return ({ period: PERIOD_BUCKETS, status: STATUS_BUCKETS, pinned: PINNED_BUCKETS } as Partial<Record<GroupBy, Choices<string>>>)[by] || null;
+  return ({ period: PERIOD_BUCKETS, status: STATUS_BUCKETS, pinned: PINNED_BUCKETS, next: NEXT_STEPS } as Partial<Record<GroupBy, Choices<string>>>)[by] || null;
 }
 
 /**
@@ -464,8 +463,9 @@ function groupCards<S extends ViewSession, C extends SessionCard<S>>(cards: read
   const byKey = new Map<string, SessionGroup<C>>();
   for (const card of cards) {
     const described = groupOf(by, card, ctx);
-    if (!byKey.has(described.key)) byKey.set(described.key, { ...described, cards: [] });
-    byKey.get(described.key)!.cards.push(card);
+    const group = byKey.get(described.key) ?? { ...described, cards: [] };
+    byKey.set(described.key, group);
+    group.cards.push(card);
   }
   const groups = [...byKey.values()];
   const fixed = fixedGroups(by);
@@ -497,10 +497,9 @@ function buildSessionGroups<S extends ViewSession>(
   const inProject = !!ctx.inProject;
   const folderKeys = inProject ? new Set(sessions.map(session => ctx.folderOf(session).key)) : null;
   const applied = scopeView(view, { inProject, folderKeys });
-  const searching = !!ctx.searchIds;
   const cards = sessions
-    .filter(session => (!searching || ctx.searchIds!.has(session.sessionId))
-      && isListed(session, applied, { isOpen: ctx.isOpen(session.sessionId), searching })
+    .filter(session => (!ctx.searchIds || ctx.searchIds.has(session.sessionId))
+      && isListed(session, applied, { isOpen: ctx.isOpen(session.sessionId), searching: !!ctx.searchIds })
       && passesFilters(session, applied.filters, ctx))
     .map(session => sessionCard(session, ctx));
   return {

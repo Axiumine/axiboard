@@ -3,11 +3,12 @@
 // The scheduled tasks (legacy schedules.js) and the "New squad" dialog (legacy squad-dialog.js) are the modules of
 // this folder, imported by their callers; installing them subscribes to main's 'schedule-due', which starts the
 // session. (The page globals they published until R23g are the tests': testing/page-names/views/schedules/island.ts.)
-import { subscribeScheduleDue } from './schedules-model';
+import { followConditionsSwitch, subscribeScheduleDue } from './schedules-model';
 
-/** main's 'schedule-due' starts the session. */
+/** main's 'schedule-due' starts the session; the Conditions switch reloads the list. */
 export function installSchedules(): void {
   subscribeScheduleDue();
+  followConditionsSwitch();
 }
 
 export function installSchedulesIsland(): void {

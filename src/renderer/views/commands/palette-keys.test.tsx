@@ -4,18 +4,26 @@
 // tests (commands.golden, installers-tab) do not press: on a Mac, in a window of
 // its own, and with nothing to act on.
 import { beforeEach, expect, test, vi } from 'vitest';
-import type { CommandPaletteController, Palette } from './controller';
+import type { CatalogTab } from '../../../../shared/src/command-catalog-model';
+import { partly } from '../../../../testing/stand-in';
+import type { CommandPaletteController, Palette, PaletteHost } from './controller';
 import { paletteKey } from './palette-keys';
 
 const calls = { act: vi.fn(() => Promise.resolve()), setQuery: vi.fn(), select: vi.fn(), pickTab: vi.fn(), closeTool: vi.fn(), render: vi.fn() };
 beforeEach(() => { vi.clearAllMocks(); });
 
-function press(init: KeyboardEventInit, { palette = {}, isMac = false, rows = 3, tabs = ['a', 'b'] }: { palette?: Partial<Palette> | null; isMac?: boolean; rows?: number; tabs?: string[] } = {}): KeyboardEvent {
+type TabId = CatalogTab['id'];
+
+function press(init: KeyboardEventInit, { palette = {}, isMac = false, rows = 3, tabs = ['commands', 'custom'] }: { palette?: Partial<Palette> | null; isMac?: boolean; rows?: number; tabs?: TabId[] } = {}): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { cancelable: true, ...init });
-  const controller = {
-    ...calls, palette: palette && { query: '', selected: 0, tab: 'a', window: false, ...palette }, host: { isMac: () => isMac }, count: () => rows, tabs: () => tabs.map(id => ({ id, label: id })),
-  };
-  paletteKey(controller as unknown as CommandPaletteController, event);
+  const controller = partly<CommandPaletteController>({
+    ...calls,
+    palette: palette && partly<Palette>({ query: '', selected: 0, tab: 'commands', window: false, ...palette }),
+    host: partly<PaletteHost>({ isMac: () => isMac }),
+    count: () => rows,
+    tabs: () => tabs.map(id => ({ id, label: id })),
+  });
+  paletteKey(controller, event);
   return event;
 }
 

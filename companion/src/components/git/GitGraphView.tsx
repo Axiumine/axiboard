@@ -3,37 +3,34 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { CommitDetails, type FileView } from '@/components/git/CommitDetails';
+import { GraphLines } from '@/components/git/GraphLines';
 import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
-import { forceRetry, pushAction, rowActions, type GraphAction } from '@/git/actions';
+import { forceRetry, pushAction, rowActions, usesNetwork, type GraphAction } from '@/git/actions';
+import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
+import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT, type GraphRow } from '@/git/graph';
+import { palette as paletteOf } from '@/git/lane-colours';
 import type { HistoryRow } from '@/git/history';
 import {
   commonFolder, grownLimits, initialLimit, mergeSlices, morePlan, plainRow, repoKey, sliceInfo, splitKey, type GraphData, type RepoRow, type Slice,
 } from '@/git/multi-history';
-import { paint } from '@/app-theme/active';
 import { repoLabel, type RepoRef } from '@/git/repo-choice';
 import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage-requests';
+import { vcsOf } from '@/git/vcs';
 import { badgeTexts, BADGE_GAP, BADGE_PADDING, BADGE_SIZE, estimateTextWidth, META_SIZE, SUBJECT_SIZE } from '@/git/row-width';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
-import { onDesktopEvent, request, useConnection } from '@/store/connection';
+import { onDesktopEvent, request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
-// The desktop's default palette (git-graph-service.js graphColours), until its preferences arrive.
-const DEFAULT_COLOURS = [
-  '#69c47c', '#df7180', '#e0aa63', '#8992dc',
-  '#5fb3d9', '#c77dd1', '#9fd15a', '#e08fb0',
-  '#6fa8e0', '#d1a5e0', '#7fd1b8', '#e0c05f',
-];
 // The tick box before the graph in each row.
 const CHECK_WIDTH = 24;
 // A row's padding on the left and right, and the gap between the graph and the text.
@@ -56,14 +53,18 @@ const ACTION_TIMEOUT_MS = 130_000;
  * of its repository (UncommittedPanel) to stage and commit; the branch line has
  * a Pull for each repository whose branch has an upstream.
  */
-export function GitGraphView({ projectId, folders, primary: primaryFolder, repoColors, repos, embedded = false }: {
+export function GitGraphView({ projectId, folders, primary: primaryFolder, repoColors, repos, commit, embedded = false }: {
   projectId: string; folders: readonly string[]; primary?: string; repoColors?: Record<string, string>;
   /** The project's repositories as the desktop lists them: their labels name the folders ("project"). */
   repos?: readonly RepoRef[];
+  /** The commit this page was opened for, of its one folder: its details are open once it is loaded. */
+  commit?: string;
   embedded?: boolean;
 }) {
   const online = useConnection((s) => s.status.state === 'online');
   const canPull = useCanPull();
+  // Mercurial has no upstream branches: a pull and a push go to its path `default`.
+  const hg = vcsOf(projectId) === 'hg';
   const multi = folders.length > 1;
   const primary = primaryFolder && folders.includes(primaryFolder) ? primaryFolder : folders[0];
   const initial = initialLimit(folders.length);
@@ -75,7 +76,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const [running, setRunning] = useState<{ label: string; actionId: string; folder: string; progress: string } | null>(null);
   // The row whose details are open under it, as on the desktop; the files as a tree or a list (for that row
   // only: the next one opens in the desktop's default again); the file opened last.
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(commit ?? null);
   const [fileView, setFileView] = useState<FileView | null>(null);
   const [lastViewed, setLastViewed] = useState<string | null>(null);
   // The commits ticked for Compare, once Enable Selection (in "•••") shows the checkboxes.
@@ -85,14 +86,18 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
 
+  const configs = useRepoConfigs(projectId, folders);
+  const canSettings = useCapability('set-git-graph-repo-config') && !hg;
+  const canArchive = useCapability('create-git-graph-archive') && !hg;
   // One query per folder: the computer's API is per folder.
   const graphs = useQueries({
-    queries: folders.map((folder) => {
+    queries: folders.map((folder, index) => {
+      const options = graphOptions(configs[index]);
       const limit = limits[folder] ?? initial;
       return {
-        queryKey: ['git-graph', projectId, folder, limit],
+        queryKey: ['git-graph', projectId, folder, limit, options],
         queryFn: () => request<GraphData>('get-project-git-graph', [projectId, folder, {
-          limit, order: 'date', branches: 'all', showRemote: true, showTags: true, showStashes: true, showUncommittedChanges: true,
+          limit, branches: 'all', ...options,
         }]),
         enabled: online && !!projectId && !!folder,
         placeholderData: (previous: GraphData | undefined) => previous,
@@ -118,7 +123,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const remotesFolder = selected?.folder ?? primary;
   const remotes = useQuery({ queryKey: ['git-remotes', projectId, remotesFolder], queryFn: () => request<{ remotes?: { name: string }[] }>('get-git-graph-remotes', [projectId, remotesFolder]), enabled: online && !!remotesFolder, refetchOnMount: 'always' });
   const theirs = prefs.data?.preferences?.graphColours;
-  const palette = useMemo(() => (theirs?.length ? theirs.map((color) => paint(color)) : DEFAULT_COLOURS), [theirs]);
+  const palette = useMemo(() => paletteOf(theirs), [theirs]);
   const remoteNames = (remotes.data?.remotes || []).map((r) => r.name);
   // The desktop's choices until one is made for the open row; the phone cannot change the desktop's.
   const view: FileView = fileView || (prefs.data?.preferences?.fileViewType === 'list' ? 'list' : 'tree');
@@ -198,6 +203,11 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     if (index >= 0) requestAnimationFrame(() => list.current?.scrollToOffset({ offset: index * ROW_HEIGHT, animated: true }));
   }
 
+  // The commit this page was opened for is brought in sight as it comes.
+  const isAskedLoaded = !!commit && byKey.has(commit);
+  const bringAsked = useEffectEvent(() => { if (commit) scrollToRow(commit); });
+  useEffect(() => { if (isAskedLoaded) bringAsked(); }, [isAskedLoaded]);
+
   /** Opens a row's details under it (or closes them), and brings the row to the top so they show. */
   function toggle(hash: string) {
     if (open === hash) { setExpanded(null); return; }
@@ -241,7 +251,11 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     router.push({ pathname: '/compare', params: { projectId, folder, ...compareParams(rows, rows.map((row) => row.hash)) } });
   }
 
+  // Fetch, Pull and Push one at a time: off while anything runs, as on the desktop. Reading the history again never is.
+  const waits = (action: Pick<GraphAction, 'actionId'>) => !!running && usesNetwork(action);
+
   async function run(action: GraphAction, folder: string) {
+    if (waits(action)) return;
     setRunning({ label: action.label, actionId: action.actionId, folder, progress: '' });
     try {
       const result = await request<{ ok?: boolean; error?: string }>('run-git-graph-action', [projectId, folder, action.actionId, action.params], { timeoutMs: ACTION_TIMEOUT_MS });
@@ -279,11 +293,15 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     else confirmThen(action, (item) => run(item, folder));
   };
 
-  const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames) : null;
+  const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames, hg) : null;
+  const primaryConfig = configs[folders.indexOf(primary)];
+  const fetchPrune = { prune: !!primaryConfig?.fetchAndPrune, pruneTags: !!primaryConfig?.fetchAndPruneTags };
   const toolbarOptions: SheetOption[] = [
     ...selectionOptions,
-    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: {} }, primary) }] : []),
-    ...(pushCurrent ? [{ label: pushCurrent.label, onPress: () => run(pushCurrent, primary) }] : []),
+    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: fetchPrune }, primary) }] : []),
+    ...(remoteNames.length && !hg ? [{ label: 'Fetch from all remotes and prune', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: { ...fetchPrune, prune: true } }, primary) }] : []),
+    ...(pushCurrent ? [{ label: pushCurrent.label, disabled: !!running, onPress: () => run(pushCurrent, primary) }] : []),
+    ...(canSettings ? [{ label: 'Git Graph settings…', onPress: () => router.push({ pathname: '/git-settings', params: { projectId, folder: primary } }) }] : []),
   ];
   /** What a long press on a row offers: compare, tick, and the actions of its repository (its branch, remotes, upstreams). */
   const rowOptions = (row: RepoRow): SheetOption[] => {
@@ -295,8 +313,9 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
         ? [{ label: `Compare with ${compareLabel(baseRow)}`, onPress: () => { setExpanded(null); compare([baseRow.hash, row.hash]); } }]
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
-      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams })
-        .map((action) => ({ label: action.label, destructive: action.destructive, onPress: () => choose(action, row.folder) })),
+      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg })
+        .map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
+      ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));
@@ -306,7 +325,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const branches = folders.map((folder) => {
     const info = infos[folder];
     const text = info?.currentBranch ? `On ${info.currentBranch}` : info?.headHash ? `Detached at ${info.headHash.slice(0, 7)}` : null;
-    const upstream = info?.currentBranch ? info.upstreams[info.currentBranch] : null;
+    const upstream = info?.currentBranch ? info.upstreams[info.currentBranch] ?? (hg ? 'default' : null) : null;
     return text ? { folder, text, color: repoColors?.[folder], pull: canPull && info?.currentBranch && upstream ? { branch: info.currentBranch, upstream } : null } : null;
   }).filter((item): item is NonNullable<typeof item> => !!item);
   const hasBranch = branches.length > 0;
@@ -375,6 +394,9 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
           ) : null}
         </View>
       ) : null))}
+      {commit && !isAskedLoaded && !loading && !fetching && !errors.some(Boolean) ? (
+        <Text style={styles.empty}>This commit is not in the list: another one took its place, or it is on a branch that is left out here.</Text>
+      ) : null}
       <Animated.ScrollView
         horizontal
         style={styles.fill}
@@ -518,7 +540,6 @@ const CommitRow = memo(function CommitRow({ row, geometry, lanes, palette, repo,
   /** The width the row needs, once its text is drawn: the list widens to the widest. */
   onWidth: (width: number) => void;
 }) {
-  const colour = (index: number) => laneColour(palette, index);
   const refs = row.refs || { heads: [], remotes: [], tags: [] };
   // Every ref in full, in badgeTexts' order: branches, remote branches, tags.
   const kinds = [...refs.heads.map(() => styles.badgeHead), ...refs.remotes.map(() => styles.badgeRemote), ...refs.tags.map(() => styles.badgeTag)];
@@ -546,14 +567,7 @@ const CommitRow = memo(function CommitRow({ row, geometry, lanes, palette, repo,
           <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color={checked ? colors.accent : colors.textFaint} />
         </Pressable>
       ) : null}
-      <Svg width={Math.max(lanes, 1) * LANE_WIDTH} height={ROW_HEIGHT}>
-        {geometry.segments.map((segment, i) => <Path key={i} d={segment.d} stroke={colour(segment.colorIndex)} strokeWidth={2} fill="none" />)}
-        <Circle
-          cx={geometry.node.x} cy={ROW_HEIGHT / 2} r={row.isHead ? 5 : 4}
-          fill={special ? colors.background : colour(geometry.node.colorIndex)}
-          stroke={colour(geometry.node.colorIndex)} strokeWidth={special || row.isHead ? 2 : 0}
-        />
-      </Svg>
+      <GraphLines row={geometry} lanes={lanes} palette={palette} isHead={row.isHead} special={special} />
       {/* As wide as its text: the list is wider than the screen when a row needs it, and scrolls sideways. */}
       <View style={styles.text} onLayout={(e) => onWidth(e.nativeEvent.layout.x + e.nativeEvent.layout.width + ROW_RIGHT)}>
         <View style={styles.subjectLine}>

@@ -147,6 +147,21 @@ body { display: flex; flex-direction: column; }
   margin-left: auto;
   transition: opacity 0.15s;
 }
+/* A limit reached: continue the session in front in another CLI (limit-offer.tsx). */
+.limit-offer-btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: pointer;
+}
 /* One bar per limit window; count varies with what the usage API reports. */
 .quota-item {
   display: flex;
@@ -214,18 +229,27 @@ body { display: flex; flex-direction: column; }
 }
 
 #sidebar-header {
-  padding: 16px 20px 12px;
+  padding: 8px 20px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 /* ---- Sidebar tabs ---- */
+/* Two rows, each as wide as the sidebar: what opens a page or a window, smaller, then the lists. */
 #sidebar-tabs {
   display: flex;
-  gap: 0;
+  flex-direction: column;
+  gap: 2px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
+}
+.sidebar-pages,
+.sidebar-lists {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  /* The first and the last icon stand at the edges of the row, not their padding. */
+  margin: 0 -5px;
 }
 
 .sidebar-tab {
@@ -262,8 +286,30 @@ body { display: flex; flex-direction: column; }
   width: 18px;
   height: 18px;
 }
+.sidebar-pages .sidebar-tab {
+  gap: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-bottom: none;
+}
+.sidebar-pages .sidebar-tab svg,
+.sidebar-pages .sidebar-window-btn svg {
+  width: 15px;
+  height: 15px;
+}
+/* The number beside an icon of the upper row (views/sidebar/TabFigures.tsx). */
+.tab-number {
+  color: var(--axc-plain-b0b0c4);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.sidebar-tab.active .tab-number,
+.sidebar-tab.open .tab-number { color: currentColor; }
 
-/* The number in the lower part of an icon of the strip (views/sidebar/TabFigures.tsx),
+/* The number in the lower part of an icon of the lower row (views/sidebar/TabFigures.tsx),
    as high as the icon: the icon opens behind the digits, as wide as they are, and
    a number wider than it, such as the version, comes out of it at both sides.
    The digits have the colour of a lit icon, a little fainter until theirs is lit. */
@@ -278,8 +324,7 @@ body { display: flex; flex-direction: column; }
   opacity: 0.8;
   pointer-events: none;
 }
-#sidebar-tabs:not(:has(.sidebar-tab.open.selected)) .sidebar-tab.active .tab-figure { opacity: 1; }
-.sidebar-tab.open .tab-figure { fill: currentColor; opacity: 1; }
+.sidebar-tab.active .tab-figure { opacity: 1; }
 .tab-figure text {
   font-weight: 700;
   letter-spacing: 0;
@@ -300,16 +345,13 @@ body { display: flex; flex-direction: column; }
   border-bottom-color: var(--accent);
 }
 
-/* The Task Manager or Global settings page is on screen: lit. Opened, it takes
-   the underline like any tab clicked; another tab clicked takes it back, and
-   the page, still on screen, stays lit (app/shell/sidebar-controls.ts lightWhileShown). */
+/* The page a button of the upper row opens is on screen: lit by its colour alone, as the underline
+   is the list's under the strip. Stats stays the sidebar's tab under a page opened over it: not lit then
+   (app/shell/sidebar-controls.ts lightWhileShown). */
+.sidebar-pages .sidebar-tab.active,
 .sidebar-tab.open { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-.sidebar-tab.open.selected { color: var(--axc-plain-b0b0c4); border-bottom-color: var(--accent); }
-#sidebar-tabs:has(.sidebar-tab.open.selected) .sidebar-tab.active {
-  color: var(--axc-plain-7a7a90);
-  border-bottom-color: transparent;
-}
-#sidebar-tabs:has(.sidebar-tab.open.selected) .sidebar-tab.active:hover { color: var(--axc-plain-8888a0); }
+.sidebar-pages:has(.sidebar-tab.open.selected) .sidebar-tab.active { color: var(--axc-plain-7a7a90); }
+.sidebar-pages:has(.sidebar-tab.open.selected) .sidebar-tab.active:hover { color: var(--axc-plain-8888a0); }
 
 /* A tab's tooltip (sidebar-tips.js): its name, and for the Task Manager and
    Stats the button that opens them in a window of their own. */
@@ -343,6 +385,31 @@ body { display: flex; flex-direction: column; }
   cursor: pointer;
 }
 .sidebar-tip-window:hover, .sidebar-tip-window:focus-visible { background: rgb(from var(--accent) r g b / 0.26); color: color-mix(in srgb, var(--accent) 34%, var(--axc-plain-ffffff)); outline: none; }
+
+/* Over the status bar (app/shell/StatusTip.tsx): the message, and under it the button of the window. */
+.sidebar-tip.status-tip {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  max-width: calc(100vw - 12px);
+  padding: 8px 10px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.status-tip-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 5px;
+  background: rgb(from var(--accent) r g b / 0.12);
+  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
+  font: inherit;
+  cursor: pointer;
+}
+.status-tip-window:hover, .status-tip-window:focus-visible { background: rgb(from var(--accent) r g b / 0.26); color: color-mix(in srgb, var(--accent) 34%, var(--axc-plain-ffffff)); outline: none; }
 
 /* Two rows: the three combos share the first, so each shrinks with the
    sidebar (344px at least) and cuts its text; the second holds the grouping
@@ -1565,8 +1632,7 @@ body { display: flex; flex-direction: column; }
   border: none;
   color: var(--axc-plain-7a7a90);
   cursor: pointer;
-  padding: 4px;
-  margin-right: -5px;
+  padding: 4px 5px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -1695,6 +1761,48 @@ body { display: flex; flex-direction: column; }
   gap: 8px;
   flex-shrink: 0;
 }
+
+/* The microphone of a session (views/listening/DictateButton.tsx): lit while it is open for it. */
+.dictate-btn { display: inline-flex; align-items: center; justify-content: center; }
+.dictate-in-bar {
+  padding: 4px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--axc-plain-7a7a90);
+  line-height: 1;
+  cursor: pointer;
+}
+.dictate-in-bar:hover {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+.dictate-btn[aria-pressed="true"] { color: var(--axc-onfill-ffffff-on-accent); background: var(--accent); }
+/* A Chat has its own, beside its field. */
+#terminal-area.sessions-chat .dictate-in-bar { display: none; }
+
+/* What was dictated and could not be written where it was meant to go. */
+.dictation-notice {
+  position: fixed;
+  right: 12px;
+  /* Above the field of a Chat. */
+  bottom: 112px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid rgb(from var(--accent) r g b / 0.3);
+  border-radius: 6px;
+  background: var(--axc-plain-1a1a2e);
+  color: var(--axc-plain-c0c0d0);
+  box-shadow: 0 4px 16px var(--axc-plain-00000066);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dictation-words { max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; color: var(--axc-plain-e0e0e0); user-select: text; }
+.dictation-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 #terminal-header-status {
   font-size: 11px;
@@ -1946,6 +2054,9 @@ body { display: flex; flex-direction: column; }
 }
 /* The find bar of the terminal, the chat and the message viewer (ui/find/FindWidget): one row, no Replace toggle. */
 .find-widget.cm-find-bar { align-items: center; padding-left: 6px; }
+/* Find in a diff (views/diff-find): the bar stays at the top of what scrolls. */
+.diff-find { position: sticky; top: 0; height: 0; z-index: 20; }
+.diff-find > .diff-find-bar { top: 4px; right: 12px; max-width: calc(100% - 24px); }
 /* The matches on the scrollbar, as VS Code's overview ruler. */
 .cm-find-ruler { position: absolute; right: 0; width: 8px; pointer-events: none; z-index: 4; }
 .cm-find-ruler-mark { position: absolute; left: 1px; right: 1px; height: 2px; border-radius: 1px; background: var(--axc-plain-eaa5498c); }
@@ -2010,6 +2121,11 @@ button.cm-status-item:disabled { cursor: default; }
 .cm-symbol-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cm-symbol-container { margin-left: auto; padding-left: 12px; color: var(--axc-plain-6a6a80); font-size: 11px; }
 .cm-symbol-empty { padding: 6px 8px; color: var(--axc-plain-7a7a90); font-size: 12px; }
+/* The usages and implementations of a symbol (editor/place-list.ts): Go to Symbol's list, wider, with each line's text. */
+.cm-place-list { width: min(760px, calc(100% - 24px)); }
+.cm-place-list .cm-symbol-row { padding-left: 8px; }
+.cm-place-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono-font, 'SF Mono', Menlo, monospace); }
+.cm-place-list .cm-symbol-container { flex-shrink: 0; }
 
 /* ========== SESSION GRID ========== */
 .message-search-bar { top: 44px; max-width: calc(100% - 24px); right: 12px; }
@@ -2984,6 +3100,16 @@ button.cm-status-item:disabled { cursor: default; }
 .jsonl-tool-block {
   margin: 1px 0;
 }
+/* The call the Activity tab sent the user to: marked for a moment. */
+.jsonl-tool-found {
+  border-radius: 6px;
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  animation: jsonl-tool-found 3s ease-out;
+}
+@keyframes jsonl-tool-found {
+  0%, 60% { outline-color: var(--accent); }
+}
 
 .jsonl-tool-header {
   display: flex;
@@ -3442,6 +3568,22 @@ button.cm-status-item:disabled { cursor: default; }
   font-weight: 600;
   color: var(--axc-plain-d0d0e0);
 }
+
+/* What changed in a project's agent setup (views/agent-setup). */
+.add-project-dialog.agent-setup-dialog { width: 640px; }
+.agent-setup-project { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.agent-setup-list { max-height: 50vh; overflow-y: auto; }
+.agent-setup-file + .agent-setup-file { margin-top: 12px; }
+.agent-setup-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+.agent-setup-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-setup-status, .agent-setup-note { color: var(--axc-plain-8989a0); font-size: 12px; }
+.agent-setup-line { display: flex; gap: 8px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', monospace); font-size: 12px; line-height: 1.5; }
+.agent-setup-sign { flex: none; width: 1ch; }
+.agent-setup-number { flex: none; width: 4ch; text-align: right; color: var(--axc-plain-8989a0); }
+.agent-setup-text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-setup-line--added .agent-setup-sign { color: var(--axc-plain-69c47c); }
+.agent-setup-line--removed .agent-setup-sign { color: var(--axc-plain-df7180); }
+.agent-setup-line--changed .agent-setup-sign { color: var(--axc-plain-e0aa63); }
 
 .add-project-hint {
   color: var(--axc-plain-666666);
@@ -4129,6 +4271,10 @@ button.cm-status-item:disabled { cursor: default; }
   width: 100%;
 }
 
+/* Settings > Agents > Who does the work (WhoWorksSection.tsx): who, which model and which effort, side by side while they fit. */
+.sv-work { display: flex; flex-wrap: wrap; gap: 10px; }
+.sv-work-part { display: flex; flex: 1 1 150px; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+
 /* The command guard's rules: one regular expression per line. */
 .settings-input.sv-rules { resize: vertical; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; line-height: 1.5; }
 
@@ -4162,7 +4308,7 @@ button.cm-status-item:disabled { cursor: default; }
   /* Every tab in sight: on a second row where one is too short (a wider font, a narrow window). */
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 10px;
+  gap: 0 6px;
   margin-top: 8px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
 }
@@ -4278,6 +4424,20 @@ button.cm-status-item:disabled { cursor: default; }
   color: var(--axc-plain-7a7a90);
   font-size: 12.5px;
 }
+/* Settings > Application > Installation (InstallationSection.tsx): a mark, what the part is and says, and its state in words. */
+.inst-head { flex-wrap: wrap; }
+.inst-head .settings-field-info { flex: 1 1 300px; }
+.inst-row { align-items: flex-start; gap: 12px; }
+.inst-mark { flex: none; margin-top: 1px; color: var(--axc-plain-7a7a90); }
+.inst-row[data-state="ok"] .inst-mark { color: var(--axc-plain-3fb950); }
+.inst-row[data-state="fix"] :is(.inst-mark, .inst-state) { color: var(--axc-plain-f0b060); }
+.inst-row[data-state="waiting"] .inst-mark { opacity: 0.4; }
+.inst-copy { margin-left: 8px; font-size: 12px; color: var(--axc-plain-7a7a90); overflow-wrap: anywhere; }
+.inst-state { font-size: 12px; color: var(--axc-plain-7a7a90); }
+.inst-command { position: relative; display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.inst-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.inst-command code { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 6px; background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
 .settings-update-status {
   color: var(--axc-plain-666666);
   font-size: 12.5px;
@@ -4299,7 +4459,7 @@ button.cm-status-item:disabled { cursor: default; }
   border-color: var(--axc-border-ffffff33);
   color: var(--axc-plain-d0d0e8);
 }
-.settings-check-updates-btn:disabled {
+.settings-check-updates-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
 }
@@ -4320,6 +4480,35 @@ button.cm-status-item:disabled { cursor: default; }
 .shortcut-keys.none { border-color: transparent; background: none; color: var(--axc-plain-7a7a90); }
 .shortcut-keys.recording { border-color: var(--accent); }
 .shortcut-row .settings-field-note { margin: 4px 0 0; }
+
+/* ========== SETTINGS › VOICE (VoiceSection.tsx) ========== */
+.voice-engines { width: 100%; }
+.voice-engine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--axc-border-ffffff09);
+}
+.voice-engine-info { flex: 1 1 300px; min-width: 0; }
+.voice-engine-info .settings-notice { margin: 8px 0 0; }
+.voice-engine-info progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
+.voice-engine-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; font-weight: 600; color: var(--axc-plain-e0e0f0); }
+.voice-engine-mark { font-size: 12px; font-weight: 400; color: var(--axc-plain-7a7a90); }
+.voice-engine-mark.used { color: var(--axc-plain-3fb950); }
+.voice-engine-actions { display: flex; gap: 8px; }
+.voice-files { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; line-height: 1.45; color: var(--axc-plain-7a7a90); }
+.voice-files li { display: flex; align-items: flex-start; gap: 8px; padding: 2px 0; }
+.voice-file-show { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -3px 0; padding: 0; border: none; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.voice-file-show:hover, .voice-file-show:focus-visible { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+.voice-file-size { flex: none; min-width: 52px; font-variant-numeric: tabular-nums; color: var(--axc-plain-e0e0f0); }
+.voice-file-path { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.voice-link { padding: 0; border: none; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.voice-try { flex-wrap: wrap; }
+.voice-try meter { width: 140px; height: 12px; }
+.voice-try-text { flex: 1 1 100%; font-size: 13px; line-height: 1.45; color: var(--axc-plain-e0e0f0); overflow-wrap: anywhere; user-select: text; }
+.voice-try-text:empty { display: none; }
 
 /* ========== NEW SESSION DIALOG ========== */
 .new-session-overlay {
@@ -4363,6 +4552,18 @@ button.cm-status-item:disabled { cursor: default; }
 .session-config-more-label { flex-shrink: 0; white-space: nowrap; }
 .session-config-more-names { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-6f6f88); font-size: 11.5px; font-weight: 400; }
 .session-config-error { color: var(--axc-plain-e36a78); font-size: 12px; margin-top: 12px; }
+/* "Continue in…": the part of the prompt that is fixed, and what to know before Start. */
+.continue-head { margin-top: 8px; color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; user-select: text; overflow-wrap: anywhere; }
+.continue-added { margin-top: 12px; }
+.continue-added summary { width: fit-content; cursor: pointer; font-size: 12px; color: var(--axc-plain-8a8aa0); }
+.continue-notes { margin-bottom: 16px; color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; }
+/* Start stays in sight, and what went wrong beside it, however far the window is scrolled. */
+.continue-foot { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 1px 0 24px; background: var(--axc-plain-1e1e2a); }
+.continue-foot .new-session-actions { margin-top: 14px; }
+/* The window has a fixed width: dragged sideways, the field would leave it. */
+.continue-dialog textarea { resize: vertical; }
+.continue-notes p { margin-top: 8px; }
+.continue-notes .continue-warning { color: var(--axc-plain-e8b04a); }
 
 .new-session-dialog h3 {
   font-size: 15px;
@@ -5919,38 +6120,7 @@ button.cm-status-item:disabled { cursor: default; }
   padding: 22px 28px 28px;
 }
 
-.ws-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
 .ws-body { container-type: inline-size; }
-@container (max-width: 860px) {
-  .ws-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-.ws-main, .ws-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ws-section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ws-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--axc-plain-6a6a80);
-}
 
 .ws-flex { flex: 1; }
 
@@ -5975,20 +6145,6 @@ button.cm-status-item:disabled { cursor: default; }
 .ws-ghost:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
 .ws-ghost--sm { height: 22px; padding: 0 7px; font-size: 11px; }
 .ws-ghost--muted { color: var(--axc-plain-6a6a80); }
-
-/* One card per row: General first, then the tracks in order. */
-.ws-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.ws-hint {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--axc-plain-7a7a90);
-  padding: 4px 2px;
-}
 
 /* ---- Track cards ---- */
 .tcard {
@@ -6088,7 +6244,7 @@ button.cm-status-item:disabled { cursor: default; }
 .tcard-h .tcard-new { flex: none; }
 
 
-/* ---- Side cards, settings cards ---- */
+/* ---- Cards ---- */
 .ws-card {
   background: var(--axc-plain-18181f);
   border: 1px solid var(--axc-border-ffffff0f);
@@ -6098,9 +6254,6 @@ button.cm-status-item:disabled { cursor: default; }
   padding-bottom: 6px;
   min-width: 0;
 }
-/* display: flex above beats the hidden attribute: the Overview's Code graph card
-   (#ws-kn-card) waits hidden for its content, and stays hidden with the graph off. */
-.ws-card[hidden] { display: none; }
 
 .ws-card-h {
   display: flex;
@@ -6221,66 +6374,6 @@ button.cm-status-item:disabled { cursor: default; }
 .ws-frow-detail { flex: 1; min-width: 0; }
 .ws-frow .ws-ghost { opacity: 0; }
 .ws-frow:hover .ws-ghost { opacity: 1; }
-/* Detach on the Overview: always in sight, quiet until pointed at. */
-.ws-frow .ws-frow-x { opacity: 1; flex-shrink: 0; height: 20px; margin: -2px -6px -2px 0; padding: 0 5px; color: var(--axc-plain-5a5a70); }
-.ws-frow .ws-frow-x:hover { color: var(--axc-plain-f07090); background: var(--axc-plain-e050701a); }
-
-.ws-added-files-card { padding-bottom: 8px; }
-
-/* Recent Files on the Overview: a whole row opens the file in the Files tab. */
-.ws-recent-files-card { padding-bottom: 6px; }
-.ws-recent-file { width: 100%; border: 0; background: none; text-align: left; font-family: inherit; cursor: pointer; }
-.ws-recent-file:hover { background: var(--axc-plain-ffffff0a); }
-.ws-recent-file-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ws-recent-file-dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-6f6f88); font-size: 11px; }
-.ws-recent-file .ws-card-meta { flex-shrink: 0; }
-
-.ws-added-drop {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 2px 12px 6px;
-  padding: 10px;
-  border: 1px dashed rgb(from var(--accent) r g b / 0.3);
-  border-radius: 8px;
-  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
-  background: rgb(from var(--accent) r g b / 0.045);
-  transition: border-color 0.12s, background 0.12s, color 0.12s, opacity 0.12s;
-}
-
-.ws-added-drop.is-over {
-  border-color: rgb(from var(--accent) r g b / 0.85);
-  background: rgb(from var(--accent) r g b / 0.14);
-  color: color-mix(in srgb, var(--accent) 37%, var(--axc-plain-ffffff));
-}
-
-.ws-added-drop.is-busy { opacity: 0.65; }
-.ws-added-drop-icon { display: inline-flex; flex-shrink: 0; }
-.ws-added-drop-label { display: block; font-size: 12px; font-weight: 650; }
-.ws-added-drop-hint { display: block; margin-top: 2px; color: var(--axc-plain-6f6f88); font-size: 10.5px; line-height: 1.35; }
-
-.ws-added-list {
-  max-height: 190px;
-  overflow-y: auto;
-  padding: 2px 0;
-}
-
-.ws-added-file {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 5px 14px;
-  color: var(--axc-plain-b8b8cc);
-  font-size: 12px;
-}
-
-.ws-added-file-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ---- Settings tab ---- */
 .ws-settings {
@@ -6962,6 +7055,11 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-top-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
 .wt-toolbar { display: flex; align-items: center; gap: 8px; }
+.wt-select-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wt-select-count { font-size: 12px; margin-right: auto; }
+.wt-row-icon .wt-pick { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.wt-remove-list { max-height: 260px; overflow-y: auto; margin: 10px 0; padding: 0; list-style: none; font-size: 11.5px; }
+.wt-remove-list li { padding: 3px 0; overflow-wrap: anywhere; }
 .wt-search {
   flex: 1;
   display: flex;
@@ -7528,9 +7626,6 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 
 /* Settings: the two attach choices, each with a line saying what it does. */
 
-/* Tab strip: the seven tabs, then the phone and the collapse button at the right edge. */
-#sidebar-tabs #sidebar-collapse-btn { margin-left: auto; }
-
 /* ========== The sidebar in a window of its own (sidebar-undock.js) ========== */
 .sidebar-window-btn {
   background: none;
@@ -7547,7 +7642,6 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 .sidebar-window-btn:hover { color: var(--axc-plain-9090a8); background: var(--axc-plain-ffffff0a); }
 .sidebar-window-btn.on { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-/* The detach button needs room in the narrowest strip (344px). */
 #sidebar-tabs .sidebar-tab { padding-left: 5px; padding-right: 5px; }
 #sidebar-tabs #sidebar-pin-btn,
 #sidebar-dock-rail { display: none; }
@@ -7575,11 +7669,7 @@ body.sidebar-window #sidebar-tabs #sidebar-pin-btn { display: flex; }
 body.sidebar-window #sidebar-collapse-btn { display: none; }
 
 /* ========== Mobile app access ========== */
-/* The devices button sits just before the collapse button and takes over its
-   push to the right; the switch is in the dialog it opens. */
-#sidebar-tabs #remote-access-devices-btn { margin-left: auto; }
-/* Between them: detach and keep-on-top (sidebar-undock.js). */
-#sidebar-tabs #remote-access-devices-btn ~ #sidebar-collapse-btn { margin-left: 2px; }
+/* The devices button is in the strip's upper row; the switch is in the dialog it opens. */
 #remote-access-devices-btn {
   background: none;
   border: none;
@@ -8116,7 +8206,8 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-search-opt:hover { background: var(--axc-plain-ffffff12); color: var(--axc-plain-d8d8f0); }
 .ws-search-opt.on { color: var(--axc-plain-e8e8ff); background: rgb(from var(--accent) r g b / 0.24); border-color: rgb(from var(--accent) r g b / 0.6); }
 .ws-search-opt:focus-visible, .ws-search-replace-toggle:focus-visible, .ws-search-details-toggle:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
-.ws-search-details-row { display: flex; justify-content: flex-end; margin: -2px 0 -2px; }
+.ws-search-details-row { display: flex; align-items: center; justify-content: space-between; }
+.ws-search-ignored { width: auto; padding: 0 6px; font: inherit; font-size: 11px; }
 .ws-search-details-toggle {
   width: 24px;
   height: 16px;
@@ -8308,6 +8399,12 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-file-row.selected {
   background: rgb(from var(--accent) r g b / 0.14);
   color: var(--axc-plain-d8d8f0);
+}
+
+/* Where files dragged from outside would be moved: a folder, or the whole tree. */
+.ws-files-list.is-drop,
+.ws-file-row.is-drop {
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .ws-file-row.is-dir {
@@ -8535,6 +8632,10 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-env-create:hover { color: var(--axc-plain-ffffff-3); background: rgb(from var(--accent) r g b / 0.25); border-color: rgb(from var(--accent) r g b / 0.5); }
 .ws-env-create:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .ws-env-create:disabled { opacity: 0.5; cursor: default; }
+.ws-env-stale { margin: 8px; font-size: 12px; color: var(--axc-plain-c8c8dc); }
+.ws-env-stale-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.ws-env-stale-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .ws-env-warn {
   grid-column: 1 / -1;
   margin: 0 8px 6px 30px;
@@ -8991,9 +9092,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-todo-text { flex: 1; min-width: 0; }
 .ws-todo-edit { flex: 1; height: 22px; padding: 0 6px; font-size: 12px; margin: -2px 0; }
 
-/* A quiet line at the foot of a card. */
-.ws-card-hint { padding: 2px 14px 10px; font-size: 11px; line-height: 1.45; color: var(--axc-plain-5e5e74); }
-
 /* ========== SETTINGS TAB: rows that save as you go ========== */
 .ws-rows { max-width: 720px; display: flex; flex-direction: column; }
 
@@ -9009,6 +9107,9 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   color: var(--axc-plain-7a7a90);
 }
 .ws-rows > .ws-sec:first-child { padding-top: 2px; }
+/* A project's Settings: as wide as the page, with the sides of the global Settings page (#settings-viewer-body). */
+.ws-project-settings { max-width: none; }
+.ws-body:has(> .ws-project-settings) { padding-left: 6.25%; padding-right: 6.25%; }
 .ws-sec .ws-ghost { text-transform: none; letter-spacing: 0; }
 .ws-ghost--accent { color: var(--accent); }
 .ws-ghost--accent:hover { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
@@ -9299,11 +9400,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .tcard .tcard-session > .session-ram { right: 12px; bottom: 8px; }
 .pane-session.has-ram > .pane-meta { margin-right: 58px; }
 
-/* The plan card borrows the dot shape but not the session states: these are
-   "the next phase" and "all phases done", and neither of them spins. */
-.proj-dot--next { background: var(--axc-plain-f0a050); box-shadow: 0 0 6px var(--axc-plain-f0a05080); }
-.proj-dot--done { background: var(--axc-plain-3ecf5a); box-shadow: 0 0 6px var(--axc-plain-3ecf5a80); }
-
 /* --- Scheduled tasks --- */
 /* The Sessions-tab clock: plain until the folder has schedules, then tinted
    with a count. All-off keeps the count but drops the tint. */
@@ -9360,6 +9456,12 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 
 /* The dialog. */
 .schedule-dialog { width: 600px; }
+/* "Start from" shares the title's line: the margins take back its height, so the fields start where they did. */
+.schedule-dialog .sd-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -5px 0 15px; }
+.schedule-dialog .sd-head h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-dialog .sd-start { display: flex; flex-shrink: 0; align-items: center; gap: 8px; font-size: 12px; color: var(--axc-plain-a0a0b8); }
+.schedule-dialog .sd-start select { height: 28px; padding-top: 0; padding-bottom: 0; }
+.schedule-dialog .sd-template-note { margin: -7px 0 12px; }
 .schedule-dialog .sd-when { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
 .schedule-dialog .sd-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .schedule-dialog .sd-preset { padding: 7px 10px; }
@@ -9380,6 +9482,17 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .schedule-dialog .sd-time::-webkit-datetime-edit { padding: 0; }
 .schedule-dialog .sd-time::-webkit-calendar-picker-indicator { margin-left: 4px; opacity: 0.6; }
 .schedule-dialog .sd-prompt { resize: vertical; min-height: 90px; font-family: inherit; line-height: 1.4; }
+.schedule-dialog .sd-run { flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+.schedule-dialog .sd-run .sd-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.schedule-dialog .sd-signal { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--axc-plain-e0e0f0); cursor: pointer; }
+.schedule-dialog .sd-signal input { margin: 2px 0 0; }
+.schedule-dialog .sd-signal small { display: block; font-size: 11.5px; color: var(--axc-plain-7a7a90); }
+.schedule-dialog .sd-advanced summary { font-size: 12px; color: var(--axc-plain-a0a0b8); cursor: pointer; }
+.schedule-dialog .sd-command { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--axc-plain-a0a0b8); }
+.schedule-dialog .sd-command input { flex: 1; min-width: 0; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; }
+.schedule-dialog .sd-test { display: flex; align-items: flex-start; gap: 12px; }
+.schedule-dialog .sd-test button { flex-shrink: 0; }
+.schedule-dialog .sd-test-result { min-width: 0; align-self: center; font-size: 12px; color: var(--axc-plain-a0a0b8); white-space: pre-line; overflow-wrap: anywhere; }
 .schedule-dialog .sd-runs { font-size: 11.5px; color: var(--axc-plain-8a8aa0); padding: 10px 18px 0; }
 .schedule-dialog .sd-error { color: var(--axc-plain-e36a78); font-size: 12.5px; padding: 10px 18px 0; }
 .schedule-dialog .new-session-actions { display: flex; align-items: center; gap: 8px; }
@@ -10352,6 +10465,14 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
   cursor: pointer;
 }
 .notif-action:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
+/* The questions that wait for an answer (OpenQuestions.tsx), above the box in sight. */
+.notif-questions { padding: 8px 8px 4px; border-bottom: 1px solid var(--axc-border-ffffff14); }
+.notif-questions[hidden] { display: none; }
+.notif-questions-heading { margin: 0 10px 2px; font-size: 11px; font-weight: 600; color: var(--axc-plain-8a8aa0); }
+.notif-questions .notif-list { padding: 0; }
+.notif-question { padding: 8px 10px; border-radius: 8px; }
+.notif-question:hover, .notif-question:focus-within { background: var(--axc-plain-ffffff0a); }
+.notif-question-actions { display: flex; gap: 4px; margin: 4px 0 0 -8px; }
 /* Send (SendDialog.tsx), its button, and what another device sent (SentDialog.tsx). */
 .notif-send, .send-choose {
   display: inline-flex;
@@ -11013,8 +11134,6 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .kn-config-input { width: 96px; }
 .kn-title-actions { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
 .kn-install-preview { max-height: 46vh; font-size: 11px; padding: 10px 12px; white-space: pre-wrap; }
-.kn-side-search { padding: 4px 14px 8px; }
-.kn-side-search .ws-input { width: 100%; }
 .kn-git-impact {
   display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; height: 20px; padding: 0 6px;
   border: 0; border-radius: 4px; background: none; color: color-mix(in srgb, var(--accent) 80%, var(--axc-plain-ffffff)); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
@@ -11075,3 +11194,154 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .schedule-calendar .sc-empty, .schedule-calendar .sc-note { font-size: 12px; color: var(--axc-plain-7a7a90); }
 .schedule-calendar .sc-note { margin-top: 10px; }
 .schedule-calendar .new-session-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+
+/* ---- A session at work that has gone quiet (ui/QuietMark.tsx) ---- */
+.quiet-mark {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--axc-plain-f0a050);
+}
+
+/* ---- The pull request of a session (ui/PullRequestMark.tsx) ---- */
+.pr-mark {
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  color: var(--axc-plain-7a7a90);
+}
+.pr-mark:hover { text-decoration: underline; }
+.pr-mark.is-open { color: var(--axc-plain-74cf86); }
+.pr-mark.is-trouble { color: var(--axc-plain-e36a78); }
+.pr-mark.is-merged { color: var(--axc-plain-b48cf0); }
+
+/* ---- A session set aside until later (ui/LaterMark.tsx, views/sidebar/later-dialog.tsx) ---- */
+.later-mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: var(--axc-plain-7a7a90);
+}
+.later-header { cursor: pointer; }
+.later-dialog { width: 420px; color-scheme: var(--axc-scheme-dark); }
+.later-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.later-preset {
+  padding: 4px 10px;
+  border: 1px solid var(--axc-border-ffffff1a-2);
+  border-radius: 999px;
+  background: var(--axc-plain-ffffff0d);
+  color: var(--axc-plain-bcbccc);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.later-preset:hover { color: var(--axc-plain-d8d8e8); }
+.later-preset[aria-pressed="true"] { border-color: var(--accent); color: var(--axc-plain-d8d8e8); }
+
+/* ---- A session's context (ui/ContextMeter.tsx) ---- */
+.context-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  /* A number cut short is a wrong number: its neighbours give way, not it. */
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.context-meter-track {
+  flex: none;
+  width: 24px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--axc-plain-ffffff14);
+}
+.context-meter-fill { display: block; height: 100%; background: var(--axc-plain-7a7a90); }
+.context-meter.is-warn { color: var(--axc-plain-f0a050); }
+.context-meter.is-warn .context-meter-fill { background: var(--axc-plain-f0a050); }
+.context-meter.is-full { color: var(--axc-plain-e36a78); }
+.context-meter.is-full .context-meter-fill { background: var(--axc-plain-e36a78); }
+/* A project's session row is too narrow for the bar: the share and its colour say as much. */
+.pane-meta > .context-meter > .context-meter-track { display: none; }
+/* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
+/* A card's footer: between the status and the time. */
+.grid-card-footer > :is(.context-meter, .quiet-mark, .pr-mark, .later-mark) { order: 1; }
+.grid-card-footer > span:nth-child(2) { order: 2; }
+/* The chat's header: one quiet line over the conversation. */
+.quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
+.context-meter.chat-context { justify-content: flex-end; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
+.context-meter.chat-context .context-meter-track { width: 80px; }
+.context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
+.context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }
+
+/* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
+   Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */
+.mq-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mq-list > .ws-card { padding-bottom: 2px; }
+.mq-modes { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mq-command, .mq-log {
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; color: var(--axc-plain-a8a8bc);
+  background: var(--axc-plain-ffffff0a); border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; user-select: text;
+}
+.mq-log { margin: 6px 0 0; max-height: 280px; overflow: auto; white-space: pre-wrap; }
+.mq-dashboard { height: 420px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; overflow: hidden; }
+.mq-terminal-slot, .mq-terminal { height: 100%; }
+
+/* The questions of sessions that wait for a yes or no (views/confirmations). */
+.confirm-stack {
+  position: fixed;
+  right: 14px;
+  bottom: 34px;
+  z-index: 940;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  color-scheme: var(--axc-scheme-dark);
+}
+.confirm-card {
+  flex: none;
+  padding: 12px 14px;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 9px;
+  background: var(--axc-plain-1b1b26);
+  box-shadow: 0 14px 40px var(--axc-plain-0000007a);
+  overflow-wrap: anywhere;
+}
+.confirm-from, .confirm-note, .confirm-details dt { font-size: 11px; color: var(--axc-plain-8a8aa0); }
+.confirm-title { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--axc-plain-d0d0e8); }
+.confirm-details { margin: 8px 0; max-height: 40vh; overflow-y: auto; }
+.confirm-details dt { margin-top: 6px; }
+.confirm-details dd {
+  margin: 2px 0 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--axc-plain-ffffff0a);
+  color: var(--axc-plain-d0d0e8);
+  font: 11.5px/1.5 var(--mono-font, monospace);
+  white-space: pre-wrap;
+  user-select: text;
+}
+.confirm-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.confirm-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* --- Settings › Agents › Apps outside Axiboard (views/settings/ExternalAppDialogs.tsx) --- */
+.external-app-tick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--axc-plain-bcbccc); }
+.external-app-how p + p { margin-top: 8px; }
+.external-app-projects { max-height: 180px; overflow-y: auto; }
+.external-app-copy { display: flex; align-items: center; gap: 8px; }
+.external-app-copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; user-select: all; }

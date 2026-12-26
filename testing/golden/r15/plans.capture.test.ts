@@ -17,13 +17,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { NOW, PAGE_STUBS, SCENARIOS, pageHtml, playScenario } from './plans.fixtures';
-import type { Env } from './plans.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy file (removed by R15 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'plans-memory-view.js'));
 
@@ -33,11 +33,11 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
     const legacy = await golden.loadLegacy({
       html: pageHtml(['session-config.js', 'utils.js', 'plans-list.js', 'plans-memory-view.js']),
       results: scenario.results, localStorage: scenario.localStorage, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
-      beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+      beforeScripts: env => {
         new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy as Env, scenario, value => golden.cloneArg(value));
+    const steps = await playScenario(legacy, scenario, value => golden.cloneArg(value));
     golden.expectGolden(`plans-${name}`, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

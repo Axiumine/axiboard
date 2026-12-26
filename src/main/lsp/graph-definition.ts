@@ -8,6 +8,8 @@
 // not in the graph says so, and is not indexed from here.
 
 import path from 'path';
+import { fieldOf, saidBy } from '../../common/unknown-values';
+import { indexOfWord } from '../../common/whole-word';
 
 /** A symbol of the code graph, as knowledge-model.js reads it. */
 export interface GraphSymbol {
@@ -24,11 +26,13 @@ interface KnowledgeModelApi {
 }
 const KnowledgeModel = require('../../../shared/src/knowledge-model') as KnowledgeModelApi;
 
-export interface DefinitionLocation { file: string; line: number; name: string; label: string | null; qn: string }
+export interface DefinitionLocation { file: string; line: number; name: string; label: string | null; qn: string; column?: number }
 export type DefinitionResult = { locations: DefinitionLocation[] } | { error: string; message: string };
 export interface GraphDefinitionDeps {
   folderOf: (filePath: string) => { projectId: string; folder: string } | null;
   query: (projectId: string, folder: string, tool: string, args: Record<string, unknown>) => Promise<unknown>;
+  /** A file's text, or null when it cannot be read: the places are then on the name, not at the start of its line. */
+  readText?: (filePath: string) => Promise<string | null>;
 }
 
 const MAX_RESULTS = 25;
@@ -52,11 +56,23 @@ export function rankDefinitions(items: GraphSymbol[], { folder, filePath }: { fo
     .map(i => ({ file: path.join(folder, i.rel), line: i.start || 1, name: i.name, label: i.label, qn: i.qn }));
 }
 
+/** The places, each at the column of its name (1-based) and with the text of its line, where the file still has it there. */
+export async function onNames<P extends { file: string; line: number; name: string }>(readText: GraphDefinitionDeps['readText'], places: P[]): Promise<(P & { column?: number; text?: string })[]> {
+  if (!readText) return places;
+  const files = [...new Set(places.map(p => p.file))];
+  const lines = new Map(await Promise.all(files.map(async file => [file, (await readText(file))?.split(/\r\n|\r|\n/)] as const)));
+  return places.map((place) => {
+    const text = lines.get(place.file)?.[place.line - 1] ?? '';
+    const at = indexOfWord(text, place.name);
+    return at < 0 ? place : { ...place, column: at + 1, text: text.trim().slice(0, 200) };
+  });
+}
+
 /**
  * Where `word` is defined, for the file `filePath`: { locations } or
  * { error: 'outside-project' | 'no-symbol' | 'not-indexed' | 'not-found' | …, message }.
  */
-export async function findDefinitionInGraph({ folderOf, query }: GraphDefinitionDeps, filePath: string, word: unknown): Promise<DefinitionResult> {
+export async function findDefinitionInGraph({ folderOf, query, readText }: GraphDefinitionDeps, filePath: string, word: unknown): Promise<DefinitionResult> {
   const place = folderOf(filePath);
   if (!place) return { error: 'outside-project', message: 'The file is not in a project' };
   const name = String(word || '').trim();
@@ -65,10 +81,13 @@ export async function findDefinitionInGraph({ folderOf, query }: GraphDefinition
   try {
     result = await query(place.projectId, place.folder, 'search_graph', { name_pattern: `^${escapeRegex(name)}$`, limit: MAX_RESULTS });
   } catch (err) {
-    const e = err as { code?: string; message: string };
-    return { error: e.code || 'error', message: e.message };
+    const code: unknown = fieldOf(err, 'code') || 'error';
+    return { error: String(code), message: saidBy(err) };
   }
-  const items = KnowledgeModel.searchResults(result).items;
+  const found = KnowledgeModel.searchResults(result).items;
+  // The graph's search ignores case: the names written the same way, when there are any.
+  const same = found.filter(i => i.name === name);
+  const items = same.length ? same : found;
   // Symbols the search found without their lines: ask for them.
   await Promise.all(items.filter(i => i.qn && i.start == null).slice(0, 5).map(async (item) => {
     try {
@@ -78,5 +97,5 @@ export async function findDefinitionInGraph({ folderOf, query }: GraphDefinition
   }));
   const locations = rankDefinitions(items, { folder: place.folder, filePath });
   if (!locations.length) return { error: 'not-found', message: `No definition of ${name} in the code graph` };
-  return { locations };
+  return { locations: await onNames(readText, locations) };
 }

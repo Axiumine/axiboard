@@ -4,6 +4,7 @@
 // any other failure shown, and the version of what was written.
 import { describe, expect, test, vi } from 'vitest';
 import { saveRefused, saveWritten } from './save-answer';
+import { callsOf } from '../../../../testing/must';
 
 describe('saveRefused', () => {
   test('a file that changed on disk is told to the panel, with what main said of it, and nothing is shown', () => {
@@ -19,7 +20,7 @@ describe('saveRefused', () => {
     expect(saveRefused({ ok: false, error: 'Disk full' }, show, 'Could not save.')).toEqual({ ok: false });
     expect(saveRefused({ ok: false }, show, 'Could not save.')).toEqual({ ok: false });
     expect(saveRefused(null, show, 'Could not save.')).toEqual({ ok: false });
-    expect(show.mock.calls).toEqual([['Disk full'], ['Could not save.'], ['Could not save.']]);
+    expect(callsOf(show)).toEqual([['Disk full'], ['Could not save.'], ['Could not save.']]);
   });
 });
 

@@ -25,6 +25,8 @@ import {
   sessionMenuItems, sessionMoveItems, showNewSessionMenu, stopAllMenuItems, terminalLaunchItems, trackMenuItems,
 } from '../../../../src/renderer/views/projects/menus-items';
 import { bindOrderDrag, clearOrderDropMarks, markOrderRow, setPinnedOrder, setStarredOrder, treeCopiesOf } from '../../../../src/renderer/views/projects/order-drag';
+import { pageWindow } from '../../publish';
+import { keysOf } from '../../../must';
 
 
 /** The functions projects-view.js defined in these sections, by their global names. */
@@ -47,14 +49,14 @@ export const PROJECT_LIST_FUNCTIONS = {
 } as const;
 
 export type ProjectListFunctionName = keyof typeof PROJECT_LIST_FUNCTIONS;
-export const PROJECT_LIST_GLOBALS = Object.keys(PROJECT_LIST_FUNCTIONS) as ProjectListFunctionName[];
+export const PROJECT_LIST_GLOBALS = keysOf(PROJECT_LIST_FUNCTIONS);
 
 /** The tables of the sections that the pages read by their bare names (revealSessionInProjects reads PANE_GROUP_LIMIT). */
 export const PROJECT_LIST_TABLES = { PANE_GROUP_LIMIT, GROUP_MODES } as const;
 
-export function installProjectList(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectList(target: Record<string, unknown> = pageWindow()): void {
   for (const name of PROJECT_LIST_GLOBALS) {
-    const fn = PROJECT_LIST_FUNCTIONS[name] as (...args: never[]) => unknown;
+    const fn = PROJECT_LIST_FUNCTIONS[name];
     target[name] = withReveal(name, fn);
   }
   for (const [name, value] of Object.entries(PROJECT_LIST_TABLES)) {

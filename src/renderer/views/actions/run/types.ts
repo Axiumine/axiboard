@@ -48,7 +48,7 @@ export interface StepLogAnswer { ok?: boolean; error?: string; pending?: boolean
 
 export interface Entry<T> { data: T | null; error: string | null; errorCode: string | null; loading: boolean; request: number }
 
-export type StepLog = { loading: true } | { text: string; truncated: boolean } | { error: string; pending: boolean };
+export type StepLog = { loading: true } | { text: string; truncated: boolean } | { error: string | undefined; pending: boolean };
 
 export type RunPageRef =
   | { kind: 'run'; runId: number; attempt: number | null; tab: string }
@@ -69,7 +69,7 @@ export interface ConfirmRequest {
 /** What the run pages ask of the tab around them (the legacy view's own functions at call time). */
 export interface RunHost {
   /** Go to another page ("open-job", the tabs), replacing the current one or not. */
-  go(page: RunPageRef | { kind: 'runs' }, opts?: { replace?: boolean }): void;
+  go(page: RunPageRef, opts?: { replace?: boolean }): void;
   back(): void;
   notice(notice: Notice | null): void;
   openWeb(url: string, title: string): void;

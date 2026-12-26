@@ -57,7 +57,7 @@ function createLineSplitter(take: (line: string) => void): { push: (chunk: strin
   return {
     push(chunk) {
       const lines = (pending + chunk).split('\n');
-      pending = lines.pop() as string;
+      pending = String(lines.pop());
       lines.forEach(take);
     },
     end() {

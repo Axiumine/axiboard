@@ -3,13 +3,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 
+import { firstAge } from '@/git/chosen-remotes';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
   isActive, pollDelay, runStillGoing,
   type CachesAnswer, type DeploymentsAnswer, type DispatchAnswer, type EditAnswer, type EditParams, type FileAnswer, type JobAnswer,
-  type LogAnswer, type RefsAnswer, type RunAnswer, type RunnersAnswer, type RunsAnswer, type WorkflowsAnswer,
+  type LogAnswer, type PendingJobsAnswer, type RefsAnswer, type RunAnswer, type RunnersAnswer, type RunsAnswer, type WorkflowsAnswer,
 } from './model';
 
 // GitHub through gh on the computer: a run with its jobs, artifacts and annotations is a few requests.
@@ -49,7 +50,7 @@ export function useRuns(ref: ActionsRef | null, workflowId: number | null, query
   const online = useOnline();
   return useQuery({
     queryKey: ref ? key('runs', ref, workflowId ?? '', query, page) : ['actions', 'runs', 'none'],
-    queryFn: () => ask<RunsAnswer>('get-actions-runs', [ref!.projectId, ref!.folder, opts(ref!, { ...(workflowId ? { workflowId } : {}), page, perPage: 25, query })], READ_TIMEOUT_MS),
+    queryFn: ({ queryKey }) => ask<RunsAnswer>('get-actions-runs', [ref!.projectId, ref!.folder, opts(ref!, { ...(workflowId ? { workflowId } : {}), page, perPage: 25, query, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
     enabled: online && !!ref,
     staleTime: 20_000,
     refetchInterval: (q) => (active ? pollDelay(q.state.data, false, true) : false),
@@ -155,9 +156,21 @@ export function useDeployments(ref: ActionsRef, environment: string | null) {
   const online = useOnline();
   return useQuery({
     queryKey: key('deployments', ref, environment ?? ''),
-    queryFn: () => ask<DeploymentsAnswer>('get-actions-deployments', [ref.projectId, ref.folder, opts(ref, environment ? { environment } : {})], READ_TIMEOUT_MS),
+    queryFn: ({ queryKey }) => ask<DeploymentsAnswer>('get-actions-deployments', [ref.projectId, ref.folder, opts(ref, { ...(environment ? { environment } : {}), ...firstAge(queryKey) })], READ_TIMEOUT_MS),
     enabled: online,
     staleTime: STALE_MS,
+  });
+}
+
+/** The jobs that have not started, and why; read again every 30 s while shown, as on the desktop. */
+export function usePendingJobs(ref: ActionsRef, active: boolean) {
+  const online = useOnline();
+  return useQuery({
+    queryKey: key('pending', ref),
+    queryFn: () => ask<PendingJobsAnswer>('get-actions-pending', [ref.projectId, ref.folder, opts(ref)], READ_TIMEOUT_MS),
+    enabled: online && active,
+    staleTime: 20_000,
+    refetchInterval: active ? 30_000 : false,
   });
 }
 

@@ -5,7 +5,6 @@
 //
 //   out/main/index.js        the main process (package.json "main"), from src/main/index.ts
 //   out/main/agent-guard.js  the guard Claude hooks run, through the root agent-guard.js stub
-//   out/main/btw-hook.js     the hook that saves /btw answers, through the root btw-hook.js stub
 //   out/main/ide-bridge.js   the IDE bridge, a process that keeps the sessions' IDE servers across restarts
 //   out/workers/<name>.js    the worker threads, from src/workers/
 //   out/preload/index.js     the preload of every window, from src/preload/index.ts
@@ -23,17 +22,18 @@ import { fileURLToPath } from 'node:url';
 
 const APP_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const META_DIR = path.join(APP_DIR, 'build', 'licenses', 'meta');
-const rel = (...parts) => path.join(...parts);
+const rel = (/** @type {string[]} */ ...parts) => path.join(...parts);
 
 const workers = fs.readdirSync(path.join(APP_DIR, 'src', 'workers'))
   .filter((f) => /\.(ts|js)$/.test(f))
   .map((f) => f.replace(/\.(ts|js)$/, ''));
-const entry = (dir, name) => {
+const entry = (/** @type {string} */ dir, /** @type {string} */ name) => {
   const found = ['.ts', '.js'].map((ext) => rel('src', dir, name + ext)).find((f) => fs.existsSync(path.join(APP_DIR, f)));
   if (!found) throw new Error(`build-main: no src/${dir}/${name}.ts or .js`);
   return found;
 };
 
+/** @satisfies {import('esbuild').BuildOptions} */
 const common = {
   absWorkingDir: APP_DIR,
   bundle: true,
@@ -53,16 +53,19 @@ const main = await esbuild.build({
   entryPoints: {
     'main/index': entry('main', 'index'),
     'main/agent-guard': entry('main', 'agent-guard'),
-    'main/btw-hook': entry('main', 'btw-hook'),
     'main/ide-bridge': entry('main', 'ide-bridge'),
     ...Object.fromEntries(workers.map((w) => [`workers/${w}`, entry('workers', w)])),
   },
   outdir: 'out',
   packages: 'external',
   external: ['electron', 'original-fs'],
+  // Whether the release workflow makes this build (AXIBOARD_RELEASE_BUILD=1): a constant of the bundle, which decides how the app
+  // seals its secrets (src/main/secret-box.ts). The environment of a running app changes nothing.
+  define: { __AXIBOARD_RELEASE_BUILD__: String(process.env.AXIBOARD_RELEASE_BUILD === '1') },
 });
 
 const builtins = new Set(builtinModules.flatMap((m) => [m, `node:${m}`]));
+/** @type {import('esbuild').Plugin} */
 const noNodeBuiltins = {
   name: 'no-node-builtins',
   setup(build) {

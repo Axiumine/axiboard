@@ -31,9 +31,9 @@ const save = (): void => { fireEvent.click(screen.getByText('Save')); };
 describe('the rows', () => {
   test('there is one for each stage, review included, each with its provider on Claude Code', () => {
     setup();
-    for (const stage of ['intake', 'spec', 'build', 'review', 'approve']) {
+    for (const stage of ['intake', 'spec', 'build', 'review', 'approve'] satisfies (keyof typeof STAGE_HELP)[]) {
       expect(provider(stage).value).toBe('claude');
-      expect(document.getElementById(`fx-help-${stage}`)?.textContent).toBe(STAGE_HELP[stage as keyof typeof STAGE_HELP]);
+      expect(document.getElementById(`fx-help-${stage}`)?.textContent).toBe(STAGE_HELP[stage]);
     }
     expect(within(provider('spec')).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });
@@ -60,12 +60,13 @@ describe('the rows', () => {
     expect(options[2]?.title).toMatch(/Allow OpenCode for this project first/);
   });
 
-  test('the build never offers OpenCode, whatever the project agreed to', () => {
+  test('the build offers OpenCode, and says what to know once it is chosen', () => {
     setup();
     const options = within(provider('build')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map(option => option.disabled)).toEqual([false, false, true]);
-    expect(options[2]?.title).toBe('The OpenCode builder is not ready yet');
-    expect(within(provider('review')).getAllByRole<HTMLOptionElement>('option')[2]?.disabled).toBe(false);
+    expect(options.map(option => option.disabled)).toEqual([false, false, false]);
+    expect(screen.queryByText(/A free model does not reach the end of a job/)).toBeNull();
+    fireEvent.change(provider('build'), { target: { value: 'opencode' } });
+    expect(screen.getByText(/A free model does not reach the end of a job/)).toBeInTheDocument();
   });
 
   test('before the computer was read only Claude Code is offered', () => {

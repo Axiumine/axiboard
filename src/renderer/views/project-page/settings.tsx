@@ -15,6 +15,8 @@ import { buildTrackSettingsRow } from './TrackSettingsRow';
 import { own } from './tabs-calls';
 import { maybeMore, more } from './tabs-page';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { textIn } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 
 export { buildCwdField, buildTrackSettingsRow };
 
@@ -23,17 +25,17 @@ export async function chooseProjectIcon(project: ShellProject): Promise<void> {
   const file = await more.pickProjectIconFile();
   if (!file) return;
   let png: string;
-  try { png = await more.makeProjectIcon(file); } catch (err) { alertOnTarget((err as Error).message); return; }
+  try { png = await more.makeProjectIcon(file); } catch (err) { alertOnTarget(textIn(err)); return; }
   await own.saveProjectIcon(project, png);
 }
 
 /** Keep the picture, or with null go back to the initials, and draw the page again. */
 export async function saveProjectIcon(project: ShellProject, png: string | null): Promise<void> {
-  const result = await window.api.setProjectIcon(project.id, png) as { error?: string; project: { icon?: unknown; iconUrl?: unknown } } | undefined;
+  const result = await window.api.setProjectIcon(project.id, png);
   if (result?.error) { alertOnTarget(result.error); return; }
   for (const copy of more.treeCopiesOf(project.id)) {
-    copy.icon = result!.project.icon;
-    copy.iconUrl = result!.project.iconUrl;
+    copy.icon = present(result, 'icon answer').project.icon;
+    copy.iconUrl = present(result, 'icon answer').project.iconUrl;
   }
   shell.renderOverview();
   more.loadProjects();
@@ -46,9 +48,9 @@ export function renderSettings(project: ShellProject, body: HTMLElement): void {
   draws += 1;
   mountIsland(body, <DrawContext.Provider value={draws}><ProjectSettings project={project} /></DrawContext.Provider>, { sync: true });
   // The editor's language servers for this project (project-lsp-settings.js).
-  maybeMore.renderProjectLanguageServers(project, body.querySelector<HTMLElement>('#ws-set-lsp'), body.querySelector<HTMLElement>('#ws-set-lsp-detect'));
+  maybeMore.renderProjectLanguageServers(project, body.querySelector<HTMLElement>('#ws-set-lsp'), body.querySelector<HTMLButtonElement>('#ws-set-lsp-detect'));
 
-  const flash = ui().savedFlash as { id?: string; until: number } | undefined;
+  const flash = ui().savedFlash;
   if (flash && flash.until > Date.now()) {
     const el = flash.id ? body.querySelector<HTMLElement>('#' + CSS.escape(flash.id)) : null;
     if (el) own.showSavedFlash(el, flash.until - Date.now());

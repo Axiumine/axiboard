@@ -13,13 +13,14 @@ import type { GitlabRepository } from '../page-deps';
 import { POLL_MS, PipelinesView } from './PipelinesView';
 import type { PipelinesStore } from './store';
 import { LIST_EVERY_MS } from './store';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let api: Api;
 let store: PipelinesStore;
 beforeEach(() => { api = setUpApi(); store = makeStore(); });
 afterEach(() => { vi.useRealTimers(); tearDownApi(); });
 
-const ctl = { project: { id: 'p1' } } as unknown as GitlabController;
+const ctl = unchecked<GitlabController>({ project: { id: 'p1' } });
 const repo: GitlabRepository = { path: PATH };
 const target = { remote: 'origin', host: 'gitlab.com', path: 'acme/widgets', remotes: [] };
 

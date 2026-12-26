@@ -6,15 +6,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../testing/need-value';
 import { buildMenu, closeContextMenu, closeOnMenu, openContextMenu, placeMenu, showContextMenu } from './context-menu';
 
-const g = globalThis as unknown as { sidebarBridge?: unknown };
-
 beforeEach(() => {
   vi.useFakeTimers();
   document.body.innerHTML = '';
 });
 afterEach(() => {
   closeContextMenu();
-  delete g.sidebarBridge;
+  Reflect.deleteProperty(globalThis, 'sidebarBridge');
   vi.useRealTimers();
 });
 
@@ -150,7 +148,7 @@ describe('placement', () => {
 
   test('a menu of a window whose document has no view is placed by this page\'s window, its submenu too', () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
-    g.sidebarBridge = { activeWindow: () => ({ document: doc }) };
+    Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     const menu = showContextMenu([{ label: 'A', submenu: [{ label: 'B' }] }], { x: 12, y: 13 });
     expect(menu.ownerDocument).toBe(doc);
     expect([menu.style.left, menu.style.top]).toEqual(['12px', '13px']);

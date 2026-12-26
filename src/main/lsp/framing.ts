@@ -44,7 +44,7 @@ export class MessageReader {
 }
 
 /** A message (a JSON string or an object) as the bytes to write to a server. */
-export function encodeMessage(message: string | object): Buffer {
+export function encodeMessage(message: unknown): Buffer {
   const body = Buffer.from(typeof message === 'string' ? message : JSON.stringify(message), 'utf8');
   return Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii'), body]);
 }

@@ -8,6 +8,7 @@ import type { HeadExtra, World } from '../../../../../testing/gitlab-issues-kit'
 import type { IssuesController } from './controller';
 import { IssuePage } from './IssuePage';
 import type { IssueDetail } from './model';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 let ctl: IssuesController;
@@ -21,11 +22,11 @@ function draw(headExtra: HeadExtra | null = {}, detail: Partial<IssueDetail> = {
   if (headExtra) ctxOf(ctl, { head: headExtra, detail });
   else Object.assign(ctl.detailOf(7), detail);
   const view = renderLive(ctl, () => <IssuePage ctl={ctl} repo={{ path: PATH }} target={TARGET} number={7} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, pick, detail: ctl.detailOf(7) };
 }
 
-const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 describe('before the issue is there', () => {
   test('it says it is reading', () => {
@@ -67,7 +68,7 @@ describe('the title', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(detail.editing).toBe('title');
     await flush();
-    const input = pick('input[name="title"]') as HTMLInputElement;
+    const input = unchecked<HTMLInputElement>(pick('input[name="title"]'));
     expect(input.value).toBe('Fix the cart');
     fireEvent.change(input, { target: { value: 'New title' } });
     world.api.editGitlabIssue.mockResolvedValueOnce({ error: 'No' });
@@ -119,7 +120,7 @@ describe('the conversation', () => {
     ctl.bump();
     await flush();
     expect(pick('#iss-timeline-more').textContent).toBe('Loading…');
-    expect((pick('#iss-timeline-more') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(pick('#iss-timeline-more'))).disabled).toBe(true);
   });
 
   test('no Load more at the end of the notes, and a failure to read more is told under them', () => {
@@ -138,7 +139,7 @@ describe('the top of the page', () => {
     detail.loading = true;
     ctl.bump();
     await flush();
-    expect((pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(true);
     fireEvent.click(pick('#iss-back'));
     expect(ctl.data.view).toEqual({ kind: 'list' });
   });

@@ -10,8 +10,10 @@ vi.mock('../files/files-view', () => ({ openDroppedFiles: stubs.openDroppedFiles
 
 import { startSidebarFileDrop } from './files-drop';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
+import { byId } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-const w = window as unknown as { api?: { getPathForFile(file: File): string } };
+const w = unchecked<{ api?: { getPathForFile(file: File): string } }>(window);
 
 let sidebar: HTMLElement;
 
@@ -23,7 +25,7 @@ beforeEach(() => {
   stubs.openDroppedFiles.mockReset();
   setProjectWindowInfo(null);
   document.body.innerHTML = '<div id="sidebar"></div>';
-  sidebar = document.getElementById('sidebar') as HTMLElement;
+  sidebar = byId('sidebar');
   setBox(100, 400);
   w.api = { getPathForFile: (file: File) => `/dropped/${file.name}` };
 });
@@ -34,7 +36,7 @@ afterEach(() => {
 });
 
 function drag(type: string, init: { types?: string[]; y?: number; files?: File[]; target?: EventTarget } = {}): DragEvent {
-  const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+  const event = unchecked<DragEvent>(new Event(type, { bubbles: true, cancelable: true }));
   Object.assign(event, {
     clientY: init.y ?? 0,
     dataTransfer: { types: init.types ?? ['Files'], files: init.files ?? [], dropEffect: 'none' },
@@ -43,7 +45,7 @@ function drag(type: string, init: { types?: string[]; y?: number; files?: File[]
   return event;
 }
 
-const zone = (): HTMLElement => document.getElementById('sidebar-drop-overlay') as HTMLElement;
+const zone = (): HTMLElement => byId('sidebar-drop-overlay');
 const overHalf = (): string | null => zone().querySelector('.is-over')?.getAttribute('data-drop') ?? null;
 
 test('a project window has no drop zone, and neither has a page without a sidebar', () => {
@@ -75,7 +77,7 @@ test('a file dragged over the upper half lights it, over the lower half lights t
   expect(overHalf()).toBe('here');
   const over = drag('dragover', { y: 450 });
   expect(over.defaultPrevented).toBe(true);
-  expect((over.dataTransfer as DataTransfer).dropEffect).toBe('copy');
+  expect((unchecked<DataTransfer>(over.dataTransfer)).dropEffect).toBe('copy');
   expect(overHalf()).toBe('window');
 });
 
@@ -180,7 +182,7 @@ test('a drag that ends elsewhere takes the zone with it: dragend, a window blur,
 test('a drag whose transfer is gone by the time the effect is set is still accepted', () => {
   startSidebarFileDrop();
   let reads = 0;
-  const event = new Event('dragover', { bubbles: true, cancelable: true }) as DragEvent;
+  const event = unchecked<DragEvent>(new Event('dragover', { bubbles: true, cancelable: true }));
   Object.defineProperty(event, 'dataTransfer', { get: () => (reads++ === 0 ? { types: ['Files'], files: [] } : null) });
   Object.defineProperty(event, 'clientY', { value: 150 });
   act(() => { sidebar.dispatchEvent(event); });

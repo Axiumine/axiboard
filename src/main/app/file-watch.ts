@@ -12,6 +12,7 @@
 
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
+import { messageIn } from '../../common/unknown-values';
 
 type Watcher = Pick<FsModule.FSWatcher, 'close' | 'on'>;
 
@@ -101,7 +102,7 @@ class FileWatches {
     try {
       this.attach(resolved, entry);
     } catch (err) {
-      this.get().log.error('Watching a replaced file failed', resolved, (err as Error).message);
+      this.get().log.error('Watching a replaced file failed', resolved, messageIn(err));
     }
   }
 
@@ -125,7 +126,7 @@ class FileWatches {
     deps.emit('file-changed', resolved);
   }
 
-  watch(resolved: string): { ok: boolean; error?: string } {
+  watch(resolved: string): { ok: boolean; error?: unknown } {
     try {
       const entry = this.followed.get(resolved);
       if (entry) {
@@ -139,7 +140,7 @@ class FileWatches {
       this.followed.set(resolved, created);
       return { ok: true };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   }
 

@@ -3,6 +3,8 @@
 // startStatusBar: the bar and the update toast mounted, the resource timer, the activity text, the updater's events, the
 // quota timer and the Claude accounts that make the gauge follow the session in front. The stores are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import type { WindowApi } from '../../../common/ipc/types';
 
 const doubles = vi.hoisted(() => ({
   loadProjects: vi.fn(),
@@ -18,8 +20,14 @@ vi.mock('../../views/task-manager/island', () => ({ processViewerMain: doubles.p
 vi.mock('../../views/commands/CommandPalette', () => ({ commandsMain: doubles.commandsMain }));
 vi.mock('../../views/prompt-improver/PromptImproverMain', () => ({ improverMain: doubles.improverMain }));
 
-type Handler = (...args: never[]) => void;
-let handlers: { status?: Handler; updater?: Handler; harnesses?: Handler; accounts?: Handler } = {};
+type StatusListener = Parameters<WindowApi['onStatusUpdate']>[0];
+type UpdaterListener = Parameters<WindowApi['onUpdaterEvent']>[0];
+type HarnessesListener = Parameters<WindowApi['onHarnessesChanged']>[0];
+type AccountsListener = Parameters<WindowApi['onClaudeAccountsChanged']>[0];
+let handlers: { status?: StatusListener; updater?: UpdaterListener; harnesses?: HarnessesListener; accounts?: AccountsListener } = {};
+const unsubscribe = (): void => {};
+const watchHarnesses = () => vi.fn((handler: HarnessesListener) => { handlers.harnesses = handler; return unsubscribe; });
+const watchAccounts = () => vi.fn((handler: AccountsListener) => { handlers.accounts = handler; return unsubscribe; });
 
 const api = {
   getProcessUsage: vi.fn(),
@@ -28,10 +36,10 @@ const api = {
   getClaudeAccounts: vi.fn(),
   getSidebarCounts: vi.fn(),
   updaterInstall: vi.fn(),
-  onStatusUpdate: vi.fn((handler: Handler) => { handlers.status = handler; }),
-  onUpdaterEvent: vi.fn((handler: Handler) => { handlers.updater = handler; }),
-  onHarnessesChanged: vi.fn((handler: Handler) => { handlers.harnesses = handler; }) as unknown as ((handler: Handler) => void) | undefined,
-  onClaudeAccountsChanged: vi.fn((handler: Handler) => { handlers.accounts = handler; }) as unknown as ((handler: Handler) => void) | undefined,
+  onStatusUpdate: vi.fn((handler: StatusListener) => { handlers.status = handler; return unsubscribe; }),
+  onUpdaterEvent: vi.fn((handler: UpdaterListener) => { handlers.updater = handler; return unsubscribe; }),
+  onHarnessesChanged: watchHarnesses(),
+  onClaudeAccountsChanged: watchAccounts(),
 };
 
 async function load() {
@@ -44,7 +52,7 @@ async function load() {
   return { sb, view, accounts, state };
 }
 
-const accountList = [{ id: '/a1', label: 'one', dir: '/a1' }, { id: '/a2', label: 'two', dir: '/a2' }];
+const accountList = [{ id: '/a1', label: 'one', dir: '/a1', signedIn: true }, { id: '/a2', label: 'two', dir: '/a2', signedIn: true }];
 const oneAccount = { current: '/a1', pending: false, accounts: accountList.slice(0, 1) };
 const listeners: [string, EventListenerOrEventListenerObject][] = [];
 const flush = () => vi.advanceTimersByTimeAsync(0);
@@ -52,7 +60,7 @@ const flush = () => vi.advanceTimersByTimeAsync(0);
 beforeEach(() => {
   vi.useFakeTimers();
   handlers = {};
-  for (const fn of [api.updaterInstall, api.onStatusUpdate, api.onUpdaterEvent, api.onHarnessesChanged, api.onClaudeAccountsChanged]) vi.mocked(fn as () => void).mockClear();
+  for (const fn of [api.updaterInstall, api.onStatusUpdate, api.onUpdaterEvent, api.onHarnessesChanged, api.onClaudeAccountsChanged]) fn.mockClear();
   api.getProcessUsage.mockReset().mockResolvedValue({ owners: [], totalMemBytes: 0, disks: [] });
   api.getUsage.mockReset().mockResolvedValue({ session: 10 });
   api.getCodexUsage.mockReset().mockResolvedValue({});
@@ -65,7 +73,7 @@ beforeEach(() => {
   doubles.processViewerMain.mockReset();
   doubles.commandsMain.mockReset();
   doubles.improverMain.mockReset();
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   document.body.innerHTML = '<div id="status-bar"></div><div id="update-toast" class="hidden"></div>';
 });
 
@@ -75,9 +83,9 @@ afterEach(() => {
   for (const [type, listener] of listeners.splice(0)) document.removeEventListener(type, listener);
   document.body.innerHTML = '';
   localStorage.clear();
-  api.onHarnessesChanged = vi.fn((handler: Handler) => { handlers.harnesses = handler; });
-  api.onClaudeAccountsChanged = vi.fn((handler: Handler) => { handlers.accounts = handler; });
-  delete (window as unknown as { api?: unknown }).api;
+  api.onHarnessesChanged = watchHarnesses();
+  api.onClaudeAccountsChanged = watchAccounts();
+  dropApi();
 });
 
 describe('the bar and the toast', () => {
@@ -98,7 +106,11 @@ describe('the bar and the toast', () => {
   it('report a missing Task Manager as a call of an undefined name', async () => {
     const { sb } = await load();
     const errors: string[] = [];
-    const onError = (event: ErrorEvent): void => { errors.push((event.error as Error).message); event.preventDefault(); };
+    const onError = (event: ErrorEvent): void => {
+      const failure: unknown = Reflect.get(event, 'error');
+      errors.push(failure instanceof Error ? failure.message : String(failure));
+      event.preventDefault();
+    };
     window.addEventListener('error', onError);
     sb.startStatusBar();
     document.getElementById('status-bar-resources')?.click();
@@ -183,8 +195,8 @@ describe('the timers', () => {
 
   it('start on a desktop that has no such event', async () => {
     const { sb } = await load();
-    api.onHarnessesChanged = undefined;
-    api.onClaudeAccountsChanged = undefined;
+    Reflect.deleteProperty(api, 'onHarnessesChanged');
+    Reflect.deleteProperty(api, 'onClaudeAccountsChanged');
     expect(() => sb.startStatusBar()).not.toThrow();
     expect(handlers.harnesses).toBeUndefined();
     expect(handlers.accounts).toBeUndefined();
@@ -195,20 +207,20 @@ describe('the activity text', () => {
   it('shows what main says, and takes it away after a done message, or at once for an empty one', async () => {
     const { sb, view } = await load();
     sb.startStatusBar();
-    handlers.status?.('Indexing' as never, undefined as never);
+    handlers.status?.('Indexing', undefined);
     expect(view.statusBarView.get().activity).toEqual({ text: 'Indexing', className: '' });
     await vi.advanceTimersByTimeAsync(10000);
     expect(view.statusBarView.get().activity.text).toBe('Indexing');
 
-    handlers.status?.('Indexed' as never, 'done' as never);
+    handlers.status?.('Indexed', 'done');
     expect(view.statusBarView.get().activity).toEqual({ text: 'Indexed', className: 'status-done' });
     await vi.advanceTimersByTimeAsync(2999);
     expect(view.statusBarView.get().activity.text).toBe('Indexed');
     await vi.advanceTimersByTimeAsync(1);
     expect(view.statusBarView.get().activity).toEqual({ text: '', className: '' });
 
-    handlers.status?.('Again' as never, 'done' as never);
-    handlers.status?.('' as never, undefined as never);
+    handlers.status?.('Again', 'done');
+    handlers.status?.('', undefined);
     expect(view.statusBarView.get().activity.text).toBe('');
     await vi.advanceTimersByTimeAsync(0);
     expect(view.statusBarView.get().activity).toEqual({ text: '', className: '' });
@@ -238,7 +250,7 @@ describe('the Claude accounts', () => {
     const { accounts, state } = await started();
     state.app.activeSessionId = 's1';
     api.getClaudeAccounts.mockResolvedValue({ current: '/a2', pending: false, accounts: accountList });
-    accounts.claudeAccounts.set(accountList as never);
+    accounts.claudeAccounts.set(accountList);
     await flush();
     expect(api.getClaudeAccounts).toHaveBeenCalledWith('s1');
     expect(api.getUsage).toHaveBeenCalledWith('/a2');
@@ -247,10 +259,10 @@ describe('the Claude accounts', () => {
 
   it('leave the gauge alone while the accounts stay several', async () => {
     const { accounts } = await started();
-    accounts.claudeAccounts.set(accountList as never);
+    accounts.claudeAccounts.set(accountList);
     await flush();
     api.getUsage.mockClear();
-    accounts.claudeAccounts.set([...accountList, { id: '/a3', label: 'three', dir: '/a3' }] as never);
+    accounts.claudeAccounts.set([...accountList, { id: '/a3', label: 'three', dir: '/a3', signedIn: true }]);
     await flush();
     expect(api.getUsage).not.toHaveBeenCalled();
   });
@@ -261,17 +273,17 @@ describe('the Claude accounts', () => {
     loaded.sb.startStatusBar();
     await flush();
     api.getUsage.mockClear();
-    loaded.accounts.claudeAccounts.set(accountList as never);
+    loaded.accounts.claudeAccounts.set(accountList);
     await flush();
     expect(api.getUsage).not.toHaveBeenCalled();
   });
 
   it('are read again when main says the list changed, or says a session got its account while there is one account', async () => {
     const { accounts } = await started();
-    handlers.accounts?.(null as never);
+    handlers.accounts?.(null);
     await flush();
     expect(api.getClaudeAccounts).toHaveBeenCalledTimes(1);
-    handlers.accounts?.('s1' as never);
+    handlers.accounts?.('s1');
     await flush();
     expect(api.getClaudeAccounts).toHaveBeenCalledTimes(2);
     expect(api.getUsage).not.toHaveBeenCalled();
@@ -280,15 +292,15 @@ describe('the Claude accounts', () => {
 
   it('follow the account of the session in front when main says it got one, with several accounts', async () => {
     const { accounts, state } = await started();
-    accounts.claudeAccounts.set(accountList as never);
+    accounts.claudeAccounts.set(accountList);
     await flush();
     api.getClaudeAccounts.mockClear();
     api.getUsage.mockClear();
     state.app.activeSessionId = 's1';
-    handlers.accounts?.('other' as never);
+    handlers.accounts?.('other');
     await flush();
     expect(api.getUsage).not.toHaveBeenCalled();
-    handlers.accounts?.('s1' as never);
+    handlers.accounts?.('s1');
     await flush();
     expect(api.getUsage).toHaveBeenCalledTimes(1);
   });
@@ -298,12 +310,31 @@ describe('the Claude accounts', () => {
     accounts.sessionInFront.set('s1');
     await flush();
     expect(api.getUsage).not.toHaveBeenCalled();
-    accounts.claudeAccounts.set(accountList as never);
+    accounts.claudeAccounts.set(accountList);
     await flush();
     api.getUsage.mockClear();
     accounts.sessionInFront.set('s2');
     await flush();
     expect(api.getUsage).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the limits the gauge read', () => {
+  it('reach the offer, also when there is nothing to show', async () => {
+    const full = { limits: [{ kind: 'session', percent: 100 }] };
+    api.getUsage.mockResolvedValue(full);
+    api.getCodexUsage.mockResolvedValue({ limitReached: true });
+    const { sb } = await load();
+    const { limitsReached } = await import('./limit-offer');
+    await sb.refreshQuotaGauge();
+    expect(limitsReached.get()).toEqual({ claude: true, codex: true });
+    // Only Claude is read again when another session comes to the front: Codex's limit stays.
+    api.getUsage.mockResolvedValue({});
+    await sb.refreshQuotaGauge({ sessionOnly: true });
+    expect(limitsReached.get()).toEqual({ claude: false, codex: true });
+    api.getCodexUsage.mockRejectedValue(new Error('signed out'));
+    await sb.refreshQuotaGauge();
+    expect(limitsReached.get()).toEqual({ claude: false, codex: false });
   });
 });
 

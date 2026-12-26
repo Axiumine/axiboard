@@ -83,7 +83,11 @@ describe('the budget', () => {
       expect(budget.active()).toEqual([]);
       vi.advanceTimersByTime(5000);
       expect(budget.active()).toEqual(['a']);
+      // Unregistered while waiting to retry: the default clearTimer takes the timer away.
+      need(addon.lossHandlers.at(0), 'handler')();
+      expect(vi.getTimerCount()).toBe(1);
       budget.unregister('a');
+      expect(vi.getTimerCount()).toBe(0);
       expect(addon.disposed).toBe(1);
       expect(warn).not.toHaveBeenCalled();
       warn.mockRestore();

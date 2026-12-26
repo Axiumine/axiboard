@@ -13,12 +13,14 @@ import { flush, makeCtl, menuOf, menuText, setUpWorld, tearDownWorld } from '../
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import type { MrsController } from './controller';
 import { openFilter } from './filter-menus';
+import { unchecked } from '../../../../../testing/stand-in';
+import type { MockInstance } from 'vitest';
 
 const menuMock = vi.mocked(showContextMenu);
 
 let world: World;
 let ctl: MrsController;
-let setFilters: ReturnType<typeof vi.spyOn>;
+let setFilters: MockInstance<MrsController['setFilters']>;
 beforeEach(() => {
   world = setUpWorld();
   vi.mocked(showContextMenu).mockReset();
@@ -154,7 +156,7 @@ describe('labels', () => {
   test('open the popover with the ones named ticked; closing it sets them', () => {
     ctl.data.filters.labels = ['bug'];
     openFilter(ctl, 'labels', anchor());
-    const options = vi.mocked(openPrSidePicker).mock.lastCall?.[0] as SidePickerOptions;
+    const options = unchecked<SidePickerOptions>(vi.mocked(openPrSidePicker).mock.lastCall?.[0]);
     expect([...options.current.keys()]).toEqual(['bug']);
     options.onClose(new Set(['bug']));
     expect(setFilters).toHaveBeenCalledWith({ labels: ['bug'] });

@@ -9,15 +9,21 @@
 //
 //   node scripts/css-vars/verify.mjs [--base <sha>]
 
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join, relative } from 'node:path';
 import { AppThemes, DESKTOP, LEGACY, MANIFEST, PALETTE_CSS, SHEETS, read, readPalette, substitute } from './lib.mjs';
 
-/** Mismatches of every converted sheet under every theme ([] when all is well). */
+/**
+ * Mismatches of every converted sheet under every theme ([] when all is well).
+ * @param {{ base?: string | null }} [options]
+ */
 export function verify({ base = null } = {}) {
   const palette = readPalette(read(PALETTE_CSS));
+  /** @type {{ variables: Record<string, import('./lib.mjs').SheetSlot> }} */
   const { variables } = JSON.parse(read(MANIFEST));
   const themes = [null, ...AppThemes.listAppThemes().map((t) => AppThemes.getAppTheme(t.id))];
+  /** @type {string[]} */
   const problems = [];
   for (const sheet of SHEETS) {
     const path = join(LEGACY, sheet);
@@ -35,6 +41,7 @@ export function verify({ base = null } = {}) {
       const values = { ...palette };
       for (const line of lines) {
         const m = /^(--axc-[a-z0-9-]+): (.*);$/.exec(line);
+        assert(m);
         values[m[1]] = m[2];
       }
       const painted = substitute(converted, values);

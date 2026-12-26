@@ -16,17 +16,15 @@ import { createRequire } from 'node:module';
 import * as React from 'react';
 import { SCENARIOS } from '../../../../testing/golden/r9/knowledge.fixtures';
 import { TIME, beforeScripts, createAnswers, createDriver, pageHtml, results } from '../../../../testing/golden/r9/knowledge.page';
-import type { GoldenEnv } from '../../../../testing/golden/r9/knowledge.page';
+import { golden } from '../../../../testing/golden-api';
 import { installKnowledgeIsland } from './island';
 import { installKnowledgeIsland as publishKnowledgeNames } from '../../../../testing/page-names/views/knowledge/island';
 import { knLensReset } from './lens';
-import { knSideCache } from './links';
 import { pageDeps } from './page-deps';
 import { clearKnowledgeViews } from './registry';
 import * as state from './state';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const { bindPageDeps } = require('../../../../testing/page-deps.js') as { bindPageDeps(deps: object, source?: () => unknown): () => void };
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r9/__goldens__');
 const skip = !!golden.missingDeps();
@@ -37,7 +35,6 @@ describe('node knowledge tab, React against the legacy goldens', () => {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       state.knowledgeTabs.clear();
       clearKnowledgeViews();
-      knSideCache.clear();
       knLensReset();
       const answers = createAnswers();
       const page = await golden.loadLegacy({
@@ -47,13 +44,12 @@ describe('node knowledge tab, React against the legacy goldens', () => {
         beforeScripts,
       });
       const env = await golden.renderReact(React.createElement(React.Fragment), { env: page, lexical: true });
-      const win = env.window as unknown as Record<string, unknown>;
       // The tab asks the page through page-deps.ts: the scenario's window is the page (its functions, and the
       // lexical projectViewer and projectEditors of projects-view.js and project-files-view.js the driver sets on it).
-      const unbind = bindPageDeps(pageDeps, () => win);
+      const unbind = bindPageDeps(pageDeps, () => env.window);
       installKnowledgeIsland();
       publishKnowledgeNames();
-      const { driver, steps } = createDriver(env as GoldenEnv, scenario.variant ?? 'full', answers);
+      const { driver, steps } = createDriver(env, scenario.variant ?? 'full', answers);
       await scenario.run(driver);
       await golden.settle();
       driver.snap('end');

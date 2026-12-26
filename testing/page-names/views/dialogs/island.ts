@@ -8,8 +8,9 @@ import { showAddProjectDialog, showNewSessionDialog, showResumeSessionDialog } f
 import { showNewSessionPopover } from '../../../../src/renderer/views/dialogs/new-session-popover';
 import { forkSession, launchTerminalSession, resolveDefaultSessionOptions, runtimeLabel } from '../../../../src/renderer/views/dialogs/session-launch';
 import { publishOpenRawTerminalSession } from './session-launch';
+import { pageWindow } from '../../publish';
 
-export function installDialogs(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installDialogs(target: Record<string, unknown> = pageWindow()): void {
   // SessionConfigForm = { mount }: what the schedule dialog's world stubs.
   target.SessionConfigForm = { mount: mountSessionConfigForm };
   target.resolveDefaultSessionOptions = resolveDefaultSessionOptions;

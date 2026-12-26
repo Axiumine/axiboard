@@ -15,6 +15,7 @@ import { humanMove, missingItem } from './engine-actions';
 import type { EngineCtx } from './engine-core';
 import { messageOf } from './engine-core';
 import { mergedCount } from './engine-report';
+import { isList } from '../../common/unknown-values';
 
 const ASK_TIMEOUT_MS = 5 * 60 * 1000;
 const JOBS_SHOWN = 30;
@@ -162,7 +163,7 @@ function jobRequest(ctx: EngineCtx, projectId: string, raw: Dict): Offer {
 }
 
 async function enqueueRequest(ctx: EngineCtx, projectId: string, raw: Dict): Promise<Offer> {
-  const keys = Array.isArray(raw.keys) ? raw.keys : [];
+  const keys = isList(raw.keys) ? raw.keys : [];
   if (keys.length === 0 || !keys.every((key): key is string => typeof key === 'string' && key !== '')) {
     return { error: 'There is no work item to queue.' };
   }

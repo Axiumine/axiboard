@@ -5,6 +5,7 @@
 // "What needs doing?" field of a new todo.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const h = vi.hoisted(() => ({
   alerts: [] as unknown[],
@@ -22,19 +23,19 @@ import { EditableText, TodoInput, editItemInline } from './InlineEdit';
 import type { PlanItem } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { must, pick, pickOf } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha' });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-type Api = { editPlanItem: ReturnType<typeof vi.fn> };
-let api: Api;
+let api: { editPlanItem: Mock };
 beforeEach(() => {
   h.alerts = [];
   h.changePlan.mockReset();
   api = { editPlanItem: vi.fn() };
-  (window as unknown as { api: Api }).api = api;
+  window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { delete (window as unknown as { api?: Api }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 function open(item: PlanItem, afterSave?: () => unknown): { view: ReturnType<typeof render>; field(): HTMLInputElement } {
   const view = render(<div id="row"><EditableText project={project} kind="todos" item={item} {...(afterSave ? { afterSave } : {})} /></div>);
@@ -200,7 +201,7 @@ describe('EditableText', () => {
 
 describe('TodoInput', () => {
   test('Enter on a text submits it, disables the field until released; an empty text and other keys do nothing', () => {
-    const submit = vi.fn();
+    const submit = vi.fn<(text: string, release: () => void) => void>();
     const cancel = vi.fn();
     const view = render(<TodoInput onSubmit={submit} onCancel={cancel} />);
     const input = pickOf(view.container, 'input', HTMLInputElement);
@@ -213,7 +214,7 @@ describe('TodoInput', () => {
     expect(submit).toHaveBeenCalledTimes(1);
     expect(must(submit.mock.calls.at(0))[0]).toBe('Ship it');
     expect(input.disabled).toBe(true);
-    act(() => { (must(submit.mock.calls.at(0))[1] as () => void)(); });
+    act(() => { must(submit.mock.calls.at(0))[1](); });
     expect(input.disabled).toBe(false);
     expect(cancel).not.toHaveBeenCalled();
   });

@@ -7,6 +7,7 @@ import { makeCtl, setUpWorld, tearDownWorld, PATH } from '../../../../testing/is
 import { FilterBar } from './FilterBar';
 import { openFilter } from './filters';
 import type { IssuesRepoData } from './model';
+import { instance, must } from '../../../../testing/must';
 
 vi.mock('./filters', async importOriginal => ({ ...await importOriginal<typeof import('./filters')>(), openFilter: vi.fn() }));
 
@@ -20,8 +21,8 @@ function draw(extra: Partial<IssuesRepoData> = {}) {
   const rig = makeCtl({ openCount: 3, closedCount: 5, ...extra });
   const setQuery = vi.spyOn(rig.ctl, 'setQuery').mockImplementation(() => {});
   const view = render(<FilterBar ctl={rig.ctl} path={PATH} data={rig.data} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
-  return { ...view, ...rig, pick, setQuery, search: pick('#iss-search') as HTMLInputElement };
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
+  return { ...view, ...rig, pick, setQuery, search: instance(pick('#iss-search'), HTMLInputElement) };
 }
 
 describe('the search box', () => {
@@ -47,9 +48,9 @@ describe('the search box', () => {
 
   test('a query that a menu changed puts its text in the box', () => {
     const { container, rerender, ctl, data } = draw({ query: 'is:open' });
-    (container.querySelector('#iss-search') as HTMLInputElement).value = 'typed over';
+    must(container.querySelector<HTMLInputElement>('#iss-search')).value = 'typed over';
     rerender(<FilterBar ctl={ctl} path={PATH} data={{ ...data, query: 'is:open label:bug' }} />);
-    expect((container.querySelector('#iss-search') as HTMLInputElement).value).toBe('is:open label:bug');
+    expect(must(container.querySelector<HTMLInputElement>('#iss-search')).value).toBe('is:open label:bug');
   });
 });
 

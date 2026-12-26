@@ -35,3 +35,21 @@ test('a session whose subagent works says so, and an exited one never does', () 
   assert.equal(a.subagents, true);
   assert.equal(b.subagents, false);
 });
+
+test('the tokens in a session\'s context go with it while they are known', () => {
+  const [known, unknown] = sessionStates(new Map([['a', { _context: { tokens: 5, window: null } }], ['b', { _context: undefined }]]));
+  assert.deepEqual(known.context, { tokens: 5, window: null });
+  assert.equal('context' in unknown, false);
+});
+
+test('a session at work that has gone quiet says since when', () => {
+  const [quiet, moving] = sessionStates(new Map([['a', { _quiet: { workingSince: 1, since: 5 } }], ['b', {}]]));
+  assert.deepEqual(quiet.quiet, { workingSince: 1, since: 5 });
+  assert.equal('quiet' in moving, false);
+});
+
+test('an attention for a question of Axiboard\'s says that it is one', () => {
+  const [asking, other] = sessionStates(new Map([['a', { _confirming: true }], ['b', { _needsAttention: true }]]));
+  assert.deepEqual([asking.attention, asking.confirming], [true, true]);
+  assert.equal('confirming' in other, false);
+});

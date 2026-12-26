@@ -3,6 +3,9 @@
 // The project lists of the sidebar: dedup across the caches, the raw terminals saved in the local storage, loadProjects
 // and the pending sessions it re-injects. Collaborators are doubles; state is the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, callsOf } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   persistTerminalSession: vi.fn(),
@@ -13,7 +16,7 @@ const doubles = vi.hoisted(() => ({
   refreshSidebar: vi.fn(),
   renderDefaultStatus: vi.fn(),
   openRawTerminalSession: vi.fn(),
-  injectPendingIntoTree: vi.fn(),
+  injectPendingIntoTree: vi.fn<(session: AppSession) => void>(),
   dedupTree: vi.fn(),
   treeTaskPaths: vi.fn(),
 }));
@@ -28,12 +31,10 @@ vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions }))
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('./status-bar', () => ({ renderDefaultStatus: doubles.renderDefaultStatus }));
 vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: doubles.openRawTerminalSession }));
-vi.mock('../../views/projects/helpers-island', () => ({
-  projectHelpers: () => ({
-    injectPendingIntoTree: doubles.injectPendingIntoTree,
-    dedupTree: doubles.dedupTree,
-    treeTaskPaths: doubles.treeTaskPaths,
-  }),
+vi.mock('../../views/projects/project-trees', () => ({
+  injectPendingIntoTree: doubles.injectPendingIntoTree,
+  dedupTree: doubles.dedupTree,
+  treeTaskPaths: doubles.treeTaskPaths,
 }));
 
 import * as projects from './projects';
@@ -59,7 +60,7 @@ beforeEach(() => {
   api.getProjects.mockResolvedValue([]);
   api.getProjectTree.mockResolvedValue({ projects: [] });
   api.getActiveTerminals.mockResolvedValue([]);
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');
     node.id = id;
@@ -74,7 +75,7 @@ afterEach(() => {
   openSessions.clear();
   pendingSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('dedup', () => {
@@ -129,11 +130,11 @@ describe('the saved raw terminals', () => {
     const closed = session('t2', { projectPath: '/p' });
     const mapped = session('t3', { projectPath: '/p', fromMap: true });
     sessionMap().set('t3', mapped);
-    openSessions.set('t1', {} as never);
+    openSessions.set('t1', terminalEntry());
     doubles.persistedTerminalSessions.mockReturnValue([open, closed, session('t3')]);
     doubles.openRawTerminalSession.mockResolvedValue(undefined);
     await projects.restorePersistedTerminalProcesses();
-    expect(doubles.openRawTerminalSession.mock.calls).toEqual([[closed, { show: false }], [mapped, { show: false }]]);
+    expect(callsOf(doubles.openRawTerminalSession)).toEqual([[closed, { show: false }], [mapped, { show: false }]]);
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
   });
 
@@ -144,7 +145,7 @@ describe('the saved raw terminals', () => {
     doubles.persistedTerminalSessions.mockReturnValue([first, second]);
     doubles.openRawTerminalSession.mockRejectedValueOnce(new Error('no pty')).mockResolvedValue(undefined);
     await expect(projects.restorePersistedTerminalProcesses()).resolves.toBeUndefined();
-    expect(doubles.openRawTerminalSession.mock.calls).toEqual([[first, { show: false }], [second, { show: false }]]);
+    expect(callsOf(doubles.openRawTerminalSession)).toEqual([[first, { show: false }], [second, { show: false }]]);
     expect(consoleError).toHaveBeenCalledWith('[page] step (restore terminal t1)', expect.objectContaining({ message: 'no pty' }));
     expect(doubles.pollActiveSessions).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
@@ -158,7 +159,7 @@ describe('the saved raw terminals', () => {
 });
 
 describe('loadProjects', () => {
-  const status = () => document.getElementById('loading-status') as HTMLElement;
+  const status = () => byId('loading-status');
 
   it('says it is loading while the caches are empty, fills every cache and draws the sidebar', async () => {
     const real = session('a');
@@ -219,7 +220,7 @@ describe('loadProjects', () => {
     expect(known?.sessions.filter(s => s.sessionId === 'wait')).toHaveLength(1);
     expect(app.cachedAllProjects.find(p => p.projectPath === '/known')?.sessions.map(s => s.sessionId)).toEqual(['wait', 'x']);
     expect(app.cachedAllProjects.find(p => p.projectPath === '/lonely')).toMatchObject({ folder: 'l', sessions: [lonely] });
-    expect(doubles.injectPendingIntoTree.mock.calls.map(call => (call[0] as AppSession).sessionId)).toEqual(['wait', 'lonely']);
+    expect(doubles.injectPendingIntoTree.mock.calls.map(call => call[0].sessionId)).toEqual(['wait', 'lonely']);
   });
 
   it('adopts the plain terminals main runs: the ones it knows a row of, not the ones already tracked', async () => {

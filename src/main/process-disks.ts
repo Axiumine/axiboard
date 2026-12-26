@@ -7,6 +7,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fieldsOf } from '../common/unknown-values';
 
 /** One disk, as the Task Manager shows it. */
 export interface Disk {
@@ -31,7 +32,7 @@ interface DiskTools {
   /** What the program printed, or a rejection that may carry what it printed before it failed. */
   exec: (file: string, args: string[], options?: { env?: NodeJS.ProcessEnv }) => Promise<string>;
   env: NodeJS.ProcessEnv;
-  parseDf: (stdout: string) => DfRow[];
+  parseDf: (stdout: unknown) => DfRow[];
   parseMountFlags: (stdout: string) => Map<string, string[]>;
   macDisks: (rows: DfRow[], flags: Map<string, string[]>, rootName: string) => Disk[];
   parseWindowsDisks: (stdout: string, homeDrive: string) => Disk[];
@@ -60,8 +61,8 @@ async function windowsDiskList({ exec, parseWindowsDisks }: DiskTools, home: str
 
 /** The filesystems that hold `wanted`, each once, the first marked primary. */
 async function linuxDiskList({ exec, env, parseDf }: DiskTools, wanted: string[]): Promise<Disk[]> {
-  let stdout: string;
-  try { stdout = await exec('df', ['-kP', '--', ...wanted], { env }); } catch (err) { stdout = (err as { stdout?: string } | null)?.stdout || ''; }
+  let stdout: unknown;
+  try { stdout = await exec('df', ['-kP', '--', ...wanted], { env }); } catch (err) { stdout = fieldsOf(err).stdout; }
   const seen = new Set<string>();
   const list: Disk[] = [];
   parseDf(stdout).forEach((row, i) => {

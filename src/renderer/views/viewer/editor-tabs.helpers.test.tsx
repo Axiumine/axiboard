@@ -10,6 +10,7 @@ import {
   announceEditorTabs, editorFileName, editorPinnedFirst, editorProjectName, editorProjectRoot, editorRelativePath, editorTabLabels,
   editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
 } from './editor-tabs';
+import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => { app.cachedProjectTreeAll = { projects: [] }; });
@@ -67,11 +68,11 @@ describe('editorRelativePath', () => {
 
 describe('editorProjectRoot', () => {
   test('is the deepest folder of a project that holds the file, with its project', () => {
-    app.cachedProjectTreeAll = { projects: [
+    Object.assign(app, { cachedProjectTreeAll: { projects: [
       { id: 'p1', name: 'One', root: '/work/one', folders: [{ path: '/work/one/deep' }, null, { path: undefined }] },
       { id: 'p2', name: 'Two', root: '/work' },
       { id: 'p3', name: 'Three', folders: [{ path: '/elsewhere' }] },
-    ] };
+    ] } });
     expect(editorProjectRoot('/work/one/deep/a.ts')).toEqual({ root: '/work/one/deep', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/one/a.ts')).toEqual({ root: '/work/one', projectId: 'p1', name: 'One' });
     expect(editorProjectRoot('/work/other/a.ts')).toEqual({ root: '/work', projectId: 'p2', name: 'Two' });
@@ -82,9 +83,9 @@ describe('editorProjectRoot', () => {
   });
 
   test('is null for a window without a project tree', () => {
-    app.cachedProjectTreeAll = null as never;
+    app.cachedProjectTreeAll = unchecked(null);
     expect(editorProjectRoot('/work/a.ts')).toBeNull();
-    app.cachedProjectTreeAll = {} as never;
+    app.cachedProjectTreeAll = unchecked({});
     expect(editorProjectRoot('/work/a.ts')).toBeNull();
   });
 });

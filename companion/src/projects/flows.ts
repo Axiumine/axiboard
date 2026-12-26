@@ -48,6 +48,31 @@ async function runningWork(project: Project): Promise<RunningWork> {
   return { sessions, tasks: lists.flat() };
 }
 
+/** "Stop all": every running session and task of a project, after saying what that is. */
+export async function stopAllInProject(project: Project): Promise<void> {
+  const running = await runningWork(project);
+  const count = (n: number, word: string) => (n ? [`${n} ${word}${n === 1 ? '' : 's'}`] : []);
+  const busy = running.sessions.filter((s) => s.busy).length;
+  const parts = [...count(running.sessions.length, 'session'), ...count(running.tasks.length, 'task'), ...(busy ? [`${busy} working`] : [])];
+  if (!parts.length) {
+    Alert.alert('Stop all', `Nothing is running in ${project.name}.`);
+    return;
+  }
+  Alert.alert(`Stop all in ${project.name}?`, parts.join(', '), [
+    { text: 'Cancel', style: 'cancel' },
+    {
+      text: 'Stop all', style: 'destructive',
+      onPress: () => {
+        attempt('stop everything', async () => {
+          for (const session of running.sessions) await request('stop-session', [session.sessionId]);
+          for (const task of running.tasks) await request('stop-task', [task.projectPath, task.label]);
+          useConnection.getState().refreshLive();
+        });
+      },
+    },
+  ]);
+}
+
 /** The project's worktrees, each marked dirty when git reports uncommitted changes right now. */
 async function worktreesWithState(project: Project): Promise<DoneWorktree[]> {
   const worktrees = project.folders.filter((f) => f.mode === 'worktree');

@@ -7,40 +7,45 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('archivedCounts', 'cachedAllProjects', 'cachedProjectTreeAll', 'cachedProjects', 'currentLaunchIndex', 'fileContent', 'isPathInside', 'launchGroupOf', 'pathBasename', 'projectForSession', 'projectSessionsAll', 'projectsUi', 'searchExcluded', 'searchMatchIds', 'sessionEventTime', 'sessionMaxAgeDays', 'sessionState', 'showArchived', 'trackColors') };
+  return { env: spyBag('archivedCounts', 'cachedAllProjects', 'cachedProjectTreeAll', 'cachedProjects', 'currentLaunchIndex', 'fileContent', 'groupState', 'isPathInside', 'launchGroupOf', 'pathBasename', 'projectForSession', 'projectSessionsAll', 'projectsUi', 'searchExcluded', 'searchMatchIds', 'sessionEventTime', 'sessionMaxAgeDays', 'sessionState', 'showArchived', 'trackColors') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env }));
 
 import {
-  groupSessions, otherFolderOpen, otherSessionsOpen, paneGroupMode, projectDrawerOpen, projectDrawerStats, projectSearchMatches,
+  LATER_FOLDER, groupSessions, otherFolderOpen, otherSessionsOpen, paneGroupMode, projectDrawerOpen, projectDrawerStats, projectSearchMatches,
   sessionsWithoutProject, startOfDay, timeBucket, trackCwdLabel,
 } from './drawers-model';
+import { sessionsLater } from '../../state/session-later';
+import { sessionPullRequests } from '../../state/session-pull-requests';
+import type { SessionFolder } from './list-env';
 import type { PProject, PSession, PTrack } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const { env } = bags;
 const DAY = 86_400_000;
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
 const session = (sessionId: string, t = 0, extra: Record<string, unknown> = {}): PSession => ({ sessionId, t, ...extra });
 const ids = (sessions: PSession[]): string[] => sessions.map(s => s.sessionId);
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', root: '/demo/p', sessions: [], tracks: [], ...extra }) as unknown as PProject;
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', root: '/demo/p', sessions: [], tracks: [], ...extra });
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  env.searchMatchIds = null as never;
-  env.showArchived = false as never;
-  env.projectsUi = { searchDrawerOverride: new Map(), expandedProjects: {}, otherOpen: false, otherFolders: {}, groupMode: 'time' } as never;
+  Object.assign(env, { searchMatchIds: null });
+  Object.assign(env, { showArchived: false });
+  Object.assign(env, { projectsUi: { searchDrawerOverride: new Map<string, boolean>(), expandedProjects: {}, otherOpen: false, otherFolders: {}, groupMode: 'time' } });
   env.sessionEventTime.mockImplementation((s: { t: number } | undefined) => s?.t ?? 0);
   env.projectSessionsAll.mockImplementation((p: { sessions: PSession[] }) => p.sessions);
   env.projectForSession.mockReturnValue(null);
   env.sessionState.mockReturnValue('');
   env.trackColors.mockReturnValue({ fg: 'red' });
-  env.searchExcluded = { sessions: new Set(), projects: new Set() } as never;
+  Object.assign(env, { searchExcluded: { sessions: new Set(), projects: new Set() } });
 });
 
 afterEach(() => {
+  sessionsLater.set({ isOn: false, bySession: {} });
   vi.useRealTimers();
 });
 
@@ -50,19 +55,19 @@ describe('projectSearchMatches', () => {
   });
 
   test('is the matching sessions of the project, from its full copy in the tree, the newest first', () => {
-    env.searchMatchIds = new Set(['a', 'c']) as never;
-    env.cachedProjectTreeAll = { projects: [project({ sessions: [session('a', 1), session('b', 9), session('c', 5)] })] } as never;
+    Object.assign(env, { searchMatchIds: new Set(['a', 'c']) });
+    Object.assign(env, { cachedProjectTreeAll: { projects: [project({ sessions: [session('a', 1), session('b', 9), session('c', 5)] })] } });
     expect(ids(projectSearchMatches(project()))).toEqual(['c', 'a']);
   });
 
   test('falls back to the project itself when the full tree has no copy of it, or no tree at all', () => {
-    env.searchMatchIds = new Set(['a']) as never;
+    Object.assign(env, { searchMatchIds: new Set(['a']) });
     const mine = project({ sessions: [session('a', 1)] });
-    env.cachedProjectTreeAll = { projects: [project({ id: 'other' })] } as never;
+    Object.assign(env, { cachedProjectTreeAll: { projects: [project({ id: 'other' })] } });
     expect(ids(projectSearchMatches(mine))).toEqual(['a']);
-    env.cachedProjectTreeAll = {} as never;
+    Object.assign(env, { cachedProjectTreeAll: {} });
     expect(ids(projectSearchMatches(mine))).toEqual(['a']);
-    env.cachedProjectTreeAll = null as never;
+    Object.assign(env, { cachedProjectTreeAll: null });
     expect(ids(projectSearchMatches(mine))).toEqual(['a']);
   });
 });
@@ -70,11 +75,11 @@ describe('projectSearchMatches', () => {
 describe('projectDrawerOpen and projectDrawerStats', () => {
   test('a drawer is open by its chevron, and during a search only by an override of that search', () => {
     expect(projectDrawerOpen(project())).toBe(false);
-    (env.projectsUi as unknown as { expandedProjects: Record<string, boolean> }).expandedProjects.p1 = true;
+    (unchecked<{ expandedProjects: Record<string, boolean> }>(env.projectsUi)).expandedProjects.p1 = true;
     expect(projectDrawerOpen(project())).toBe(true);
-    env.searchMatchIds = new Set() as never;
+    Object.assign(env, { searchMatchIds: new Set() });
     expect(projectDrawerOpen(project())).toBe(false);
-    (env.projectsUi as unknown as { searchDrawerOverride: Map<string, boolean> }).searchDrawerOverride.set('p1', true);
+    (unchecked<{ searchDrawerOverride: Map<string, boolean> }>(env.projectsUi)).searchDrawerOverride.set('p1', true);
     expect(projectDrawerOpen(project())).toBe(true);
   });
 
@@ -93,27 +98,35 @@ describe('sessionsWithoutProject', () => {
   const folder = (projectPath: string, sessions?: PSession[]): { projectPath: string; sessions?: PSession[] } => (sessions === undefined ? { projectPath } : { projectPath, sessions });
 
   test('lists each folder with the sessions no project claims, the folder of the newest session first', () => {
-    env.cachedProjects = [folder('/a', [session('a1', 1), session('a2', 2)]), folder('/b', [session('b1', 9)]), folder('/c', [session('c1', 5)]), folder('/d'), folder('/e', [])] as never;
+    Object.assign(env, { cachedProjects: [folder('/a', [session('a1', 1), session('a2', 2)]), folder('/b', [session('b1', 9)]), folder('/c', [session('c1', 5)]), folder('/d'), folder('/e', [])] });
     env.projectForSession.mockImplementation((s: { sessionId: string }) => (s.sessionId === 'c1' ? { project: {} } : null));
     const groups = sessionsWithoutProject();
     expect(groups.map(g => g.folder.projectPath)).toEqual(['/b', '/a']);
     expect(ids(must(groups[1]).sessions)).toEqual(['a2', 'a1']);
   });
 
+  test('those set aside leave their folders for a last list, the first to come back first; a search finds them where they are', () => {
+    Object.assign(env, { cachedProjects: [folder('/a', [session('a1', 1), session('a2', 2)]), folder('/b', [session('b1', 9)])] });
+    sessionsLater.set({ isOn: true, bySession: { a2: { until: '2027-01-06T09:00:00.000Z', note: '' }, b1: { until: '2027-01-05T09:00:00.000Z', note: '' } } });
+    expect(sessionsWithoutProject().map(g => [g.folder.projectPath, ids(g.sessions)])).toEqual([['/a', ['a1']], [LATER_FOLDER.projectPath, ['b1', 'a2']]]);
+    Object.assign(env, { searchMatchIds: new Set(['a1', 'a2']), cachedAllProjects: env.cachedProjects });
+    expect(sessionsWithoutProject().map(g => [g.folder.projectPath, ids(g.sessions)])).toEqual([['/a', ['a2', 'a1']]]);
+  });
+
   test('reads the folders with the archived ones when they show, and has none when there are no folders', () => {
-    env.cachedProjects = [folder('/a', [session('a1')])] as never;
-    env.cachedAllProjects = [folder('/z', [session('z1')])] as never;
+    Object.assign(env, { cachedProjects: [folder('/a', [session('a1')])] });
+    Object.assign(env, { cachedAllProjects: [folder('/z', [session('z1')])] });
     expect(sessionsWithoutProject().map(g => g.folder.projectPath)).toEqual(['/a']);
-    env.showArchived = true as never;
+    Object.assign(env, { showArchived: true });
     expect(sessionsWithoutProject().map(g => g.folder.projectPath)).toEqual(['/z']);
-    env.cachedAllProjects = undefined as never;
+    Object.assign(env, { cachedAllProjects: undefined });
     expect(sessionsWithoutProject()).toEqual([]);
   });
 
   test('a search keeps the sessions it found that are not left out of it', () => {
-    env.searchMatchIds = new Set(['a1', 'a2']) as never;
-    env.searchExcluded = { sessions: new Set(['a2']), projects: new Set() } as never;
-    env.cachedAllProjects = [folder('/a', [session('a1'), session('a2'), session('a3')])] as never;
+    Object.assign(env, { searchMatchIds: new Set(['a1', 'a2']) });
+    Object.assign(env, { searchExcluded: { sessions: new Set(['a2']), projects: new Set() } });
+    Object.assign(env, { cachedAllProjects: [folder('/a', [session('a1'), session('a2'), session('a3')])] });
     expect(sessionsWithoutProject().flatMap(g => ids(g.sessions))).toEqual(['a1']);
   });
 });
@@ -121,23 +134,24 @@ describe('sessionsWithoutProject', () => {
 describe('the "No project" drawer', () => {
   test('is open by its own toggle, or by a search unless that search closed it', () => {
     expect(otherSessionsOpen()).toBe(false);
-    (env.projectsUi as unknown as { otherOpen: boolean }).otherOpen = true;
+    (unchecked<{ otherOpen: boolean }>(env.projectsUi)).otherOpen = true;
     expect(otherSessionsOpen()).toBe(true);
-    env.searchMatchIds = new Set() as never;
+    Object.assign(env, { searchMatchIds: new Set() });
     expect(otherSessionsOpen()).toBe(true);
-    (env.projectsUi as unknown as { searchDrawerOverride: Map<string, boolean> }).searchDrawerOverride.set('other', false);
+    (unchecked<{ searchDrawerOverride: Map<string, boolean> }>(env.projectsUi)).searchDrawerOverride.set('other', false);
     expect(otherSessionsOpen()).toBe(false);
   });
 
   test('a folder is open when the search is, when the user chose it, or while its newest session is recent', () => {
-    env.sessionMaxAgeDays = 3 as never;
-    const folder = { projectPath: '/a' } as never;
+    Object.assign(env, { sessionMaxAgeDays: 3 });
+    const folder = partly<SessionFolder>({ projectPath: '/a' });
     expect(otherFolderOpen(folder, [session('a', NOW - DAY)])).toBe(true);
     expect(otherFolderOpen(folder, [session('a', NOW - 4 * DAY)])).toBe(false);
     expect(otherFolderOpen(folder, [session('a', 0)])).toBe(true);
-    (env.projectsUi as unknown as { otherFolders: Record<string, boolean> }).otherFolders['/a'] = false;
+    expect(otherFolderOpen(LATER_FOLDER, [session('a', NOW - 90 * DAY)])).toBe(true);
+    (unchecked<{ otherFolders: Record<string, boolean> }>(env.projectsUi)).otherFolders['/a'] = false;
     expect(otherFolderOpen(folder, [session('a', NOW)])).toBe(false);
-    env.searchMatchIds = new Set() as never;
+    Object.assign(env, { searchMatchIds: new Set() });
     expect(otherFolderOpen(folder, [session('a', 1)])).toBe(true);
   });
 });
@@ -147,15 +161,15 @@ describe('small rules', () => {
     env.isPathInside.mockImplementation((path: string, root: string) => path.startsWith(root));
     env.pathBasename.mockImplementation((path: string) => path.split('/').pop());
     expect(trackCwdLabel(project(), null)).toBe('');
-    expect(trackCwdLabel(project(), { id: 't' } as PTrack)).toBe('');
-    expect(trackCwdLabel(project(), { cwd: '/elsewhere/repo' } as PTrack)).toBe('repo');
-    expect(trackCwdLabel(project(), { cwd: '/demo/p' } as PTrack)).toBe('project folder');
-    expect(trackCwdLabel(project(), { cwd: '/demo/p/sub/dir' } as PTrack)).toBe('sub/dir');
+    expect(trackCwdLabel(project(), partly<PTrack>({ id: 't' }))).toBe('');
+    expect(trackCwdLabel(project(), partly<PTrack>({ cwd: '/elsewhere/repo' }))).toBe('repo');
+    expect(trackCwdLabel(project(), partly<PTrack>({ cwd: '/demo/p' }))).toBe('project folder');
+    expect(trackCwdLabel(project(), partly<PTrack>({ cwd: '/demo/p/sub/dir' }))).toBe('sub/dir');
   });
 
-  test('paneGroupMode is the chosen grouping, or time when it is none of the four', () => {
-    const ui = env.projectsUi as unknown as { groupMode: string };
-    for (const mode of ['time', 'track', 'state', 'launcher']) {
+  test('paneGroupMode is the chosen grouping, or time when it is none of them', () => {
+    const ui = unchecked<{ groupMode: string }>(env.projectsUi);
+    for (const mode of ['time', 'track', 'state', 'next', 'launcher']) {
       ui.groupMode = mode;
       expect(paneGroupMode()).toBe(mode);
     }
@@ -191,12 +205,33 @@ describe('groupSessions', () => {
     expect(must(groups[1]).unlimited).toBe(true);
   });
 
+  test('those set aside, pinned or not, are in the last group whatever the grouping, and leave the page they are split in', () => {
+    const sessions = [session('a', today, { trackId: 't1' }), session('pin', today, { starred: true }), session('b', today), session('arch', today, { archived: true }), session('c', today - DAY)];
+    env.projectSessionsAll.mockReturnValue(sessions);
+    sessionsLater.set({ isOn: true, bySession: Object.fromEntries(['a', 'pin', 'arch'].map((id, i) => [id, { until: `2027-01-0${9 - i}T09:00:00.000Z`, note: '' }])) });
+    const listed = (mode: string, p = project()) => groupSessions(p, mode).map(g => [g.key, ids(g.sessions)]);
+    expect(listed('time')).toEqual([['today', ['b']], ['yesterday', ['c']], ['later', ['pin', 'a']]]);
+    expect(listed('state')).toEqual([['idle', ['b', 'c']], ['later', ['pin', 'a']]]);
+    expect(listed('track', project({ sessions: sessions.slice(1), tracks: [{ id: 't1', name: 'One', sessions: sessions.slice(0, 1) }] }))).toEqual([['t1', []], ['general', ['b', 'c']], ['later', ['pin', 'a']]]);
+  });
+
   test('by state: the groups that have sessions, in the order of need', () => {
     env.projectSessionsAll.mockReturnValue([session('a'), session('b'), session('c')]);
     env.sessionState.mockImplementation((s: { sessionId: string }) => ({ a: 'attention', b: 'running', c: '' })[s.sessionId]);
     expect(groupSessions(project(), 'state').map(g => [g.key, ids(g.sessions)])).toEqual([['attention', ['a']], ['running', ['b']], ['idle', ['c']]]);
     env.projectSessionsAll.mockReturnValue([session('c')]);
     expect(groupSessions(project(), 'state').map(g => g.key)).toEqual(['idle']);
+  });
+
+  test('by next step: what each does now, then its pull requests', () => {
+    const pr = (state: 'OPEN' | 'MERGED') => [{ url: 'https://github.com/o/shop/pull/1', repo: 'o/shop', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 }];
+    sessionPullRequests.set({ a: pr('OPEN'), d: pr('OPEN'), e: pr('MERGED') });
+    env.projectSessionsAll.mockReturnValue(['a', 'b', 'c', 'd', 'e', 'f'].map(id => session(id)));
+    env.groupState.mockImplementation(([s]: { sessionId: string }[]) => ({ a: 'attention', b: 'running', c: 'subagent', d: 'ready', e: 'idle', f: '' })[must(s).sessionId]);
+    const groups = groupSessions(project(), 'next');
+    expect(groups.map(g => [g.title, ids(g.sessions)])).toEqual([['Needs you', ['a']], ['Working', ['b', 'c']], ['In review', ['d']], ['Done', ['e']], ['Idle', ['f']]]);
+    expect(groups.map(g => g.color)).toEqual(['#f0b060', '#59d46d', undefined, undefined, undefined]);
+    sessionPullRequests.set({});
   });
 
   test('by launcher: in the order of the newest session, the "others" group last', () => {
@@ -214,7 +249,7 @@ describe('groupSessions', () => {
   });
 
   test('by track: a group for each track, then General when the project has sessions of its own', () => {
-    const tracks = [{ id: 't1', name: 'One', status: 'done', sessions: [session('x', 1)] }, { id: 't2', name: 'Two' }] as unknown as PTrack[];
+    const tracks = unchecked<PTrack[]>([{ id: 't1', name: 'One', status: 'done', sessions: [session('x', 1)] }, { id: 't2', name: 'Two' }]);
     const mine = project({ tracks, sessions: [session('g', 1)] });
     const groups = groupSessions(mine, 'track');
     expect(groups.map(g => [g.key, g.title, g.plus, g.done])).toEqual([['t1', 'One', true, true], ['t2', 'Two', true, false], ['general', 'General', true, undefined]]);
@@ -225,7 +260,7 @@ describe('groupSessions', () => {
 
   test('by track: General alone for a project with no tracks, and nothing extra for one whose General is empty', () => {
     expect(groupSessions(project({ tracks: undefined }), 'track').map(g => g.key)).toEqual(['general']);
-    const tracks = [{ id: 't1', name: 'One' }] as unknown as PTrack[];
+    const tracks = unchecked<PTrack[]>([{ id: 't1', name: 'One' }]);
     expect(groupSessions(project({ tracks }), 'track').map(g => g.key)).toEqual(['t1']);
   });
 });

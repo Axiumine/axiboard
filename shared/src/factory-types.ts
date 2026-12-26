@@ -10,10 +10,7 @@
 /** Where a piece of work comes from. */
 export type FactorySource = 'plan' | 'todo' | 'issue';
 
-/**
- * Where a job is. Running stages hold a slot; waiting ones wait for a person or
- * for another job; final ones are done.
- */
+/** Where a job is. Running stages hold a slot; waiting ones wait for a person or for another job; final ones are done. */
 export type FactoryStage =
   | 'queued' // waiting for a free slot, the quota or a job it depends on
   | 'intake' // deciding whether and how much to build
@@ -125,6 +122,10 @@ export interface FolderView {
   submodules: boolean;
   /** What is protected in the folder whatever the user lists: the built-in paths, and the repository's own files that the folder has. A job may not change them. */
   builtInPaths?: string[];
+  /** The computer knows the settings of the folder's review: an older one refuses a save that names them. */
+  reviewSwitches?: boolean;
+  /** The computer knows the screenshot command of a folder; an older one refuses it. */
+  screenshots?: boolean;
 }
 
 export type FactoryRisk = 'low' | 'medium' | 'high';
@@ -176,6 +177,35 @@ export interface WorkProvenance {
   trusted: boolean;
 }
 
+/** What the engine remembers of what it did by itself to get a job going again: every one is counted, so none goes on for ever. */
+export interface JobRecovery {
+  /** Rounds given to a conflict with another branch, or to checks that failed once the base branch came in. */
+  mergeRounds?: number;
+  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for; `unmergeable` since when GitHub does not say the pull request may be merged now. */
+  awaiting?: { commit: string; from: string; base: string | null; since: string; unmergeable?: string };
+  /** The commit sent to the project's merge queue, its entry there, and the test files it changes; `left`: not waited for, but the queue did not let it go. */
+  queued?: { commit: string; entry?: string; tests: number | null; left?: boolean };
+  /** The commit of the base branch whose own checks fail: the job waits in the queue until the branch moves. */
+  redBase?: string;
+  /** A person started the job although the checks of the base branch fail. */
+  anyway?: boolean;
+  /** What the last failed round failed for (failure-signature.ts), and in how many rounds in a row. */
+  failure?: { signature: string; times: number };
+  /** The second opinions asked when the job was about to stop, each with what the engine did with it. */
+  opinions?: { signature: string; move: RecoveryMove; at: string }[];
+  /** What the job had cost when a person let it go on past its cap: the cap counts from there. */
+  capFrom?: number;
+  /** The rounds given to what happened on the ready pull request, until when it was read, and the checks the last one was for. */
+  follow?: { rounds: number; at: string; checks: string };
+  /** What the factory goes on with when nobody answers its question by then. */
+  assume?: { text: string; until: string };
+  /** What it went on with, and since when a late answer counts as feedback. */
+  assumed?: { text: string; at: string };
+}
+
+/** What the engine may do with a job that is about to stop, instead of asking a person. */
+export type RecoveryMove = 'retry' | 'round' | 'respec' | 'person';
+
 /** The verdicts of the reviewers of the current round. */
 export type ReviewState = 'pending' | 'PASS' | 'CHANGES';
 
@@ -213,11 +243,19 @@ export interface FactoryJob {
   builderSessionId?: string;
   /** Who runs the builder's session (claude when not set): a session is never resumed on another provider. */
   builderProvider?: StageProvider;
+  /**
+   * How the repository was before an OpenCode build, until the build has been checked: a hash of its git config and hooks, and
+   * the job branch on the remote (null: not there; left out: no remote). `reported`: the job stopped for a person over it.
+   */
+  builderBaseline?: { config: string; branch?: string | null; reported?: boolean };
   /** Who ran each stage of the job, with which model and at what cost, in the order they ran. */
   runs?: StageRunRecord[];
   /** What the user must answer or decide (needs-info, needs-human). */
   question?: string;
   humanReason?: HumanReason;
+  /** What a job waits for from outside the factory: the base branch, whose own checks fail (in the queue), or the checks of its pull request (at the merge). */
+  waitsFor?: 'base' | 'checks' | 'queue';
+  recovery?: JobRecovery;
   /** The last error, for a stage that failed to run. */
   error?: string;
   costUsd: number;
@@ -242,6 +280,40 @@ export interface FolderSettings {
   commitStyle: 'conventional' | 'free';
   /** Index each job's worktree as a code graph (CBM) after its setup and delete it with the worktree. Off: the judges read the main folder's graph. */
   worktreeGraph: boolean;
+  /** The reviewers' diff lists lock files without their content. Left out (an older computer) is on. */
+  leaveLockFilesOut?: boolean;
+  /** A job that removes test files goes to a person. Left out (an older computer) is on. */
+  askOnTestRemoval?: boolean;
+  /** Takes screenshots of the change for the UX and UI reviewers, into the folder AXIBOARD_SHOTS_DIR names; '' takes none. Left out by an older computer. */
+  screenshotCommand?: string;
+}
+
+/** How far the factory goes by itself (factory-rules.ts says what each one is for). */
+export interface FactoryRules {
+  checksWaitMinutes: number;
+  /** Dollars a job, and a day, may spend; 0 is no cap. */
+  jobBudgetUsd: number;
+  dayBudgetUsd: number;
+  /** The autopilot queues nothing while this many pull requests wait for a person; 0 is no limit. */
+  maxOpenPrs: number;
+  /** A stage that is silent for this long is stopped and started again; 0 is never. */
+  stallMinutes: number;
+  /** A question waits this long for a person, then the factory goes on with what it would answer; 0 is for ever. */
+  questionHours: number;
+  checkBase: boolean;
+  recover: boolean;
+  /** Follow a ready pull request (its checks, what reviewers ask for), and the base branch after a merge of the factory's own. */
+  followPrs: boolean;
+  /** The autopilot adds a todo of its own when the checks of the base branch fail on GitHub. */
+  findRedCi: boolean;
+  /** The autopilot adds a todo of its own for a serious Dependabot alert that has a fix. */
+  findDependabot: boolean;
+  /** What an item is too large for goes to the todos, as parts of its own. */
+  splitWork: boolean;
+  /** Once a week the last jobs are read for lessons, as todos for the user to approve. */
+  lessons: boolean;
+  /** A builder on Claude Code runs in its sandbox: it writes only in its worktree and what a commit and the package managers need. */
+  sandboxBuilder: boolean;
 }
 
 export interface FactorySettings {
@@ -267,7 +339,8 @@ export interface FactorySettings {
   /** The model of each stage that runs on Codex or OpenCode (for OpenCode: provider/model, such as openrouter/<id>). */
   providerModels?: Partial<Record<ProviderStage, string>>;
   /** Consent that this project's code may go to the provider (Codex: OpenAI; OpenCode: the provider of each model). */
-  providerConsents?: Partial<Record<'codex' | 'opencode', string>>;
+  /** `opencodeBuilder`: the consent for OpenCode was given knowing it may build (an earlier one covered the judges only). */
+  providerConsents?: Partial<Record<'codex' | 'opencode' | 'opencodeBuilder', string>>;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
   /** Why it is paused, when the engine paused it (the breaker, Stop all): the tab shows it beside the chip. */
@@ -276,6 +349,8 @@ export interface FactorySettings {
   seenAt?: string;
   /** Jobs in a row that ended needing a person for a failure; the breaker pauses the project at 3. */
   failedInARow?: number;
+  /** The breaker's pause: how long it lasts, until when, and (once it is over, one job at a time) the jobs that ended well since. */
+  breaker?: { waitMinutes: number; until?: string; passed?: number };
   /** The folder a job works on when its source names none. */
   defaultFolder?: string;
   folders: Record<string, FolderSettings>;
@@ -303,6 +378,8 @@ export interface FactorySettings {
    * when its cost passes it. Codex has no cap: its cost is not priced here (always $0), so a Codex run is held by its time limit.
    */
   budgets: { judgeUsd: number; buildUsd: number };
+  /** How far the factory goes by itself; the defaults hold for what is left out. An older desktop has none: the phone then shows none. */
+  rules?: FactoryRules;
 }
 
 /** What a stage run reports to the engine. */
@@ -310,15 +387,17 @@ export type StageOutcome =
   | { stage: 'intake'; decision: 'ACCEPT' | 'NEEDS-INFO' | 'REJECT'; question?: string }
   | { stage: 'spec' }
   | { stage: 'build'; status: 'READY' | 'BLOCKED'; blocked?: string }
-  | { stage: 'gate'; pass: boolean }
-  | { stage: 'review'; changes: ReviewerRole[] }
-  | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string }
-  | { stage: 'merging'; ok: boolean; error?: string };
+  | { stage: 'gate'; pass: boolean; why?: string }
+  | { stage: 'review'; changes: ReviewerRole[]; repeated?: string }
+  /** `unmet`: the acceptance criteria an approver who approves says are not met: the change goes back to the builder. */
+  | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string; unmet?: string[] }
+  /** `again`: the builder can put right what stopped the merge, and still has a round for it. */
+  | { stage: 'merging'; ok: boolean; error?: string; again?: boolean };
 
 /** What the user does to a job. */
 export type HumanAction =
   | { op: 'answer'; text: string } // needs-info
-  | { op: 'feedback'; text: string } // needs-human or pr-ready: another build with a new round budget
+  | { op: 'feedback'; text: string } // needs-human or pr-ready: another build with a new round budget; build: the builder at work stops, reads it and goes on in the same round
   | { op: 'approve-spec' } // needs-human / spec-review
   | { op: 'retry' } // needs-human / error, or stopped: run the stage again
   | { op: 'reject'; reason: string }
@@ -360,8 +439,10 @@ export interface FactoryState {
   providerPause?: Partial<Record<StageProvider, ProviderPause>>;
   /** What the quota of a provider other than Claude Code reads, when it has one to read. */
   providerQuota?: Partial<Record<StageProvider, QuotaView>>;
-  /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
-  waitingFor?: 'resources';
+  /** No new stage starts because the machine is busy (CPU or memory over the thresholds), or because the day's dollars are spent. */
+  waitingFor?: 'resources' | 'budget';
+  /** What the stages of today cost so far, in dollars, when the day has a cap. */
+  spentToday?: number;
   /** The machine's load and free memory, as the engine last read them. */
   resources?: { load: number; cpus: number; freeMb: number };
   /** The folder a job works on when its item names none (found by itself unless set). */
@@ -381,6 +462,10 @@ export interface FactoryReport {
   stopped: { jobId: string; title: string; why: string }[];
   /** Decisions the approver took alone (APPROVE that went on without the user). */
   decided: { jobId: string; title: string; decision: string }[];
+  /** Jobs that were about to stop and went on by a second opinion, with what was done. An older desktop has none. */
+  recovered?: { jobId: string; title: string; why: string }[];
+  /** What the jobs that ended in the last 30 days took, on average; `costUsd` is left out when none was measured. An older desktop has none. */
+  measures?: { jobs: number; rounds: number; interventions: number; costUsd?: number };
 }
 
 /** What Ask the factory answers: a reply, and at most one action the user may confirm. */

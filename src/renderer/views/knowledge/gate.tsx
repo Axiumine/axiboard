@@ -6,6 +6,8 @@
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { programTrouble } from '../../../../shared/src/knowledge-program';
+import { present } from '../../../common/present';
 import { pageDeps } from './page-deps';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnBusy, KnIcon, KnNotice, KnOption } from './components';
@@ -24,18 +26,14 @@ const openReleases = (project: KnProject) => () => {
   void window.api.openExternal(knState(project).status?.binary?.releasePage || RELEASES);
 };
 
-function KnSetup({ project, bin }: { project: KnProject; bin: KnBinary }) {
+function KnSetup({ project, bin, trouble }: { project: KnProject; bin: KnBinary; trouble: { title: string; text: string } }) {
   const found = bin.found;
   const dl = bin.download;
-  const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[dl.step as string] || 'Working…' : null;
-  const title = found ? `codebase-memory-mcp ${found.version} is too old` : 'Node Knowledge needs codebase-memory-mcp';
-  const text = found
-    ? `This tab needs ${bin.minimum} or later. The one found is at ${found.path}.`
-    : 'codebase-memory-mcp indexes a repository into a code graph on this computer (MIT, by DeusData). Axiboard uses the one your coding agents use; none was found.';
+  const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[String(dl.step)] || 'Working…' : null;
   return (
     <div className="kn-notice">
-      <div className="kn-notice-title">{title}</div>
-      <div className="kn-notice-text">{text}</div>
+      <div className="kn-notice-title">{trouble.title}</div>
+      <div className="kn-notice-text">{trouble.text}</div>
       {bin.canDownload && !found
         ? <div className="kn-notice-text muted">{'The download is checked against the release\'s checksums and installed into '}<span className="mono">{bin.installDir}</span>{', where CBM\'s own installer puts it, without changing any agent\'s configuration.'}</div>
         : null}
@@ -86,7 +84,8 @@ export function knGate(project: KnProject, s: KnTabState, folder: string | null,
   const status = s.status;
   if (!status) return <div className="kn-loading">Looking for codebase-memory-mcp…</div>;
   const bin = status.binary || {};
-  if (!bin.found || !bin.found.ok) return <KnSetup project={project} bin={bin} />;
+  const trouble = programTrouble(bin);
+  if (trouble) return <KnSetup project={project} bin={bin} trouble={trouble} />;
   if (status.client?.halted) {
     return (
       <KnNotice
@@ -116,6 +115,6 @@ export function knGate(project: KnProject, s: KnTabState, folder: string | null,
       </div>
     );
   }
-  if (!fstatus?.indexed) return <KnIndexNotice project={project} s={s} folder={folder as string} body={body} />;
+  if (!fstatus?.indexed) return <KnIndexNotice project={project} s={s} folder={present(folder, 'folder shown')} body={body} />;
   return null;
 }

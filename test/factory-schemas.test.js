@@ -8,11 +8,12 @@ const assert = require('node:assert/strict');
 const schemas = require(srcPaths.file('src/main/factory/schemas'));
 
 const FIELDS = {
-  INTAKE_SCHEMA: ['decision', 'risk', 'surfaces', 'rescoped', 'summary', 'scope', 'why', 'questions', 'dependsOn'],
+  INTAKE_SCHEMA: ['decision', 'risk', 'surfaces', 'rescoped', 'summary', 'scope', 'why', 'questions', 'assumed', 'rest', 'dependsOn'],
   SPEC_SCHEMA: ['title', 'summary', 'context', 'requirements', 'acceptance', 'outOfScope', 'assumptions', 'touches'],
   BUILD_SCHEMA: ['status', 'summary', 'changes', 'acceptance', 'validation', 'log', 'blocked'],
   REVIEW_SCHEMA: ['verdict', 'summary', 'findings', 'notes'],
   APPROVE_SCHEMA: ['decision', 'summary', 'why', 'acceptance', 'forHuman', 'kind'],
+  OPINION_SCHEMA: ['move', 'why', 'guidance'],
 };
 
 /** Every object of a schema, the root included. */
@@ -90,8 +91,8 @@ test('the approval is APPROVE or ESCALATE, with the kind of question', () => {
 test('every schema asks for a summary of short bullets, and describes each field', () => {
   for (const name of Object.keys(FIELDS)) {
     const { properties } = schemas[name];
-    assert.equal(properties.summary.type, 'array');
-    assert.deepEqual(properties.summary.items, { type: 'string' });
+    // The second opinion is one cause and one guidance: it has nothing to sum up.
+    if (name !== 'OPINION_SCHEMA') assert.deepEqual([properties.summary.type, properties.summary.items], ['array', { type: 'string' }]);
     for (const value of Object.values(properties)) assert.equal(typeof value.description, 'string');
   }
 });

@@ -9,6 +9,7 @@ import { KnIcon } from './components';
 import { KN_LABELS, KnOpt, KnSymbolRow, knErrorText, useFullRedraw, useOnceAfterDraw, useRepaint, viewConnected, knField } from './explore-common';
 import { knOpenSymbolPanel, knRunSearch, knSearch } from './explore-state';
 import type { SearchPage, SearchView } from './explore-state';
+import { pageDeps } from './page-deps';
 import type { KnowledgeViewProps } from './registry';
 import { KnSymbolPanel } from './symbol';
 import { knNumber, knOpenInFiles } from './state';
@@ -20,6 +21,19 @@ interface SearchApi {
 }
 
 const MORE = (onClick: () => void) => <button type="button" className="ws-ghost ws-ghost--sm kn-more" data-kn-act="more" onClick={onClick}>More</button>;
+
+/** No match in the code: the graph has no file Git ignores (the agents read it, and a .env holds secrets), but the Files tab can search them. */
+function NothingInCode({ project, folder, d }: Readonly<{ project: KnProject; folder: string; d: SearchView }>) {
+  const searchIgnored = () => {
+    pageDeps.openFilesSearch(project, { root: folder, include: d.filePattern.trim(), find: { query: d.query.trim(), isRegex: d.regex, includeIgnored: true } });
+  };
+  return (
+    <div className="kn-empty">
+      <p>Nothing found. The graph leaves out the files Git ignores, such as .env, so that their secrets do not reach the agents that read it.</p>
+      <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="search-ignored" onClick={searchIgnored}>Search the ignored files in Files</button>
+    </div>
+  );
+}
 
 /** What the results box holds (legacy knSearchResultsHtml, and wireResults). */
 function SearchResults({ project, folder, d, api, run }: { project: KnProject; folder: string; d: SearchView; api: SearchApi; run: (opts?: { more?: boolean }) => Promise<void> }) {
@@ -47,7 +61,7 @@ function SearchResults({ project, folder, d, api, run }: { project: KnProject; f
       <>
         <div className="kn-results-meta">{`${knNumber(r.total)} symbol${r.total === 1 ? '' : 's'} hold ${knNumber(r.matches)} match${r.matches === 1 ? '' : 'es'}`}</div>
         {rows}{raw.length ? <><div className="kn-results-meta">Outside any symbol</div>{raw}</> : null}
-        {!rows.length && !raw.length ? <div className="kn-empty">Nothing found.</div> : null}
+        {!rows.length && !raw.length ? <NothingInCode project={project} folder={folder} d={d} /> : null}
         {r.hasMore ? MORE(() => { void run({ more: true }); }) : null}
       </>
     );

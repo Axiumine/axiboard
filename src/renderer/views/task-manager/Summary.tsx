@@ -5,13 +5,14 @@
 // and tasks, other apps and free; the first disk, with its ring of the
 // projects; any other disk as a bar.
 import * as React from 'react';
+import { present } from '../../../common/present';
 import { legacy } from './legacy';
 import { ownerKey } from './controller';
 import { CHEVRON } from './chevron';
 import { diskDetails } from './DiskRows';
 import type * as UsageChartModule from '../../../../shared/src/usage-chart';
 import type { Snapshot } from './controller';
-import type { Disk, Owner, ProcessUsage } from './types';
+import type { Owner, ProcessUsage } from './types';
 import { usePainter } from '../../theme/react';
 
 type AnySlice = UsageChartModule.Slice<Owner> | UsageChartModule.Slice;
@@ -41,11 +42,11 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
   const active = snap.activeSlice?.startsWith(`${ring}:`) ? snap.activeSlice.slice(ring.length + 1) : null;
   const byKey = new Map(slices.map(slice => [slice.key, slice]));
   const state = (key: string) => (active === key ? ' is-active' : active ? ' is-dim' : '');
-  const ownerAttr = (slice: AnySlice) => (slice.owner ? { 'data-owner': ownerKey(slice.owner as Owner) } : {});
+  const ownerAttr = (slice: AnySlice) => (slice.owner ? { 'data-owner': ownerKey(slice.owner) } : {});
   const share = (bytes: number) => UsageChart.formatPercent(bytes, opts.total);
   const shown = (slice: AnySlice) => slice.display ?? slice.bytes;
   const paths = UsageChart.donutPaths(slices, { size: 120, thickness: 14 }).map(({ key, d }) => {
-    const slice = byKey.get(key)!;
+    const slice = present(byKey.get(key), 'slice');
     return <path key={key} className={`pm-slice${state(key)}`} d={d} fill={painter.color(slice.color, 'fill')} data-slice={`${ring}:${key}`} {...ownerAttr(slice)}></path>;
   });
   const pointed = active ? byKey.get(active) : null;
@@ -59,7 +60,7 @@ function Ring({ ring, slices, snap, opts }: { ring: 'mem' | 'disk'; slices: AnyS
     const shared = slice.display != null && slice.display > slice.bytes;
     // Attributes as the legacy markup has them, in its order.
     const attrs: Record<string, string> = {};
-    if (slice.owner) attrs['data-owner'] = ownerKey(slice.owner as Owner);
+    if (slice.owner) attrs['data-owner'] = ownerKey(slice.owner);
     if (slice.owner) attrs.title = 'Show it in the list';
     if (sub) {
       attrs['data-expand'] = id;
@@ -119,7 +120,8 @@ export function DiskCard({ snap, data, action }: CardProps) {
   const disks = data.disks || [];
   if (!disks.length || !snap.disk) return null;
   const UsageChart = legacy().UsageChart;
-  const [main, ...others] = disks as [Disk, ...Disk[]];
+  const main = present(disks[0], 'disk');
+  const others = disks.slice(1);
   const fmt = (bytes: number) => formatDisk(data, bytes);
   const used = Math.max(0, (main.totalBytes || 0) - (main.freeBytes || 0));
   const level = snap.disk.level;

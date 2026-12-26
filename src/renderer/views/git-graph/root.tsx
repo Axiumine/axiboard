@@ -22,6 +22,7 @@ import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import type { GgProject, GgState } from './types';
 import { overlayTarget } from '../../ui/overlay-target';
 import { releaseFileViewersIn, releaseGoneFileViewers } from './file-viewers';
+import { present } from '../../../common/present';
 
 let generation = 0;
 
@@ -54,13 +55,14 @@ const keptKey = new WeakMap<Element, number>();
 /** The top-level nodes each container held after its last draw. */
 const drawn = new WeakMap<Element, ChildNode[]>();
 
-function stillDrawn(container: Element): boolean {
+/** The nodes the last draw left in `container`, when they are no longer what it holds (null: they still are). */
+function changedSinceDraw(container: Element): ChildNode[] | null {
   const last = drawn.get(container);
-  if (!last) return true;
+  if (!last) return null;
   const now = container.childNodes;
-  if (now.length !== last.length) return false;
-  for (let i = 0; i < last.length; i++) if (now[i] !== last[i]) return false;
-  return true;
+  if (now.length !== last.length) return last;
+  for (let i = 0; i < last.length; i++) if (now[i] !== last[i]) return last;
+  return null;
 }
 
 /**
@@ -71,9 +73,9 @@ function stillDrawn(container: Element): boolean {
 export function gitGraphDraw(container: Element | null | undefined, node: ReactNode, opts: GgDrawOptions = {}): void {
   if (!container || (container as Node).nodeType !== 1) return;
   releaseRoots(container, !!opts.keep);
-  if (isMounted(container) && !stillDrawn(container)) {
+  const last = isMounted(container) ? changedSinceDraw(container) : null;
+  if (last) {
     // Not drawn as the root left it, so the root did draw it.
-    const last = drawn.get(container) as ChildNode[];
     if (last.every(node => node.parentNode === container)) {
       // Only additions (an element put in after the draw): they go, as with an innerHTML.
       const kept = new Set<ChildNode>(last);
@@ -126,7 +128,8 @@ function releaseRoots(container: Element, keep: boolean): void {
 /** Lets the root of `container` go (its content goes with it). */
 export function gitGraphUndraw(container: Element | null | undefined): void {
   if (!container || (container as Node).nodeType !== 1) return;
-  if (isMounted(container) && !stillDrawn(container)) container.replaceChildren(...(drawn.get(container) as ChildNode[]));
+  const last = isMounted(container) ? changedSinceDraw(container) : null;
+  if (last) container.replaceChildren(...last);
   unmountIsland(container, { sync: true });
   drawn.delete(container);
   live.delete(container);
@@ -188,7 +191,7 @@ export function gitGraphDrawInBody(node: ReactNode, doc: Document = document, { 
   if (dialog) overlayTarget('dialog', { reveal: true });
   const root = createRoot(doc.createDocumentFragment());
   flushSync(() => root.render(createPortal(node, doc.body)));
-  const el = doc.body.lastElementChild as HTMLElement;
+  const el = present(doc.body.querySelector<HTMLElement>(':scope > :last-child'), 'overlay just drawn');
   bodyRoots.set(el, root);
   return el;
 }
@@ -224,8 +227,7 @@ export function gitGraphHostStyle(el: HTMLElement | null | undefined, change: Re
   if (!el) return;
   const body = heldHosts.get(el);
   if (!body) {
-    const style = el.style as unknown as Record<string, string>;
-    for (const [name, value] of Object.entries(change)) style[name] = value;
+    for (const [name, value] of Object.entries(change)) Reflect.set(el.style, name, value);
     return;
   }
   const draw = gitGraphDrawCount(body);

@@ -38,12 +38,18 @@ function setup({ loadFails = null } = {}) {
 test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_TABS.has('plan'), true);
   assert.equal(W.PROJECT_WINDOW_TABS.has('factory'), true);
+  assert.equal(W.PROJECT_WINDOW_TABS.has('queue'), true);
   assert.equal(W.PROJECT_WINDOW_TABS.has('terminals'), false);
   assert.equal(W.PROJECT_WINDOW_SPEC.webview, true);
   assert.equal(W.NOTE_WINDOW_SPEC.width, 560);
   assert.equal(W.PROJECT_WINDOW_RUN.has('openSession'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('factory-changed'), true);
+  for (const channel of ['merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit']) assert.equal(W.PROJECT_WINDOW_EVENTS.has(channel), true, channel);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('activity-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('session-changes-changed'), true);
+  assert.equal(W.PROJECT_WINDOW_EVENTS.has('confirmations-changed'), true);
+  assert.deepEqual(['openConversation', 'openStartedSession'].map(name => W.PROJECT_WINDOW_RUN.has(name)), [true, true]);
 });
 
 test('a window opens for a project and a tab, a little lower for each of the same tab, and the note is a smaller one', () => {
@@ -96,6 +102,14 @@ test('the events of a project page reach the project windows that are still ther
   s.sink('terminal-data', ['x']);
   assert.deepEqual(s.created[0].sent, [['projects-changed', 'all']]);
   assert.deepEqual(s.created[1].sent, []);
+});
+
+test('a session row of a project window gets its context as it changes, goes and moves to a new id', () => {
+  const s = setup();
+  s.openProjectWindow('p1', 'overview');
+  const events = [['session-context', 's1', { tokens: 9, window: null }], ['session-forked', 's1', 's2'], ['session-detected', 't', 's3'], ['session-context', 's2', null]];
+  for (const [channel, ...args] of events) s.sink(channel, args);
+  assert.deepEqual(s.created[0].sent, events);
 });
 
 test('a page that does not load is logged with the name of the window, not left as an unhandled rejection', async () => {

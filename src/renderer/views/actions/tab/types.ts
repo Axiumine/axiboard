@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Actions tab reads from window.api (actions.js in main normalises
 // GitHub's answers) and keeps per project and repository.
-export interface Project { id: string; name?: string; root?: string; folders?: { path: string }[] }
+import type * as AM from '../../../../../shared/src/actions-model';
+
+export type Project = { id: string; name?: string; root?: string; folders?: { path: string }[] };
 export interface Repository { path: string; git?: boolean; label?: string; title?: string; colorKey?: string }
 export interface Remote { name: string; slug: string }
 export interface Rate { remaining: number; limit?: number; resetAt?: string | null }
@@ -21,7 +23,7 @@ export interface Run {
 export interface DispatchField { name: string; type: string; description?: string; required?: boolean; default?: string; options?: string[] }
 export interface DispatchForm {
   ok?: boolean; error?: string; available?: boolean; reason?: string; ref?: string; events?: string[];
-  fields: DispatchField[]; environments?: string[]; schedule?: { cron: string; timezone?: string }[];
+  fields: AM.DispatchField[]; environments?: string[]; schedule?: { cron: string; timezone?: string }[];
 }
 export interface WorkflowFile { ok?: boolean; text?: string; error?: string; path?: string; ref?: string }
 export interface RunsAnswer { ok?: boolean; total: number; runs: Run[]; text?: string; notice?: string; remotes?: Remote[]; rate?: Rate }
@@ -33,7 +35,7 @@ export type Page =
   | { kind: 'run'; runId: number; attempt: number | null; tab: string }
   | { kind: 'job'; runId: number; jobId: number; attempt: number | null }
   | { kind: 'file'; path: string; ref: string }
-  | { kind: 'caches' | 'runners' | 'deployments' };
+  | { kind: 'caches' | 'runners' | 'pending' | 'deployments' };
 
 export interface Notice { kind: 'ok' | 'error' | 'busy'; text: string }
 

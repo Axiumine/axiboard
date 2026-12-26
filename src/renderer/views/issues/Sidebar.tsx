@@ -66,7 +66,7 @@ export function Sidebar({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const { head } = ctx;
   const where = { ctl: ctx.ctl, path: ctx.path };
   const edits = head.can.label || head.can.update;
-  const idsOf = (items: { id?: string }[]): string[] => items.map(item => item.id as string);
+  const idsOf = (items: { id?: string }[]): string[] => items.map(item => String(item.id));
   const editIds = (side: 'labels' | 'assignees', held: PickItem[]) => (anchor: HTMLElement): void => {
     pickItems({ where, side, anchor, current: held, done: (chosen) => { void setIds(ctx, side, idsOf(held), idsOf(chosen)); } });
   };

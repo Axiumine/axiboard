@@ -3,7 +3,7 @@
 // TrackSettingsRow.tsx: a track's row in the Settings tab: its name, its folder, its CLI, its status and its delete button.
 import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { first, must } from '../../../../testing/must';
+import { first, instance, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
@@ -24,10 +24,10 @@ vi.mock('./CwdField', () => ({
 
 import { TrackSettingsRow, buildTrackSettingsRow } from './TrackSettingsRow';
 import type { ShellProject, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, more } = bags;
 const api = { getHarnesses: vi.fn(), updateTrack: vi.fn() };
-const win = window as unknown as { api: typeof api };
 const harnesses = [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: false }, { id: 'opencode', label: 'OpenCode', enabled: true }];
 let project: ShellProject;
 let track: ShellTrack;
@@ -38,13 +38,13 @@ const draw = async (): Promise<HTMLElement> => {
   await settle();
   return container;
 };
-const select = (container: HTMLElement): HTMLSelectElement => first(container, '.ws-trow-cli') as HTMLSelectElement;
+const select = (container: HTMLElement): HTMLSelectElement => instance(first(container, '.ws-trow-cli'), HTMLSelectElement);
 
 beforeEach(() => {
   vi.resetAllMocks();
-  win.api = api;
-  project = { id: 'p1', root: '/demo/p' } as unknown as ShellProject;
-  track = { id: 't1', name: 'Alpha', status: 'open' } as unknown as ShellTrack;
+  window.api = partly<typeof window.api>(api);
+  project = partly<ShellProject>({ id: 'p1', root: '/demo/p' });
+  track = partly<ShellTrack>({ id: 't1', name: 'Alpha', status: 'open' });
   call.trackColors.mockReturnValue({ fg: 'rgb(1, 2, 3)', bg: 'pink' });
   api.getHarnesses.mockResolvedValue(harnesses);
   api.updateTrack.mockResolvedValue({});
@@ -54,7 +54,7 @@ describe('the row', () => {
   test('has its name, its folder field, the enabled CLIs and the buttons', async () => {
     const container = await draw();
     expect(first(container, '.ws-trow').className).toBe('ws-item ws-trow');
-    expect((first(container, '.ws-trow-name') as HTMLInputElement).value).toBe('Alpha');
+    expect((instance(first(container, '.ws-trow-name'), HTMLInputElement)).value).toBe('Alpha');
     expect(first(container, '.ws-trow-dot').style.background).toBe('rgb(1, 2, 3)');
     expect(call.trackColors).toHaveBeenCalledWith(project, track);
     expect([...select(container).options].map(option => option.textContent)).toEqual(['Ask each time', 'Claude', 'OpenCode']);
@@ -106,7 +106,7 @@ describe('the row', () => {
 describe('the changes of a row', () => {
   test('the name is saved when the user presses Enter, and the project is loaded again', async () => {
     const container = await draw();
-    const input = first(container, '.ws-trow-name') as HTMLInputElement;
+    const input = instance(first(container, '.ws-trow-name'), HTMLInputElement);
     input.focus();
     input.value = '  Beta  ';
     fireEvent.keyDown(input, { key: 'x' });
@@ -119,7 +119,7 @@ describe('the changes of a row', () => {
 
   test('an empty or unchanged name goes back to the old one and saves nothing', async () => {
     const container = await draw();
-    const input = first(container, '.ws-trow-name') as HTMLInputElement;
+    const input = instance(first(container, '.ws-trow-name'), HTMLInputElement);
     input.value = '   ';
     fireEvent.blur(input);
     expect(input.value).toBe('Alpha');
@@ -131,7 +131,7 @@ describe('the changes of a row', () => {
   test('a change main refuses is reported, and the project is not loaded again', async () => {
     api.updateTrack.mockResolvedValue({ error: 'name taken' });
     const container = await draw();
-    const input = first(container, '.ws-trow-name') as HTMLInputElement;
+    const input = instance(first(container, '.ws-trow-name'), HTMLInputElement);
     input.value = 'Beta';
     fireEvent.blur(input);
     await settle();
@@ -160,8 +160,10 @@ describe('the changes of a row', () => {
   test('the status button finishes or reopens the track through the page, saving what the page asks', async () => {
     api.updateTrack.mockResolvedValueOnce({}).mockResolvedValueOnce({ error: 'no' });
     const container = await draw();
+    const toggled: Array<[ShellProject, ShellTrack, (fields: object) => Promise<boolean>]> = [];
+    more.toggleTrackDone.mockImplementation((shown: ShellProject, shownOf: ShellTrack, save: (fields: object) => Promise<boolean>) => { toggled.push([shown, shownOf, save]); });
     act(() => { first(container, '.ws-trow-status').click(); });
-    const [shownProject, shownTrack, patch] = must(more.toggleTrackDone.mock.calls[0]) as [ShellProject, ShellTrack, (fields: object) => Promise<boolean>];
+    const [shownProject, shownTrack, patch] = must(toggled[0]);
     expect([shownProject, shownTrack]).toEqual([project, track]);
     expect(await patch({ status: 'done' })).toBe(true);
     expect(api.updateTrack).toHaveBeenCalledWith('t1', { status: 'done' });

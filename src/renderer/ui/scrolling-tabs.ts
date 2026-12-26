@@ -8,6 +8,7 @@
 // React code uses <ScrollingTabs> (ScrollingTabs.tsx).
 import { PICONS } from './icons';
 import { chevronRight } from './menu-model';
+import { present } from '../../common/present';
 
 export { chevronRight } from './menu-model';
 
@@ -74,7 +75,7 @@ export function bindScrollingTabs(tabs: HTMLElement | null | undefined, activeSe
 
 /** Put the bar in a box of its own with an arrow over each end; the style sheet shows the one whose side has more. */
 export function addScrollArrows(tabs: HTMLElement): void {
-  if ((tabs.parentElement as HTMLElement).classList.contains('tabs-scroll')) return;
+  if (present(tabs.parentElement, 'parent of the tabs').classList.contains('tabs-scroll')) return;
   const box = document.createElement('div');
   box.className = 'tabs-scroll';
   tabs.replaceWith(box);

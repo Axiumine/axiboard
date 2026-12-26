@@ -6,6 +6,8 @@
 // puts it back, Cmd/Ctrl+Enter for the main button, Escape for Cancel, and a
 // busy state while an action runs. One component for both the static markup
 // (renderToStaticMarkup) and the live editor.
+import { elementOf } from '../../ui/event-target';
+import { reasonOf } from '../../../common/unknown-values';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { escapeHtml } from './commits-checks-helpers';
 import { safeHtml } from './pr-markdown';
@@ -128,7 +130,7 @@ export function PrEditor({
       });
     } catch (err) {
       failed = true;
-      setError((err as Error)?.message || String(err));
+      setError(reasonOf(err));
     } finally {
       if (mountedRef.current) { busyRef.current = false; setBusyAct(null); }
     }
@@ -149,11 +151,11 @@ export function PrEditor({
 
   // Links inside GitHub's text open in the browser, never in the app's window.
   const onPreviewClick = (e: MouseEvent<HTMLDivElement>): void => {
-    const link = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+    const link = elementOf(e.target)?.closest<HTMLAnchorElement>('a[href]');
     if (!link || !e.currentTarget.contains(link)) return;
     e.preventDefault();
     const href = link.href || link.getAttribute('href') || '';
-    if (/^https?:\/\//i.test(href)) (window as unknown as { api?: { openExternal?: (url: string) => void } }).api?.openExternal?.(href);
+    if (/^https?:\/\//i.test(href)) void window.api?.openExternal?.(href);
   };
 
   const label = (act: string, text_: string): ReactElement | string => (busyAct === act

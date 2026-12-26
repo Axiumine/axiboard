@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The condition of a scheduled task and what its checks keep, in a table of their
+// own beside `schedules`. No projectId: a row goes with its schedule.
+import { fieldsOf } from '../../common/unknown-values';
+import { normalizeCondition, parseState } from './condition';
+import type { Condition, State } from './condition';
+
+/** What is called on the open database. */
+interface CheckDatabase {
+  exec(sql: string): unknown;
+  prepare(sql: string): { run(...values: string[]): unknown; get(...values: string[]): unknown; all(...values: string[]): unknown[] };
+}
+
+// The triggers cover every way a row is deleted (a project's too) and every run,
+// "Run now" included: after one, the starting state is read again.
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS schedule_checks (
+  scheduleId TEXT PRIMARY KEY,
+  condition TEXT NOT NULL,
+  state TEXT,
+  awaiting TEXT,
+  checkedAt TEXT,
+  checkedText TEXT,
+  runDay TEXT,
+  runCount INTEGER NOT NULL DEFAULT 0
+);
+CREATE TRIGGER IF NOT EXISTS schedule_checks_gone AFTER DELETE ON schedules
+  BEGIN DELETE FROM schedule_checks WHERE scheduleId = OLD.id; END;
+CREATE TABLE IF NOT EXISTS schedule_skips (
+  scheduleId TEXT NOT NULL,
+  at TEXT NOT NULL,
+  text TEXT NOT NULL,
+  times INTEGER NOT NULL DEFAULT 1
+);
+CREATE TRIGGER IF NOT EXISTS schedule_skips_gone AFTER DELETE ON schedules
+  BEGIN DELETE FROM schedule_skips WHERE scheduleId = OLD.id; END;
+CREATE TRIGGER IF NOT EXISTS schedule_checks_ran AFTER UPDATE OF lastRunAt ON schedules
+  BEGIN UPDATE schedule_checks SET state = NULL, awaiting = NEW.lastSessionId WHERE scheduleId = NEW.id; END;
+`;
+
+interface SavedCheck {
+  condition: Condition | null;
+  /** The last check and what it said, null before the first one. */
+  lastCheck: { at: string; text: string } | null;
+  /** The checks that did not start the task, the latest first; left out when there are none. */
+  skips?: Skip[];
+}
+
+interface Skip {
+  at: string;
+  text: string;
+  /** How many checks in a row said it; `at` is the last one. */
+  times: number;
+}
+
+function savedCheck(row: unknown): SavedCheck {
+  const { condition, checkedAt, checkedText } = fieldsOf(row);
+  return {
+    condition: normalizeCondition(JSON.parse(String(condition))),
+    lastCheck: typeof checkedAt === 'string' ? { at: checkedAt, text: String(checkedText) } : null,
+  };
+}
+
+/** How many skipped starts are kept for a task; checks in a row that say the same are one. */
+const MAX_SKIPS = 20;
+
+/** The checks that did not start a task, the latest first. */
+function skipStatements(database: CheckDatabase) {
+  const last = database.prepare('SELECT rowid AS id, text FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT 1');
+  const list = database.prepare('SELECT at, text, times FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC');
+  const insert = database.prepare('INSERT INTO schedule_skips (scheduleId, at, text) VALUES (?, ?, ?)');
+  const again = database.prepare('UPDATE schedule_skips SET at = ?, times = times + 1 WHERE rowid = ?');
+  const trim = database.prepare(`DELETE FROM schedule_skips WHERE scheduleId = ? AND rowid NOT IN
+    (SELECT rowid FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT ${MAX_SKIPS})`);
+  const clear = database.prepare('DELETE FROM schedule_skips WHERE scheduleId = ?');
+  return {
+    skips: (scheduleId: string): Skip[] => list.all(scheduleId).map((row) => {
+      const { at, text, times } = fieldsOf(row);
+      return { at: String(at), text: String(text), times: Number(times) };
+    }),
+    skip: (scheduleId: string, at: string, text: string): void => {
+      const latest = last.get(scheduleId);
+      const { id, text: said } = fieldsOf(latest);
+      if (latest && said === text) again.run(at, String(id));
+      else insert.run(scheduleId, at, text);
+      trim.run(scheduleId, scheduleId);
+    },
+    clearSkips: (scheduleId: string): void => { clear.run(scheduleId); },
+  };
+}
+
+/** What a check reads of a row. `version` changes when the condition, the state or the run it waits for does. */
+interface CheckRow {
+  condition: Condition;
+  /** The condition as it is saved. */
+  saved: string;
+  state: State | null;
+  /** The session whose work is not over yet. */
+  awaiting: string | null;
+  /** The automatic starts on `runDay`. */
+  runDay: string | null;
+  runCount: number;
+  version: string;
+}
+
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);
+
+function checkRow(row: unknown): CheckRow | null {
+  const { condition: saved, state, awaiting, runDay, runCount } = fieldsOf(row);
+  const condition = typeof saved === 'string' ? normalizeCondition(JSON.parse(saved)) : null;
+  if (typeof saved !== 'string' || !condition) return null;
+  return {
+    condition, saved, state: parseState(textOrNull(state)), awaiting: textOrNull(awaiting),
+    runDay: textOrNull(runDay), runCount: Number(runCount), version: JSON.stringify([saved, state, awaiting]),
+  };
+}
+
+/** The statements of the checks: the state, the run awaited, the last outcome and the count of the day. */
+function runStatements(database: CheckDatabase) {
+  const select = database.prepare('SELECT condition, state, awaiting, runDay, runCount FROM schedule_checks WHERE scheduleId = ?');
+  const awaited = database.prepare('SELECT scheduleId FROM schedule_checks WHERE awaiting = ?');
+  const wait = database.prepare('UPDATE schedule_checks SET awaiting = ? WHERE scheduleId = ?');
+  const release = database.prepare('UPDATE schedule_checks SET awaiting = NULL WHERE scheduleId = ? AND awaiting = ?');
+  const rekey = database.prepare('UPDATE schedule_checks SET awaiting = ? WHERE awaiting = ?');
+  const keep = database.prepare('UPDATE schedule_checks SET state = ? WHERE scheduleId = ?');
+  const retake = database.prepare('UPDATE schedule_checks SET state = ?, awaiting = NULL WHERE scheduleId = ? AND awaiting = ? AND condition = ?');
+  const note = database.prepare('UPDATE schedule_checks SET checkedAt = ?, checkedText = ? WHERE scheduleId = ?');
+  const count = database.prepare('UPDATE schedule_checks SET runCount = CASE WHEN runDay = ? THEN runCount + 1 ELSE 1 END, runDay = ? WHERE scheduleId = ?');
+  return {
+    row: (scheduleId: string): CheckRow | null => checkRow(select.get(scheduleId)),
+    /** The tasks that wait for this session. */
+    awaitedBy: (sessionId: string): string[] => awaited.all(sessionId).map(row => String(fieldsOf(row).scheduleId)),
+    wait: (scheduleId: string, sessionId: string): void => { wait.run(sessionId, scheduleId); },
+    release: (scheduleId: string, sessionId: string): void => { release.run(scheduleId, sessionId); },
+    rekey: (from: string, to: string): void => { rekey.run(to, from); },
+    keep: (scheduleId: string, state: State): void => { keep.run(JSON.stringify(state), scheduleId); },
+    /** The state at the end of a run, only while that run and its condition are still the ones read for. */
+    retake: (scheduleId: string, state: State, run: { awaiting: string; saved: string }): void => {
+      retake.run(JSON.stringify(state), scheduleId, run.awaiting, run.saved);
+    },
+    note: (scheduleId: string, at: string, text: string): void => { note.run(at, text, scheduleId); },
+    count: (scheduleId: string, day: string): void => { count.run(day, day, scheduleId); },
+  };
+}
+
+function createCheckStore(database: CheckDatabase) {
+  database.exec(SCHEMA);
+  const select = database.prepare('SELECT condition, checkedAt, checkedText FROM schedule_checks WHERE scheduleId = ?');
+  const remove = database.prepare('DELETE FROM schedule_checks WHERE scheduleId = ?');
+  // A new condition has nothing to compare with yet: the state and the last check were the old one's.
+  const write = database.prepare(`INSERT INTO schedule_checks (scheduleId, condition) VALUES (?, ?)
+    ON CONFLICT(scheduleId) DO UPDATE SET condition = excluded.condition, state = NULL, awaiting = NULL, checkedAt = NULL, checkedText = NULL`);
+
+  const skipped = skipStatements(database);
+
+  function get(scheduleId: string): SavedCheck | null {
+    const row = select.get(scheduleId);
+    if (!row) return null;
+    const skips = skipped.skips(scheduleId);
+    return { ...savedCheck(row), ...(skips.length ? { skips } : {}) };
+  }
+
+  /** Saves or, with null, removes it. False when it was already so: the same one saved again touches nothing. */
+  function saveCondition(scheduleId: string, condition: Condition | null): boolean {
+    const before = get(scheduleId)?.condition ?? null;
+    if (JSON.stringify(before) === JSON.stringify(condition)) return false;
+    skipped.clearSkips(scheduleId);
+    if (condition) write.run(scheduleId, JSON.stringify(condition));
+    else remove.run(scheduleId);
+    return true;
+  }
+
+  return { get, saveCondition, skip: skipped.skip, ...runStatements(database) };
+}
+
+export { createCheckStore };
+export type { CheckDatabase, CheckRow };

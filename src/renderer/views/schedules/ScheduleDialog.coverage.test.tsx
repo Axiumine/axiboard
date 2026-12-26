@@ -4,16 +4,17 @@
 // without a message, times the browser could not make sense of, and closing twice.
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const stubs = vi.hoisted(() => ({ refreshSchedules: vi.fn(), deleteScheduleFlow: vi.fn() }));
 vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refreshSchedules: stubs.refreshSchedules, deleteScheduleFlow: stubs.deleteScheduleFlow }));
 
 import { showScheduleDialog } from './ScheduleDialog';
 import { unmountIsland } from '../../app/mount';
+import { instance, must } from '../../../../testing/must';
 
-type Fn = ReturnType<typeof vi.fn>;
+type Fn = Mock<(...args: unknown[]) => unknown>;
 type DialogApi = Record<'getHarnesses' | 'getScheduleContext' | 'getEffectiveSettings' | 'createSchedule' | 'updateSchedule', Fn> & Record<string, Fn | undefined>;
-const w = window as unknown as { api?: DialogApi };
 
 const CONTEXT = { target: { projectPath: '/work/demo' }, runtime: 'claude' };
 const HARNESSES = [{ id: 'claude', label: 'Claude', enabled: true }, { id: 'codex', label: 'Codex', enabled: true }];
@@ -34,7 +35,7 @@ function api(extra: Partial<DialogApi> = {}): DialogApi {
     updateSchedule: vi.fn().mockResolvedValue({}),
     ...extra,
   };
-  w.api = value;
+  Object.assign(window, { api: value });
   return value;
 }
 
@@ -47,13 +48,13 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
 
-const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const sel = (id: string): HTMLSelectElement => el(id) as HTMLSelectElement;
-const inp = (id: string): HTMLInputElement => el(id) as HTMLInputElement;
+const el = (id: string): HTMLElement => must(document.getElementById(id));
+const sel = (id: string): HTMLSelectElement => instance(el(id), HTMLSelectElement);
+const inp = (id: string): HTMLInputElement => instance(el(id), HTMLInputElement);
 const flush = async (): Promise<void> => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 const ready = async (): Promise<void> => { await vi.waitFor(() => expect(sel('sd-config-mode').disabled).toBe(false)); };
 
@@ -86,7 +87,7 @@ test('a harness list that comes after the dialog was taken off the page changes 
   const harnesses = deferred();
   api({ getHarnesses: vi.fn(() => harnesses.promise) });
   showScheduleDialog({ cwd: '/work/demo' });
-  const container = el('sd-cli').closest('.new-session-overlay')?.parentElement as HTMLElement;
+  const container = must(el('sd-cli').closest('.new-session-overlay')?.parentElement);
   unmountIsland(container, { sync: true });
   await act(async () => { harnesses.resolve(HARNESSES); await harnesses.promise; });
   expect(document.getElementById('sd-cli')).toBeNull();

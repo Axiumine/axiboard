@@ -75,8 +75,34 @@
       ],
       "calls": [
         {
-          "method": "getHarnesses",
-          "args": []
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "getHarnesses",
@@ -85,6 +111,58 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getProjectData",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onDatabaseChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "readMemory",
@@ -108,6 +186,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],

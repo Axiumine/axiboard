@@ -17,6 +17,7 @@ import { call, maybe } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
 import type { ShellFolder, ShellProject } from './shell-state';
+import { present } from '../../../common/present';
 
 export const GIT_STATUS_TTL_MS = 30000;
 
@@ -27,17 +28,15 @@ interface FolderGitState {
   dirty?: boolean;
 }
 
-interface GitCache {
-  at: number;
-  byPath?: Record<string, FolderGitState>;
-}
+/** The path of the folder whose row or chip holds `element`. */
+const rowPath = (element: Element): string | undefined => present(element.closest<HTMLElement>('[data-path]'), 'folder row').dataset.path;
 
 export function folderGit(project: ShellProject, folder: ShellFolder): FolderGitState | null {
-  return (ui().git.get(project.id) as GitCache | undefined)?.byPath?.[folder.path] || null;
+  return ui().git.get(project.id)?.byPath?.[folder.path] || null;
 }
 
 export function folderBranch(project: ShellProject, folder: ShellFolder): string {
-  if (folder.mode === 'worktree') return (folder.branch as string | undefined) || '';
+  if (folder.mode === 'worktree') return folder.branch || '';
   const g = folderGit(project, folder);
   return g?.git ? g.branch || '' : '';
 }
@@ -47,19 +46,11 @@ export function folderChipLabel(project: ShellProject, folder: ShellFolder): str
   return branch ? `${pathBasename(folder.path)} · ${branch}` : pathBasename(folder.path);
 }
 
-/** Folders card: "worktree · main", "in place · main · modified", or "in place". */
-export function folderModeText(project: ShellProject, folder: ShellFolder): string {
-  const g = folderGit(project, folder);
-  const dirty = g?.git && g.dirty ? ' · modified' : '';
-  if (folder.mode === 'worktree') return `worktree · ${(folder.branch as string | undefined) || ''}${dirty}`;
-  return g?.git ? `in place · ${g.branch}${dirty}` : 'in place';
-}
-
 /** Settings row: branch and dirty marker, then where the folder came from or lives. */
 export function folderSettingsText(project: ShellProject, folder: ShellFolder): string {
   const g = folderGit(project, folder);
   const dirty = g?.git && g.dirty ? ' · modified' : '';
-  if (folder.mode === 'worktree') return `on ${(folder.branch as string | undefined) || ''}${dirty} · from ${(folder.sourcePath as string | undefined) || ''}`;
+  if (folder.mode === 'worktree') return `on ${folder.branch || ''}${dirty} · from ${(folder.sourcePath) || ''}`;
   return g?.git ? `on ${g.branch}${dirty} · ${folder.path}` : folder.path;
 }
 
@@ -94,7 +85,7 @@ export function FolderChip({ project, folder, label }: { project: ShellProject; 
         title="Detach from the project"
         aria-label={`Detach ${pathBasename(folder.path)}`}
         onClick={(e) => {
-          const target = (project.folders || []).find(f => f.path === (e.currentTarget.closest('[data-path]') as HTMLElement).dataset.path);
+          const target = (project.folders || []).find(f => f.path === rowPath(e.currentTarget));
           if (target) call.detachFolderFlow(project, target);
         }}
       >
@@ -108,7 +99,7 @@ export function FolderChip({ project, folder, label }: { project: ShellProject; 
 export function bindDetachButtons(project: ShellProject, root: ParentNode, selector: string): void {
   root.querySelectorAll<HTMLElement>(selector).forEach(btn => {
     btn.onclick = () => {
-      const folder = (project.folders || []).find(f => f.path === (btn.closest('[data-path]') as HTMLElement).dataset.path);
+      const folder = (project.folders || []).find(f => f.path === rowPath(btn));
       if (folder) call.detachFolderFlow(project, folder);
     };
   });
@@ -126,24 +117,23 @@ export function paintFolderChipLabels(project: ShellProject, root: ParentNode): 
 
 /** Fetch git state for the project's folders unless the cache is fresh and covers every folder. Resolves true when something changed. */
 export async function loadProjectGit(project: ShellProject, { force = false }: { force?: boolean } = {}): Promise<boolean> {
-  const cached = ui().git.get(project.id) as GitCache | undefined;
+  const cached = ui().git.get(project.id);
   const covers = !!cached && (project.folders || []).every(f => f.path in (cached.byPath || {}));
   if (!force && covers && Date.now() - cached.at < GIT_STATUS_TTL_MS) return false;
-  let result = null as { ok?: boolean; byPath?: Record<string, FolderGitState> } | null;
-  try { result = await window.api.getProjectGitStatus(project.id, { force }) as typeof result; } catch { /* the git state is a hint */ }
-  if (!result?.ok) return false;
+  let result: Awaited<ReturnType<typeof window.api.getProjectGitStatus>> = null;
+  try { result = await window.api.getProjectGitStatus(project.id, { force }); } catch { /* the git state is a hint */ }
+  if (!result || !result.ok) return false;
   const changed = JSON.stringify(cached?.byPath || null) !== JSON.stringify(result.byPath);
-  ui().git.set(project.id, { at: Date.now(), byPath: result.byPath });
+  ui().git.set(project.id, { at: Date.now(), ...(result.byPath && { byPath: result.byPath }) });
   return changed;
 }
 
 /** Patch the folder chips and rows in place, so a refresh never disturbs a field being edited. */
 export function applyGitStatus(project: ShellProject): void {
-  const viewer = projectViewerEl()!;
+  const viewer = present(projectViewerEl(), 'project page');
   paintFolderChipLabels(project, viewer);
   for (const folder of project.folders || []) {
     const sel = `[data-path="${CSS.escape(folder.path)}"]`;
-    viewer.querySelectorAll(`.ws-frow${sel}[data-detail="mode"] .ws-card-meta`).forEach(el => { el.textContent = own.folderModeText(project, folder); });
     viewer.querySelectorAll(`.ws-frow${sel}[data-detail="settings"] .ws-frow-detail`).forEach(el => { el.textContent = own.folderSettingsText(project, folder); });
   }
 }

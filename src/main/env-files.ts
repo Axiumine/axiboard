@@ -6,7 +6,7 @@ import path from 'path';
 // A .env is a few lines; anything larger under that name is something else.
 const ENV_FILE_MAX_BYTES = 1024 * 1024;
 /** Folders no walk of a project goes into: Git's own, and the dependencies. */
-export const ENV_SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', '.venv', 'venv']);
+export const ENV_SKIP_DIRS = new Set(['.git', '.hg', 'node_modules', 'vendor', '.venv', 'venv']);
 // A .env sits near the top of a repository or of one of its packages. The walk
 // runs on the main thread, so it ends after this many levels and folders.
 const ENV_WALK_MAX_DEPTH = 6;

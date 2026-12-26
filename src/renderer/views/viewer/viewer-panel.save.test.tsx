@@ -10,15 +10,19 @@ import { must } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
 import type { ViewerPanel } from './viewer-panel';
+import { callsOf } from '../../../../testing/must';
 
 let world: PanelWorld;
 
 beforeEach(() => {
+  // A save that works flashes the toolbar's button on a timer, which renders: it must not outlive the test.
+  vi.useFakeTimers({ shouldAdvanceTime: true });
   localStorage.clear();
   world = installPanelWorld();
 });
 
 afterEach(() => {
+  vi.clearAllTimers();
   vi.useRealTimers();
   removePanelWorld();
   document.body.replaceChildren();
@@ -145,7 +149,7 @@ describe('the version of the file', () => {
     await panel._save();
     editorOf(panel).type('three');
     await panel._save();
-    expect(onSave.mock.calls).toEqual([
+    expect(callsOf(onSave)).toEqual([
       ['/repo/a.txt', 'one', { expectedVersion: 'v1' }],
       ['/repo/a.txt', 'two', { expectedVersion: 'v2' }],
       ['/repo/a.txt', 'three'],

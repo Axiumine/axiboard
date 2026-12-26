@@ -6,21 +6,21 @@
 // a new one is made wherever the legacy view repainted. The tab around it
 // (shell, sidebar, polling, dialogs' refresh) reaches it through ManageHost.
 import type { ReactNode } from 'react';
+import { DEFAULT_COLUMNS, loadColumns, saveColumns, toggleColumn } from './pending-model';
+import type { ColumnKey } from './pending-model';
 import type {
-  CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, RateInfo, RunnersAnswer,
+  CacheOptions, CachesAnswer, DeploymentsAnswer, Entry, Failure, ManageHost, ManagePage, ManageSnapshot, PendingAnswer, RateInfo, RunnersAnswer,
 } from './types';
+import { askMain } from '../api-call';
+
+const FIRST_AGE_MS = 60_000;
 
 type Answer = { ok: true; rate?: RateInfo } | Failure;
 
 /** actApi: call a preload method; a missing one or a throw comes back as { error }. */
-export async function callApi<T = Answer>(name: string, ...args: unknown[]): Promise<T> {
-  const fn = (window.api as unknown as Record<string, unknown> | undefined)?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' } as T;
-  try {
-    return ((await (fn as (...a: unknown[]) => Promise<T | null | undefined>)(...args)) || { error: 'No answer from Axiboard.' }) as T;
-  } catch (err) {
-    return { error: err instanceof Error ? err.message || String(err) : String(err) } as T;
-  }
+export function callApi<T = Answer>(name: string, ...args: unknown[]): Promise<T>;
+export function callApi(name: string, ...args: unknown[]): Promise<unknown> {
+  return askMain(name, args, err => (err instanceof Error ? err.message || String(err) : String(err)));
 }
 
 function newEntry<T>(): Entry<T> {
@@ -40,6 +40,7 @@ export class ManageController {
       page,
       caches: { opts: { ref: '', key: '', sort: 'last_accessed_at', direction: 'desc', page: 1 }, entry: newEntry() },
       runners: newEntry(),
+      pending: { entry: newEntry(), columns: loadColumns() },
       deployments: { environment: null, entry: newEntry(), more: [] },
     };
   }
@@ -85,19 +86,20 @@ export class ManageController {
   load(page: ManagePage, opts: { quiet?: boolean } = {}): void {
     if (page === 'caches') void this.loadCaches(opts);
     else if (page === 'runners') void this.loadRunners(opts);
+    else if (page === 'pending') void this.loadPending(opts);
     else if (page === 'deployments') void this.loadDeployments(opts);
   }
 
   /** actLoadInto: ask, keep the answer unless a newer ask began, tell the tab. */
-  private async loadInto<T extends { rate?: RateInfo }>(
+  private async loadInto<T extends { ok: true; rate?: RateInfo }>(
     get: () => Entry<T>, put: (entry: Entry<T>) => void, method: string, opts: Record<string, unknown>, quiet: boolean,
   ): Promise<Answer | null> {
     const request = ++this.seq;
     put({ ...get(), request, loading: true });
-    const result = await callApi<Answer>(method, this.host.projectId, this.host.repoPath, this.remoteOpts(opts));
+    const result = await callApi<T | Failure>(method, this.host.projectId, this.host.repoPath, this.remoteOpts(opts));
     if (get().request !== request) return null;
     if (result.ok) {
-      put({ ...get(), loading: false, data: result as unknown as T, error: null, loadedAt: Date.now() });
+      put({ ...get(), loading: false, data: result, error: null, loadedAt: Date.now() });
       if (result.rate) this.host.setRate(result.rate);
     } else {
       const had = get().data;
@@ -123,13 +125,39 @@ export class ManageController {
     return this.loadInto<RunnersAnswer>(() => this.snap.runners, runners => this.set({ runners }), 'getActionsRunners', {}, !!opts.quiet);
   }
 
+  loadPending(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
+    return this.loadInto<PendingAnswer>(
+      () => this.snap.pending.entry,
+      entry => this.set({ pending: { ...this.snap.pending, entry } }),
+      'getActionsPending',
+      {},
+      !!opts.quiet,
+    );
+  }
+
+  /** Show or hide a column of the Pending jobs table, and keep the choice for the next visit. */
+  toggleColumn(key: ColumnKey): void {
+    const columns = toggleColumn(this.snap.pending.columns, key);
+    saveColumns(columns);
+    this.set({ pending: { ...this.snap.pending, columns } });
+  }
+
+  /** The columns the table starts with. */
+  resetColumns(): void {
+    const columns = [...DEFAULT_COLUMNS];
+    saveColumns(columns);
+    this.set({ pending: { ...this.snap.pending, columns } });
+  }
+
   loadDeployments(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
+    // The first time, a list the app has just read will do: the project's Overview shows it too.
+    const age = this.snap.deployments.entry.data ? {} : { maxAge: FIRST_AGE_MS };
     this.set({ deployments: { ...this.snap.deployments, more: [] } });
     return this.loadInto<DeploymentsAnswer>(
       () => this.snap.deployments.entry,
       entry => this.set({ deployments: { ...this.snap.deployments, entry } }),
       'getActionsDeployments',
-      { environment: this.snap.deployments.environment || null },
+      { environment: this.snap.deployments.environment || null, ...age },
       !!opts.quiet,
     );
   }

@@ -9,6 +9,7 @@
 import { EditorSelection, type EditorState, type Transaction, type ChangeSpec, type SelectionRange } from '@codemirror/state';
 import { keymap } from '@codemirror/view';
 import { foldAll, unfoldAll } from '@codemirror/language';
+import { present } from '../../common/present';
 
 /** What a StateCommand is given: a state and a way to dispatch a transaction (an EditorView is one). */
 interface CommandTarget { state: EditorState; dispatch: (tr: Transaction) => void }
@@ -113,8 +114,8 @@ function joinLines({ state, dispatch }: CommandTarget): boolean {
     for (let n = first; n < last; n++) {
       const line = state.doc.line(n);
       const next = state.doc.line(n + 1);
-      const trailing = /[ \t]*$/.exec(line.text)![0].length;
-      const leading = /^[ \t]*/.exec(next.text)![0].length;
+      const trailing = present(/[ \t]*$/.exec(line.text), 'line end')[0].length;
+      const leading = present(/^[ \t]*/.exec(next.text), 'line start')[0].length;
       const joinsText = line.length - trailing > 0 && next.length - leading > 0;
       changes.push({ from: line.to - trailing, to: next.from + leading, insert: joinsText ? ' ' : '' });
     }

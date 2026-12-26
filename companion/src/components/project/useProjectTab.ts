@@ -4,6 +4,7 @@ import { useLocalSearchParams, useNavigation } from 'expo-router';
 import type { NavigationProp } from 'expo-router/react-navigation';
 import { useCallback, useEffect } from 'react';
 
+import { afterOverview } from '@/overview/edit/leave';
 import { useListUi } from '@/projects/list-ui';
 import { hasSessionsTab, parseGitView, parseSessionView, parseTab, sessionsModeFor, type ProjectTab, type SessionsMode, type SessionView } from '@/projects/tabs';
 import { useProjectUi } from '@/projects/ui-store';
@@ -20,6 +21,8 @@ export type ProjectNav = {
   hasSessions: boolean;
   mode: SessionsMode;
   showMode: (mode: SessionsMode) => void;
+  /** The user picked the chat or the terminal: what was asked for when the session opened no longer holds. */
+  chooseView: () => void;
   selectTab: (tab: ProjectTab) => void;
   /** Show a session on the Session tab, as opening one on the desktop keeps you in the project. */
   openSession: (sessionId: string, view?: SessionView) => void;
@@ -60,16 +63,26 @@ export function useProjectTab(projectId: string, running = false): ProjectNav {
     if (gitView && parseTab(tabParam) === 'git') patchUi({ gitView });
   }, [tabParam, patchUi]);
 
-  const selectTab = useCallback((next: ProjectTab) => navigation.setParams({ tab: next }), [navigation]);
-  const openSession = useCallback((id: string, view?: SessionView) => {
+  // An Overview that is being composed is left only once the user said what becomes of it.
+  const leaveTab = useCallback((go: () => void) => {
+    if (tab === 'overview') afterOverview(projectId, go);
+    else go();
+  }, [tab, projectId]);
+  const selectTab = useCallback((next: ProjectTab) => {
+    const go = () => navigation.setParams({ tab: next });
+    if (next === 'overview') go();
+    else leaveTab(go);
+  }, [navigation, leaveTab]);
+  const openSession = useCallback((id: string, view?: SessionView) => leaveTab(() => {
     // Highlighted in the Projects list too (on a Surface Duo, the left screen).
     useListUi.getState().reveal({ sessionId: id, projectId });
     patchUi({ session: id, tab: 'session', sessionsMode: 'session' });
     navigation.setParams({ tab: 'session', session: id, view });
-  }, [navigation, patchUi, projectId]);
+  }), [leaveTab, navigation, patchUi, projectId]);
   const showMode = useCallback((mode: SessionsMode) => patchUi({ sessionsMode: mode }), [patchUi]);
+  const chooseView = useCallback(() => navigation.setParams({ view: undefined }), [navigation]);
   return {
     tab, sessionId, view: parseSessionView(params.view), selectTab, openSession,
-    hasSessions, mode: sessionsModeFor(sessionId, chosenMode), showMode,
+    hasSessions, mode: sessionsModeFor(sessionId, chosenMode), showMode, chooseView,
   };
 }

@@ -5,6 +5,7 @@
 // Last completed assistant turns are loaded lazily when an overview row is hovered. The
 // event clock changes at the end of every turn, so it also makes a natural cache key without
 // polling or rereading a transcript on mouse moves.
+import { present } from '../../../common/present';
 import { createElement as h, Fragment } from 'react';
 import type { ReactElement } from 'react';
 import { mountIsland } from '../../app/mount';
@@ -121,8 +122,8 @@ export function createHoverPreview(env: PreviewEnv): HoverPreview {
       let cached = cache.get(id);
       const request = ++previewRequest;
       if (!cached || cached.eventTime !== eventTime) {
-        let result: { error?: unknown; text?: string; truncated?: boolean } | null | undefined;
-        try { result = await window.api.getSessionLastMessage(id) as typeof result; } catch { return; }
+        let result: Awaited<ReturnType<typeof window.api.getSessionLastMessage>>;
+        try { result = await window.api.getSessionLastMessage(id); } catch { return; }
         if (request !== previewRequest) return;
         if (result?.error) return;
         cached = { eventTime, text: result?.text || '', truncated: !!result?.truncated };
@@ -133,7 +134,7 @@ export function createHoverPreview(env: PreviewEnv): HoverPreview {
       const el = preview.ensureSessionHoverPreview();
       if (env.sidebarBridge !== undefined) env.sidebarBridge?.bringTo(el, row);
       paint(el, { html: typeof env.renderJsonlText === 'function' ? env.renderJsonlText(cached.text) : escapeHtml(cached.text) });
-      const textEl = el.querySelector('.session-turn-preview-text') as HTMLElement;
+      const textEl = present(el.querySelector<HTMLElement>('.session-turn-preview-text'), 'preview text');
       previewRow = row;
       el.classList.add('visible');
       el.setAttribute('aria-hidden', 'false');

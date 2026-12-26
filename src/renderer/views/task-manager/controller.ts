@@ -14,6 +14,8 @@ import type { DiskDirState, DiskFolderAnswer } from '../../../../shared/src/disk
 import type { Owner, ProcessUsage, ProjectDisk, TaskManagerHost, OwnerRef } from './types';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { withGraphs } from '../../../../shared/src/graph-groups';
+import { present } from '../../../common/present';
+import { reasonOf } from '../../../common/unknown-values';
 import { GraphStore } from './graph-store';
 import { LayoutStore } from './layout-store';
 import type { GraphsSnapshot } from './graph-store';
@@ -45,7 +47,7 @@ export type Snapshot = {
 };
 
 interface TaskManagerApi {
-  getProcessUsage(): Promise<ProcessUsage>;
+  getProcessUsage(): Promise<ProcessUsage | null>;
   getProjectDiskUsage?: (again?: boolean) => Promise<ProjectDisk | null>;
   getDiskFolderChildren?: (dir: string, again?: boolean, limit?: number) => Promise<DiskFolderAnswer | null>;
   stopOwner(ref: OwnerRef): Promise<{ ok?: boolean; error?: string } | null>;
@@ -53,9 +55,9 @@ interface TaskManagerApi {
   killOwnedProcess(ref: OwnerRef, pid: number, force: boolean): Promise<{ ok?: boolean; error?: string } | null>;
 }
 
-const api = (): TaskManagerApi => (window as unknown as { api: TaskManagerApi }).api;
+const api = (): TaskManagerApi => window.api;
 
-export function ownerKey(owner: Owner): string {
+export function ownerKey(owner: Pick<Owner, 'kind' | 'id' | 'projectPath' | 'label'>): string {
   return owner.kind === 'task' ? `task:${owner.projectPath}|${owner.label}` : `session:${owner.id}`;
 }
 
@@ -175,7 +177,7 @@ export class TaskManagerController {
       mem = { slices: memory.slices };
       const disks = this.data.disks || [];
       if (disks.length) {
-        const ring = UsageChart.diskSlices(disks[0]!, { projects: this.projectDisk?.projects, previous: this.diskColors });
+        const ring = UsageChart.diskSlices(present(disks[0], 'disk'), { projects: this.projectDisk?.projects, previous: this.diskColors });
         this.diskColors = ring.colors;
         disk = { slices: withGraphs(ring.slices, this.graphs.snapshot().usage?.totalBytes ?? null), level: ring.level };
       }
@@ -206,14 +208,14 @@ export class TaskManagerController {
     try {
       const [usage, disk] = await Promise.all([
         api().getProcessUsage(),
-        api().getProjectDiskUsage ? api().getProjectDiskUsage!().catch(() => null) : null,
+        api().getProjectDiskUsage?.().catch(() => null),
         this.graphs.load(),
       ]);
       this.data = usage;
       if (disk?.ok) this.projectDisk = disk;
       this.error = null;
     } catch (err) {
-      this.error = (err as Error | null)?.message || String(err);
+      this.error = reasonOf(err);
     } finally {
       this.inFlight = false;
       this.refreshBtn?.classList.remove('spinning');

@@ -47,7 +47,7 @@ test('a session started with no options is known, with none; one never started h
 });
 
 test('the launch of a session another one started is not given to a window', () => {
-  launches.remember('child', { model: 'opus', launch: { parent: 'boss', token: 'secret' } });
+  launches.remember('child', { model: 'opus', origin: 'phone', launch: { parent: 'boss', token: 'secret' } });
   assert.deepEqual(launches.of('child', row), { options: { model: 'opus' } });
 });
 

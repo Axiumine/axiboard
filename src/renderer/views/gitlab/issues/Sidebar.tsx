@@ -9,13 +9,15 @@ import { deleteIssue, setAssignees, setConfidential, setDueDate, setLabels, setL
 import type { IssueCtx } from './issue-actions';
 import { pickItems, pickMilestone } from './pickers';
 import { Labels, MilestoneLine, People, Section } from './side';
+import { fieldsIn } from '../../../../common/unknown-values';
+import type { Label, Person } from './model';
 
 function DueDate({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const { head, detail, ctl } = ctx;
   if (detail.editing !== 'due') return head.dueDate ? <span>{head.dueDate}</span> : <span className="pr-muted">No due date</span>;
   const close = (): void => { detail.editing = null; ctl.bump(); };
   return (
-    <form className="iss-due" onSubmit={(event) => { event.preventDefault(); void setDueDate(ctx, (event.currentTarget.elements.namedItem('due') as HTMLInputElement).value || null); }}>
+    <form className="iss-due" onSubmit={(event) => { event.preventDefault(); void setDueDate(ctx, String(fieldsIn(event.currentTarget.elements.namedItem('due')).value) || null); }}>
       <input name="due" type="date" defaultValue={head.dueDate ?? ''} aria-label="Due date" autoFocus onKeyDown={(event) => { if (event.key === 'Escape') close(); }} />
       <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary">Save</button>
       {head.dueDate ? <button type="button" className="ws-btn ws-btn--sm" onClick={() => { void setDueDate(ctx, null); }}>Remove</button> : null}
@@ -64,10 +66,10 @@ export function Sidebar({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const { head, ctl, detail } = ctx;
   const edit = head.can.write;
   const editLabels = (anchor: HTMLElement): void => {
-    pickItems({ ctl, side: 'labels', anchor, current: head.labels, done: (chosen) => { void setLabels(ctx, head.labels.map(label => label.name), chosen.map(item => item.name as string)); } });
+    pickItems<Label>({ ctl, side: 'labels', anchor, current: head.labels, done: (chosen) => { void setLabels(ctx, head.labels.map(label => label.name), chosen.map(item => item.name)); } });
   };
   const editPeople = (anchor: HTMLElement): void => {
-    pickItems({ ctl, side: 'assignees', anchor, current: head.assignees, done: (chosen) => { void setAssignees(ctx, head.assignees.map(person => person.id), chosen.map(item => item.id as string)); } });
+    pickItems<Person>({ ctl, side: 'assignees', anchor, current: head.assignees, done: (chosen) => { void setAssignees(ctx, head.assignees.map(person => person.id), chosen.map(item => item.id)); } });
   };
   return (
     <aside className="pr-sidebar" aria-label="Assignees, labels and milestone">

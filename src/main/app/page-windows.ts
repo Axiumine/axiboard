@@ -5,7 +5,7 @@
 // remembered per kind. Moved from main.js unchanged; main.js's state is read
 // through `get` when a window opens.
 
-import type { BrowserWindow, Screen, Shell } from 'electron';
+import type { BrowserWindow, BrowserWindowConstructorOptions, Screen, Shell } from 'electron';
 import { logLoad } from './page-load';
 
 /** What a kind of page window is. */
@@ -17,10 +17,12 @@ export interface PageWindowSpec {
   minHeight: number;
   onTop: boolean;
   webview?: boolean;
+  /** Above the other apps and on every desktop: on macOS over one on the whole screen too, and it takes the keyboard without bringing the app forward. */
+  isPanel?: boolean;
 }
 
 /** A kind's saved place, size and pin, or one window's own place. */
-interface WindowSettings {
+export interface WindowSettings {
   x?: number | null;
   y?: number | null;
   width?: number;
@@ -60,6 +62,14 @@ export const TOOL_WINDOWS: Record<string, PageWindowSpec & { page: string }> = {
   stats: { page: 'stats.html', title: 'Stats', width: 760, height: 720, minWidth: 420, minHeight: 320, onTop: false },
   notifications: { page: 'notifications.html', title: 'Notifications', width: 460, height: 620, minWidth: 320, minHeight: 280, onTop: false },
 };
+
+const PANEL = { skipTaskbar: true, minimizable: false, maximizable: false, fullscreenable: false } as const;
+const panelOptions = (): BrowserWindowConstructorOptions => ({ ...PANEL, ...(process.platform === 'darwin' && { type: 'panel' }) });
+
+function putAbove(win: BrowserWindow, { onTop, isPanel }: Pick<PageWindowSpec, 'onTop' | 'isPanel'>): void {
+  if (onTop) win.setAlwaysOnTop(true, 'floating');
+  if (isPanel) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+}
 
 export function createPageWindows(get: () => PageWindowsDeps) {
   const toolWindows = new Map<string, BrowserWindow>(); // kind → BrowserWindow
@@ -108,7 +118,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
    * size are remembered. `offset` moves it down and right from that place, so
    * a second window of the same kind does not hide the first.
    */
-  function createPageWindow(kind: string, spec: PageWindowSpec, { offset = 0, bounds: place = null, inactive = false }: { offset?: number; bounds?: WindowSettings | null; inactive?: boolean } = {}): BrowserWindow {
+  function createPageWindow(kind: string, spec: PageWindowSpec, { offset = 0, bounds: place = null, inactive = false }: Partial<{ offset: number; bounds: WindowSettings | null | undefined; inactive: boolean }> = {}): BrowserWindow {
     const { BrowserWindow, windowTheme, appPaths, shell } = get();
     // `place`: where this very window was (opened again at a start), rather
     // than where its kind last was.
@@ -119,7 +129,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
       minWidth: spec.minWidth,
       minHeight: spec.minHeight,
       title: spec.title,
-      ...windowTheme.options('#111118'),
+      ...windowTheme.options('#111118'), ...(spec.isPanel && panelOptions()),
       show: false,
       icon: appPaths.asset('build', 'icon.png'),
       webPreferences: {
@@ -132,7 +142,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
       },
     });
     windowTheme.track(win, '#111118');
-    if (saved.onTop ?? spec.onTop) win.setAlwaysOnTop(true, 'floating');
+    putAbove(win, { ...spec, onTop: saved.onTop ?? spec.onTop });
     // Opened again at a start, it does not take the focus from the main window.
     win.once('ready-to-show', () => (inactive ? win.showInactive() : win.show()));
     win.webContents.setWindowOpenHandler(({ url }) => {
@@ -150,12 +160,12 @@ export function createPageWindows(get: () => PageWindowsDeps) {
     const { screen } = get();
     const saved = { ...toolWindowSettings(kind), ...(place || {}) };
     const bounds: Bounds = { width: saved.width || spec.width, height: saved.height || spec.height };
-    const onScreen = saved.x != null && saved.y != null && screen.getAllDisplays().some(d => {
+    const { x, y } = saved;
+    const onScreen = x != null && y != null && screen.getAllDisplays().some(d => {
       const b = d.workArea;
-      // Both are there (onScreen's first test), read inside the callback.
-      return saved.x! >= b.x - 100 && saved.x! < b.x + b.width && saved.y! >= b.y - 50 && saved.y! < b.y + b.height;
+      return x >= b.x - 100 && x < b.x + b.width && y >= b.y - 50 && y < b.y + b.height;
     });
-    if (onScreen) Object.assign(bounds, { x: (saved.x as number) + offset, y: (saved.y as number) + offset });
+    if (onScreen) Object.assign(bounds, { x: x + offset, y: y + offset });
     return { saved, bounds };
   }
 

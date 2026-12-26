@@ -12,35 +12,27 @@
 // modules' functions are imported (R23c). rekeyProjectSessionState,
 // removeSessionFromTrees and updateProjectStatusDots are the project helpers'
 // (projectHelpers()).
-import type { AppSession, OpenSessionEntry, PendingSession } from './state';
+import type { PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
+import { rekeySessionContext, seedSessionContext, setSessionContext } from '../../state/session-context';
+import { rekeySessionQuiet, seedSessionQuiet, setSessionQuiet } from '../../state/session-quiet';
 import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { dropChatDraft, rekeyChatDraft } from '../../views/chat/chat-drafts';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
 import { loadProjects } from './projects';
+import { isRestarting } from './restarting';
 import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 
 
-/** An openSessions entry (the fields the listeners read). */
-interface OpenEntry {
-  session: AppSession;
-  closed?: boolean;
-  terminal: { write(data: string): void };
-}
-
 /** A pending session as the listeners touch it. */
-type PendingEntry = PendingSession & { sessionId?: string; exited?: boolean };
-
-function openEntry(sessionId: string): OpenEntry | undefined {
-  return openSessions.get(sessionId) as unknown as OpenEntry | undefined;
-}
+type PendingEntry = PendingSession & { sessionId?: string };
 
 /** A session that is over for good: its terminal goes with its history, and so does what was typed in its Chat and not sent. */
 function closeForGood(sessionId: string): void {
@@ -79,16 +71,52 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
 }
 
+/** Its subagents, its context and its silence went with its process. */
+function endLiveFigures(sessionId: string): void {
+  if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
+  setSessionContext(sessionId, null);
+  setSessionQuiet(sessionId, null);
+}
+
+/**
+ * What every ended process takes with it. True when it was stopped to be resumed at once (restart-session.ts):
+ * its terminal, its row and what is typed in its Chat then stay.
+ */
+function endedToBeResumed(sessionId: string): boolean {
+  endLiveFigures(sessionId);
+  if (!isRestarting(sessionId)) return false;
+  void pollActiveSessions();
+  return true;
+}
+
+/** They are shown even for a session this window has no terminal of. */
+function rekeyLiveFigures(oldId: string, newId: string): void {
+  rekeySessionContext(oldId, newId);
+  rekeySessionQuiet(oldId, newId);
+}
+
+/** What main says of the live sessions, and what was already known when this window loaded. */
+function followLiveFigures(): void {
+  window.api.onSessionContext(setSessionContext);
+  window.api.onSessionQuiet(setSessionQuiet);
+  window.api.getSessionStates?.().then(states => {
+    for (const state of states || []) {
+      if (state.subagents) setSubagentActivity(state.sessionId, true);
+      if (state.context) seedSessionContext(state.sessionId, state.context);
+      if (state.quiet) seedSessionQuiet(state.sessionId, state.quiet);
+    }
+  }).catch(() => {});
+}
+
 /** What app.js ran at load in lines 313-561: subscribe to every session event of main. */
 export function startIpc(): void {
   // --- IPC listeners from main process ---
 
-  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId as string, data as string));
+  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
 
-  window.api.onSessionDetected((tempIdArg, realIdArg) => {
-    const tempId = tempIdArg as string;
-    const realId = realIdArg as string;
-    const entry = openEntry(tempId);
+  window.api.onSessionDetected((tempId, realId) => {
+    rekeyLiveFigures(tempId, realId);
+    const entry = openSessions.get(tempId);
     if (!entry) return;
 
     entry.session.sessionId = realId;
@@ -101,7 +129,7 @@ export function startIpc(): void {
 
     // Re-key in openSessions
     openSessions.delete(tempId);
-    openSessions.set(realId, entry as unknown as OpenSessionEntry);
+    openSessions.set(realId, entry);
 
     // Re-key file panel state for the new session ID
     rekeyFilePanelState(tempId, realId);
@@ -131,10 +159,9 @@ export function startIpc(): void {
     void pollActiveSessions();
   });
 
-  window.api.onSessionForked((oldIdArg, newIdArg) => {
-    const oldId = oldIdArg as string;
-    const newId = newIdArg as string;
-    const entry = openEntry(oldId);
+  window.api.onSessionForked((oldId, newId) => {
+    rekeyLiveFigures(oldId, newId);
+    const entry = openSessions.get(oldId);
     if (!entry) return;
 
     entry.session.sessionId = newId;
@@ -146,7 +173,7 @@ export function startIpc(): void {
     projectHelpers().rekeyProjectSessionState(oldId, newId);
 
     openSessions.delete(oldId);
-    openSessions.set(newId, entry as unknown as OpenSessionEntry);
+    openSessions.set(newId, entry);
 
     // Re-key file panel state for the new session ID
     rekeyFilePanelState(oldId, newId);
@@ -175,16 +202,11 @@ export function startIpc(): void {
     void pollActiveSessions();
   });
 
-  window.api.onProcessExited((sessionIdArg, exitCodeArg, signalArg, userStoppedArg) => {
-    const sessionId = sessionIdArg as string;
-    const exitCode = exitCodeArg as number | null;
-    const signal = signalArg as string | null | undefined;
-    const userStopped = userStoppedArg as boolean;
-    // Its subagents went with it.
-    if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
-    const entry = openEntry(sessionId);
+  window.api.onProcessExited((sessionId, exitCode, signal, userStopped) => {
+    const entry = openSessions.get(sessionId);
     const session = sessionMap().get(sessionId);
     if (entry) entry.closed = true;
+    if (endedToBeResumed(sessionId)) return;
 
     const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
 
@@ -247,36 +269,32 @@ export function startIpc(): void {
   });
 
   // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---
-  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId as string, message as string, kind));
+  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId, message, kind));
 
   // --- CLI busy state (OSC 0 title spinner and OSC 9;4 progress detection) ---
   window.api.onCliBusyState((sessionId, busy) => {
-    setActivity(sessionId as string, busy as boolean);
+    setActivity(sessionId, busy);
   });
 
-  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId as string, running as boolean));
-  // Subagents already at work when this window loads.
-  window.api.getSessionStates?.().then(statesArg => {
-    const states = statesArg as { sessionId: string; subagents?: unknown }[] | null | undefined;
-    for (const state of states || []) if (state.subagents) setSubagentActivity(state.sessionId, true);
-  }).catch(() => {});
+  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId, running));
+  followLiveFigures();
 
   // --- Seen elsewhere: a hidden window, a paired phone (session-notices.js) ---
   window.api.onWindowVisibility((visible) => {
-    app.windowOnScreen = visible as boolean;
+    app.windowOnScreen = visible;
     // Back on screen with a session open: it is seen, as if just opened.
     if (visible && app.activeSessionId) clearNotifications(app.activeSessionId);
   });
 
   window.api.onRemoteViewing((sessionIds) => {
     const before = app.remoteViewing;
-    app.remoteViewing = new Set(sessionIds as string[]);
+    app.remoteViewing = new Set(sessionIds);
     // Opening a session on a phone is opening it.
     for (const id of app.remoteViewing) if (!before.has(id)) clearNotifications(id);
   });
 
   window.api.onRemoteMarkRead((sessionId, read) => {
-    if (read) clearUnread(sessionId as string);
-    else markUnread(sessionId as string);
+    if (read) clearUnread(sessionId);
+    else markUnread(sessionId);
   });
 }

@@ -15,6 +15,7 @@ vi.mock('../chat/send-line', () => ({ sendLine: () => Promise.reject(new Error('
 import { GenUiDialog, GenUiStore, genUiStore } from './genui-dialog';
 import { installGenUiDialog } from './island';
 import { openGenUiDialog } from './open';
+import { instance, must } from '../../../../testing/must';
 
 interface Api { getGenUi: ReturnType<typeof vi.fn>; writeClipboard: ReturnType<typeof vi.fn> }
 const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 0); });
@@ -105,7 +106,7 @@ test('a click on the backdrop closes the dialog, a click inside it does not', ()
   act(() => { store.open({ title: 'T', source: 's', sessionId: 's1' }); });
   fireEvent.mouseDown(screen.getByRole('dialog'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  fireEvent.mouseDown(document.querySelector('.genui-overlay') as HTMLElement);
+  fireEvent.mouseDown(must(document.querySelector<HTMLElement>('.genui-overlay')));
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -171,7 +172,7 @@ test('an action with a session and a text goes to it, and one that fails is let 
 
 test('the island mounts the dialog in a hidden host of the page, and the page-wide opener opens it', () => {
   installGenUiDialog();
-  const host = [...document.body.children].find(el => (el as HTMLElement).hidden) as HTMLElement;
+  const host = instance([...document.body.children].find(el => instance(el, HTMLElement).hidden), HTMLElement);
   expect(host).toBeDefined();
   act(() => { openGenUiDialog({ title: 'From the page', source: 'x', sessionId: null }); });
   expect(screen.getByRole('heading', { name: 'From the page' })).toBeInTheDocument();

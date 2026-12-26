@@ -5,9 +5,17 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
+import { DatabaseSection } from '@/components/database/DatabaseSection';
+import { InstallationSection } from '@/components/installation/InstallationSection';
+import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
+import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
+import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
+import { SpeechEngines } from '@/components/settings/SpeechEngines';
 import { ThemePicker } from '@/components/settings/ThemePicker';
+import { VoiceTry } from '@/components/settings/VoiceTry';
+import { VoiceNow } from '@/components/voice/VoiceNow';
 import {
   KEPT_ON,
   TEMPLATES_AFTER,
@@ -18,8 +26,10 @@ import {
   fieldText,
   fieldsFor,
   harnessesOff,
+  isReadOnly,
   lastHarnessOn,
   noteAfterSave,
+  readOnlyText,
   savedValue,
   terminalEngineNow,
   textAfterSave,
@@ -29,16 +39,20 @@ import {
   type SaveNote,
   type SettingsField,
 } from '@/settings/model';
+import { modelNames, useLocalModels } from '@/settings/local-model';
 import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
-import { TEMPLATES, harnessHelp } from '@/settings/rows';
+import { TEMPLATES, VOICE_TRY, harnessHelp } from '@/settings/rows';
 import type { GlobalSettingsInfo } from '@/settings/types';
-import { ACCENT_PRESETS, isFieldShown } from '@axiboard/shared/settings-model';
+import { effortLeftBehind, useCliChoices, workNames, type WorkName } from '@/settings/work';
+import { ACCENT_PRESETS, FIELDS, isFieldShown } from '@axiboard/shared/settings-model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const SAVED_MS = 1600;
 /** Up to this many choices show as chips, more in a list. */
 const CHIPS_AT_MOST = 4;
+/** The efforts of a CLI, with the default one. */
+const NAMES_AT_MOST = 7;
 // The desktop panel's placeholders.
 const PLACEHOLDERS: Record<string, string> = {
   worktreeName: 'auto',
@@ -48,22 +62,30 @@ const PLACEHOLDERS: Record<string, string> = {
   projectsRoot: '~/Axiboard',
 };
 
+const ALWAYS_LISTENING = FIELDS.find(({ key }) => key === 'voiceAlwaysListening') as SettingsField;
+
 type Note = SaveNote;
 type Change = (field: SettingsField, raw: FieldInput, options?: { id?: string; shown?: boolean }) => Promise<CommitResult>;
-type ControlProps = { field: SettingsField; info: GlobalSettingsInfo; pending: Record<string, FieldInput>; notes: Record<string, Note>; change: Change };
+type ControlProps = {
+  field: SettingsField; info: GlobalSettingsInfo; pending: Record<string, FieldInput>; notes: Record<string, Note>; change: Change;
+  /** What a text field can also be given by a tap. */
+  names?: readonly WorkName[];
+};
 
 /**
- * Settings' Application, Notifications, Agents and Editor tabs: the paired computer's global
+ * Settings' Application, Notifications, Features, Agents, Voice and Editor tabs: the paired computer's global
  * settings, in the desktop panel's sections and order, each saved as it
  * changes (a switch or a choice when tapped, a text when its editing ends).
  * A refused value says why under its field, which shows the saved value
  * again; the values follow changes made elsewhere, except in a field being typed in.
+ * What only the computer may change is shown as it is.
  */
 export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const query = useGlobalSettings();
   const online = useConnection((s) => s.status.state === 'online');
   const saves = useSaves();
   const info = query.data;
+  const clis = useCliChoices(tab === 'agents' ? info : undefined);
 
   if (!info) {
     return (
@@ -85,23 +107,49 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
     }))
     .filter((s) => s.fields.length > 0);
 
+  // A model that does not take the saved effort puts it back to the default.
+  const change: Change = async (field, raw, options) => {
+    const done = await saves.change(field, raw, options);
+    const effort = done.saved ? effortLeftBehind(field, String(raw), info, clis) : null;
+    const left = FIELDS.find(({ key }) => key === effort);
+    if (left) await saves.change(left as SettingsField, '');
+    return done;
+  };
+  const controls = { ...saves, info, change };
+
   return (
     <SettingsScroll style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      {tab === 'voice' ? <VoiceNow /> : null}
       {sections.map(({ section, fields }) => (
         <Section key={section} title={section}>
           {fields.map((field) => (
-            <Fragment key={field.key}>
+            <Fragment key={controlKey(field, { ...info.values, ...saves.pending })}>
               {/* The CLIs have a row each (HarnessControls). */}
               {field.kind === 'harnesses'
-                ? <Control field={field} info={info} {...saves} />
-                : <SettingRow id={field.key}><Control field={field} info={info} {...saves} /></SettingRow>}
+                ? <Control field={field} {...controls} />
+                : <SettingRow id={field.key}><Control field={field} {...controls} names={workNames(field, info, clis)} /></SettingRow>}
               {field.key === TEMPLATES_AFTER ? <Templates dir={info.options.templatesDir} /> : null}
             </Fragment>
           ))}
         </Section>
       ))}
+      {tab === 'application' ? <InstallationSection /> : null}
+      {tab === 'application' ? <AppUpdateSection /> : null}
+      {tab === 'application' ? <DatabaseSection /> : null}
+      {tab === 'agents' ? <ClaudeAccountsSection /> : null}
+      {tab === 'voice' ? <Section title={VOICE_TRY.title}><VoiceTry /></Section> : null}
     </SettingsScroll>
   );
+}
+
+/**
+ * A model and an effort belong to the provider of their role (Who does the
+ * work): with another provider their field starts again, so that a name being
+ * typed for the one before is not saved for the new one.
+ */
+function controlKey(field: SettingsField, values: Readonly<Record<string, unknown>>): string {
+  const role = /^(work(?:Reasoning|Sessions))(?:Model|Effort)$/.exec(field.key)?.[1];
+  return role ? `${field.key} ${String(values[`${role}Provider`])}` : field.key;
 }
 
 /**
@@ -167,6 +215,9 @@ function useSaves() {
 }
 
 function Control(props: ControlProps) {
+  if (isReadOnly(props.field)) return <ReadOnlyControl {...props} />;
+  if (props.field.key === 'voiceEngine') return <EngineControl {...props} />;
+  if (props.field.key === 'voiceModel') return <ModelControl {...props} />;
   switch (props.field.kind) {
     case 'bool': return <BoolControl {...props} />;
     case 'choice': return <ChoiceControl {...props} />;
@@ -174,6 +225,37 @@ function Control(props: ControlProps) {
     case 'harnesses': return <HarnessControls {...props} />;
     default: return <TextControl {...props} />;
   }
+}
+
+/** A setting of who sits at the computer: its value, and where it is changed. */
+function ReadOnlyControl({ field, info }: ControlProps) {
+  return (
+    <>
+      <Label>{field.label}</Label>
+      <Hint>{field.help}</Hint>
+      <Text style={styles.readOnly}>{readOnlyText(field, info)}</Text>
+      <Hint>Changed only on the computer.</Hint>
+    </>
+  );
+}
+
+function EngineControl({ field, info }: ControlProps) {
+  return (
+    <>
+      <Hint>{field.help}</Hint>
+      <SpeechEngines isListening={savedValue(ALWAYS_LISTENING, info) === true} />
+    </>
+  );
+}
+
+function ModelControl(props: ControlProps) {
+  const models = useLocalModels();
+  return (
+    <>
+      <TextControl {...props} names={modelNames(models.data)} />
+      <ModelState models={models} />
+    </>
+  );
 }
 
 function shownValue({ field, info, pending }: ControlProps): unknown {
@@ -282,7 +364,7 @@ function HarnessControls(props: ControlProps) {
  * the one in force when nothing was saved (unchanged or refused).
  */
 function TextControl(props: ControlProps) {
-  const { field, info, notes, change } = props;
+  const { field, info, notes, change, names = [] } = props;
   const shown = fieldText(field, info);
   const [text, setText] = useState(shown);
   const editing = useRef(false);
@@ -330,10 +412,17 @@ function TextControl(props: ControlProps) {
           mono={field.kind === 'path' || field.multiline}
           accessibilityLabel={field.label}
         />
+        {names.length ? <View style={styles.names}><Names title={field.label} names={names} selected={shown} onSelect={(name) => { if (name !== shown) void change(field, name); }} /></View> : null}
       </View>
       <FieldNote note={notes[field.key]} />
     </>
   );
+}
+
+/** What a text field can be given without writing it. A name that is not listed has none marked. */
+function Names({ title, names, selected, onSelect }: { title: string; names: readonly WorkName[]; selected: string; onSelect: (name: string) => void }) {
+  if (names.length <= NAMES_AT_MOST) return <Chips items={names} selected={selected} onSelect={onSelect} />;
+  return <SelectRow title={title} choices={[...names]} selected={selected} onSelect={onSelect} placeholder="Choose from the list…" />;
 }
 
 /** Project Templates: where the computer keeps them, read only (the Finder stays on the desktop). */
@@ -364,6 +453,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.background },
   message: { color: colors.textFaint, fontSize: 13, textAlign: 'center' },
   control: { marginTop: spacing.sm },
+  names: { marginTop: spacing.sm },
+  readOnly: { color: colors.text, fontSize: 15, marginTop: spacing.sm },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   swatch: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
   swatchOn: { borderColor: colors.text },

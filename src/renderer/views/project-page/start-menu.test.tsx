@@ -6,23 +6,25 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('showContextMenu'), own: spyBag('startItemRows'), more: spyBag('launchNewSession', 'launchTargetFor', 'resolveDefaultSessionOptions') };
+  return { own: spyBag('startItemRows'), more: spyBag('launchNewSession', 'launchTargetFor', 'resolveDefaultSessionOptions') };
 });
 
-vi.mock('./shell-page', () => ({ call: bags.call }));
+const call = vi.hoisted(() => ({ showContextMenu: vi.fn<(items: MenuItem[], position: { anchor: Element }) => void>() }));
+vi.mock('./shell-page', () => ({ call }));
 vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./tabs-page', () => ({ more: bags.more }));
 const factory = vi.hoisted(() => ({ actOnFactory: vi.fn() }));
 vi.mock('../factory/marks', () => factory);
 
-import { LAUNCH_CLIS, harnessLabel } from '../../ui/utils';
+import { LAUNCH_CLIS, followMenuClis, harnessLabel } from '../../ui/utils';
 import type { MenuItem } from '../../ui/context-menu';
 import { showStartItemMenu, startItemRows } from './start-menu';
-import type { ShellProject } from './shell-state';
+import type { ShellProject, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const { call, own, more } = bags;
+const { own, more } = bags;
 const planItem = { file: 'plan', itemText: 'Build' };
-const project = { id: 'p1', tracks: [{ id: 't1', name: 'Alpha', status: 'open' }, { id: 't2', name: 'Beta', status: 'done' }, { id: 't3', name: 'Gamma' }] } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', tracks: [partly<ShellTrack>({ id: 't1', name: 'Alpha', status: 'open' }), partly<ShellTrack>({ id: 't2', name: 'Beta', status: 'done' }), partly<ShellTrack>({ id: 't3', name: 'Gamma' })] });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -34,6 +36,16 @@ describe('startItemRows', () => {
     expect(rows.map(row => row.label)).toEqual(LAUNCH_CLIS.map(harnessLabel));
     expect(rows.every(row => row.icon.length > 0)).toBe(true);
     expect(more.launchTargetFor).toHaveBeenCalledWith(project, null);
+  });
+
+  test('leaves out a CLI switched off in Settings', async () => {
+    Object.assign(window, { api: { getHarnesses: () => Promise.resolve([{ id: 'codex', enabled: false }]), onHarnessesChanged: () => {} } });
+    followMenuClis();
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    expect(startItemRows(project, null, 'prompt', planItem).map(row => row.label)).toEqual(['claude', 'opencode'].map(harnessLabel));
+    Object.assign(window, { api: { getHarnesses: () => Promise.resolve([]), onHarnessesChanged: () => {} } });
+    followMenuClis();
+    await new Promise(resolve => { setTimeout(resolve, 0); });
   });
 
   test('a row starts a session of its CLI, with the prompt and the plan item, on the target', async () => {
@@ -55,7 +67,7 @@ describe('showStartItemMenu', () => {
   test('offers the CLIs for the project, then each open track with its own CLIs', () => {
     own.startItemRows.mockImplementation((_project: unknown, track: { name: string } | null) => rowsOf(track ? `in ${track.name}` : 'plain'));
     showStartItemMenu(project, 'plan', 'Build', 'prompt', anchor);
-    const [items, position] = must(call.showContextMenu.mock.calls[0]) as [MenuItem[], { anchor: Element }];
+    const [items, position] = must(call.showContextMenu.mock.calls[0]);
     expect(position).toEqual({ anchor });
     expect(own.startItemRows).toHaveBeenCalledWith(project, null, 'prompt', planItem);
     expect(items.map(item => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Start a session on this', 'plain', '-', 'In a track', 'Alpha', 'Gamma']);
@@ -65,9 +77,9 @@ describe('showStartItemMenu', () => {
 
   test('a project with no open track, or no tracks at all, has no track section', () => {
     own.startItemRows.mockReturnValue([]);
-    showStartItemMenu({ id: 'p2', tracks: [{ id: 't2', name: 'Beta', status: 'done' }] } as unknown as ShellProject, 'todos', 'Call', 'p', anchor);
-    showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', anchor);
-    for (const [items] of call.showContextMenu.mock.calls as Array<[MenuItem[]]>) {
+    showStartItemMenu(partly<ShellProject>({ id: 'p2', tracks: [partly<ShellTrack>({ id: 't2', name: 'Beta', status: 'done' })] }), 'todos', 'Call', 'p', anchor);
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', anchor);
+    for (const [items] of call.showContextMenu.mock.calls) {
       expect(items).toEqual([{ head: 'Start a session on this' }]);
     }
   });
@@ -86,7 +98,7 @@ describe('Build with the factory', () => {
     row.append(start);
     return start;
   }
-  const itemsOf = (): MenuItem[] => (must(call.showContextMenu.mock.calls[0]) as [MenuItem[]])[0];
+  const itemsOf = (): MenuItem[] => must(call.showContextMenu.mock.calls[0])[0];
 
   test('is the first row when the item of the row has a mark, and enqueues the item', async () => {
     own.startItemRows.mockReturnValue([]);
@@ -123,9 +135,9 @@ describe('Build with the factory', () => {
 
   test('is not there when the row has no mark (the factory is off, a job works on the item), or the anchor has no parent', () => {
     own.startItemRows.mockReturnValue([]);
-    showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', rowWith());
-    showStartItemMenu({ id: 'p3' } as unknown as ShellProject, 'todos', 'Call', 'p', document.createElement('button'));
-    for (const [items] of call.showContextMenu.mock.calls as Array<[MenuItem[]]>) {
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', rowWith());
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', document.createElement('button'));
+    for (const [items] of call.showContextMenu.mock.calls) {
       expect(items).toEqual([{ head: 'Start a session on this' }]);
     }
   });

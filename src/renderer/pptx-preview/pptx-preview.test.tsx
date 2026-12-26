@@ -10,11 +10,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { instance, must } from '../../../testing/must';
 
 const fake = vi.hoisted(() => {
   interface Options { onSlideChange?: () => void; onSlideError?: (index: number) => void; [key: string]: unknown }
   const state = {
-    calls: [] as unknown[],
+    calls: [] as unknown[][],
     slideCount: 3,
     openError: null as Error | null,
     gotoError: false,
@@ -28,7 +29,7 @@ const fake = vi.hoisted(() => {
     constructor(container: Element, opts: Options) {
       this.opts = opts;
       state.viewer = this;
-      state.calls.push(['new', container.id, Object.keys(opts).sort(), opts.scrollContainer && (opts.scrollContainer as Element).id, opts.zipLimits, opts.lazySlides, opts.lazyMedia, opts.pdfjs]);
+      state.calls.push(['new', container.id, Object.keys(opts).sort(), opts.scrollContainer && instance(opts.scrollContainer, Element).id, opts.zipLimits, opts.lazySlides, opts.lazyMedia, opts.pdfjs]);
     }
     async open(buffer: ArrayBuffer, opts: { signal: AbortSignal; listOptions: unknown }) {
       state.calls.push(['open', buffer.byteLength, opts.signal instanceof AbortSignal, opts.listOptions]);
@@ -56,7 +57,7 @@ const HTML = fs.readFileSync(path.join(import.meta.dirname, '../pptx-preview.htm
 const BODY = HTML.slice(HTML.indexOf('<body>') + 6, HTML.indexOf('</body>'));
 const SCRIPT = './pptx-preview.ts';
 
-const added: [EventTarget, string, EventListenerOrEventListenerObject, unknown][] = [];
+const added: [EventTarget, string, EventListenerOrEventListenerObject, boolean | AddEventListenerOptions | undefined][] = [];
 const originals = { window: window.addEventListener, document: document.addEventListener };
 
 beforeEach(async () => {
@@ -65,9 +66,9 @@ beforeEach(async () => {
   document.body.innerHTML = BODY;
   // Every listener the page adds is taken away after the test, so one test's page does not answer the next one's messages.
   for (const [target, original] of [[window, originals.window], [document, originals.document]] as const) {
-    (target as EventTarget).addEventListener = function (this: EventTarget, type: string, listener: EventListenerOrEventListenerObject, opts?: unknown) {
+    (target as EventTarget).addEventListener = function (this: EventTarget, type: string, listener: EventListenerOrEventListenerObject, opts?: boolean | AddEventListenerOptions) {
       added.push([target, type, listener, opts]);
-      return (original as (...a: unknown[]) => void).call(this, type, listener, opts);
+      Reflect.apply(original, this, [type, listener, opts]);
     } as EventTarget['addEventListener'];
   }
   vi.resetModules();
@@ -75,18 +76,18 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  for (const [target, type, listener, opts] of added.splice(0)) target.removeEventListener(type, listener, opts as boolean | EventListenerOptions);
+  for (const [target, type, listener, opts] of added.splice(0)) target.removeEventListener(type, listener, opts);
   window.addEventListener = originals.window;
   document.addEventListener = originals.document;
 });
 
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 
-function post(data: unknown, source: unknown = window.parent) {
-  window.dispatchEvent(new MessageEvent('message', { data, source: source as Window }));
+function post(data: unknown, source: Window | null = window.parent) {
+  window.dispatchEvent(new MessageEvent('message', { data, source }));
 }
 
-const pick = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as T;
+const pick = <T extends HTMLElement = HTMLElement>(sel: string) => must(document.querySelector<T>(sel));
 
 function snap() {
   const status = pick('#status');
@@ -280,5 +281,5 @@ test('a deck that fails to open after the page was left shows no error', async (
   expect(after.navHidden).toBe(true);
   expect(after.status.className).not.toBe('error');
   // The page is closing: the failure is not drawn and the viewer is not touched again.
-  expect(after.calls.map(call => (call as unknown[])[0])).toEqual(['new', 'open']);
+  expect(after.calls.map(call => call[0])).toEqual(['new', 'open']);
 });

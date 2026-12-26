@@ -5,9 +5,14 @@
 // terminal or its pane is not there.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { demoSessions, installBrowserParts, mocks, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
-import { app, openSessions, setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/state';
+import { app, openSessions, sessionMap, setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/state';
 import * as dock from './dock';
 import * as ov from './overview';
+import { first } from '../../../../testing/must';
+import { menuRow } from '../../../../testing/overview-stand-ins';
+import { partly } from '../../../../testing/stand-in';
+import { showContextMenu } from '../../ui/context-menu';
+import { popOutSession, sessionWindowsHere } from '../session-window/host';
 
 const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
 const pane = (id: string): NonNullable<ReturnType<typeof dock.overviewDockPaneOf>> => {
@@ -39,7 +44,24 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
+});
+
+test('the button beside New session opens each session on screen in a window of its own, a filled page its one', () => {
+  vi.mocked(sessionWindowsHere).mockReturnValue(true);
+  sideBySide();
+  for (const entry of openSessions.values()) Object.assign(entry, { closed: false });
+  ov.renderSessionOverview();
+  const all = document.querySelector<HTMLButtonElement>('.ov-pop-out-all');
+  expect(all?.hidden).toBe(false);
+  all?.click();
+  const asked = (): string[] => vi.mocked(popOutSession).mock.calls.map(([id]) => id).sort((a, b) => a.localeCompare(b));
+  expect(asked()).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
+  mocks.popOutSession.mockClear();
+  press('S2-0000', 'max');
+  document.querySelector<HTMLButtonElement>('.ov-pop-out-all')?.click();
+  expect(asked()).toEqual(['S2-0000']);
+  vi.mocked(sessionWindowsHere).mockReset();
 });
 
 describe('a docked pane', () => {
@@ -61,9 +83,9 @@ describe('a docked pane', () => {
     app.activeSessionId = 'S1-0000';
     mocks.splitKindItems.mockImplementation((_session, start) => [{ label: 'Terminal', onClick: () => start('terminal') }]);
     press('S1-0000', 'split');
-    const menu = mocks.showContextMenu.mock.calls.at(-1)?.[0] as { onClick: () => void }[];
+    const menu = vi.mocked(showContextMenu).mock.calls.at(-1)?.[0];
     expect(menu).toHaveLength(1);
-    menu[0]?.onClick();
+    menuRow(menu, 0).onClick?.();
     await flush();
     expect(mocks.splitSession).toHaveBeenCalledWith('S1-0000', expect.objectContaining({ kind: 'terminal' }));
   });
@@ -109,6 +131,15 @@ describe('a docked pane', () => {
     expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.any(Array), { x: 5, y: 6 });
   });
 
+  test('the menu of a docked session that the lists no longer hold is the one of its terminal\'s session', () => {
+    demoSessions(2);
+    ov.openSessionOverview();
+    dock.dockInOverview('S1-0000');
+    sessionMap().delete('S1-0000');
+    press('S1-0000', 'more');
+    expect(mocks.showContextMenu).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ label: 'Remove from split' })]), expect.anything());
+  });
+
   test('a press in it makes its session the one in focus, and the pane is the same one while it stays docked', () => {
     demoSessions(2);
     ov.openSessionOverview();
@@ -151,7 +182,7 @@ describe('a docked pane', () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S2-0000');
-    const body = pane('S2-0000').querySelector('.tile-pane-body') as HTMLElement;
+    const body = first(pane('S2-0000'), '.tile-pane-body');
     ov.ovState.frame = 0;
     const note = document.createElement('span');
     body.append(note, document.createTextNode('x'));
@@ -320,13 +351,21 @@ describe('a session that changes id', () => {
 });
 
 describe('the window\'s events', () => {
-  type Listener = (...args: unknown[]) => void;
-  function installApi(): Record<'onSessionDetected' | 'onSessionForked' | 'onCliBusyState', Listener> {
-    const listeners: Record<string, Listener> = {};
-    const on = (name: string) => (listener: Listener): void => { listeners[name] = listener; };
-    window.api = { onSessionDetected: on('onSessionDetected'), onSessionForked: on('onSessionForked'), onCliBusyState: on('onCliBusyState') } as never;
+  /** What the dock registered for each of the window's events. */
+  interface Heard {
+    onSessionDetected: (tempId: string, realId: string) => void;
+    onSessionForked: (oldId: string, newId: string) => void;
+    onCliBusyState: (sessionId: string, busy: boolean) => void;
+  }
+  function installApi(): Heard {
+    const heard: Heard = { onSessionDetected: () => undefined, onSessionForked: () => undefined, onCliBusyState: () => undefined };
+    window.api = partly<typeof window.api>({
+      onSessionDetected: callback => { heard.onSessionDetected = callback; return () => undefined; },
+      onSessionForked: callback => { heard.onSessionForked = callback; return () => undefined; },
+      onCliBusyState: callback => { heard.onCliBusyState = callback; return () => undefined; },
+    });
     dock.installOverviewDock();
-    return listeners;
+    return heard;
   }
 
   test('a session detected under a new id, or forked, is re-keyed in the dock', () => {
@@ -347,10 +386,10 @@ describe('the window\'s events', () => {
     dock.dockInOverview('S1-0000');
     const events = installApi();
     app.activePtyIds.delete('S1-0000');
-    events.onCliBusyState('S2-0000');
+    events.onCliBusyState('S2-0000', true);
     vi.advanceTimersByTime(0);
     expect(pane('S1-0000').querySelector('.tile-pane-dot')?.classList.contains('stopped')).toBe(false);
-    events.onCliBusyState('S1-0000');
+    events.onCliBusyState('S1-0000', true);
     vi.advanceTimersByTime(0);
     expect(pane('S1-0000').querySelector('.tile-pane-dot')?.classList.contains('stopped')).toBe(true);
   });
@@ -363,10 +402,10 @@ describe('the window\'s events', () => {
     setProjectWindowInfo({ projectId: 'p1' });
     events.onSessionDetected('S1-0000', 'S1-real');
     events.onSessionForked('S1-0000', 'S1-fork');
-    events.onCliBusyState('S1-0000');
+    events.onCliBusyState('S1-0000', true);
     expect(dock.isOverviewDocked('S1-0000')).toBe(true);
     const spy = vi.fn();
-    window.api = { onSessionDetected: spy } as never;
+    window.api = partly<typeof window.api>({ onSessionDetected: spy });
     dock.installOverviewDock();
     expect(spy).not.toHaveBeenCalled();
     setProjectWindowInfo(null);
@@ -377,7 +416,7 @@ describe('the window\'s events', () => {
 
   test('the address of a project window or a session window says so before the window\'s own state does', () => {
     const spy = vi.fn();
-    window.api = { onSessionDetected: spy } as never;
+    window.api = partly<typeof window.api>({ onSessionDetected: spy });
     for (const query of ['?projectWindow=p1', '?sessionWindow=s1']) {
       window.history.pushState({}, '', `/${query}`);
       dock.installOverviewDock();
@@ -391,7 +430,7 @@ describe('the window\'s events', () => {
 
   test('a window without the events, or without a window, installs nothing', () => {
     expect(() => dock.installOverviewDock()).not.toThrow();
-    window.api = {} as never;
+    window.api = partly<typeof window.api>({});
     expect(() => dock.installOverviewDock()).not.toThrow();
     vi.stubGlobal('window', undefined);
     expect(() => dock.installOverviewDock()).not.toThrow();

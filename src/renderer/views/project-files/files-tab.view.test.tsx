@@ -12,10 +12,9 @@ import { must, setHtml } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab, madePanels } from '../../../../testing/files-tab-coverage-world';
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
+import { partly } from '../../../../testing/stand-in';
+import type { FilesUi } from './files-tab';
 
-interface FakeTab { path: string; data: Record<string, unknown>; loaded: boolean }
-interface FakeTabs { add(path: string, data: Record<string, unknown>): FakeTab; tabs: FakeTab[]; mirror(files: unknown): void }
-const tabsOf = (ed: { tabs: unknown }): FakeTabs => ed.tabs as FakeTabs;
 
 let world: TabWorld;
 beforeEach(async () => {
@@ -127,20 +126,20 @@ describe('the project window follows what the main window leaves', () => {
     world.tab.bindProjectWindowStorage();
     world.tab.bindProjectWindowStorage();
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
     inFilesWindow();
     storage('projectWindowFiles:p1', null);
     storage('other', '{}');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
     world.globals.findTreeProject = () => null;
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
     world.globals.findTreeProject = (id: string) => (id === 'p1' ? world.project : null);
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toHaveLength(1);
     world.globals.PROJECT_WINDOW = { projectId: 'p1', tab: 'git' };
     storage('projectWindowFiles:p1', '{}');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toHaveLength(1);
   });
 });
 
@@ -184,7 +183,7 @@ describe('applyProjectFileAction', () => {
     Object.assign(state, { selected: 'docs/a.md', picked: new Set(['docs/a.md', 'docs/c.md']), timeline: { rel: 'docs/a.md', name: 'a.md', isDir: false, data: { ok: true }, error: null, request: 1 } });
     state.expanded.add('docs/a.md');
     state.cache.set('docs', { at: Date.now(), entries: [], error: null });
-    const files = world.globals.projectsUi as { filesByProject?: Record<string, unknown>; files: Map<string, unknown> };
+    const files = world.tab.filesEnv.projectsUi;
     files.files.set('p1:docs/a.md', {});
     files.files.set('p1:docs/c.md', {});
     files.files.set('other:docs/a.md', {});
@@ -211,8 +210,8 @@ describe('applyProjectFileAction', () => {
   });
 
   test('a project that is gone, and a root with no tabs of its own, are skipped', async () => {
-    const ui = world.globals.projectsUi as { filesByProject?: Record<string, unknown> };
-    ui.filesByProject = { gone: { root: ROOT, roots: new Map() }, p1: {} };
+    const ui = world.tab.filesEnv.projectsUi;
+    ui.filesByProject = { gone: { root: ROOT, roots: new Map() }, p1: partly<FilesUi>({}) };
     await expect(world.tab.applyProjectFileAction(rename)).resolves.toBeUndefined();
     delete ui.filesByProject;
     await expect(world.tab.applyProjectFileAction(rename)).resolves.toBeUndefined();
@@ -230,7 +229,7 @@ describe('applyProjectFileAction', () => {
     world.viewer.innerHTML = '<div id="ws-editor"></div>';
     world.globals.cachedProjectTreeAll = { projects: [{ id: 'p1' }] };
     const ed = world.tab.ensureProjectEditor('p1');
-    const tabs = tabsOf(ed);
+    const tabs = ed.tabs;
     const a = tabs.add(`${ROOT}/docs/a.md`, { projectId: 'p1', root: ROOT, rel: 'docs/a.md' });
     const gone = tabs.add(`${ROOT}/docs/gone.md`, { projectId: 'p1', root: ROOT, rel: 'docs/gone.md' });
     const out = tabs.add(`${ROOT}/docs/out.md`, { projectId: 'p1', root: ROOT, rel: 'docs/out.md' });
@@ -251,7 +250,7 @@ describe('applyProjectFileAction', () => {
     world.viewer.innerHTML = '<div id="ws-editor"></div>';
     world.globals.cachedProjectTreeAll = { projects: [{ id: 'p1' }] };
     const ed = world.tab.ensureProjectEditor('p1');
-    const orphan = tabsOf(ed).add(`${ROOT}/docs/a.md`, { projectId: 'gone', root: ROOT, rel: 'docs/a.md' });
+    const orphan = ed.tabs.add(`${ROOT}/docs/a.md`, { projectId: 'gone', root: ROOT, rel: 'docs/a.md' });
     localStorage.setItem('editorTabs:project:p1', '[]');
     await world.tab.applyProjectFileAction(rename);
     expect(orphan.path).toBe(`${ROOT}/docs/b.md`);
@@ -265,7 +264,7 @@ describe('applyProjectFileAction', () => {
     Object.assign(side, { projectId: 'p1', root: ROOT, rel: 'docs/a.md' });
     panel.filePath = `${ROOT}/docs/a.md`;
     const relocate = vi.fn();
-    (panel as unknown as { relocate: unknown }).relocate = relocate;
+    Reflect.set(panel, 'relocate', relocate);
     await world.tab.applyProjectFileAction(rename);
     expect(relocate).toHaveBeenCalledWith('b.md', `${ROOT}/docs/b.md`);
     expect([side.root, side.rel]).toEqual([ROOT, 'docs/b.md']);

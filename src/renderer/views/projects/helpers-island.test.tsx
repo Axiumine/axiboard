@@ -3,7 +3,9 @@
 // helpers-island.ts: the page's project helpers, installed once and read when called: the environment they read, the state of the
 // Projects view, and the one object the other modules call.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { must } from '../../../../testing/must';
+import { callArg, callsOf, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const mocks = vi.hoisted(() => ({
   createHoverPreview: vi.fn(),
@@ -56,10 +58,10 @@ describe('installProjectHelpers', () => {
     const { forgetProjectSessionState, ...installed } = island.projectHelpers();
     expect(installed).toEqual({ ...helpers, ...launches, ...hover });
     expect(typeof forgetProjectSessionState).toBe('function');
-    const env: unknown = must(mocks.createSessionLaunches.mock.calls[0])[0];
+    const env = callArg(mocks.createSessionLaunches, 0, 0);
     // The environment is a proxy that throws until the page sets its own: compare by identity only (a failing `toBe` would read it).
-    expect(must(mocks.createHoverPreview.mock.calls[0])[0]).toBe(env);
-    const [helpersEnv, givenLaunches, givenHover] = must(mocks.createProjectHelpers.mock.calls[0]) as unknown[];
+    expect(callArg(mocks.createHoverPreview, 0, 0)).toBe(env);
+    const [helpersEnv, givenLaunches, givenHover] = must(callsOf(mocks.createProjectHelpers)[0]);
     expect(helpersEnv).toBe(env);
     expect(givenLaunches).toBe(launches);
     expect(givenHover).toBe(hover);
@@ -77,15 +79,15 @@ describe('installProjectHelpers', () => {
     island.installProjectHelpers();
     island.projectHelpers().forgetProjectSessionState('s1');
     expect(forgetOwn).toHaveBeenCalledWith('s1');
-    expect(asked.mock.calls).toEqual([['s1']]);
+    expect(callsOf(asked)).toEqual([['s1']]);
   });
 
   test('gives the helpers an environment that is read from the page\'s own, when they use it', async () => {
     const island = await load();
     island.installProjectHelpers();
-    const env = must(mocks.createSessionLaunches.mock.calls[0])[0] as Record<string, unknown>;
+    const env = fieldsOf(callArg(mocks.createSessionLaunches, 0, 0));
     expect(() => env.showArchived).toThrow('the project helpers environment is not installed');
-    island.setPageHelpersEnv({ showArchived: true, refreshProjectViews: 'refresh' } as never);
+    island.setPageHelpersEnv(unchecked({ showArchived: true, refreshProjectViews: 'refresh' }));
     expect(env.showArchived).toBe(true);
     expect(env.refreshProjectViews).toBe('refresh');
   });

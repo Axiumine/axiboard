@@ -15,6 +15,8 @@
 // late once, and is read as any other from then on. One that stops answering
 // has OVERVIEW_WAIT_MS again.
 
+import { fieldsOf, messageOf } from '../common/unknown-values';
+
 /** How long the overview waits for one repository. */
 const OVERVIEW_WAIT_MS = 15_000;
 
@@ -37,6 +39,8 @@ interface OverviewOptions {
   waitMs?: number;
   /** The one who asks can wait longer than `waitMs` for a repository known to need it: the window, not a phone. */
   patient?: boolean;
+  /** The program an error names, when it is not git. */
+  tool?: string;
 }
 
 interface Reading {
@@ -78,7 +82,7 @@ function startReading(reads: Reads, dir: string, read: Reader): Reading {
 }
 
 /** The answer of `read` for `dir`, or a rejection once its time has passed without one. */
-function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = false }: OverviewOptions): Promise<object> {
+function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = false, tool = 'git' }: OverviewOptions): Promise<object> {
   const reads = readsIn(dir);
   const needed = reads.tookMs * 2;
   const wait = patient ? Math.max(waitMs, needed) : waitMs;
@@ -89,7 +93,7 @@ function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = 
     timer = setTimeout(() => {
       if (reading.order > reads.answered) reads.late = reading;
       if (wait >= needed) reads.tookMs = 0;
-      reject(new Error(`git did not answer within ${Math.max(1, Math.round(wait / 1000))} s`));
+      reject(new Error(`${tool} did not answer within ${Math.max(1, Math.round(wait / 1000))} s`));
     }, wait);
   });
   return Promise.race([reading.answer, overdue]).finally(() => clearTimeout(timer));
@@ -101,7 +105,7 @@ function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = 
  */
 function notRead(err: unknown): object {
   return {
-    git: true, error: (err as Error | null)?.message || String(err),
+    git: true, error: fieldsOf(err).message ? messageOf(err) : String(err),
     branch: 'unavailable', detached: false, head: '', dirty: false, ahead: null, behind: null, operation: null,
     changes: [], stats: { insertions: 0, deletions: 0 }, commits: [],
   };

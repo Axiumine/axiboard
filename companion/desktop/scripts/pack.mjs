@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Builds Axiboard Remote's installers into dist/desktop, with electron-builder:
 //
-//   npm run desktop:build:mac      a dmg and a zip, for Apple silicon and Intel (on a Mac)
+//   npm run desktop:build:mac      a dmg and a zip, for Apple silicon (on a Mac)
 //   npm run desktop:build:win      an installer, for x64 and arm64
 //   npm run desktop:build:linux    an AppImage, a deb and a pacman package, x64 (the pacman one needs bsdtar)
 //
@@ -66,13 +66,26 @@ function clean() {
   }
 }
 
+/** The Mac's certificate and Apple's key: only the Mac's build gets them. */
+const SIGNING = ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_API_KEY', 'APPLE_API_KEY_ID', 'APPLE_API_ISSUER'];
+
+/** electron-builder for one system (or the one this computer is, when none was asked), with the environment that system gets. */
+function builder(system, rest) {
+  const env = { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' };
+  if (system !== 'mac' && (system || process.platform !== 'darwin')) for (const name of SIGNING) delete env[name];
+  execFileSync(process.execPath, [join(desktop, 'node_modules/electron-builder/cli.js'), ...(system ? [`--${system}`] : []), ...rest, '--publish', 'never'], {
+    cwd: desktop,
+    stdio: 'inherit',
+    // On a Mac: signed with the Developer ID of CSC_LINK, and notarized when APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER
+    // are set (scripts/sign-mac.mjs); ad hoc without CSC_LINK. Windows is not signed. No certificate of whoever builds is picked up by itself.
+    env,
+  });
+}
+
 clean();
 await import('./build.mjs');
 await writeLicenses();
-execFileSync(process.execPath, [join(desktop, 'node_modules/electron-builder/cli.js'), ...process.argv.slice(2), '--publish', 'never'], {
-  cwd: desktop,
-  stdio: 'inherit',
-  // Signed ad hoc on a Mac, not at all on Windows: no certificate of whoever builds is picked up by itself.
-  env: { ...process.env, CSC_IDENTITY_AUTO_DISCOVERY: 'false' },
-});
+const systems = ['mac', 'win', 'linux'].filter((system) => process.argv.includes(`--${system}`));
+const rest = process.argv.slice(2).filter((argument) => !['--mac', '--win', '--linux'].includes(argument));
+for (const system of systems.length ? systems : [null]) builder(system, rest);
 check();

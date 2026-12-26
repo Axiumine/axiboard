@@ -7,7 +7,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
-  load: vi.fn(() => Promise.resolve()), reload: vi.fn(() => Promise.resolve()), paint: vi.fn(), commit: vi.fn(() => Promise.resolve()),
+  load: vi.fn(() => Promise.resolve()), reload: vi.fn(() => Promise.resolve()), paint: vi.fn(), commit: vi.fn<(...args: unknown[]) => Promise<void>>(() => Promise.resolve()),
   api: vi.fn((): Promise<unknown> => Promise.resolve({ ok: true })),
 }));
 vi.mock('./data', () => ({ gitGraphInitProjectFolder: vi.fn(), gitGraphLoadGraph: mocks.load, gitGraphReloadSlice: mocks.reload }));
@@ -21,16 +21,19 @@ vi.mock('./table', async () => {
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
 
 import { pageDeps } from './page-deps';
-import type { GgBranchesSection } from './control-bar';
 import {
   GitGraphBranchesMenu, GitGraphBranchesSection, GitGraphControlBar, GitGraphProgressBar, gitGraphBranchesSections, gitGraphCancelProgress, gitGraphCloseBranchesMenu,
   gitGraphControlBarDrawn, gitGraphOpenBranchesMenu, gitGraphRunNetworkAction, gitGraphToggleBranchesMenu,
 } from './control-bar';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
+import { first, must } from '../../../../testing/must';
+import { nth } from '../../../../testing/nth';
+import { firstOf } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p1' } as unknown as GgProject;
+const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true, label: 'Shop', colorKey: 'shop' };
 const API = { path: '/work/api', git: true };
 const REFS = {
@@ -38,11 +41,11 @@ const REFS = {
   remotes: [{ remote: 'origin', name: 'main' }], tags: [{ name: 't2' }, { name: 't10' }],
 };
 
-const stateOf = (extra: Record<string, unknown> = {}): GgState => ({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], remotes: [], slices: new Map(), branchSelection: 'all', refs: REFS, rows: [], ...extra,
-}) as unknown as GgState;
+const stateOf = (extra: object = {}): GgState => stateWith({
+  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], remotes: [], branchSelection: 'all', refs: REFS, rows: [], showRemoteBranches: false, refSort: undefined, ...extra,
+});
 
-const multiState = (extra: Record<string, unknown> = {}): GgState => stateOf({
+const multiState = (extra: object = {}): GgState => stateOf({
   repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path],
   slices: new Map([[SHOP.path, { refs: REFS, tagSelection: ['t2'] }], [API.path, { refs: { heads: [{ name: 'api-main' }], remotes: [], tags: [] }, branchSelection: ['api-main'] }]]),
   ...extra,
@@ -52,13 +55,13 @@ const multiState = (extra: Record<string, unknown> = {}): GgState => stateOf({
 function bar(state: GgState) {
   const body = document.body.appendChild(document.createElement('div'));
   const ctx = { project, state, body, draw: 0 };
-  const view = render(<GgDrawContext.Provider value={ctx as never}><GitGraphControlBar project={project} state={state} /></GgDrawContext.Provider>, { container: body });
+  const view = render(<GgDrawContext.Provider value={ctx}><GitGraphControlBar project={project} state={state} /></GgDrawContext.Provider>, { container: body });
   return { body, view, ctx };
 }
 
-const menu = (body: HTMLElement): HTMLElement => body.querySelector('#gg-branches-menu') as HTMLElement;
-const names = (body: HTMLElement): string[] => [...menu(body).querySelectorAll('.gg-branches-row')].map(row => (row as HTMLElement).dataset.name ?? '');
-const open = (body: HTMLElement): void => { fireEvent.click(body.querySelector('#gg-branches-btn') as HTMLElement); };
+const menu = (body: HTMLElement): HTMLElement => first(body, '#gg-branches-menu');
+const names = (body: HTMLElement): string[] => [...menu(body).querySelectorAll<HTMLElement>('.gg-branches-row')].map(row => row.dataset.name ?? '');
+const open = (body: HTMLElement): void => { fireEvent.click(first(body, '#gg-branches-btn')); };
 
 beforeEach(() => {
   for (const fn of Object.values(mocks)) fn.mockClear();
@@ -77,11 +80,11 @@ afterEach(() => {
 
 test('the sections list the branches in natural order, with the visible remotes when Show Remote is on, or the tags, and the selected ones', () => {
   const state = stateOf({ showRemoteBranches: true, branchSelection: ['dev'] });
-  const section = gitGraphBranchesSections(project, state, 'branches', 1).at(0) as GgBranchesSection;
+  const section = must(gitGraphBranchesSections(project, state, 'branches', 1).at(0));
   expect(section.names).toEqual(['dev', 'main', 'origin/main', 'v1.9', 'v1.10']);
   expect([...section.selected]).toEqual(['dev']);
   expect(gitGraphBranchesSections(project, state, 'branches', -1)[0]?.names[0]).toBe('v1.10');
-  const tags = gitGraphBranchesSections(project, stateOf(), 'tags', 1).at(0) as GgBranchesSection;
+  const tags = must(gitGraphBranchesSections(project, stateOf(), 'tags', 1).at(0));
   expect(tags.names).toEqual(['t2', 't10']);
   expect([...tags.selected]).toEqual(['t2', 't10']);
   expect(gitGraphBranchesSections(project, stateOf({ refs: undefined }), 'tags', 1)[0]?.names).toEqual([]);
@@ -109,7 +112,7 @@ test('a click outside the dropdown or Escape closes it, a click inside or on its
   open(body);
   const outside = document.body.appendChild(document.createElement('div'));
   fireEvent.pointerDown(menu(body));
-  fireEvent.pointerDown(body.querySelector('#gg-branches-btn') as HTMLElement);
+  fireEvent.pointerDown(first(body, '#gg-branches-btn'));
   fireEvent.keyDown(document, { key: 'a' });
   expect(menu(body).style.display).toBe('block');
   fireEvent.keyDown(document, { key: 'Escape' });
@@ -123,54 +126,54 @@ test('the tabs, the sort button and Show Remote open the dropdown again on the c
   const state = stateOf();
   const { body } = bar(state);
   open(body);
-  fireEvent.click(body.querySelector('[data-tab="tags"]') as HTMLElement);
+  fireEvent.click(first(body, '[data-tab="tags"]'));
   expect(names(body)).toEqual(['t2', 't10']);
-  expect((menu(body).querySelector('#gg-branches-filter') as HTMLInputElement).placeholder).toBe('Filter tags…');
-  fireEvent.click(body.querySelector('#gg-branches-sort') as HTMLElement);
+  expect(firstOf(menu(body), '#gg-branches-filter', HTMLInputElement).placeholder).toBe('Filter tags…');
+  fireEvent.click(first(body, '#gg-branches-sort'));
   expect(state.refSort).toBe('desc');
   expect(names(body)).toEqual(['t10', 't2']);
   expect(body.querySelector('#gg-branches-sort')?.textContent).toBe('Z→A');
-  fireEvent.click(body.querySelector('#gg-branches-sort') as HTMLElement);
+  fireEvent.click(first(body, '#gg-branches-sort'));
   expect(state.refSort).toBe('asc');
-  fireEvent.click(body.querySelector('[data-tab="branches"]') as HTMLElement);
-  fireEvent.click(body.querySelector('#gg-show-remote') as HTMLElement);
+  fireEvent.click(first(body, '[data-tab="branches"]'));
+  fireEvent.click(first(body, '#gg-show-remote'));
   expect(state.showRemoteBranches).toBe(true);
   expect(pageDeps.gitGraphPatchRepoConfig).toHaveBeenCalledWith(project, state, { showRemoteBranches: true });
   expect(pageDeps.gitGraphPatchRepoConfigFor).not.toHaveBeenCalled();
   expect(mocks.load).toHaveBeenCalledWith(project, state, body, { reset: true });
-  expect(JSON.parse(localStorage.getItem('gitGraph.ui.p1') as string)).toMatchObject({ showRemoteBranches: true, refSort: 'asc' });
+  expect(JSON.parse(String(localStorage.getItem('gitGraph.ui.p1')))).toMatchObject({ showRemoteBranches: true, refSort: 'asc' });
 });
 
 test('the filter hides the rows that do not match, and what was typed is kept for the next open', () => {
   const state = stateOf();
   const { body } = bar(state);
   open(body);
-  const filter = menu(body).querySelector('#gg-branches-filter') as HTMLInputElement;
+  const filter = firstOf(menu(body), '#gg-branches-filter', HTMLInputElement);
   act(() => { fireEvent.input(filter, { target: { value: 'MA' } }); });
   const hidden = [...menu(body).querySelectorAll<HTMLElement>('.gg-branches-row')].filter(row => row.style.display === 'none').map(row => row.dataset.name);
   expect(hidden).toEqual(['dev', 'v1.9', 'v1.10']);
-  expect((state as unknown as { branchesFilter: string }).branchesFilter).toBe('MA');
-  fireEvent.click(body.querySelector('[data-tab="tags"]') as HTMLElement);
-  expect((menu(body).querySelector('#gg-branches-filter') as HTMLInputElement).value).toBe('');
+  expect(state.branchesFilter).toBe('MA');
+  fireEvent.click(first(body, '[data-tab="tags"]'));
+  expect(firstOf(menu(body), '#gg-branches-filter', HTMLInputElement).value).toBe('');
 });
 
 test('Select All, Deselect All and Invert Selection and a tick change the branches shown, are remembered and read the graph again', () => {
   const state = stateOf({ branchSelection: ['main'] });
   const { body } = bar(state);
   open(body);
-  fireEvent.click(menu(body).querySelector('[data-act="invert"]') as HTMLElement);
+  fireEvent.click(first(menu(body), '[data-act="invert"]'));
   expect(state.branchSelection).toEqual(['dev', 'v1.9', 'v1.10']);
-  fireEvent.click(menu(body).querySelector('[data-act="none"]') as HTMLElement);
+  fireEvent.click(first(menu(body), '[data-act="none"]'));
   expect(state.branchSelection).toEqual([]);
-  fireEvent.click(menu(body).querySelector('[data-act="all"]') as HTMLElement);
+  fireEvent.click(first(menu(body), '[data-act="all"]'));
   expect(state.branchSelection).toBe('all');
   expect(pageDeps.gitGraphPatchRepoConfig).toHaveBeenLastCalledWith(project, state, { branchDropdownSelection: 'all' });
   // The dropdown is drawn again with the selection it now has.
   open(body);
   open(body);
-  fireEvent.click(menu(body).querySelector('input[data-name="dev"]') as HTMLElement);
+  fireEvent.click(first(menu(body), 'input[data-name="dev"]'));
   expect(state.branchSelection).toEqual(['main', 'v1.9', 'v1.10']);
-  fireEvent.click(menu(body).querySelector('input[data-name="dev"]') as HTMLElement);
+  fireEvent.click(first(menu(body), 'input[data-name="dev"]'));
   expect(state.branchSelection).toContain('dev');
   expect(mocks.load).toHaveBeenCalledTimes(5);
 });
@@ -179,8 +182,8 @@ test('the tags chosen are not saved as a branch choice', () => {
   const state = stateOf();
   const { body } = bar(state);
   open(body);
-  fireEvent.click(body.querySelector('[data-tab="tags"]') as HTMLElement);
-  fireEvent.click(menu(body).querySelector('input[data-name="t2"]') as HTMLElement);
+  fireEvent.click(first(body, '[data-tab="tags"]'));
+  fireEvent.click(first(menu(body), 'input[data-name="t2"]'));
   expect(state.tagSelection).toEqual(['t10']);
   expect(pageDeps.gitGraphPatchRepoConfig).not.toHaveBeenCalled();
 });
@@ -193,15 +196,15 @@ test('several repositories have a section each, with All and None, and the choic
   expect(sections.map(section => section.dataset.repo)).toEqual([SHOP.path, API.path]);
   expect(sections[0]?.getAttribute('style')).toContain('--repo-color');
   expect(sections[1]?.getAttribute('style') ?? '').not.toContain('--repo-color');
-  fireEvent.click(sections[1]?.querySelector('[data-section-act="all"]') as HTMLElement);
+  fireEvent.click(first(nth(sections, 1), '[data-section-act="all"]'));
   expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: 'all' }]);
-  fireEvent.click(sections[0]?.querySelector('[data-section-act="none"]') as HTMLElement);
+  fireEvent.click(first(nth(sections, 0), '[data-section-act="none"]'));
   expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: SHOP.path, next: [] }]);
-  fireEvent.click(menu(body).querySelector('[data-act="invert"]') as HTMLElement);
-  expect((mocks.commit.mock.calls.at(-1) as unknown[])[4]).toHaveLength(2);
-  fireEvent.click(menu(body).querySelector('input[data-repo="/work/api"][data-name="api-main"]') as HTMLElement);
+  fireEvent.click(first(menu(body), '[data-act="invert"]'));
+  expect(must(mocks.commit.mock.lastCall)[4]).toHaveLength(2);
+  fireEvent.click(first(menu(body), 'input[data-repo="/work/api"][data-name="api-main"]'));
   expect(mocks.commit).toHaveBeenLastCalledWith(project, state, body, 'branches', [{ path: API.path, next: [] }]);
-  fireEvent.click(body.querySelector('#gg-show-remote') as HTMLElement);
+  fireEvent.click(first(body, '#gg-show-remote'));
   expect(pageDeps.gitGraphPatchRepoConfigFor).toHaveBeenCalledWith(project, state, API.path, { showRemoteBranches: true });
   expect(pageDeps.gitGraphPatchRepoConfigFor).not.toHaveBeenCalledWith(project, state, SHOP.path, expect.anything());
 });
@@ -218,11 +221,11 @@ test('the dropdown drawn with no tab around it does nothing when used, and a tab
   expect(section).toHaveLength(1);
   const empty = document.createElement('div');
   gitGraphOpenBranchesMenu(project, state, empty, document.createElement('button'));
-  expect((state as unknown as { branchesMenuOpen?: boolean }).branchesMenuOpen).toBeUndefined();
+  expect(state.branchesMenuOpen).toBeUndefined();
   gitGraphControlBarDrawn(project, state, empty);
   gitGraphCloseBranchesMenu(state);
   gitGraphToggleBranchesMenu(project, state, empty, document.createElement('button'));
-  expect((state as unknown as { branchesMenuOpen?: boolean }).branchesMenuOpen).toBe(false);
+  expect(state.branchesMenuOpen).toBe(false);
 });
 
 test('a draw of the tab while the dropdown is open opens it again under its button', () => {
@@ -267,10 +270,10 @@ test('the progress bar shows the running action and its Cancel, which stops it i
   const body = document.createElement('div');
   const view = render(<GgDrawContext.Provider value={{ project, state, body, draw: 1 }}><GitGraphProgressBar state={state} /></GgDrawContext.Provider>);
   expect(view.container.querySelector('.gg-progress-text')?.textContent).toBe('Receiving 40%');
-  fireEvent.click(view.container.querySelector('.gg-progress-cancel') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-progress-cancel'));
   expect(mocks.api).toHaveBeenCalledWith('cancelGitGraphAction', 'p1', API.path, 'fetchAllRemotes');
   const bare = render(<GitGraphProgressBar state={state} />);
-  fireEvent.click(bare.container.querySelector('.gg-progress-cancel') as HTMLElement);
+  fireEvent.click(first(bare.container, '.gg-progress-cancel'));
   expect(mocks.api).toHaveBeenCalledTimes(1);
   expect(render(<GitGraphProgressBar state={stateOf()} />).container.textContent).toBe('');
 });
@@ -289,23 +292,23 @@ test('the dropdown drawn with no tab around it, or with no button to open under,
   const bare = render(<GitGraphBranchesMenu state={state} tab="branches" sortDir={-1} sections={sections} multi={false} />);
   expect(bare.container.querySelector('#gg-branches-sort')?.textContent).toBe('Z→A');
   for (const button of bare.container.querySelectorAll('button')) fireEvent.click(button);
-  fireEvent.click(bare.container.querySelector('#gg-show-remote') as HTMLElement);
-  fireEvent.input(bare.container.querySelector('#gg-branches-filter') as HTMLInputElement, { target: { value: 'x' } });
-  fireEvent.click(bare.container.querySelector('input[data-name="dev"]') as HTMLElement);
+  fireEvent.click(first(bare.container, '#gg-show-remote'));
+  fireEvent.input(firstOf(bare.container, '#gg-branches-filter', HTMLInputElement), { target: { value: 'x' } });
+  fireEvent.click(first(bare.container, 'input[data-name="dev"]'));
   expect(mocks.load).not.toHaveBeenCalled();
   const ctx = { project, state, body: document.body, draw: 0 };
-  const noAnchor = render(<GgDrawContext.Provider value={ctx as never}><GitGraphBranchesMenu state={state} tab="tags" sortDir={1} sections={sections} multi={false} /></GgDrawContext.Provider>);
-  fireEvent.click(noAnchor.container.querySelector('[data-tab="branches"]') as HTMLElement);
-  fireEvent.click(noAnchor.container.querySelector('#gg-branches-sort') as HTMLElement);
+  const noAnchor = render(<GgDrawContext.Provider value={ctx}><GitGraphBranchesMenu state={state} tab="tags" sortDir={1} sections={sections} multi={false} /></GgDrawContext.Provider>);
+  fireEvent.click(first(noAnchor.container, '[data-tab="branches"]'));
+  fireEvent.click(first(noAnchor.container, '#gg-branches-sort'));
   expect(state.refSort).toBeUndefined();
   expect(noAnchor.container.querySelector('[data-tab="tags"]')?.classList.contains('active')).toBe(true);
 });
 
 test('a section of one of several repositories drawn on its own has its buttons and does nothing when they are pressed', () => {
   const multi = gitGraphBranchesSections(project, multiState(), 'branches', 1);
-  const view = render(<GitGraphBranchesSection section={multi[0] as never} tab="branches" multi />);
-  fireEvent.click(view.container.querySelector('[data-section-act="all"]') as HTMLElement);
-  fireEvent.click(view.container.querySelector('[data-section-act="none"]') as HTMLElement);
+  const view = render(<GitGraphBranchesSection section={must(multi[0])} tab="branches" multi />);
+  fireEvent.click(first(view.container, '[data-section-act="all"]'));
+  fireEvent.click(first(view.container, '[data-section-act="none"]'));
   expect(view.container.querySelector('.gg-branches-section-name')?.getAttribute('title')).toBe(SHOP.path);
   expect(mocks.commit).not.toHaveBeenCalled();
 });
@@ -318,7 +321,7 @@ test('a head chip without an upstream has no Pull, a state with no repositories 
   gitGraphCancelProgress(project, stateOf({ repositories: undefined, progress: { actionId: 'a' } }));
   expect(mocks.api).not.toHaveBeenCalled();
   const { body } = bar(stateOf());
-  (menu(body).parentElement as HTMLElement).dataset.x = '1';
+  must(menu(body).parentElement).dataset.x = '1';
   gitGraphToggleBranchesMenu(project, stateOf({ branchesMenuOpen: true }), body, document.createElement('button'));
 });
 

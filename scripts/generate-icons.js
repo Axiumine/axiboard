@@ -136,7 +136,7 @@ async function main() {
   console.log('Icon generation complete.');
 }
 
-main().catch((err) => {
+main().catch((/** @type {unknown} */ err) => {
   console.error(err);
   process.exit(1);
 });

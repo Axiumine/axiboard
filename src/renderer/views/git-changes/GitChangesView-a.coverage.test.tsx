@@ -9,6 +9,8 @@ import { renderProjectGitTab } from './GitChangesView';
 import { tabState } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo } from './changes-model';
+import { callsOf, first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const DIFF = ['diff --git a/f b/f', '--- a/f', '+++ b/f', '@@ -1,2 +1,2 @@', ' keep', '-old', '+new', ''].join('\n');
@@ -61,8 +63,8 @@ async function mount(extra: Record<string, unknown> = {}, changes?: GitChange[])
 
 const rows = (body: HTMLElement, selector: string): HTMLElement[] => [...body.querySelectorAll<HTMLElement>(selector)];
 const keys = (body: HTMLElement): string[] => rows(body, '[role="treeitem"]').map(row => row.dataset.key ?? '');
-const act = (row: HTMLElement, name: string): HTMLElement => row.querySelector(`[data-act="${name}"]`) as HTMLElement;
-const rowOf = (body: HTMLElement, key: string): HTMLElement => rows(body, '[role="treeitem"]').find(row => row.dataset.key === key) as HTMLElement;
+const act = (row: HTMLElement, name: string): HTMLElement => first(row, `[data-act="${name}"]`);
+const rowOf = (body: HTMLElement, key: string): HTMLElement => unchecked<HTMLElement>(rows(body, '[role="treeitem"]').find(row => row.dataset.key === key));
 
 beforeEach(() => {
   localStorage.clear();
@@ -142,8 +144,8 @@ test('the right-click menu of a file row offers what can be done to it, and stay
   const allowed = fireEvent.contextMenu(rowOf(body, 'unstaged\0src/app/a.ts'), { clientX: 10, clientY: 20 });
   expect(allowed).toBe(false);
   expect(showContextMenu).toHaveBeenCalledTimes(1);
-  expect(showContextMenu.mock.calls[0]?.[1]).toEqual({ x: 10, y: 20 });
-  expect((showContextMenu.mock.calls[0]?.[0] as { label?: string }[]).map(item => item.label)).toContain('Stage Changes');
+  expect(callsOf(showContextMenu)[0]?.[1]).toEqual({ x: 10, y: 20 });
+  expect((unchecked<{ label?: string }[]>(callsOf(showContextMenu)[0]?.[0])).map(item => item.label)).toContain('Stage Changes');
   const bare = await mount({ stageProjectGitFiles: undefined, discardProjectGitFiles: undefined, ignoreProjectGitPaths: undefined });
   showContextMenu.mockClear();
   expect(fireEvent.contextMenu(rowOf(bare.body, 'unstaged\0src/app/a.ts'))).toBe(true);
@@ -214,7 +216,7 @@ test('the buttons of a folder row act on the files inside it', async () => {
 test('the right-click menu of a folder row is the one of its files', async () => {
   const { body } = await mount();
   fireEvent.contextMenu(rowOf(body, 'unstaged/docs'), { clientX: 1, clientY: 2 });
-  expect((showContextMenu.mock.calls[0]?.[0] as { label?: string }[]).map(item => item.label)).toContain('Stage Changes');
+  expect((unchecked<{ label?: string }[]>(callsOf(showContextMenu)[0]?.[0])).map(item => item.label)).toContain('Stage Changes');
 });
 
 test('without staging in the API a folder row has no buttons, and a file row only its own', async () => {
@@ -226,9 +228,9 @@ test('without staging in the API a folder row has no buttons, and a file row onl
 
 test('the heading of a side stages, unstages or discards all of it, and Commit opens the dialog unless the list is busy', async () => {
   const { body, project, state } = await mount();
-  const group = (label: string): HTMLElement => rows(body, '.git-file-group').find(item => item.textContent.startsWith(label)) as HTMLElement;
+  const group = (label: string): HTMLElement => unchecked<HTMLElement>(rows(body, '.git-file-group').find(item => item.textContent.startsWith(label)));
   fireEvent.click(group('Changes'));
-  fireEvent.click(group('Changes').querySelector('.git-file-group-label') as HTMLElement);
+  fireEvent.click(unchecked<HTMLElement>(group('Changes').querySelector('.git-file-group-label')));
   expect(calls.some(call => call[0] === 'stage')).toBe(false);
   fireEvent.click(act(group('Changes'), 'stage-all'));
   await tick();

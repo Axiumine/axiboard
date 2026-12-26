@@ -337,3 +337,9 @@ test('latestCbm reads the release tag and gives null when GitHub cannot be read'
   assert.equal(await cbm.latestCbm({ fetchImpl: async () => { throw new Error('offline'); } }), null);
   assert.equal(await cbm.latestCbm({ fetchImpl: async () => ({ ok: true, json: async () => ({ tag_name: 'nightly' }) }) }), null);
 });
+
+test('an environment without a PATH lists what one with an empty PATH does', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cbm-no-path-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  assert.deepEqual(cbm.listCbm({ home, env: {} }), cbm.listCbm({ home, env: { PATH: '' } }));
+});

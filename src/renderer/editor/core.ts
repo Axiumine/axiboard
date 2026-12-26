@@ -43,7 +43,7 @@ import {
 } from './indentation';
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
-import { languageServerSupport } from './lsp-hook';
+import { navigationSupport } from './navigation';
 import { formatKeymap, minimalChange } from './format';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
 import { statusBar } from './status-bar';
@@ -68,12 +68,13 @@ const lazyLanguage = ViewPlugin.fromClass(class {
   check(view: EditorView) {
     const name = view.state.field(languageNameField, false);
     const entry = CODE_LANGUAGES.find(l => l.name === name);
-    if (!entry || !entry.support.lazy || typeof document === 'undefined') return;
+    const addon = entry?.support.addon;
+    if (!entry || !addon || typeof document === 'undefined') return;
     const colour = () => {
       if (view.state.field(languageNameField, false) === name) view.dispatch({ effects: languageCompartment.reconfigure(entry.support()) });
     };
-    if (loadedAddon(entry.support.addon!)) Promise.resolve().then(colour);
-    else loadAddon(entry.support.addon!).then(colour, () => {});
+    if (loadedAddon(addon)) Promise.resolve().then(colour);
+    else loadAddon(addon).then(colour, () => {});
   }
 });
 
@@ -95,9 +96,9 @@ async function mergedCompletions(context: CompletionContext): Promise<Completion
     .map(source => (typeof source === 'function' ? source : completeFromList(source)))
     // The words last, so that a name keeps the language's kind and details.
     // (Booleans, subtracted as 0 and 1.)
-    .sort((a, b) => ((a === completeAnyWord) as unknown as number) - ((b === completeAnyWord) as unknown as number));
+    .sort((a, b) => Number(a === completeAnyWord) - Number(b === completeAnyWord));
   const results = (await Promise.all(sources.map(source => Promise.resolve().then(() => source(context)).catch(() => null))))
-    .filter(result => result && result.options && result.options.length) as CompletionResult[];
+    .filter((result): result is CompletionResult => !!(result && result.options && result.options.length));
   if (!results.length) return null;
   const from = results[0].from;
   const seen = new Set<string>();
@@ -201,7 +202,7 @@ function editorExtensions({
     indentCompartment.of(indentationConfig(detectIndentation(doc))),
     eolField.init(() => detectEol(doc)),
     prefExtensions(context),
-    languageServerSupport(),
+    navigationSupport(),
     // JSON and YAML syntax errors, while no language server gives the file's own.
     syntaxLintCompartment.of(compact ? [] : syntaxLint()),
     findSupport,
@@ -312,7 +313,7 @@ function setEditorText(view: EditorView, text: string | null | undefined): boole
 
 /** The text of an editor (the edited side of a MergeView) with its file's line breaks. */
 function editorText(view: EditorView | MergeView | null | undefined): string {
-  const target = view && (view as MergeView).b && (view as MergeView).b.state ? (view as MergeView).b : (view as EditorView | null | undefined);
+  const target = view && 'b' in view ? view.b : view;
   return target ? textOf(target.state) : '';
 }
 

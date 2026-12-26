@@ -69,6 +69,7 @@ contextBridge.exposeInMainWorld('api', {
   // The Task Manager and Stats in a window of their own ('task-manager', 'stats'),
   // and whether the window a page runs in stays above the others.
   openToolWindow: (kind) => ipcRenderer.invoke('open-tool-window', kind),
+  zoomPage: (step) => ipcRenderer.send('zoom-page', step),
   // The sidebar in a window of its own (sidebar-window.js).
   closeSidebarWindow: () => ipcRenderer.invoke('sidebar-window-close'),
   focusSidebarWindow: () => ipcRenderer.invoke('sidebar-window-focus'),
@@ -107,9 +108,9 @@ contextBridge.exposeInMainWorld('api', {
   onSessionWindowRun: (callback) => {
     ipcRenderer.on('session-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
   },
-  moveSessionToWindow: (sessionId, windowId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId),
+  moveSessionToWindow: (sessionId, windowId, relayId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId, relayId),
   onMoveSessionToWindow: (callback) => {
-    ipcRenderer.on('move-session-to-window', (_event, sessionId) => callback(sessionId));
+    ipcRenderer.on('move-session-to-window', (_event, sessionId, relayId) => callback(sessionId, relayId));
   },
   setSessionWindowViewing: (sessionId) => ipcRenderer.send('session-window-viewing', sessionId),
   // The end of a reattach's replay, after its terminal-data (public/session-window.js).
@@ -144,6 +145,7 @@ contextBridge.exposeInMainWorld('api', {
   getSquadStory: (sessionId) => ipcRenderer.invoke('get-squad-story', sessionId),
   startSquad: (request) => ipcRenderer.invoke('start-squad', request),
   getSessionStates: () => ipcRenderer.invoke('get-session-states'),
+  getSessionOwners: () => ipcRenderer.invoke('get-session-owners'),
   // Remote access (the mobile companion app)
   remoteAccessStatus: () => ipcRenderer.invoke('remote-access-status'),
   setRemoteAccessEnabled: (enabled) => ipcRenderer.invoke('remote-access-set-enabled', enabled),
@@ -174,9 +176,9 @@ contextBridge.exposeInMainWorld('api', {
   listTasksForProjects: (projectPaths) => ipcRenderer.invoke('list-tasks-for-projects', projectPaths),
   getTaskRun: (projectPath, label) => ipcRenderer.invoke('get-task-run', projectPath, label),
   startTask: (projectPath, label) => ipcRenderer.invoke('start-task', projectPath, label),
-  stopTask: (projectPath, label) => ipcRenderer.invoke('stop-task', projectPath, label),
+  stopTask: (projectPath, label, startedAt) => ipcRenderer.invoke('stop-task', projectPath, label, startedAt),
   stopAllTasks: (projectPath) => ipcRenderer.invoke('stop-all-tasks', projectPath),
-  restartTask: (projectPath, label) => ipcRenderer.invoke('restart-task', projectPath, label),
+  restartTask: (projectPath, label, startedAt) => ipcRenderer.invoke('restart-task', projectPath, label, startedAt),
 
   browseFolder: (lastAdded) => ipcRenderer.invoke('browse-folder', lastAdded),
   browseFolders: (lastAdded) => ipcRenderer.invoke('browse-folders', lastAdded),
@@ -194,9 +196,8 @@ contextBridge.exposeInMainWorld('api', {
   detachProjectFolder: (id, folderPath, opts) => ipcRenderer.invoke('detach-project-folder', id, folderPath, opts),
   setSessionAssignment: (sessionId, projectId, trackId) => ipcRenderer.invoke('set-session-assignment', sessionId, projectId, trackId),
   getProjectsRoot: () => ipcRenderer.invoke('get-projects-root'),
-  getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
-  setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
+  getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
   initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),
@@ -260,6 +261,7 @@ contextBridge.exposeInMainWorld('api', {
   getPullRequestCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-candidates', id, folderPath, opts),
   renderPullRequestMarkdown: (id, folderPath, opts) => ipcRenderer.invoke('render-pull-request-markdown', id, folderPath, opts),
   getPullRequestTexts: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-texts', id, folderPath, opts),
+  getOverlappingPulls: (id, folderPath, opts) => ipcRenderer.invoke('get-overlapping-pulls', id, folderPath, opts),
   editPullRequest: (id, folderPath, params) => ipcRenderer.invoke('edit-pull-request', id, folderPath, params),
   // Actions tab (actions.js)
   getActionsWorkflows: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-workflows', id, folderPath, opts),
@@ -273,6 +275,7 @@ contextBridge.exposeInMainWorld('api', {
   getActionsRefs: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-refs', id, folderPath, opts),
   getActionsCaches: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-caches', id, folderPath, opts),
   getActionsRunners: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-runners', id, folderPath, opts),
+  getActionsPending: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-pending', id, folderPath, opts),
   getActionsDeployments: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-deployments', id, folderPath, opts),
   editActions: (id, folderPath, params) => ipcRenderer.invoke('edit-actions', id, folderPath, params),
   saveActionsArtifact: (id, folderPath, opts) => ipcRenderer.invoke('save-actions-artifact', id, folderPath, opts),
@@ -284,7 +287,6 @@ contextBridge.exposeInMainWorld('api', {
   createProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('create-project-env-file', id, folderPath),
   excludeProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('exclude-project-env-file', id, folderPath),
   addProjectFiles: (id, sourcePaths) => ipcRenderer.invoke('add-project-files', id, sourcePaths),
-  listRecentProjectFiles: (id) => ipcRenderer.invoke('list-recent-project-files', id),
   getProjectPlan: (id, opts) => ipcRenderer.invoke('get-project-plan', id, opts),
   setPlanItem: (id, kind, line, done, expected) => ipcRenderer.invoke('set-plan-item', id, kind, line, done, expected),
   appendPlanItem: (id, kind, text) => ipcRenderer.invoke('append-plan-item', id, kind, text),
@@ -297,7 +299,6 @@ contextBridge.exposeInMainWorld('api', {
   listTemplates: () => ipcRenderer.invoke('list-templates'),
   // Node Knowledge tab (knowledge.js, codebase-memory-mcp)
   getKnowledgeStatus: (id) => ipcRenderer.invoke('get-knowledge-status', id),
-  getKnowledgeSettings: (id) => ipcRenderer.invoke('get-knowledge-settings', id),
   setKnowledgeSettings: (id, patch) => ipcRenderer.invoke('set-knowledge-settings', id, patch),
   knowledgeQuery: (id, folder, tool, args) => ipcRenderer.invoke('knowledge-query', id, folder, tool, args),
   knowledgeCompare: (id, base, target, opts) => ipcRenderer.invoke('knowledge-compare', id, base, target, opts),
@@ -362,6 +363,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),
+  testScheduleCheck: (spec) => ipcRenderer.invoke('test-schedule-check', spec),
   onScheduleDue: (callback) => {
     ipcRenderer.on('schedule-due', (_event, launch) => callback(launch));
   },
@@ -377,9 +379,15 @@ contextBridge.exposeInMainWorld('api', {
   openWebWindow: (url, title) => ipcRenderer.invoke('open-web-window', url, title),
   // The terminal's Commands palette for one session, in a window of its own (main.js openCommandsWindow).
   openCommandsWindow: (info) => ipcRenderer.invoke('open-commands-window', info),
+  insertInChat: (sessionId, text, kind) => ipcRenderer.invoke('insert-in-chat', sessionId, text, kind),
+  answerChatInsert: (id, taken) => ipcRenderer.invoke('chat-insert-done', id, taken),
+  onChatInsertRequest: (callback) => {
+    ipcRenderer.on('chat-insert-request', (_event, request) => callback(request));
+  },
 
   // Send (fire-and-forget)
   sendInput: (id, data) => ipcRenderer.send('terminal-input', id, data),
+  savePastedAttachment: (sessionId, name, bytes) => ipcRenderer.invoke('save-pasted-attachment', sessionId, name, bytes),
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal-resize', id, cols, rows),
   closeTerminal: (id) => ipcRenderer.send('close-terminal', id),
   sendTaskInput: (projectPath, label, data) => ipcRenderer.send('task-input', projectPath, label, data),
@@ -406,6 +414,12 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('cli-busy-state', (_event, sessionId, busy) => callback(sessionId, busy));
   },  onCliSubagentState: (callback) => {
     ipcRenderer.on('cli-subagent-state', (_event, sessionId, running) => callback(sessionId, running));
+  },
+  onSessionContext: (callback) => {
+    ipcRenderer.on('session-context', (_event, sessionId, context) => callback(sessionId, context));
+  },
+  onSessionQuiet: (callback) => {
+    ipcRenderer.on('session-quiet', (_event, sessionId, quiet) => callback(sessionId, quiet));
   },
 
   onSessionForked: (callback) => {
@@ -437,6 +451,9 @@ contextBridge.exposeInMainWorld('api', {
   deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
   deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
   openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  getOpenQuestions: () => ipcRenderer.invoke('get-open-questions'),
+  dismissOpenQuestion: (callId) => ipcRenderer.invoke('dismiss-open-question', callId),
+  openQuestionSession: (sessionId) => ipcRenderer.invoke('open-question-session', sessionId),
   getSendTargets: () => ipcRenderer.invoke('get-send-targets'),
   chooseFilesToSend: () => ipcRenderer.invoke('choose-files-to-send'),
   describeFilesToSend: (paths) => ipcRenderer.invoke('describe-files-to-send', paths),
@@ -447,6 +464,11 @@ contextBridge.exposeInMainWorld('api', {
   },
   onOpenSessionAlert: (callback) => {
     ipcRenderer.on('open-session-alert', (_event, sessionId) => callback(sessionId));
+  },
+  getAgentSetupChanges: (projectId) => ipcRenderer.invoke('get-agent-setup-changes', projectId),
+  acceptAgentSetup: (projectId, hash) => ipcRenderer.invoke('accept-agent-setup', projectId, hash),
+  onOpenAgentSetup: (callback) => {
+    ipcRenderer.on('open-agent-setup', (_event, projectId) => callback(projectId));
   },
   onStatusUpdate: (callback) => {
     ipcRenderer.on('status-update', (_event, text, type) => callback(text, type));
@@ -506,6 +528,23 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('mcp-diff-resolved', (_event, sessionId, diffId, action) => callback(sessionId, diffId, action));
   },
 
+  // What sessions change and show with their tools
+  getChangedSessions: () => ipcRenderer.invoke('get-changed-sessions'),
+  getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
+  getConfirmations: () => ipcRenderer.invoke('get-confirmations'),
+  answerConfirmation: (id, yes) => ipcRenderer.invoke('answer-confirmation', id, yes),
+  confirmationInSight: (id, isInSight) => ipcRenderer.invoke('confirmation-in-sight', id, isInSight),
+  onConfirmationsChanged: (callback) => {
+    ipcRenderer.on('confirmations-changed', (_event, open) => callback(open));
+  },
+  undoSessionChange: (sessionId, changeId) => ipcRenderer.invoke('undo-session-change', sessionId, changeId),
+  onSessionChangesChanged: (callback) => {
+    ipcRenderer.on('session-changes-changed', (_event, sessionIds) => callback(sessionIds));
+  },
+  onOpenInApp: (callback) => {
+    ipcRenderer.on('open-in-app', (_event, request) => callback(request));
+  },
+
   // MCP bridge (renderer → main)
   // Resolves whether this answer was the one taken (the first answer wins).
   mcpDiffResponse: (sessionId, diffId, action, editedContent) =>
@@ -540,6 +579,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   lspApplyEdits: (fileEdits, options) => ipcRenderer.invoke('lsp-apply-edits', fileEdits, options),
   editorFindDefinition: (filePath, word) => ipcRenderer.invoke('editor-find-definition', filePath, word),
+  editorFindUsages: (filePath, at) => ipcRenderer.invoke('editor-find-usages', filePath, at),
+  editorFindRelatives: (filePath, at, relation) => ipcRenderer.invoke('editor-find-relatives', filePath, at, relation),
+  editorUsageCounts: (filePath) => ipcRenderer.invoke('editor-usage-counts', filePath),
   editorFormat: (request) => ipcRenderer.invoke('editor-format', request),
   openFileExternally: (filePath, projectRoot) => ipcRenderer.invoke('open-file-externally', filePath, projectRoot),
   shareFile: (filePath) => ipcRenderer.invoke('share-file', filePath),
@@ -547,6 +589,7 @@ contextBridge.exposeInMainWorld('api', {
   resolveDocumentLink: (reference, fromFile) => ipcRenderer.invoke('resolve-document-link', reference, fromFile),
   // The command catalog of a session (command-catalog.js): which CLIs have one, and a session's.
   getCommandCatalogClis: () => ipcRenderer.invoke('get-command-catalog-clis'),
+  getSkillUsage: (sessionId, runtime) => ipcRenderer.invoke('get-skill-usage', sessionId, runtime),
   getCommandCatalog: (sessionId, options) => ipcRenderer.invoke('get-command-catalog', sessionId, options),
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));
@@ -562,6 +605,7 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('shortcuts-changed', handler);
   },
   saveUntitledFile: (text) => ipcRenderer.invoke('save-untitled-file', text),
+  openUntitledFile: () => ipcRenderer.send('open-untitled-file'),
   setUntitledDirty: (dirty) => ipcRenderer.send('set-untitled-dirty', dirty),
   onUntitledCloseAsked: (callback) => {
     const handler = () => callback();
@@ -576,6 +620,88 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('place-folder-asked', handler);
   },
   answerPlaceFolder: (id, folder, place) => ipcRenderer.send('answer-place-folder', id, folder, place),
+  onAppCommandAsked: (callback) => {
+    const handler = (_event, id, command) => callback(id, command);
+    ipcRenderer.on('app-command-asked', handler);
+    return () => ipcRenderer.removeListener('app-command-asked', handler);
+  },
+  answerAppCommand: (id, isDone) => ipcRenderer.send('answer-app-command', id, isDone),
+  openVoiceWindow: () => ipcRenderer.invoke('open-voice-window'),
+  getVoiceTurns: () => ipcRenderer.invoke('get-voice-turns'),
+  sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
+  pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),
+  voiceListInSight: (turn, isInSight) => ipcRenderer.invoke('voice-list-in-sight', turn, isInSight),
+  stopVoiceThinking: () => ipcRenderer.invoke('stop-voice-thinking'),
+  getVoiceBoard: () => ipcRenderer.invoke('get-voice-board'),
+  onVoiceBoardChanged: (callback) => {
+    const handler = (_event, board) => callback(board);
+    ipcRenderer.on('voice-board-changed', handler);
+    return () => ipcRenderer.removeListener('voice-board-changed', handler);
+  },
+  voicePlanInSight: (exact, isInSight) => ipcRenderer.invoke('voice-plan-in-sight', exact, isInSight),
+  approveVoicePlan: (exact, mode) => ipcRenderer.invoke('approve-voice-plan', exact, mode),
+  actOnVoicePlan: (act) => ipcRenderer.invoke('act-on-voice-plan', act),
+  getScreenControl: () => ipcRenderer.invoke('get-screen-control'),
+  onScreenControlChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('screen-control-changed', handler);
+    return () => ipcRenderer.removeListener('screen-control-changed', handler);
+  },
+  askScreenControl: (what) => ipcRenderer.invoke('ask-screen-control', what),
+  getVoiceThinkers: () => ipcRenderer.invoke('get-voice-thinkers'),
+  onVoiceThinkersChanged: (callback) => {
+    const handler = (_event, allowed) => callback(allowed);
+    ipcRenderer.on('voice-thinkers-changed', handler);
+    return () => ipcRenderer.removeListener('voice-thinkers-changed', handler);
+  },
+  disallowVoiceThinker: (provider) => ipcRenderer.invoke('disallow-voice-thinker', provider),
+  getLocalModel: () => ipcRenderer.invoke('get-local-model'),
+  downloadLocalModel: (name) => ipcRenderer.invoke('download-local-model', name),
+  cancelLocalModelDownload: () => ipcRenderer.invoke('cancel-local-model-download'),
+  tryLocalModel: () => ipcRenderer.invoke('try-local-model'),
+  onLocalModelChanged: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on('local-model-changed', handler);
+    return () => ipcRenderer.removeListener('local-model-changed', handler);
+  },
+  onVoiceTurnsChanged: (callback) => {
+    const handler = (_event, turns) => callback(turns);
+    ipcRenderer.on('voice-turns-changed', handler);
+    return () => ipcRenderer.removeListener('voice-turns-changed', handler);
+  },
+  getListening: () => ipcRenderer.invoke('get-listening'),
+  onListeningChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('listening-changed', handler);
+    return () => ipcRenderer.removeListener('listening-changed', handler);
+  },
+  openVoiceCommand: () => ipcRenderer.invoke('open-voice-command'),
+  closeMicrophone: () => ipcRenderer.invoke('close-microphone'),
+  openDictation: (request) => ipcRenderer.invoke('open-dictation', request),
+  endDictation: (id) => ipcRenderer.invoke('end-dictation', id),
+  onDictationHeard: (callback) => {
+    const handler = (_event, event) => callback(event);
+    ipcRenderer.on('dictation-heard', handler);
+    return () => ipcRenderer.removeListener('dictation-heard', handler);
+  },
+  getMicrophoneWanted: () => ipcRenderer.invoke('get-microphone-wanted'),
+  onMicrophoneWanted: (callback) => {
+    const handler = (_event, wanted) => callback(wanted);
+    ipcRenderer.on('microphone-wanted', handler);
+    return () => ipcRenderer.removeListener('microphone-wanted', handler);
+  },
+  sendMicrophoneHeard: (samples) => ipcRenderer.send('microphone-heard', samples),
+  sendMicrophoneLost: (why) => ipcRenderer.send('microphone-lost', why),
+  sendMicrophoneDevicesChanged: () => ipcRenderer.send('microphone-devices-changed'),
+  getSpeech: () => ipcRenderer.invoke('get-speech'),
+  onSpeechChanged: (callback) => {
+    const handler = (_event) => callback();
+    ipcRenderer.on('speech-changed', handler);
+    return () => ipcRenderer.removeListener('speech-changed', handler);
+  },
+  downloadSpeechEngine: (id) => ipcRenderer.invoke('download-speech-engine', id),
+  cancelSpeechDownload: (id) => ipcRenderer.invoke('cancel-speech-download', id),
+  deleteSpeechEngine: (id) => ipcRenderer.invoke('delete-speech-engine', id),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),
@@ -606,6 +732,7 @@ contextBridge.exposeInMainWorld('api', {
   promptImproverApplied: (id, result) => ipcRenderer.send('prompt-improver-applied', id, result),
   listProjectDirectory: (projectPath, relativePath) => ipcRenderer.invoke('list-project-directory', projectPath, relativePath),
   readProjectFile: (projectPath, relativePath) => ipcRenderer.invoke('read-project-file', projectPath, relativePath),
+  listProjectFileNames: (folders) => ipcRenderer.invoke('list-project-file-names', folders),
   searchProjectFiles: (root, options) => ipcRenderer.invoke('search-project-files', root, options),
   replaceInProjectFiles: (root, options) => ipcRenderer.invoke('replace-in-project-files', root, options),
   manageProjectEntry: (projectPath, relativePath, action, newName) => ipcRenderer.invoke('manage-project-entry', projectPath, relativePath, action, newName),
@@ -647,5 +774,110 @@ contextBridge.exposeInMainWorld('api', {
   },
   onOpenedFilesChanged: (callback) => {
     ipcRenderer.on('opened-files-changed', () => callback());
+  },
+  getActivity: (projectId, options) => ipcRenderer.invoke('get-activity', projectId, options),
+  searchActivity: (projectId, search) => ipcRenderer.invoke('search-activity', projectId, search),
+  getActivitySettings: (projectId) => ipcRenderer.invoke('get-activity-settings', projectId),
+  saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
+  reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
+  downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  getActivityMemory: (projectId) => ipcRenderer.invoke('get-activity-memory', projectId),
+  startMemoryUpdate: (projectId) => ipcRenderer.invoke('start-memory-update', projectId),
+  restoreMemory: (projectId, name, hash) => ipcRenderer.invoke('restore-memory', projectId, name, hash),
+  onActivityChanged: (callback) => {
+    ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
+  getHandoffs: () => ipcRenderer.invoke('get-handoffs'),
+  planHandoff: (sessionId) => ipcRenderer.invoke('plan-handoff', sessionId),
+  writeHandoff: (sessionId) => ipcRenderer.invoke('write-handoff', sessionId),
+  onHandoffsChanged: (callback) => {
+    ipcRenderer.on('handoffs-changed', () => callback());
+  },
+  getSessionPullRequests: () => ipcRenderer.invoke('get-session-pull-requests'),
+  linkPullRequest: (sessionId, address) => ipcRenderer.invoke('link-pull-request', sessionId, address),
+  unlinkPullRequest: (sessionId, url) => ipcRenderer.invoke('unlink-pull-request', sessionId, url),
+  onSessionPullRequestsChanged: (callback) => {
+    ipcRenderer.on('session-pull-requests-changed', () => callback());
+  },
+  getSessionsLater: () => ipcRenderer.invoke('get-sessions-later'),
+  setSessionLater: (sessionId, later) => ipcRenderer.invoke('set-session-later', sessionId, later),
+  onSessionsLaterChanged: (callback) => {
+    ipcRenderer.on('sessions-later-changed', () => callback());
+  },
+  getExternalApps: () => ipcRenderer.invoke('external-apps-state'),
+  setExternalAppsOn: (isOn) => ipcRenderer.invoke('external-apps-set-on', isOn),
+  addExternalApp: (spec) => ipcRenderer.invoke('external-apps-add', spec),
+  updateExternalApp: (id, spec) => ipcRenderer.invoke('external-apps-update', id, spec),
+  renewExternalApp: (id) => ipcRenderer.invoke('external-apps-renew', id),
+  removeExternalApp: (id) => ipcRenderer.invoke('external-apps-remove', id),
+  onExternalAppsChanged: (callback) => {
+    ipcRenderer.on('external-apps-changed', () => callback());
+  },
+  getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
+  checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
+  showLog: () => ipcRenderer.invoke('show-log'),
+  getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
+  compactDatabase: () => ipcRenderer.invoke('compact-database'),
+  getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),
+  deleteOldProjectData: (projectId, day, parts) => ipcRenderer.invoke('delete-old-project-data', projectId, day, parts),
+  onDatabaseChanged: (callback) => {
+    ipcRenderer.on('database-changed', () => callback());
+  },
+  getMergeQueue: (projectId) => ipcRenderer.invoke('get-merge-queue', projectId),
+  getMergeQueueSetup: (projectId) => ipcRenderer.invoke('get-merge-queue-setup', projectId),
+  activateMergeQueue: (projectId, request) => ipcRenderer.invoke('activate-merge-queue', projectId, request),
+  deactivateMergeQueue: (projectId) => ipcRenderer.invoke('deactivate-merge-queue', projectId),
+  mergeQueueAction: (projectId, action) => ipcRenderer.invoke('merge-queue-action', projectId, action),
+  readMergeQueueLog: (projectId, entryId) => ipcRenderer.invoke('read-merge-queue-log', projectId, entryId),
+  openMergeQueueDashboard: (projectId, size) => ipcRenderer.invoke('open-merge-queue-dashboard', projectId, size),
+  sendMergeQueueDashboardInput: (id, data) => {
+    ipcRenderer.send('merge-queue-dashboard-input', id, data);
+  },
+  resizeMergeQueueDashboard: (id, size) => {
+    ipcRenderer.send('resize-merge-queue-dashboard', id, size);
+  },
+  closeMergeQueueDashboard: (id) => {
+    ipcRenderer.send('close-merge-queue-dashboard', id);
+  },
+  onMergeQueueChanged: (callback) => {
+    ipcRenderer.on('merge-queue-changed', (_event, projectId) => callback(projectId));
+  },
+  onMergeQueueDashboardData: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-data', (_event, id, data) => callback(id, data));
+  },
+  onMergeQueueDashboardExit: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-exit', (_event, id) => callback(id));
+  },
+  getOverviewLayout: (projectId) => ipcRenderer.invoke('get-overview-layout', projectId),
+  saveOverviewLayout: (projectId, layout, revision) => ipcRenderer.invoke('save-overview-layout', projectId, layout, revision),
+  resetOverviewLayout: (projectId) => ipcRenderer.invoke('reset-overview-layout', projectId),
+  onOverviewLayoutChanged: (callback) => {
+    ipcRenderer.on('overview-layout-changed', (_event, projectId) => callback(projectId));
+  },
+  readOverviewSource: (projectId, source, opts) => ipcRenderer.invoke('read-overview-source', projectId, source, opts),
+  onOverviewSourceChanged: (callback) => {
+    ipcRenderer.on('overview-source-changed', (_event, projectId, sources) => callback(projectId, sources));
+  },
+  seeProject: (projectId, inView) => ipcRenderer.invoke('see-project', projectId, inView),
+  getChosenRemotes: () => ipcRenderer.invoke('get-chosen-remotes'),
+  setChosenRemote: (choice, isOld) => ipcRenderer.invoke('set-chosen-remote', choice, isOld),
+  onChosenRemoteChanged: (callback) => {
+    ipcRenderer.on('chosen-remote-changed', (_event, projectId, service, path, remote) => callback(projectId, service, path, remote));
+  },
+  askTabWindow: (tab, action, sources) => ipcRenderer.invoke('ask-tab-window', tab, action, sources),
+  onTabWindowAction: (callback) => {
+    ipcRenderer.on('tab-window-action', (_event, action, sources) => callback(action, sources));
+  },
+  tabWindowReady: () => {
+    ipcRenderer.send('tab-window-ready');
+  },
+  setOverviewUnsaved: (unsaved) => {
+    ipcRenderer.send('set-overview-unsaved', unsaved);
+  },
+  onOverviewCloseAsked: (callback) => {
+    ipcRenderer.on('overview-close-asked', () => callback());
+  },
+  answerOverviewClose: (answer) => {
+    ipcRenderer.send('answer-overview-close', answer);
   },
 });

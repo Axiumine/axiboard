@@ -9,8 +9,11 @@ import { commitListModel } from '../projects/list-render';
 import { call, maybe, state } from './shell-page';
 import { own } from './shell-calls';
 import { asSession, mainEl, projectViewerEl, ui } from './shell-state';
+import { present } from '../../../common/present';
+import { projectForTab } from '../git-workspace/vcs-scope';
+import { followVisit } from './project-visit';
 import { redrawTrackCard } from './TrackCard';
-import type { OpenSessionEntry, ShellProject, ShellSession } from './shell-state';
+import type { ShellProject, ShellSession } from './shell-state';
 import { activeElementInPage, queryAllInPage } from '../sidebar/owner-document';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 
@@ -20,6 +23,7 @@ export function hideProjectChrome(): void {
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /** Restore this project's own last view without relaunching a closed session. */
@@ -29,7 +33,7 @@ export function showRememberedProjectView(): void {
     const nav = call.projectNavigation(project);
     const tabMode = maybe.sessionsTabMode;
     if (nav.tab === 'session' && !app.gridViewActive && tabMode && tabMode(project) === 'cards') {
-      maybe.showProjectCards!(project);
+      maybe.showProjectCards(project);
       return;
     }
     const session = nav.tab === 'session' && !app.gridViewActive ? call.projectTabSession(project) : null;
@@ -52,10 +56,11 @@ export function showProjectHome(): void {
 /** Called when the user leaves the Projects tab, or the Sessions tab, which shows a project's page around its sessions. */
 export function leaveProjectViews(): void {
   // A project's Cards (sessions-tab.js) belong to its page: they go with it.
-  if (maybe.overviewProjectScope?.()) maybe.closeSessionOverview!('page');
+  if (maybe.overviewProjectScope?.()) maybe.closeSessionOverview('page');
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /**
@@ -88,7 +93,7 @@ export function refreshProjectViews({ reason = 'project' }: { reason?: string } 
     } else own.leaveWorking();
   } else if (viewer && viewer.style.display !== 'none') {
     const project = call.selectedProject();
-    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; }
+    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; followVisit(); }
     else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
     else {
       // A save re-renders the page; keep the field the user is in.
@@ -114,7 +119,7 @@ export function ensureWorkingTerminalVisible(project: ShellProject, { refit = fa
   if (maybe.isSessionOverviewOpen?.()) return;
   // The transcript occupies the same content pane as the terminal.
   if (el('jsonlViewer').style.display !== 'none') return;
-  const entry = openSessions.get(app.activeSessionId) as OpenSessionEntry | undefined;
+  const entry = openSessions.get(app.activeSessionId);
   const session = sessionMap().get(app.activeSessionId) || entry?.session;
   const rememberedHere = call.projectNavigation(project).tab === 'session' &&
     call.projectNavigation(project).sessionId === app.activeSessionId;
@@ -126,7 +131,7 @@ export function ensureWorkingTerminalVisible(project: ShellProject, { refit = fa
     main.classList.add('project-working');
     repaired = true;
   }
-  const viewer = projectViewerEl()!;
+  const viewer = present(projectViewerEl(), 'project page');
   if (viewer.style.display === 'none') {
     viewer.style.display = 'flex';
     own.renderOverview();
@@ -163,9 +168,9 @@ export function editingInPage(): boolean {
 
 /**
  * Patch the project page for a session change: the header dot and task badge,
- * and any track card whose sessions moved. Everything else — the tracks
- * section, the side cards, the Plan tab, the Files tab — is left alone, in the
- * same spirit as applyGitStatus. updateProjectStatusDots does the dots
+ * and any track card whose sessions moved. Everything else — the Overview's
+ * other widgets, the Plan tab, the Files tab — is left alone, in the same
+ * spirit as applyGitStatus. updateProjectStatusDots does the dots
  * themselves right after this.
  */
 export function applySessionStatus(project: ShellProject): void {
@@ -181,17 +186,19 @@ export function applySessionStatus(project: ShellProject): void {
   }
 
   // The Worktrees tab counts the sessions running in each worktree.
-  if (call.projectTab(project) === 'git' && maybe.projectGitView?.(project) === 'worktrees') maybe.applyWorktreeSessionCounts?.(project);
+  const tab = call.projectTab(project);
+  const shown = projectForTab(project, tab);
+  if ((tab === 'git' || tab === 'hg') && maybe.projectGitView?.(shown) === 'worktrees') maybe.applyWorktreeSessionCounts?.(shown);
   // Only the Overview tab shows sessions; the others do not care.
   if (call.projectTab(project) !== 'overview') return;
   for (const card of viewer.querySelectorAll<HTMLElement>('.tcard[data-track-key]')) {
-    const key = card.dataset.trackKey as string;
+    const key = String(card.dataset.trackKey);
     const track = key === 'general' ? null : (project.tracks || []).find(t => t.id === key);
     if (key !== 'general' && !track) continue;
     const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
     if (next === card.dataset.sessionKey) continue;
     // A card of the Overview's tree is drawn again in place; one built on its own is replaced.
-    if (!redrawTrackCard(card)) card.replaceWith(own.buildTrackCard(project, track ?? null));
+    if (!redrawTrackCard(card, { project, track: track ?? null })) card.replaceWith(own.buildTrackCard(project, track ?? null));
   }
 }
 
@@ -205,10 +212,10 @@ export function applySessionStatus(project: ShellProject): void {
 export function onSessionShown(sessionId: string): void {
   if (app.activeTab !== 'projects' && app.activeTab !== 'sessions') return;
   if (app.gridViewActive) { own.leaveWorking(); return; }
-  const session = asSession(sessionMap().get(sessionId));
-  const info = call.projectForSession(session);
-  if (!info) { own.leaveWorking(); return; }
-  own.enterWorking(info.project, session);
+  const session = sessionMap().get(sessionId);
+  const info = session && call.projectForSession(session);
+  if (!session || !info) { own.leaveWorking(); return; }
+  own.enterWorking(info.project, asSession(session));
 }
 
 /** Messages use the working layout too, including sessions with no live PTY. */
@@ -314,10 +321,10 @@ export function showProjectTab(project: ShellProject, tab: string): void {
     // Chat, Terminal or Cards, as the tab was left (sessions-tab.js).
     const tabMode = maybe.sessionsTabMode;
     if (tabMode) {
-      if (tabMode(project) === 'cards') { maybe.showProjectCards!(project); return; }
-      if (!call.projectTabSession(project) && maybe.projectHasOpenSessions!(project)) {
-        if (tabMode(project) === 'chat') maybe.showProjectChat!(project);
-        else maybe.showProjectTerminal!(project);
+      if (tabMode(project) === 'cards') { maybe.showProjectCards(project); return; }
+      if (!call.projectTabSession(project) && maybe.projectHasOpenSessions(project)) {
+        if (tabMode(project) === 'chat') maybe.showProjectChat(project);
+        else maybe.showProjectTerminal(project);
         return;
       }
     }
@@ -327,6 +334,11 @@ export function showProjectTab(project: ShellProject, tab: string): void {
     if (ui().working) return;
     tab = 'overview';
   }
+  showPageTab(project, tab);
+}
+
+/** A tab other than Session: only the project's id is read. */
+export function showPageTab(project: { id: string }, tab: string): void {
   call.setProjectTab(project, tab);
   const viewer = projectViewerEl();
   if (ui().working || !viewer || viewer.style.display === 'none') own.showProjectOverview();
@@ -344,6 +356,6 @@ export function showProjectOverview(): void {
   el('terminalArea').style.display = 'none';
   el('placeholder').style.display = 'none';
   queryAllInPage('.session-item.active').forEach(el => el.classList.remove('active'));
-  projectViewerEl()!.style.display = 'flex';
+  present(projectViewerEl(), 'project page').style.display = 'flex';
   own.renderOverview();
 }

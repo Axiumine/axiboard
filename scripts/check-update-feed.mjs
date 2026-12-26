@@ -17,7 +17,7 @@ import pkg from '../package.json' with { type: 'json' };
 
 /** What the updater of each system looks for: the end of the name of each file it can install. */
 const KINDS = new Map([
-  ['latest-mac.yml', ['-arm64.zip', '-x64.zip']],
+  ['latest-mac.yml', ['-arm64.zip']],
   ['latest.yml', ['-x64.exe', '-arm64.exe']],
   ['latest-linux.yml', ['.AppImage', '.deb', '.pacman']],
 ]);

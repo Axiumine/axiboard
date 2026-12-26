@@ -8,24 +8,31 @@
 // InstallersTab.tsx draws it.
 import { categoriesOf, nameOf, searchInstallers } from '../../../common/installers/model';
 import type { Installer, InstallerFields } from '../../../common/installers/model';
+import { narrowed } from '../../../common/narrow';
+import { isList, messageIn } from '../../../common/unknown-values';
 import { cliName, engineFor, installPrompt } from '../../../common/installers/prompt';
 import type { InstallerSettings } from '../../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../../common/installers/state';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { readTuiPrompt, rowsFromXterm, typeKeys } from '../prompt-improver/tui-prompt-reader';
+import { hidesPrompt } from '../prompt-improver/hides-prompt';
+import { typeKeys } from '../prompt-improver/tui-prompt-reader';
 import type { CommandPaletteController, Confirm, Palette } from './controller';
 
 export const INSTALLERS_TAB = 'installers';
 const CATEGORIES_KEY = 'commandPalette.installerCategories';
 
+/** The actions a question is kept for, to run once it is answered. */
+const CONFIRMED: readonly unknown[] = ['run', 'insert', 'background', 'delete'];
+const isConfirmAction = (action: unknown): action is Confirm['action'] => CONFIRMED.includes(action);
+
 /** The prompt of an install, as the catalog's rules (canRun, stateNotice) see what is typed at a CLI's prompt. */
-export const AS_COMMAND = { kind: 'custom' } as CommandDoc;
+export const AS_COMMAND: Pick<CommandDoc, 'kind'> = { kind: 'custom' };
 
 const NO_PROMPT = 'The CLI does not show its prompt now. It may be asking you something in the terminal';
 
 /** What the tab asks the palette it is in. */
-type InPalette = Pick<CommandPaletteController, 'palette' | 'target' | 'state' | 'send' | 'close' | 'render' | 'redraw' | 'focusTerminal'>;
+type InPalette = Pick<CommandPaletteController, 'host' | 'palette' | 'target' | 'state' | 'send' | 'close' | 'render' | 'redraw' | 'focusTerminal'>;
 
 /** The entry being written: a new one (no id), or one that changes. */
 export interface InstallerDraft extends InstallerFields {
@@ -49,7 +56,7 @@ type Question = Pick<Confirm, 'question' | 'expect'>;
 function rememberedCategories(): string[] | null {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(CATEGORIES_KEY) ?? 'null');
-    return Array.isArray(kept) ? kept.map(String) : null;
+    return isList(kept) ? kept.map(String) : null;
   } catch { return null; }
 }
 
@@ -60,7 +67,7 @@ export class InstallersController {
   /** The form in place of the details, while one is open. */
   draft: InstallerDraft | null = null;
   /** Why the last thing asked could not be done. */
-  error: string | null = null;
+  error: string | null | undefined = null;
   private chosen: string[] | null = rememberedCategories();
   private unsubscribe: (() => void) | null = null;
   private readonly owner: InPalette;
@@ -73,7 +80,7 @@ export class InstallersController {
   async open(): Promise<void> {
     this.leave();
     this.unsubscribe ??= window.api.onInstallersChanged((list) => { this.show(list); });
-    try { this.show(await window.api.getInstallers()); } catch (err) { this.fail((err as Error).message); }
+    try { this.show(await window.api.getInstallers()); } catch (err) { this.fail(messageIn(err)); }
   }
 
   /** Another row or tab was chosen, or the palette closed: what was being written or said goes. */
@@ -96,7 +103,7 @@ export class InstallersController {
     this.owner.redraw();
   }
 
-  private fail(error: string): void {
+  private fail(error: string | undefined): void {
     this.error = error;
     this.owner.redraw();
   }
@@ -185,10 +192,21 @@ export class InstallersController {
     }
     const first = at.catalog.target === 'agent' ? 'insert' : 'copy';
     const action = requested === 'primary' ? first : requested;
+    if (await this.intoChat(action, at)) return;
     const question = this.question(action, at);
     if (!question) { await this.run(action, at); return; }
-    at.p.confirm = { id: at.installer.id, action: action as Confirm['action'], ...question };
+    at.p.confirm = { id: at.installer.id, action: narrowed(action, isConfirmAction, 'an action that asks'), ...question };
     this.owner.render(true);
+  }
+
+  /** In Chat mode Insert writes the prompt in the chat's box: the terminal, and what is on it, is out of the way. */
+  private async intoChat(action: string, { installer, p, catalog, settings, sessionId }: Moment): Promise<boolean> {
+    if (action !== 'insert') return false;
+    const prompt = installPrompt(installer, settings, catalog.cli);
+    if (!await this.owner.host.chatInsert?.(sessionId, prompt, 'text')) return false;
+    if (!p.pinned && !p.window) this.owner.close();
+    else this.owner.redraw();
+    return true;
   }
 
   private moment(): Moment | null {
@@ -210,7 +228,7 @@ export class InstallersController {
 
   private insertQuestion({ catalog, sessionId }: Moment): Question | null {
     if (this.owner.state(sessionId) === 'attention') return { question: CatalogModel.stateNotice(AS_COMMAND, 'attention') };
-    return this.hidesPrompt(catalog.cli) ? { question: `${NO_PROMPT}, and what you insert would answer it.` } : null;
+    return hidesPrompt(this.owner.target()?.entry, catalog.cli) ? { question: `${NO_PROMPT}, and what you insert would answer it.` } : null;
   }
 
   private runQuestion({ installer, catalog }: Moment): Question {
@@ -218,19 +236,6 @@ export class InstallersController {
       question: `The install prompt is typed in this session and sent. ${cliName(catalog.cli)} follows the steps of ${installer.url}.`,
       expect: 'You follow the install in the terminal of the session, where the agent can ask you something, and its answer there says how it went.',
     };
-  }
-
-  /**
-   * Whether the terminal has something else where the CLI's prompt goes: a menu ("Update now", "Trust this folder?")
-   * takes the keys of a prompt as its answer, and the session's state does not tell. Not known, so no, for a session
-   * whose terminal is in another window.
-   */
-  private hidesPrompt(cli: string): boolean {
-    const entry = this.owner.target()?.entry;
-    const rows = entry?.shadow ? [] : rowsFromXterm(entry?.terminal as Parameters<typeof rowsFromXterm>[0]);
-    if (rows.length === 0) return false;
-    const read = readTuiPrompt(rows, cli);
-    return !read.confident && read.text === '';
   }
 
   private backgroundQuestion({ installer, catalog, settings, runs }: Moment): Question {
@@ -266,7 +271,7 @@ export class InstallersController {
   }
 
   private typeAndSend(at: Moment): void {
-    if (this.hidesPrompt(at.catalog.cli)) this.fail(`${NO_PROMPT}: answer it first.`);
+    if (hidesPrompt(this.owner.target()?.entry, at.catalog.cli)) this.fail(`${NO_PROMPT}: answer it first.`);
     else if (this.canRun(at)) this.type(at, true);
   }
 

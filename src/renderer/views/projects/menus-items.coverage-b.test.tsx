@@ -7,6 +7,9 @@ import type { Mock } from 'vitest';
 
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog: vi.fn(), openProjectAccountPicker: vi.fn() }));
 vi.mock('./menus-ask', () => ({ askRepoMode: vi.fn() }));
+const made = vi.hoisted(() => ({ ids: new Set<string>(), show: vi.fn() }));
+vi.mock('../../state/session-changes', () => ({ hasSessionChanges: (id: string) => made.ids.has(id) }));
+vi.mock('../session-changes/SessionChangesDialog', () => ({ showSessionChanges: made.show }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn(() => true) }));
 
 import type { MenuItem } from '../../ui/menu-model';
@@ -15,9 +18,10 @@ import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
 import { forkSessionInPlace, sessionMenuItems, sessionMoveItems, trackMenuItems } from './menus-items';
 import type { PProject, PSession, PTrack } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra }) as unknown as PProject;
-const track = (extra: Record<string, unknown> = {}): PTrack => ({ id: 't1', name: 'Build', status: 'active', ...extra }) as unknown as PTrack;
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
+const track = (extra: Record<string, unknown> = {}): PTrack => partly<PTrack>({ id: 't1', name: 'Build', status: 'active', ...extra });
 const session = (extra: Record<string, unknown> = {}): PSession => ({ sessionId: 's1', runtime: 'claude', projectPath: '/demo/shop', ...extra });
 const target = { projectId: 'p1', projectPath: '/demo/shop' };
 
@@ -45,16 +49,16 @@ function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks
     if (!made.has(name)) made.set(name, vi.fn());
     return made.get(name);
   };
-  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: (name) => get(name) as Mock };
+  return { env: new Proxy<ListEnv>(partly<ListEnv>({}), { get: (_t, name) => get(name) }), m: (name) => unchecked<Mock>(get(name)) };
 }
 
-const labels = (items: ReadonlyArray<unknown>): string[] => (items as MenuItem[]).map(item => item.label ?? (item as { head?: string }).head ?? '---');
+const labels = (items: ReadonlyArray<unknown>): string[] => (unchecked<MenuItem[]>(items)).map(item => item.label ?? (unchecked<{ head?: string }>(item)).head ?? '---');
 const named = (items: ReadonlyArray<unknown>, label: string): MenuItem => {
-  const found = (items as MenuItem[]).find(item => item.label === label);
+  const found = (unchecked<MenuItem[]>(items)).find(item => item.label === label);
   if (!found) throw new Error(`no row ${label}`);
   return found;
 };
-const submenu = (item: MenuItem): MenuItem[] => item.submenu as MenuItem[];
+const submenu = (item: MenuItem): MenuItem[] => unchecked<MenuItem[]>(item.submenu);
 
 let m: Mocks;
 let restore: ListEnv;
@@ -74,7 +78,7 @@ function setup(values: Record<string, unknown> = {}): void {
 beforeEach(() => {
   api.updateTrack.mockResolvedValue(undefined);
   api.setSessionAssignment.mockResolvedValue(undefined);
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
   vi.mocked(confirmOnTarget).mockReturnValue(true);
   setup();
 });
@@ -282,11 +286,21 @@ describe('forking a session', () => {
 });
 
 describe('the menu of a session', () => {
+  test('one that changed something in Axiboard shows what', () => {
+    setup({ projectForSession: vi.fn(() => null) });
+    made.ids.add('s1');
+    const items = sessionMenuItems(session());
+    made.ids.clear();
+    expect(labels(items).slice(3, 6)).toEqual(['View messages', 'Changes it made', 'Continue in…']);
+    named(items, 'Changes it made').onClick?.();
+    expect(made.show).toHaveBeenCalledWith('s1', 'Fix it');
+  });
+
   test('a Claude session that is not running: resume, fork, mark, view, then the state rows', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const s = session({ starred: true, archived: 1 });
     const items = sessionMenuItems(s);
-    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Unstar session', 'Rename…', 'Copy session ID', 'Unarchive']);
+    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', 'Unpin session', 'Rename…', 'Copy session ID', 'Unarchive']);
     named(items, 'Resume with config…').onClick?.();
     expect(m('showResumeSessionDialog')).toHaveBeenCalledWith(s);
     named(items, 'Mark as unread').onClick?.();
@@ -294,7 +308,9 @@ describe('the menu of a session', () => {
     expect(m('refreshSidebar')).toHaveBeenCalledTimes(1);
     named(items, 'View messages').onClick?.();
     expect(m('showJsonlViewer')).toHaveBeenCalledWith(s);
-    named(items, 'Unstar session').onClick?.();
+    named(items, 'Continue in…').onClick?.();
+    expect(m('showContinueDialog')).toHaveBeenCalledWith('s1');
+    named(items, 'Unpin session').onClick?.();
     expect(m('toggleSessionStar')).toHaveBeenCalledWith(s);
     named(items, 'Rename…').onClick?.();
     expect(m('renameSessionFlow')).toHaveBeenCalledWith(s);
@@ -325,7 +341,7 @@ describe('the menu of a session', () => {
   test('a terminal has no resume, fork, marks, messages or archive; one that never started can be dismissed', () => {
     setup({ isDismissibleSession: vi.fn(() => true), projectForSession: vi.fn(() => null) });
     const items = sessionMenuItems(session({ type: 'terminal' }));
-    expect(labels(items)).toEqual(['Star session', 'Rename…', 'Copy session ID', 'Dismiss']);
+    expect(labels(items)).toEqual(['Pin session', 'Rename…', 'Copy session ID', 'Dismiss']);
     named(items, 'Dismiss').onClick?.();
     expect(m('dismissSession')).toHaveBeenCalledWith('s1');
   });
@@ -338,8 +354,8 @@ describe('the menu of a session', () => {
     });
     const items = sessionMenuItems(session());
     expect(labels(items)).toEqual([
-      'Resume with config…', 'Fork', 'Mark as unread', 'View messages', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
-      'Split right', 'Star session', 'Rename…', 'Copy session ID', 'Archive',
+      'Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
+      'Split right', 'Pin session', 'Rename…', 'Copy session ID', 'Archive',
     ]);
     expect(m('launchMenuItems')).toHaveBeenCalledWith(expect.anything(), {}, m('selectSession'));
   });
@@ -347,7 +363,7 @@ describe('the menu of a session', () => {
   test('a session with nothing to move and nothing to act on has only its state rows', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const bare = sessionMenuItems(session({ type: 'terminal' }));
-    expect(labels(bare)[0]).toBe('Star session');
+    expect(labels(bare)[0]).toBe('Pin session');
     expect(bare.some(item => item.sep)).toBe(false);
   });
 

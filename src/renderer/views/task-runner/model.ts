@@ -30,7 +30,7 @@ export interface ProjectTask {
   error?: string | null;
   supported?: boolean;
   projectPath?: string;
-  groupLabel?: string;
+  groupLabel?: string | null;
   taskSource?: TaskSource;
   run?: TaskRun | null;
 }

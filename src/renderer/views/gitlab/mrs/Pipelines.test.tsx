@@ -9,6 +9,7 @@ import * as controller from './mr-controller';
 import { emptyPartOf } from './model';
 import type { JobView, PipelineView } from './model';
 import { Pipelines, byStage } from './Pipelines';
+import { first } from '../../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -47,7 +48,7 @@ describe('the pipelines', () => {
     expect(draw([]).container.textContent).toContain('This merge request has no pipelines.');
     const toggle = vi.spyOn(controller, 'togglePipeline').mockImplementation(() => {});
     const { container, ctx } = draw([pipeline(9)]);
-    fireEvent.click(container.querySelector('.pr-check-group-head .pr-link-btn') as HTMLElement);
+    fireEvent.click(first(container, '.pr-check-group-head .pr-link-btn'));
     expect(toggle).toHaveBeenCalledWith(ctx.ctl, 12, 9);
   });
 });
@@ -66,7 +67,7 @@ describe('the jobs', () => {
     expect(container.querySelector('.pr-check-icon--fail')).not.toBeNull();
     expect(container.querySelector('.pr-check-icon--pending')).not.toBeNull();
     expect(container.querySelector('.pr-check-icon--skipped')).not.toBeNull();
-    fireEvent.click(container.querySelector('.pr-check [type="button"]') as HTMLElement);
+    fireEvent.click(first(container, '.pr-check [type="button"]'));
     expect(world.api.openExternal).toHaveBeenCalledWith('https://gitlab.com/j/1');
   });
 

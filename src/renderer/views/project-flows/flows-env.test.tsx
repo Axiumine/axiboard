@@ -35,7 +35,7 @@ const h = vi.hoisted(() => {
     sessions: new Map([['s1', { sessionId: 's1' }]]),
     pty: new Set(['s1']),
     busy: new Map([['s1', true]]),
-    app: { activePtyIds: null as unknown as Set<string> },
+    app: { activePtyIds: new Set<string>() },
   };
 });
 h.app.activePtyIds = h.pty;

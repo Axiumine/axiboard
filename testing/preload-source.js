@@ -16,8 +16,8 @@ const paths = require('./paths');
 /** @returns {string} */
 function preloadSource() {
   const text = fs.readFileSync(paths.file('src/preload/index.ts'), 'utf8');
-  /** @type {Record<string, Row>} */
-  const table = require(paths.file('src/common/ipc/api-table.ts')).API_TABLE;
+  /** @type {{ API_TABLE: Record<string, Row> }} */
+  const { API_TABLE: table } = require(paths.file('src/common/ipc/api-table.ts'));
   const rows = Object.entries(table).map(([name, { kind, channel, args }]) => {
     const list = args.join(', ');
     const passed = args.map((a) => `, ${a}`).join('');

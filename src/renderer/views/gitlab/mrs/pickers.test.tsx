@@ -15,6 +15,7 @@ import { PATH, ann, bug, makeCtl, setUpWorld, tearDownWorld } from '../../../../
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import type { MrsController } from './controller';
 import { candidates, pickBranch, pickLabels, pickMilestone, pickPeople } from './pickers';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const menuMock = vi.mocked(showContextMenu);
 const pickerMock = vi.mocked(openPrSidePicker);
@@ -30,8 +31,8 @@ beforeEach(() => {
 });
 afterEach(tearDownWorld);
 
-const opened = (): SidePickerOptions => pickerMock.mock.lastCall?.[0] as SidePickerOptions;
-const rows = (): (MenuEntry & { label?: string; icon?: string; hint?: string; head?: string; onClick?: () => void })[] => menuMock.mock.lastCall?.[0] as never;
+const opened = (): SidePickerOptions => unchecked<SidePickerOptions>(pickerMock.mock.lastCall?.[0]);
+const rows = (): (MenuEntry & { label?: string; icon?: string; hint?: string; head?: string; onClick?: () => void })[] => unchecked<never>(menuMock.mock.lastCall?.[0]);
 
 describe('candidates', () => {
   test('asks main for the kind and the search of the project, naming the remote', async () => {
@@ -53,12 +54,12 @@ describe('labels and people in the popover', () => {
 
   test('a click while the popover is open closes it instead of opening another', () => {
     closeMock.mockReturnValue(true);
-    pick('labels', [bug] as never);
+    pick('labels', unchecked<never>([bug]));
     expect(pickerMock).not.toHaveBeenCalled();
   });
 
   test('labels are keyed by their name, and the current ones are ticked', () => {
-    const { anchor } = pick('labels', [bug] as never);
+    const { anchor } = pick('labels', unchecked<never>([bug]));
     expect(opened().side).toBe('labels');
     expect(opened().anchor).toBe(anchor);
     expect([...opened().current.keys()]).toEqual(['bug']);
@@ -66,7 +67,7 @@ describe('labels and people in the popover', () => {
   });
 
   test('people are keyed by their number, with their user name to show', () => {
-    pick('people', [ann] as never);
+    pick('people', unchecked<never>([ann]));
     expect(opened().side).toBe('assignees');
     expect(opened().current.get('7')).toEqual({ id: '7', login: 'ann', name: 'Ann Lee', avatar: null });
   });
@@ -83,7 +84,7 @@ describe('labels and people in the popover', () => {
 
   test('labels read and chosen come back whole, in the order they are chosen; what was never seen is left out', async () => {
     world.api.getGitlabMergeRequestCandidates.mockResolvedValue({ ok: true, items: [{ name: 'ui', color: '0000ff', description: '' }] });
-    const { done } = pick('labels', [bug] as never);
+    const { done } = pick('labels', unchecked<never>([bug]));
     await opened().read('');
     opened().onClose(new Set(['ui', 'bug', 'ghost']));
     expect(done).toHaveBeenCalledWith([{ name: 'ui', color: '0000ff', description: '' }, { name: 'bug', color: 'd9534f', description: 'Broken' }]);

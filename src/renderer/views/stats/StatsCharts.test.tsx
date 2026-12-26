@@ -5,6 +5,7 @@ import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { calculateStreak, DailyBarChart, dailyCounts, Heatmap, StatsNotice, StatsSummary } from './StatsCharts';
 import type { Stats } from './types';
+import { unchecked } from '../../../../testing/stand-in';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
@@ -103,7 +104,7 @@ describe('DailyBarChart', () => {
   });
 
   test('stats without a daily list, or with a map of days or tokens that are not a list, draw an empty chart', () => {
-    for (const stats of [{}, { dailyActivity: { [dateOf(0)]: 5 } }, { dailyModelTokens: { [dateOf(0)]: 5 } as never }] satisfies Stats[]) {
+    for (const stats of [{}, { dailyActivity: { [dateOf(0)]: 5 } }, { dailyModelTokens: unchecked<NonNullable<Stats['dailyModelTokens']>>({ [dateOf(0)]: 5 }) }] satisfies Stats[]) {
       const { container, unmount } = render(<DailyBarChart stats={stats} />);
       expect(container.querySelectorAll('.daily-chart-col')).toHaveLength(30);
       expect(container.querySelector('.daily-chart-col:last-child')?.getAttribute('title')).toBe('Jan 1\n0 tokens\n0 messages\n0 tool calls');

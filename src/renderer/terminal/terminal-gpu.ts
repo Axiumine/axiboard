@@ -19,6 +19,8 @@
 // The page's budget (pageGpu) is made when it is first read, not when this
 // module installs (the WebGL addon is imported from its package, R23g).
 import { WebglAddon } from '@xterm/addon-webgl';
+import type { ITerminalAddon } from '@xterm/xterm';
+import { skipHiddenRedraws } from './hidden-redraw';
 
 /** The WebGL addon, as the budget uses it. */
 export interface GpuAddon {
@@ -28,10 +30,18 @@ export interface GpuAddon {
 
 /** What the budget needs of a terminal: it loads the addon into it. */
 export interface GpuTerminal {
-  loadAddon(addon: never): void;
+  loadAddon(addon: Partial<ITerminalAddon>): void;
 }
 
 type Timer = unknown;
+
+/** clearTimeout, for the timer `setTimeout` gave. */
+function clearBrowserTimer(timer: Timer): void {
+  Reflect.apply(clearTimeout, undefined, [timer]);
+}
+
+/** `candidate` is the terminal asked for: compared as objects (a caller may hold a stand-in). */
+const isTerminal = (candidate: object, terminal: object): boolean => candidate === terminal;
 
 interface GpuEntry {
   id: string;
@@ -45,7 +55,7 @@ interface GpuEntry {
   unsupported: boolean;
   retryTimer: Timer | null;
   stopObserving: (() => void) | null;
-  onFocus: (() => void) | null;
+  onFocus: () => void;
 }
 
 export interface GpuBudgetOptions {
@@ -67,10 +77,11 @@ export interface GpuBudgetOptions {
 
 export interface GpuBudget {
   register(id: string, terminal: GpuTerminal, element: HTMLElement): void;
-  unregister(id: string, terminal?: GpuTerminal): void;
-  touch(id: string, terminal?: GpuTerminal): void;
+  /** `terminal` finds the entry whatever its id is now: it is only compared. */
+  unregister(id: string, terminal?: object): void;
+  touch(id: string, terminal?: object): void;
   rekey(oldId: string, newId: string): void;
-  hold(id: string, held: unknown, terminal?: GpuTerminal): void;
+  hold(id: string, held: unknown, terminal?: object): void;
   active(): string[];
 }
 
@@ -79,7 +90,7 @@ export const TERMINAL_GPU_RETRY_MS = 5000;
 
 export function createGpuBudget({
   max = TERMINAL_GPU_MAX, makeAddon, observe,
-  freeContext = () => null, setTimer = setTimeout, clearTimer = clearTimeout as (timer: Timer) => void, warn = console.warn,
+  freeContext = () => null, setTimer = setTimeout, clearTimer = clearBrowserTimer, warn = console.warn,
 }: GpuBudgetOptions): GpuBudget {
   // id -> { id, terminal, element, visible, held, touched, addon, waiting, unsupported, retryTimer, stopObserving, onFocus }
   const entries = new Map<string, GpuEntry>();
@@ -114,7 +125,7 @@ export function createGpuBudget({
       addon = makeAddon();
       const made = addon;
       made.onContextLoss(() => loseContext(entry, made));
-      entry.terminal.loadAddon(made as never);
+      entry.terminal.loadAddon(made);
       entry.addon = addon;
     } catch (e) {
       // No WebGL here: the DOM renderer stays, as it did before the budget.
@@ -155,10 +166,10 @@ export function createGpuBudget({
    * terminal whatever its id (a re-key the budget did not hear of). Never
    * another terminal's entry.
    */
-  function entryOf(id: string, terminal?: GpuTerminal): GpuEntry | undefined {
+  function entryOf(id: string, terminal?: object): GpuEntry | undefined {
     const entry = entries.get(id);
-    if (!terminal || entry?.terminal === terminal) return entry;
-    return [...entries.values()].find(candidate => candidate.terminal === terminal);
+    if (!terminal || (entry && isTerminal(entry.terminal, terminal))) return entry;
+    return [...entries.values()].find(candidate => isTerminal(candidate.terminal, terminal));
   }
 
   function touchEntry(entry: GpuEntry): void {
@@ -167,7 +178,7 @@ export function createGpuBudget({
     rebalance();
   }
 
-  function touch(id: string, terminal?: GpuTerminal): void {
+  function touch(id: string, terminal?: object): void {
     const entry = entryOf(id, terminal);
     if (entry) touchEntry(entry);
   }
@@ -182,7 +193,7 @@ export function createGpuBudget({
   }
 
   /** `held`: the terminal is on screen but draws nothing, and gets no WebGL until it is let go. */
-  function hold(id: string, held: unknown, terminal?: GpuTerminal): void {
+  function hold(id: string, held: unknown, terminal?: object): void {
     const entry = entryOf(id, terminal);
     if (!entry || entry.held === !!held) return;
     entry.held = !!held;
@@ -193,9 +204,8 @@ export function createGpuBudget({
     if (entries.has(id)) unregister(id);
     const entry: GpuEntry = {
       id, terminal, element, visible: false, held: false, touched: ++clock, addon: null,
-      waiting: false, unsupported: false, retryTimer: null, stopObserving: null, onFocus: null,
+      waiting: false, unsupported: false, retryTimer: null, stopObserving: null, onFocus: () => touchEntry(entry),
     };
-    entry.onFocus = () => touchEntry(entry);
     entries.set(id, entry);
     element.addEventListener('focusin', entry.onFocus);
     entry.stopObserving = observe(element, visible => {
@@ -204,12 +214,12 @@ export function createGpuBudget({
     });
   }
 
-  function unregister(id: string, terminal?: GpuTerminal): void {
+  function unregister(id: string, terminal?: object): void {
     const entry = entryOf(id, terminal);
     if (!entry) return;
     entries.delete(entry.id);
     entry.stopObserving?.();
-    entry.element.removeEventListener('focusin', entry.onFocus!);
+    entry.element.removeEventListener('focusin', entry.onFocus);
     if (entry.retryTimer !== null) clearTimer(entry.retryTimer);
     release(entry);
     rebalance();
@@ -243,9 +253,9 @@ export function findWebglContextLoser(element: HTMLElement): (() => void) | null
 // this module without one) there is none.
 function makePageBudget(): GpuBudget | undefined {
   if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return undefined;
-  return createGpuBudget({
+  const budget = createGpuBudget({
     max: TERMINAL_GPU_MAX,
-    makeAddon: () => new WebglAddon() as unknown as GpuAddon,
+    makeAddon: () => new WebglAddon(),
     freeContext: findWebglContextLoser,
     // An element with display:none does not intersect, so a hidden terminal is not visible.
     observe: (element, cb) => {
@@ -257,6 +267,14 @@ function makePageBudget(): GpuBudget | undefined {
       return () => observer.disconnect();
     },
   });
+  // Every terminal of the page that is registered (after terminal.open()) also stops drawing while off screen.
+  return {
+    ...budget,
+    register: (id, terminal, element) => {
+      skipHiddenRedraws(terminal);
+      budget.register(id, terminal, element);
+    },
+  };
 }
 
 let pageBudget: GpuBudget | undefined;
@@ -278,6 +296,6 @@ export function setPageGpu(budget: GpuBudget | undefined): void {
  */
 export function installTerminalGpu(): void {
   if (typeof IntersectionObserver === 'undefined') return;
-  window.api?.onSessionDetected?.((oldId, newId) => pageGpu()?.rekey(oldId as string, newId as string));
-  window.api?.onSessionForked?.((oldId, newId) => pageGpu()?.rekey(oldId as string, newId as string));
+  window.api?.onSessionDetected?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
+  window.api?.onSessionForked?.((oldId, newId) => pageGpu()?.rekey(oldId, newId));
 }

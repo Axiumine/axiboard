@@ -8,11 +8,12 @@ import {
   restoreFilesEditor,
 } from '../../../../src/renderer/views/files/files-view';
 import { openProjectNote, renderNoteWindow } from '../../../../src/renderer/views/files/note-panel';
+import { pageWindow } from '../../publish';
 
 type Target = Record<string, unknown>;
 
 /** The Files tab's globals. */
-export function installFiles(target: Target = window as unknown as Target): void {
+export function installFiles(target: Target = pageWindow()): void {
   target.loadFiles = loadFiles;
   target.renderFiles = renderFiles;
   target.restoreFilesEditor = restoreFilesEditor;
@@ -23,7 +24,7 @@ export function installFiles(target: Target = window as unknown as Target): void
 }
 
 /** The project note panel's globals. */
-export function installNotePanel(target: Target = window as unknown as Target): void {
+export function installNotePanel(target: Target = pageWindow()): void {
   target.openProjectNote = openProjectNote;
   target.renderNoteWindow = renderNoteWindow;
 }

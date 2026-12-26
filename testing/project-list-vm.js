@@ -43,12 +43,13 @@ const ENV_NAMES = [
 /** The names whose results are menus (their rows' clicks run later, outside the call). */
 const MENU_FUNCTIONS = new Set(['projectMenuItems', 'trackMenuItems', 'sessionMenuItems', 'sessionMoveItems', 'newSessionItems', 'terminalLaunchItems', 'stopAllMenuItems']);
 
-/** @type {any} */
+/** @type {import('jsdom').JSDOM | null} */
 let sharedDom = null;
 /** One jsdom window for all contexts: only its document is used. */
 function dom() {
   if (!sharedDom) {
     // @ts-ignore: jsdom has no type declarations here (the other test helpers load it untyped)
+    /** @type {typeof import('jsdom')} */
     const { JSDOM } = require('jsdom');
     sharedDom = new JSDOM('<!doctype html><html><body></body></html>');
   }
@@ -61,7 +62,8 @@ function dom() {
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: true });
   return () => {
@@ -71,7 +73,16 @@ function override(name, value) {
   };
 }
 
-/** @param {any} context a vm context */
+/** @typedef {import('./vm').Fn} Fn */
+/** @typedef {import('./vm').VmContext} VmContext */
+/** @typedef {import('./vm').SparseMenuItem | null | undefined} Item */
+
+/** @returns {value is Fn} */
+const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
+/** A promise a wrapper waits for. @returns {value is import('./vm').Waited} */
+const isWaited = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'then' in value && isFn(value.then);
+
+/** @param {VmContext} context a vm context */
 function windowOf(context) {
   const own = context.window || {};
   return new Proxy(own, {
@@ -83,8 +94,9 @@ function windowOf(context) {
 /**
  * A name as the context's script sees it: a property of its global or a top-level const/let of a
  * script run in it. undefined when it has none.
- * @param {any} context
+ * @param {VmContext} context
  * @param {string} name
+ * @returns {unknown}
  */
 function readGlobal(context, name) {
   if (name in context) return context[name];
@@ -95,7 +107,7 @@ function readGlobal(context, name) {
   }
 }
 
-/** The env the TypeScript code is built over: each name read from the context when used. @param {any} context */
+/** The env the TypeScript code is built over: each name read from the context when used. @param {VmContext} context */
 function envOf(context) {
   const env = {};
   for (const name of ENV_NAMES) Object.defineProperty(env, name, { get: () => readGlobal(context, name), enumerable: true, configurable: true });
@@ -104,26 +116,29 @@ function envOf(context) {
 
 /**
  * Wraps a function so it runs with this context's window, document and environment.
- * @param {any} context
- * @param {Function} fn
+ * @param {VmContext} context
+ * @param {Fn} fn
  */
 function wrapper(context, fn) {
-  return function (/** @type {unknown[]} */ ...args) {
+  return /** @this {unknown} */ function (/** @type {unknown[]} */ ...args) {
     // Looked up per call: a test sets context.window after the functions are installed.
     const win = windowOf(context);
     if (!context.document) context.document = dom().window.document;
+    /** @type {import('./vm').ListEnvModule} */
     const { setListEnv, setStandIns } = require(srcPaths.file(`${VIEW}/list-env.ts`));
+    /** @type {{ ICONS: unknown }} */
     const { ICONS } = require(srcPaths.file('src/renderer/ui/icons.ts'));
     const before = setListEnv(envOf(context));
     // The sections call each other by their page names: a test's stub in the context is the one called.
     const beforeStandIns = setStandIns((/** @type {string} */ name) => {
       const fn = win[name];
-      return typeof fn === 'function' ? fn : undefined;
+      return isFn(fn) ? fn : undefined;
     });
     const restores = [override('window', win), override('document', context.document), override('ICONS', ICONS)];
     // A test that fixes the clock gives its context a Date of its own.
-    if (Object.prototype.hasOwnProperty.call(context, 'Date')) restores.push(override('Date', context.Date));
+    if (Object.hasOwn(context, 'Date')) restores.push(override('Date', context.Date));
     const done = () => { for (const restore of restores.reverse()) restore(); setListEnv(before); setStandIns(beforeStandIns); };
+    /** @type {unknown} */
     let result;
     try {
       // @ts-ignore: the legacy functions did not use `this`
@@ -132,7 +147,7 @@ function wrapper(context, fn) {
       done();
       throw error;
     }
-    if (result && typeof result.then === 'function') return result.finally(done);
+    if (isWaited(result)) return result.finally(done);
     done();
     return result;
   };
@@ -140,9 +155,9 @@ function wrapper(context, fn) {
 
 /**
  * A menu's items with their onClick (and their submenus', and their side buttons') wrapped for the context.
- * @param {any} context
- * @param {any[]} items
- * @returns {any[]}
+ * @param {VmContext} context
+ * @param {Item[]} items
+ * @returns {Item[]}
  */
 function wrapClicks(context, items) {
   return items.map((item) => (!item ? item : {
@@ -153,23 +168,41 @@ function wrapClicks(context, items) {
   }));
 }
 
+/** What a menu function answered. @returns {Item[]} */
+function itemsOf(/** @type {unknown} */ value) {
+  if (!isItems(value)) throw new TypeError('a menu function answered no list');
+  return value;
+}
+/** @returns {value is unknown[]} */
+const isList = (/** @type {unknown} */ value) => Array.isArray(value);
+/** @returns {value is Item[]} */
+const isItems = (/** @type {unknown} */ value) => isList(value) && value.every((item) => !item || typeof item === 'object');
+
 /**
  * Assigns the sidebar list's legacy names (and the tables the file declared) into `context`.
- * @param {any} context a vm context
- * @returns {Record<string, Function>} the functions (stubs of the context included)
+ * @param {VmContext} context a vm context
+ * @returns {Record<string, Fn>} the functions (stubs of the context included)
  */
 function installProjectList(context) {
+  /** @type {{ PROJECT_LIST_FUNCTIONS: Record<string, Fn> }} */
   const { PROJECT_LIST_FUNCTIONS } = require(require('node:path').join(__dirname, 'page-names/views/projects/list-island.ts'));
+  /** @type {Record<'GROUP_MODES' | 'PANE_GROUP_LIMIT' | 'NO_PROJECT', unknown>} */
   const model = require(srcPaths.file(`${VIEW}/drawers-model.ts`));
+  /** @type {{ PROJECT_ROW_DOT_STATES: unknown }} */
   const rows = require(srcPaths.file(`${VIEW}/list-rows.ts`));
-  /** @type {Record<string, Function>} */
+  /** @type {Record<string, Fn>} */
   const functions = { ...PROJECT_LIST_FUNCTIONS };
   for (const name of Object.keys(functions)) {
-    if (name in context) { functions[name] = context[name]; continue; }
+    const stub = context[name];
+    if (name in context) {
+      // A stub that is no function (a test never makes one) is left for the callers to trip on.
+      if (isFn(stub)) functions[name] = stub;
+      continue;
+    }
     const call = wrapper(context, functions[name]);
     context[name] = name === 'projectTabMenuItem'
-      ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, [call(...args)])[0]
-      : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, call(...args)) : call;
+      ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf([call(...args)]))[0]
+      : MENU_FUNCTIONS.has(name) ? (/** @type {unknown[]} */ ...args) => wrapClicks(context, itemsOf(call(...args))) : call;
   }
   for (const [name, value] of Object.entries({ GROUP_MODES: model.GROUP_MODES, PANE_GROUP_LIMIT: model.PANE_GROUP_LIMIT, NO_PROJECT: model.NO_PROJECT, PROJECT_ROW_DOT_STATES: rows.PROJECT_ROW_DOT_STATES })) {
     if (!(name in context)) context[name] = value;

@@ -7,12 +7,18 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { isOrigin, originId } from '../../../shared/src/session-origin';
+import { isClientSession } from '../external/client-id';
+import { continuations } from '../handoff/continuations';
 import { sessionLaunches } from './session-launches';
 import type { LaunchEngine } from './session-launch-store';
+import { quoteArgvForShell } from '../shell-profiles';
+import { messageIn } from '../../common/unknown-values';
 
 /** What open-terminal is given for a session; only what these read. */
 interface LaunchOptions {
   launch?: unknown;
+  origin?: unknown;
   forkFrom?: string | null;
   projectId?: string | null;
   trackId?: string | null;
@@ -21,7 +27,7 @@ interface LaunchOptions {
 
 interface StartedSession {
   /** The id a session of Codex's or a fork's took when its transcript turned up. */
-  realSessionId?: string | null;
+  realSessionId?: string;
   stopRequested?: boolean;
   rendererAttached?: boolean;
   firstResize?: boolean;
@@ -41,7 +47,8 @@ export interface LaunchHelpersDeps {
   log: Log;
   hcEngine: { isConnected(): boolean; reconnectIfLost(): void } | null;
   activeSessions: Map<string, StartedSession>;
-  sessionWindows: { reattach(key: string, session: StartedSession, sender: unknown): void };
+  /** session-windows.ts reads its own part of the session it is handed. */
+  sessionWindows: { reattach(key: string, session: object, sender: unknown): void };
   getCachedSession: (sessionId: string) => unknown;
 }
 
@@ -54,21 +61,46 @@ export interface LaunchHelpersDeps {
 function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: LaunchHelpersDeps, kept: string[] | null): void {
   try {
     sessionLaunches.settle(activeSessions, hcEngine ? kept : null, getCachedSession);
-  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', (err as Error).message); }
+  } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err)); }
+}
+
+type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
+
+/** What is kept of a session the user started from elsewhere than the window; null for any other. */
+const originLaunch = (origin: unknown): { launchedBy: string } | null => (isOrigin(origin) ? { launchedBy: originId(origin) } : null);
+
+/** A new session was started: what its window asked for it is kept, and what it continues (handoff/continuations.ts). */
+function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: Start): void {
+  sessionLaunches.remember(sessionId, asked, cached, engine);
+  continuations.started(sessionId, sessionOptions);
+}
+
+/**
+ * The options a session starts with, from those of the call. A session that
+ * never wrote a transcript starts again with the launch kept for it. A window
+ * that resumes one that did gives no prompt: what it holds of the first launch
+ * was sent then. Only the session launcher (no event) resumes with a prompt.
+ */
+export function optionsToStart(
+  sessionId: string, options: LaunchOptions | null | undefined, { event, isNew, startFresh }: { event: unknown; isNew: boolean; startFresh: boolean },
+): LaunchOptions | null | undefined {
+  if (startFresh && !isNew) return sessionLaunches.startWith(sessionId, options);
+  if (startFresh || !event || !options?.initialPrompt) return options;
+  const resumed = { ...options };
+  delete resumed.initialPrompt;
+  return resumed;
 }
 
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /**
    * `launch` in a session's options says which session started it
-   * (session-control.js). Only the session launcher (remote-launch.js) may set
-   * it, and it is the one caller of open-terminal without an event; a window's
-   * call carries one. Drops the window's value from a copy, before anything
-   * reads the options.
+   * (session-control.js), and `origin` where the user did. Only the session
+   * launcher (remote-launch.js) may set them, the one caller of open-terminal without an
+   * event. Drops a window's values from a copy, before anything reads the options.
    */
-  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | Omit<NonNullable<T>, 'launch'> {
-    if (!event || !sessionOptions || !Object.hasOwn(sessionOptions, 'launch')) return sessionOptions;
-    const { launch: _dropped, ...rest } = sessionOptions;
-    return rest;
+  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
+    if (!event || !sessionOptions || !['launch', 'origin'].some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
+    return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => key !== 'launch' && key !== 'origin'));
   }
 
   /**
@@ -87,9 +119,10 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
   function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
     const { projects, log, getCachedSession } = get();
-    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked, getCachedSession, engine);
-    if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
-    try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
+    if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
+    const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
+    if (isPlainTerminal || !launch) return;
+    try { projects.recordSessionLaunch(sessionId, launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }
 
   /**
@@ -136,15 +169,27 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
 }
 
 export interface GuardRulesDeps {
+  getMeta: (sessionId: string) => { launchedBy?: string | null } | null | undefined;
   path: Pick<typeof PathModule, 'join'>;
   sessionMcpDir(): string;
   effectiveSettings(projectPath: string | null): { agentSessionsGuard?: unknown; agentSessionsForbid?: unknown };
   launchedClaudeSettings(hooks?: unknown): unknown;
   writeGuardRules(file: string, forbid: unknown): void;
   guardHooks(rulesFile: string): unknown;
+  settingsArgument: (rulesFile: string, settings: unknown) => unknown;
   followGuardRules(file: string, forbid: unknown): void;
   log: Log;
 }
+
+/**
+ * What goes after a folder's own arguments (customArgs): for a session of an app
+ * outside Axiboard, its --settings again. Claude takes only the last one of a
+ * command, so one among those arguments would take the guard away.
+ */
+const guardAgainOf = (get: () => Pick<GuardRulesDeps, 'getMeta'>) => (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown): string => {
+  if (!settings || !isClientSession(sessionOptions?.launch, get().getMeta(sessionId))) return '';
+  return ` ${quoteArgvForShell(shell, ['--settings', typeof settings === 'string' ? settings : JSON.stringify(settings)])}`;
+};
 
 /** The command guard's rules, for the Claude sessions another one asked for (agent-guard.js). */
 export function createGuardRules(get: () => GuardRulesDeps) {
@@ -157,13 +202,15 @@ export function createGuardRules(get: () => GuardRulesDeps) {
   /**
    * The --settings of a Claude session that another one asked for: only the
    * app's own hooks (launched-settings.js), the command guard's while it is on,
-   * with its rules written first. null for any other, or with the guard off.
+   * with its rules written first. null for any other. One that an app outside
+   * Axiboard asked for has the guard always, also when it is resumed.
    */
-  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null): unknown {
-    const { effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, log } = get();
-    if (!sessionOptions?.launch || harnessId !== 'claude') return null;
+  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null, sessionId: string): unknown {
+    const { effectiveSettings, getMeta, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, log } = get();
+    const isClients = isClientSession(sessionOptions?.launch, getMeta(sessionId));
+    if (harnessId !== 'claude' || !(sessionOptions?.launch || isClients)) return null;
     const { agentSessionsGuard, agentSessionsForbid } = effectiveSettings(projectPath);
-    if (!agentSessionsGuard) return launchedClaudeSettings();
+    if (!agentSessionsGuard && !isClients) return launchedClaudeSettings();
     const file = guardRulesFile();
     try {
       writeGuardRules(file, agentSessionsForbid);
@@ -171,7 +218,13 @@ export function createGuardRules(get: () => GuardRulesDeps) {
       // The hook then reads the rules written before, or holds every command without any.
       log.error('[session-control] could not write the command rules', err);
     }
-    return launchedClaudeSettings(guardHooks(file));
+    const settings = launchedClaudeSettings(guardHooks(file));
+    try {
+      return settingsArgument(file, settings);
+    } catch (err) {
+      log.error('[session-control] could not write the settings file', err);
+      return settings;
+    }
   }
 
   /** A change of the rules reaches the sessions the guard already checks. */
@@ -184,5 +237,5 @@ export function createGuardRules(get: () => GuardRulesDeps) {
     }
   }
 
-  return { guardRulesFile, launchedSessionSettings, guardRulesChanged };
+  return { guardRulesFile, launchedSessionSettings, guardAgain: guardAgainOf(get), guardRulesChanged };
 }

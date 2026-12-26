@@ -48,12 +48,14 @@
 import { launchNewSession } from '../../app/shell/open-session';
 import { openRawTerminalSession, tellStartFailed, tellTerminalFailed } from '../dialogs/session-launch';
 import { answerOfStart } from '../../app/shell/answer-of-start';
+import { maybe } from '../../../common/maybe';
 import { createElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { loadProjects } from '../../app/shell/projects';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../terminal/terminal-manager';
+import { terminalInitialRows } from '../../terminal/terminal-zoom';
 import { ICONS } from '../../ui/icons';
 import { setSessionMcpActive } from '../files/file-panel';
 import { overviewDock, saveOverviewDock } from '../overview/dock';
@@ -61,14 +63,19 @@ import { isSessionOverviewOpen, refreshSessionOverview } from '../overview/overv
 import { tileIds } from '../tiles/tile-layout-model';
 import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLayout, tileCurrentId, tileState, tileViewState } from '../tiles/tile-view';
 import { PopOutPlaceholder } from './PopOutPlaceholder';
+import { dropClosedWindowLayouts } from './restored-window';
 import { dropStaleWindowLayouts, endTerminalReplay, holdTerminalReplies, muteTerminalInput, rememberSessionRekey } from './session-window';
 import type { ReplayEntry } from './session-window';
+import type { OpenTerminalAnswer, SessionWindowArgs } from '../../../common/ipc/types';
+import { present } from '../../../common/present';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
+import type { Terminal } from '@xterm/xterm';
 
 // ---- Types ----
 
 interface HostSession {
   sessionId: string;
-  archived?: unknown;
+  archived?: number | boolean;
   type?: string;
   projectPath?: string;
   projectId?: string | null;
@@ -82,13 +89,14 @@ interface Disposable { dispose?: () => void }
 interface HostEntry extends ReplayEntry {
   session: HostSession;
   element: HTMLElement;
+  fitAddon: TerminalEntry['fitAddon'];
   terminal: ReplayEntry['terminal'] & {
     reset(): void;
     cols: number;
     rows: number;
-    textarea?: HTMLTextAreaElement;
+    resize(cols: number, rows: number): void;
     onResize?: (listener: () => void) => Disposable | undefined;
-  };
+  } & Partial<Pick<Terminal, 'textarea'>>;
   popOutPlaceholder?: HTMLElement | null;
   popOutFocusGuard?: () => void;
   unfitted?: boolean;
@@ -100,26 +108,13 @@ interface MenuItem {
   icon?: string;
   onClick: () => unknown;
 }
-interface OpenResult { ok?: boolean; reattached?: boolean; error?: string; mcpActive?: boolean }
-interface TileLayout { id: string; scope: string; tree: unknown }
-interface HostTileStore {
-  all(): TileLayout[];
-  drop(id: string): void;
-  set(id: string, tree: unknown, scope: string): void;
-}
 
 // launchNewSession and openRawTerminalSession run their chains (their owners' hooks: a session window relays
 // them to the main window).
 
 /** The open sessions and the shell's lookups as this module types them. */
-const hostEntries = (): Map<string, HostEntry> => openSessions as unknown as Map<string, HostEntry>;
-/** tileIds for the trees this module holds as unknown. */
-const hostTileIds = (tree: unknown): string[] => tileIds(tree as Parameters<typeof tileIds>[0]);
-const graftNodes = (tree: unknown, anchor: string | undefined, graft: unknown): unknown => {
-  const graftTile = tileViewState().graftTile;
-  return graftTile(tree as Parameters<typeof graftTile>[0], anchor, graft as Parameters<typeof graftTile>[2]);
-};
-const hostSessions = (): Map<string, HostSession> => sessionMap() as unknown as Map<string, HostSession>;
+const hostEntries = (): Map<string, HostEntry> => openSessions;
+const hostSessions = (): Map<string, HostSession> => sessionMap();
 
 
 export function sessionWindowsHere(): boolean {
@@ -130,7 +125,7 @@ export function sessionWindowsHere(): boolean {
 }
 
 export function runSessionWindowAction(label: string, action: () => unknown): Promise<unknown> {
-  return Promise.resolve().then(action).catch(err => console.warn(`[session window] ${label} failed:`, err));
+  return Promise.resolve().then(action).catch((err: unknown) => console.warn(`[session window] ${label} failed:`, err));
 }
 
 /** Open in new window: the session moves to a window of its own; the window it is in already comes forward. */
@@ -200,6 +195,15 @@ export function buildPopOutPlaceholder(entry: HostEntry): HTMLElement {
   return placeholder;
 }
 
+/** An Overview card's window button says what it does, as the menus do. */
+export function paintCardWindowButton(card: Element | null | undefined, sessionId: string): void {
+  const button = card?.querySelector<HTMLElement>('.ov-btn-window');
+  if (!button) return;
+  const label = hostEntries().get(sessionId)?.shadow ? 'Show window' : 'Open in new window';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 /** Another window shows the session now: the terminal here is a shadow under the placeholder. */
 export function markPoppedOut(entry: HostEntry): void {
   entry.shadow = true;
@@ -209,7 +213,7 @@ export function markPoppedOut(entry: HostEntry): void {
   const container = entry.element;
   container.classList.add('popped-out');
   // On screen under the placeholder, it draws nothing: no WebGL context for it (terminal-gpu).
-  pageGpu()?.hold(entry.session.sessionId, true, entry.terminal as never);
+  pageGpu()?.hold(entry.session.sessionId, true, entry.terminal);
   if (!entry.popOutPlaceholder) {
     entry.popOutPlaceholder = own.buildPopOutPlaceholder(entry);
     container.appendChild(entry.popOutPlaceholder);
@@ -217,11 +221,13 @@ export function markPoppedOut(entry: HostEntry): void {
   if (!entry.popOutFocusGuard) {
     // The keys go to the placeholder, not to the terminal under it (showSession focuses the terminal).
     entry.popOutFocusGuard = () => {
-      if (entry.shadow) (entry.popOutPlaceholder?.querySelector('button') as HTMLButtonElement | null | undefined)?.focus();
+      if (entry.shadow) // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
+      entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
     };
     entry.terminal.textarea?.addEventListener('focus', entry.popOutFocusGuard);
   }
   if (container.contains(document.activeElement)) entry.popOutFocusGuard();
+  paintCardWindowButton(container.parentElement, entry.session.sessionId); // its card's, on the Overview
   refreshTileHeaderButtons();
 }
 
@@ -230,13 +236,14 @@ export function clearPoppedOut(entry: HostEntry): void {
   entry.shadow = false;
   muteTerminalInput(entry);
   entry.element.classList.remove('popped-out');
-  pageGpu()?.hold(entry.session.sessionId, false, entry.terminal as never);
+  pageGpu()?.hold(entry.session.sessionId, false, entry.terminal);
   const placeholder = entry.popOutPlaceholder;
   if (placeholder) {
     unmountIsland(placeholder, { sync: true });
     placeholder.remove();
   }
   entry.popOutPlaceholder = null;
+  paintCardWindowButton(entry.element.parentElement, entry.session.sessionId);
   refreshTileHeaderButtons();
 }
 
@@ -245,19 +252,24 @@ export function terminalHere(id: string): HostEntry | null | undefined {
   const entry = hostEntries().get(id);
   if (entry) return entry;
   const session = hostSessions().get(id);
-  const made = session ? createTerminalEntry(session as never) as HostEntry | null : null;
+  const made: HostEntry | null = session ? createTerminalEntry(session) : null;
   own.markUnfitted(made);
   return made;
 }
 
+/** The columns xterm makes a terminal with (its rows: terminalInitialRows). */
+const XTERM_COLS = 80;
+
 /**
- * A terminal made here and never shown has xterm's starting size, which no
- * layout here gave it: reattachHere does not size the PTY from it. Its first
- * fit changes that size, which sizes the PTY (terminal-manager onResize), and
- * from then on it counts as laid out.
+ * A terminal made here and never shown has its starting size, which no layout
+ * here gave it: reattachHere does not size the PTY from it. Its first fit
+ * changes that size, which sizes the PTY (terminal-manager onResize), and from
+ * then on it counts as laid out. One already at another size was fitted before
+ * it was marked (the Overview's card of a split the window asked for).
  */
 export function markUnfitted(entry: HostEntry | null | undefined): void {
   if (!entry || entry.unfitted !== undefined) return;
+  if (entry.terminal.cols !== XTERM_COLS || entry.terminal.rows !== terminalInitialRows()) return;
   entry.unfitted = true;
   const listener = entry.terminal.onResize?.(() => {
     entry.unfitted = false;
@@ -277,7 +289,7 @@ export function markUnfitted(entry: HostEntry | null | undefined): void {
  * size. One that cannot be reattached says why in its terminal, as
  * openSession does.
  */
-export async function reattachHere(id: string): Promise<OpenResult | null | undefined> {
+export async function reattachHere(id: string): Promise<OpenTerminalAnswer | null | undefined> {
   const entry = own.terminalHere(id);
   if (!entry || entry.reattaching) return null;
   entry.reattaching = true;
@@ -292,8 +304,8 @@ export async function reattachHere(id: string): Promise<OpenResult | null | unde
     holdTerminalReplies(entry);
     const s = entry.session;
     const plain = s.type === 'terminal';
-    const result = await answerOfStart(async () => await window.api.openTerminal(s.sessionId, s.projectPath, plain,
-      plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null) as OpenResult | undefined);
+    const result = maybe(await answerOfStart(() => window.api.openTerminal(s.sessionId, s.projectPath, plain,
+      plain ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null)));
     endTerminalReplay(entry, result);
     if (!result?.ok) {
       const reason = result?.error || 'it could not be reattached';
@@ -308,12 +320,39 @@ export async function reattachHere(id: string): Promise<OpenResult | null | unde
     setSessionMcpActive(s.sessionId, !!result.mcpActive);
     const box = entry.element.getBoundingClientRect();
     const laidOut = box.width > 0 && box.height > 0;
-    if (laidOut) safeFit(entry as unknown as Parameters<typeof safeFit>[0]);
+    if (laidOut) safeFit(entry);
     if (laidOut || !entry.unfitted) window.api.resizeTerminal(s.sessionId, entry.terminal.cols, entry.terminal.rows);
     return result;
   } finally {
     entry.reattaching = false;
   }
+}
+
+// ---- A main window loaded again ----
+
+/**
+ * The sessions of `sessions` with no window of their own. One that is in a
+ * session window gets its shadow and placeholder here: reattaching it, or
+ * starting it, would take it out of that window.
+ */
+export async function shadowSessionsInWindows<S extends HostSession>(sessions: S[]): Promise<S[]> {
+  if (!sessions.length || !own.sessionWindowsHere()) return sessions;
+  let owned: Set<string>;
+  try {
+    owned = new Set(await window.api.getSessionOwners());
+  } catch (err) {
+    console.warn('[session window] Could not ask main which sessions are in windows:', err);
+    return sessions;
+  }
+  for (const session of sessions) {
+    if (!owned.has(session.sessionId) || hostEntries().has(session.sessionId)) continue;
+    const made: HostEntry = createTerminalEntry(session);
+    // No replay comes: it is not reattached here.
+    endTerminalReplay(made, null);
+    own.markUnfitted(made);
+    own.markPoppedOut(made);
+  }
+  return sessions.filter(session => !owned.has(session.sessionId));
 }
 
 // ---- A closed window's panes ----
@@ -329,13 +368,14 @@ export function graftSessionWindowLayout(id: string): string[] | null {
   // called, as the script did; every window of the app has it.
   const tiles = tileViewState();
   if (typeof tiles.tileStore !== 'function' || typeof tiles.graftTile !== 'function') return null;
-  const store = tiles.tileStore() as unknown as HostTileStore;
+  const store = tiles.tileStore();
   const layouts = store.all();
-  const away = layouts.find(l => l.scope.startsWith('window:') && hostTileIds(l.tree).includes(id));
+  const away = layouts.find(l => l.scope.startsWith('window:') && tileIds(l.tree).includes(id));
   if (!away) return null;
-  const ids = hostTileIds(away.tree);
+  const ids = tileIds(away.tree);
   store.drop(away.id);
-  const anchorIn = (tree: unknown) => ids.find(sid => hostTileIds(tree).includes(sid));
+  const anchorIn = (tree: Parameters<typeof tileIds>[0]) => ids.find(sid => tileIds(tree).includes(sid));
+  const graftNodes = tiles.graftTile;
   const home = layouts.find(l => l.scope === 'main' && anchorIn(l.tree));
   const dock = overviewDock();
   if (home) store.set(home.id, graftNodes(home.tree, anchorIn(home.tree), away.tree), 'main');
@@ -348,10 +388,11 @@ export function graftSessionWindowLayout(id: string): string[] | null {
 export function showReturnedPanes(ids: string[]): void {
   if (isSessionOverviewOpen()) {
     refreshSessionOverview();
-  } else if (tileState.tree && ids.some(id => hostTileIds(tileState.tree).includes(id))) {
+  } else if (tileState.tree && ids.some(id => tileIds(tileState.tree).includes(id))) {
     refreshTileView();
-  } else if (ids.includes(app.activeSessionId as string) && hostEntries().get(app.activeSessionId as string)?.element.classList.contains('visible')) {
-    syncTileLayout(app.activeSessionId as string);
+  } else {
+    const active = app.activeSessionId;
+    if (active && ids.includes(active) && hostEntries().get(active)?.element.classList.contains('visible')) syncTileLayout(active);
   }
 }
 
@@ -372,29 +413,37 @@ export function onSessionOwnerChangedHere(id: string, ownerKind: string): Promis
   return null;
 }
 
+/** The session goes to the window; a launch with its token, so the window knows which one it is. */
+const handOver = (id: string, windowId: unknown, token: string | null) => window.api.moveSessionToWindow(id, windowId, ...(token ? [token] : []));
+
+/** Whether the session window named a session: its row, with its id. */
+const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWindowArgs[0]> & { sessionId: string } => !!row?.sessionId;
+
 /**
  * A session window's start (session-window-run): the session starts here,
  * not shown, and moves to the window, which adopts it. A new terminal joins
  * the lists as one started here would.
  */
-export async function runForSessionWindow(name: string, args: unknown, windowId: unknown): Promise<void> {
+export async function runForSessionWindow(name: string, args: SessionWindowArgs | null | undefined, windowId: unknown): Promise<void> {
   if (!Array.isArray(args)) return;
   let id: unknown = null;
+  let token: string | null = null; // of a launch: the window that asked knows it by this
   let existing: HostEntry | null = null; // a terminal it already had here, maybe laid out
   if (name === 'launchNewSession') {
-    const [project, sessionOptions, opts] = args as [unknown, unknown, Record<string, unknown> | null | undefined];
+    const [project, sessionOptions, opts] = args;
     // A start that fails is told to the window that asked for it, at once (it would wait for a session that never comes),
     // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
     const { relayId, ...options } = opts || {};
-    const token = typeof relayId === 'string' ? relayId : null;
-    id = await launchNewSession(project as Parameters<typeof launchNewSession>[0], sessionOptions as Parameters<typeof launchNewSession>[1], { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
+    token = typeof relayId === 'string' ? relayId : null;
+    id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
   } else if (name === 'openRawTerminalSession') {
-    const [session] = args as [HostSession | null | undefined];
-    existing = session?.sessionId ? hostEntries().get(session.sessionId) || null : null;
-    const result = session?.sessionId ? await openRawTerminalSession(session as unknown as Parameters<typeof openRawTerminalSession>[0], { show: false }) as unknown as OpenResult | undefined : null;
+    const [session] = args;
+    const known = isSessionRow(session) ? session : null;
+    existing = known ? hostEntries().get(known.sessionId) || null : null;
+    const result = known ? await openRawTerminalSession(known, { show: false }) : null;
     tellTerminalFailed(windowId, session, result);
     if (result?.ok) {
-      id = (session as HostSession).sessionId;
+      id = present(known, 'session').sessionId;
       void loadProjects();
     }
   }
@@ -402,7 +451,7 @@ export async function runForSessionWindow(name: string, args: unknown, windowId:
   // Started unseen: no layout here has sized a terminal made for it now.
   const entry = hostEntries().get(id);
   if (entry !== existing) own.markUnfitted(entry);
-  await window.api.moveSessionToWindow(tileCurrentId(id), windowId);
+  await handOver(tileCurrentId(id), windowId, token);
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----
@@ -426,15 +475,15 @@ export const sessionWindowHostPage = { functions, calls: own };
 /** What session-window-host.js did when loaded, in the main window only. */
 export function installSessionWindowHost(): void {
   if (!own.sessionWindowsHere()) return;
-  // A new main window has no session window open: their layouts are left from before.
-  dropStaleWindowLayouts(scope => scope.startsWith('window:'));
-  window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id as string, ownerKind as string))
-    .catch(err => console.warn('[session window] Could not follow the session', id, err)));
-  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name as string, args, windowId)
-    .catch(err => console.warn(`[session window] ${name} for a session window failed:`, err)));
+  // The layouts of the session windows that do not come back with this main window are left from before.
+  void dropClosedWindowLayouts(dropStaleWindowLayouts);
+  window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind))
+    .catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err)));
+  window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId)
+    .catch((err: unknown) => console.warn(`[session window] ${name} for a session window failed:`, err)));
   // A session that ended is in no window: its terminal here shows how it ended.
   window.api.onProcessExited(id => {
-    const entry = hostEntries().get(id as string);
+    const entry = hostEntries().get(id);
     if (entry?.shadow) own.clearPoppedOut(entry);
   });
   // For a window that opens while its session changes id (session-window.ts currentSessionId).

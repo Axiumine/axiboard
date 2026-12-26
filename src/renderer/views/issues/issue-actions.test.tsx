@@ -14,6 +14,7 @@ import type { IssueCtx } from './issue-actions';
 import { change, changeIssue } from './issue-controller';
 import { issueDetail, issuesRepoData } from './model';
 import type { IssueHead, Message } from './model';
+import { partly } from '../../../../testing/stand-in';
 
 const PATH = '/code/widgets';
 const changeIssueMock = vi.mocked(changeIssue);
@@ -22,8 +23,8 @@ const confirmMock = vi.mocked(confirmDestructive);
 
 const ctl = { bump: vi.fn(), go: vi.fn(), repoData: vi.fn() };
 const data = issuesRepoData(null);
-const ctx: IssueCtx = { ctl: ctl as unknown as IssuesController, path: PATH, number: 7, detail: issueDetail(), head: { id: 'I_7' } as IssueHead };
-const message = (id: string): Message => ({ id }) as Message;
+const ctx: IssueCtx = { ctl: partly<IssuesController>(ctl), path: PATH, number: 7, detail: issueDetail(), head: partly<IssueHead>({ id: 'I_7' }) };
+const message = (id: string): Message => partly<Message>({ id });
 
 /** The params the last change was sent. */
 const sent = (): unknown => changeIssueMock.mock.lastCall?.[3];

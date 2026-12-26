@@ -10,6 +10,9 @@ import { APP_NAME, DEVICE, ON_COMPUTER } from '@/shell/words';
 /** Under a CLI's switch, as the desktop says it. */
 export const harnessHelp = (id: string): string => `Scan for ${id} sessions, show them, and offer it when starting one`;
 
+/** Voice's last row: a dictation whose text goes nowhere. */
+export const VOICE_TRY = { id: 'voice-try', title: 'Try it', description: 'Say something with the microphone here: the computer writes it below. Nothing of it is kept.' };
+
 export const TEMPLATES = {
   label: 'Project Templates',
   help: 'One folder per template, each with a template.json and the files a new project starts with. Add a folder to add a template.',

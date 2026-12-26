@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, AppState, Platform, Pressable, StyleSheet, Switch, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Switch, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
@@ -14,8 +14,11 @@ import type { FindOptions, FindResult } from '@/editor/bridge';
 import type { FindTarget } from '@/files/find';
 import { useLayoutClass } from '@/layout/size';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
+import { useAppActive } from '@/terminal/app-active';
+import { attachTerminal, detachTerminal } from '@/terminal/attachments';
 import { onTerminalCommand } from '@/terminal/commands';
 import { cardFontSize } from '@/sessions/overview-layout';
+import { typeIn } from '@/sessions/type-in';
 import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
@@ -34,26 +37,14 @@ const FIND_COLORS = terminalLook
   ? { match: paint(fixed.terminalMatch, 'backgroundColor'), active: paint(fixed.terminalActiveMatch, 'backgroundColor') }
   : { match: fixed.terminalMatch, active: fixed.terminalActiveMatch };
 
-/** False while the app is in the background; a passing 'inactive' (iOS) does not count. */
-function useAppActive() {
-  const [active, setActive] = useState(AppState.currentState !== 'background');
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setActive(true);
-      else if (state === 'background') setActive(false);
-    });
-    return () => subscription.remove();
-  }, []);
-  return active;
-}
-
 /**
  * A live terminal for one session: xterm.js in a WebView, fed by the
  * desktop's terminal-reset / terminal-data / terminal-size events. It opens
  * at the computer's size and scrolls sideways. "Fit to phone" gives the PTY
  * the phone's size instead, which resizes the computer's terminal too, so it
  * is off on every visit and undone when the screen closes, the chat comes in
- * front, the app goes to the background or the connection drops.
+ * front, the app goes to the background (not for a photo or file picker: app-active.ts)
+ * or the connection drops.
  *
  * A spinner covers it until the replay is drawn. The page comes a frame
  * after the spinner, so the tap that opened the terminal shows at once.
@@ -116,9 +107,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
     else pending.current.push(js);
   }, []);
 
-  const send = useCallback((data: string) => {
-    request('terminal-input', [idRef.current, data]).catch(() => {});
-  }, []);
+  const send = useCallback((data: string) => { void typeIn(idRef.current, data); }, []);
 
   useEffect(() => { onInput?.(send); }, [onInput, send]);
 
@@ -199,7 +188,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
   useEffect(() => {
     if (!attached) return;
     let cancelled = false;
-    request('attach-terminal', lastSeq.current === null ? [idRef.current] : [idRef.current, lastSeq.current])
+    attachTerminal(idRef, lastSeq.current)
       .then(() => {
         if (cancelled) return;
         setError('');
@@ -208,7 +197,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
       .catch((err) => { if (!cancelled) setError(err.message); });
     return () => {
       cancelled = true;
-      request('detach-terminal', [idRef.current]).catch(() => {});
+      detachTerminal(idRef, fitRef.current);
     };
   }, [attached, run]);
 

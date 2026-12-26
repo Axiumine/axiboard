@@ -19,8 +19,17 @@ import type { EditorView } from '@codemirror/view';
 import { minimap } from './minimap';
 import { stickyScroll } from './sticky-scroll';
 import { vimExtension, vimMode } from './vim-hook';
+import { present } from '../../common/present';
+import { isList } from '../../common/unknown-values';
 
 const PREF_EVENT = 'editor-pref';
+
+declare global {
+  interface WindowEventMap {
+    /** A preference changed in this window (setPref). */
+    [PREF_EVENT]: CustomEvent<{ name: string }>;
+  }
+}
 
 /**
  * What the editor's host gives it to open another file where the editor is
@@ -28,11 +37,13 @@ const PREF_EVENT = 'editor-pref';
  */
 interface EditorHooks {
   /** Open `file` at a 1-based line and column. */
-  openLocation(file: string, at: { line?: number; column?: number }): unknown;
+  openLocation?(file: string, at: { line?: number; column?: number }): Promise<EditorView | null>;
   /** Before a jump: the place the cursor is at goes on the Back list. */
-  remember(): void;
-  back(): boolean;
-  forward(): boolean;
+  remember?(): void;
+  /** Where the text was last edited, the latest last, in any file of the host (1-based). */
+  edits?: { filePath: string; line: number; column: number }[];
+  back?(): boolean;
+  forward?(): boolean;
 }
 
 /** What an editor is, for the preferences and the language server that depend on it. */
@@ -140,7 +151,7 @@ function togglePref(name: string): void {
 /** fn(name) after any preference changes, here or in another window. Returns the way to stop. */
 function onPrefChange(fn: (name: string) => void): () => void {
   if (typeof window === 'undefined') return () => {};
-  const local = (e: Event) => fn((e as CustomEvent<{ name: string }>).detail.name);
+  const local = (e: WindowEventMap[typeof PREF_EVENT]) => fn(e.detail.name);
   const other = (e: StorageEvent) => {
     for (const pref of PREFS.values()) if (e.key === pref.key) fn(pref.name);
   };
@@ -154,7 +165,7 @@ function onPrefChange(fn: (name: string) => void): () => void {
 
 /** The extensions a preference gives an editor in `state` now. */
 function prefExtension(pref: Pref, state: EditorState): Extension {
-  return pref.extension!(readPref(pref.name), state.facet(editorContext));
+  return present(pref.extension, `extension of ${pref.name}`)(readPref(pref.name), state.facet(editorContext));
 }
 
 /** Every open editor follows the preferences. */
@@ -176,22 +187,23 @@ const prefSync = ViewPlugin.fromClass(class {
 function prefExtensions(context: EditorContext = {}): Extension[] {
   const extensions: Extension[] = [editorContext.of(context), prefSync];
   for (const pref of PREFS.values()) {
-    if (pref.compartment && !pref.first) extensions.push(pref.compartment.of(pref.extension!(readPref(pref.name), context)));
+    if (pref.compartment && !pref.first) extensions.push(pref.compartment.of(present(pref.extension, 'extension')(readPref(pref.name), context)));
   }
   return extensions;
 }
 
 /** The compartments that must come before every other extension (Vim, which takes the keys first). */
 function firstPrefExtensions(context: EditorContext = {}): Extension[] {
-  return [...PREFS.values()].filter(p => p.compartment && p.first).map(p => p.compartment!.of(p.extension!(readPref(p.name), context)));
+  return [...PREFS.values()].filter(p => p.compartment && p.first)
+    .map(p => present(p.compartment, 'compartment').of(present(p.extension, 'extension')(readPref(p.name), context)));
 }
 
 /** Whether a preference's compartment gives this editor anything now (whitespace drawn, a minimap …). */
 function prefActive(state: EditorState, name: string): boolean {
   const pref = prefNamed(name);
   if (!pref.compartment) return readPref(name);
-  const value = pref.compartment.get(state);
-  return Array.isArray(value) ? value.length > 0 : !!value;
+  const value: unknown = pref.compartment.get(state);
+  return isList(value) ? value.length > 0 : !!value;
 }
 
 // ── The preferences ────────────────────────────────────────────────
@@ -232,6 +244,14 @@ definePref('languageServers', {
   onSet: (on) => {
     if (typeof window !== 'undefined' && window.api && window.api.setLanguageServers) window.api.setLanguageServers(on);
   },
+});
+
+// From the code graph: usage-hints.ts reads it, and follows it.
+definePref('usageHints', {
+  key: 'editorUsageHints',
+  onSet: saveToGlobalSettings('usageHints'),
+  fallback: true,
+  label: 'Usages',
 });
 
 definePref('vim', {

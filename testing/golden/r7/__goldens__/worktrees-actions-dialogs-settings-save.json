@@ -33,6 +33,7 @@
           "copyPatterns": ".env\n.npmrc",
           "copyIgnores": "",
           "postCreateCmd": "make",
+          "postCreateForAgents": false,
           "preRemoveCmd": "make clean",
           "startAfterCreate": "terminal"
         }

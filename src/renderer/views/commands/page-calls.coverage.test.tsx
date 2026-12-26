@@ -15,6 +15,7 @@ vi.mock('../prompt-improver/PromptImproverMain', () => ({ improverMain }));
 import {
   closeCommandPalette, commandPaletteOpenAt, openCommandPalette, openPromptImprover, promptImproverMade, sessionCanImprove, sessionHasCommandCatalog,
 } from './page-calls';
+import { fieldsIn } from '../../../common/unknown-values';
 
 beforeEach(() => {
   commandsMain.mockReset().mockReturnValue(null);
@@ -53,7 +54,7 @@ describe('the palette', () => {
   test('opens, closes, and says whether a session has commands', () => {
     const open = vi.fn();
     const close = vi.fn();
-    const has = vi.fn((session: unknown) => (session as { runtime?: string }).runtime === 'claude');
+    const has = vi.fn((session: unknown) => fieldsIn(session).runtime === 'claude');
     commandsMain.mockReturnValue({ openCommandPalette: open, closeCommandPalette: close, sessionHasCommandCatalog: has });
     const anchor = document.createElement('button');
     openCommandPalette({ anchor });
@@ -68,7 +69,7 @@ describe('the palette', () => {
 describe('the prompt improver', () => {
   test('opens, and says whether it is made and whether it shows for a session', () => {
     const open = vi.fn();
-    const can = vi.fn((session: unknown) => (session as { runtime?: string }).runtime === 'claude');
+    const can = vi.fn((session: unknown) => fieldsIn(session).runtime === 'claude');
     improverMain.mockReturnValue({ openPromptImprover: open, sessionCanImprove: can });
     const anchor = document.createElement('button');
     openPromptImprover({ anchor });

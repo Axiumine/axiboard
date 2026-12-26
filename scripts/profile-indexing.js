@@ -23,13 +23,17 @@ const { monitorEventLoopDelay, performance } = require('perf_hooks');
  * @property {() => Promise<void>} close
  */
 /**
+ * What the baseline's session cache is started with.
+ * @typedef {{ PROJECTS_DIR: string, db: ProfileDb, activeSessions: Map<string, unknown>, getMainWindow: () => null, log: { info: (text: string) => void } }} SessionCacheContext
+ */
+/**
  * @typedef {object} LegacySessionCache
- * @property {(context: object) => void} init
+ * @property {(context: SessionCacheContext) => void} init
  * @property {() => unknown} populateCacheViaWorker
  * @property {() => Promise<unknown>} reconcileCacheFromFilesystem
  */
 /** A module as Node builds it, with the two internals the baseline uses. */
-/** @typedef {NodeJS.Module & { _compile(code: string, filename: string): void }} CompilableModule */
+/** @typedef {Omit<NodeJS.Module, 'exports'> & { exports: LegacySessionCache, _compile(code: string, filename: string): void }} CompilableModule */
 
 // The main-process modules and the indexing worker are TypeScript. Without a
 // loader, run again with tsx in NODE_OPTIONS, which the worker threads inherit
@@ -44,9 +48,10 @@ if (!/(^|[\s=/\\])tsx([\s/\\]|$)/.test([...process.execArgv, process.env.NODE_OP
   process.exit(result.status ?? 1);
 }
 
-const db = /** @type {ProfileDb} */ (/** @type {unknown} */ (require('../src/main/db')));
-const { SessionIndexer } = /** @type {{ SessionIndexer: new (options: { projectsDir: string, onError: (err: unknown) => void }) => ProfileIndexer }} */ (
-  /** @type {unknown} */ (require('../src/main/session-indexer')));
+/** @type {ProfileDb} */
+const db = module.require('../src/main/db');
+/** @type {{ SessionIndexer: new (options: { projectsDir: string, onError: (err: unknown) => void }) => ProfileIndexer }} */
+const { SessionIndexer } = module.require('../src/main/session-indexer');
 const mode = process.argv[2] || 'worker';
 const projectsDir = path.join(os.homedir(), '.claude', 'projects');
 const delay = monitorEventLoopDelay({ resolution: 10 });
@@ -78,8 +83,8 @@ const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
   /** @type {ProfileIndexer | undefined} */
   let indexer;
   if (mode === 'baseline') {
-    const Module = /** @type {{ new (id: string, parent: NodeJS.Module | null | undefined): CompilableModule, _nodeModulePaths(from: string): string[] }} */ (
-      /** @type {unknown} */ (require('module')));
+    /** @type {{ new (id: string, parent: NodeJS.Module | null | undefined): CompilableModule, _nodeModulePaths(from: string): string[] }} */
+    const Module = module.require('module');
     const { execFileSync } = require('child_process');
     // The committed session-cache: session-cache.ts since the TypeScript port
     // (compiled to CommonJS with esbuild), session-cache.js at older refs.
@@ -97,18 +102,18 @@ const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
     if (tsSource === null && jsSource === null) throw new Error('No session-cache.ts or session-cache.js at HEAD');
     const filename = path.join(dir, tsSource !== null ? 'session-cache.ts' : 'session-cache.js');
     const code = tsSource !== null
-      ? /** @type {typeof import('esbuild')} */ (require('esbuild')).transformSync(tsSource, {
+      ? require('esbuild').transformSync(tsSource, {
         loader: 'ts', format: 'cjs', platform: 'node', sourcefile: filename,
       }).code
-      : /** @type {string} */ (jsSource);
+      : String(jsSource);
     const legacy = new Module(filename, module);
     legacy.filename = filename;
     legacy.paths = Module._nodeModulePaths(path.dirname(filename));
     legacy._compile(code, filename);
-    const cache = /** @type {LegacySessionCache} */ (legacy.exports);
+    const cache = legacy.exports;
     /** @type {(value?: unknown) => void} */
     let populated;
-    const complete = new Promise(resolve => { populated = resolve; });
+    const /** @type {Promise<unknown>} */ complete = new Promise(resolve => { populated = resolve; });
     cache.init({ PROJECTS_DIR: projectsDir, db, activeSessions: new Map(),
       getMainWindow: () => null, log: { info: (/** @type {string} */ text) => {
         if (text.includes('(done) Indexed')) populated();
@@ -141,4 +146,4 @@ const writeProbe = process.env.AXIBOARD_PROFILE_WRITES ? setInterval(() => {
   delay.disable();
   if (indexer) await indexer.close();
   db.closeDb();
-})().catch(err => { console.error(err); process.exit(1); });
+})().catch((/** @type {unknown} */ err) => { console.error(err); process.exit(1); });

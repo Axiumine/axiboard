@@ -9,7 +9,7 @@ import { restoreApi } from './panels.scenarios';
 afterEach(restoreApi);
 
 /** A window.api with just the calls the test gives. */
-const installApi = (api: object): void => { (window as unknown as { api: object }).api = api; };
+const installApi = (api: object): void => { Object.assign(window, { api: api }); };
 
 const project = (folders?: { path: string }[]): PProject => ({ id: 'p1', name: 'Shop', root: '/work', sessions: [], ...(folders ? { folders } : {}) });
 

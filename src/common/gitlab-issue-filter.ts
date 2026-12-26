@@ -45,8 +45,8 @@ const MAX_TEXT = 200;
 const MAX_LABELS = 20;
 export const PAGE_SIZE = 30;
 
-const STATES: readonly string[] = ['opened', 'closed', 'all'];
-const CONFIDENTIAL: readonly string[] = ['any', 'only', 'not'];
+const STATES: readonly StateFilter[] = ['opened', 'closed', 'all'];
+const CONFIDENTIAL: readonly ConfidentialFilter[] = ['any', 'only', 'not'];
 
 export function defaultFilter(): GitlabIssueFilter {
   return { state: 'opened', search: '', author: '', assignee: '', labels: [], milestone: '', confidential: 'any', sort: DEFAULT_SORT };
@@ -62,15 +62,23 @@ export const withState = (filter: GitlabIssueFilter, state: StateFilter): Gitlab
 /** A text a person typed or a menu picked: short, with no control characters. */
 export const validText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT && !/\p{Cc}/u.test(value);
 
-function oneOf<T extends string>(value: unknown, allowed: readonly string[], fallback: T): T | null {
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const isLabel = (value: unknown): value is string => validText(value) && value.trim() !== '';
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && !Array.isArray(value);
+
+/** Whether nothing the caller sent was refused: each part of the filter has a value. */
+const isComplete = (parsed: { [K in keyof GitlabIssueFilter]: GitlabIssueFilter[K] | null }): parsed is GitlabIssueFilter =>
+  !Object.values(parsed).includes(null);
+
+function oneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T | null {
   if (value === undefined) return fallback;
-  return typeof value === 'string' && allowed.includes(value) ? value as T : null;
+  return allowed.find((item) => item === value) ?? null;
 }
 
 function texts(value: unknown): string[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > MAX_LABELS) return null;
-  return value.every(item => validText(item) && item.trim() !== '') ? (value as string[]).map(item => item.trim()) : null;
+  if (!isList(value) || value.length > MAX_LABELS) return null;
+  return value.every(isLabel) ? value.map(item => item.trim()) : null;
 }
 
 function text(value: unknown): string | null {
@@ -81,19 +89,18 @@ function text(value: unknown): string | null {
 /** The filter a caller sent, with what it left out at its default, or null when anything in it is not valid. */
 export function normalizeFilter(raw: unknown): GitlabIssueFilter | null {
   if (raw === undefined || raw === null) return defaultFilter();
-  if (typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const given = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return null;
   const parsed = {
-    state: oneOf<StateFilter>(given.state, STATES, 'opened'),
-    search: text(given.search),
-    author: text(given.author),
-    assignee: text(given.assignee),
-    labels: texts(given.labels),
-    milestone: text(given.milestone),
-    confidential: oneOf<ConfidentialFilter>(given.confidential, CONFIDENTIAL, 'any'),
-    sort: oneOf(given.sort, SORTS.map(item => item.key), DEFAULT_SORT),
+    state: oneOf<StateFilter>(raw.state, STATES, 'opened'),
+    search: text(raw.search),
+    author: text(raw.author),
+    assignee: text(raw.assignee),
+    labels: texts(raw.labels),
+    milestone: text(raw.milestone),
+    confidential: oneOf<ConfidentialFilter>(raw.confidential, CONFIDENTIAL, 'any'),
+    sort: oneOf(raw.sort, SORTS.map(item => item.key), DEFAULT_SORT),
   };
-  return Object.values(parsed).includes(null) ? null : parsed as GitlabIssueFilter;
+  return isComplete(parsed) ? parsed : null;
 }
 
 type Params = [name: string, value: string][];

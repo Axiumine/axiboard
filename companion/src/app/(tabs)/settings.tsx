@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { KnowledgeSettingsTab } from '@/components/settings/KnowledgeSettingsTab
 import { PromptImproverTab } from '@/components/settings/PromptImproverTab';
 import { SettingsSearchBar, SettingsSearchResults } from '@/components/settings/SettingsSearch';
 import { FoundSetting } from '@/components/settings/found';
+import { useGlobalSettings } from '@/settings/queries';
 import type { SettingsEntry } from '@/settings/search';
 import { settingsTabs, type PhoneSettingsTab } from '@/settings/tabs';
 import { useCapability, useConnection } from '@/store/connection';
@@ -22,8 +23,8 @@ const FOUND_MS = 2000;
 /**
  * The Settings tab, with the desktop's tabs under a fixed bar: Computer (the
  * paired computer, always first and where the page starts), then, when the
- * computer offers them, Application, Notifications, Agents, Editor, Node Knowledge and Prompt
- * Improver. A computer older than the global settings shows Computer and
+ * computer offers them, Application, Notifications, Features, Agents, Voice, Editor, Node Knowledge
+ * and Prompt Improver. A computer older than the global settings shows Computer and
  * the improver only. The tab's content scrolls under the bar. A search box
  * stays above them: while it holds something, its results take their place.
  */
@@ -32,9 +33,21 @@ export default function SettingsScreen() {
   const global = useCapability('get-global-settings');
   const knowledge = useCapability('get-knowledge-config');
   const improver = useCapability('get-prompt-improver-settings');
+  const settings = useGlobalSettings().data;
   const [selected, setSelected] = useState<PhoneSettingsTab>('computer');
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string } | null>(null);
+  // The command palette leads to a tab, or to one setting on it: `at` tells one asking from the next.
+  const asked = useLocalSearchParams<{ tab?: PhoneSettingsTab; setting?: string; at?: string }>();
+  const [went, setWent] = useState<string | undefined>(undefined);
+  if (asked.at !== went) {
+    setWent(asked.at);
+    if (asked.tab) {
+      setQuery('');
+      setSelected(asked.tab);
+      setFound(asked.setting ? { id: asked.setting } : null);
+    }
+  }
   const searching = !!query.trim();
 
   useEffect(() => {
@@ -54,7 +67,7 @@ export default function SettingsScreen() {
   }, [searching]));
 
   if (!desktop) return null;
-  const tabs = settingsTabs({ global, knowledge, improver });
+  const tabs = settingsTabs({ global, knowledge, improver }, settings);
   // A tab that is gone (the computer went offline, or is older) leaves Computer, which is always there.
   const tab = tabs.some((t) => t.key === selected) ? selected : 'computer';
 
@@ -91,7 +104,9 @@ function body(tab: PhoneSettingsTab) {
     case 'improver': return <PromptImproverTab />;
     case 'application':
     case 'notifications':
+    case 'features':
     case 'agents':
+    case 'voice':
     case 'editor': return <CatalogTab key={tab} tab={tab} />;
     case 'knowledge': return <KnowledgeSettingsTab />;
     default: return null;

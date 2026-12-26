@@ -87,10 +87,14 @@ export function createSidebarBridge(win: Window): SidebarBridge {
   };
 }
 
+/** What the page holds under `sidebarBridge` is the bridge (the overload says so). */
+function bridgeOf(value: object): SidebarBridge;
+function bridgeOf(value: object): object { return value; }
+
 /** The page's bridge (the global `sidebarBridge`), or null in a project's or a session's window and outside a page. */
 export function currentSidebarBridge(): SidebarBridge | null {
-  const value = (globalThis as unknown as { sidebarBridge?: unknown }).sidebarBridge;
-  return value && typeof value === 'object' ? (value as SidebarBridge) : null;
+  const value: unknown = Reflect.get(globalThis, 'sidebarBridge');
+  return value && typeof value === 'object' ? bridgeOf(value) : null;
 }
 
 /**
@@ -100,6 +104,6 @@ export function currentSidebarBridge(): SidebarBridge | null {
  */
 export function installTwoWindows(win: Window = window): SidebarBridge | null {
   const bridge = win.document && !projectWindow() && !sessionWindow() ? createSidebarBridge(win) : null;
-  (win as unknown as { sidebarBridge: SidebarBridge | null }).sidebarBridge = bridge;
+  Reflect.set(win, 'sidebarBridge', bridge);
   return bridge;
 }

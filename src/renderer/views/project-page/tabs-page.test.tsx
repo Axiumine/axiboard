@@ -19,8 +19,7 @@ vi.mock('../../app/shell/projects', () => spies.table('loadProjects'));
 vi.mock('../../../common/project-icon', () => ({ default: spies.table('pickProjectIconFile', 'makeProjectIcon') }));
 vi.mock('../dialogs/session-launch', () => spies.table('resolveDefaultSessionOptions'));
 vi.mock('../stopped-session/stopped-session', () => spies.table('selectSession'));
-vi.mock('../project-files/files-tab', () => ({ ...spies.table('filesState', 'filesUi'), FILES_LIST_TTL_MS: 4242 }));
-vi.mock('../knowledge/links', () => spies.table('knRenderSideCard'));
+vi.mock('../project-files/files-tab', () => spies.table('filesState', 'filesUi'));
 vi.mock('../project-env/project-lsp-settings', () => spies.table('renderProjectLanguageServers'));
 vi.mock('../projects/menus-items', () => spies.table('sessionMoveItems'));
 vi.mock('../projects/drawers-render', () => spies.table('refreshProjectCounts'));
@@ -30,26 +29,23 @@ vi.mock('../project-flows/island', () => ({
   projectFlows: () => spies.table('toggleProjectDone', 'wakeProject', 'removeProjectFlow', 'toggleTrackDone', 'deleteTrackFlow', 'isProjectSnoozed'),
 }));
 vi.mock('../../ui/utils', () => spies.table('shortProjectPath'));
-vi.mock('../../../../shared/src/plan-parser', () => spies.table('parsePlan', 'parseTodos'));
 vi.mock('../../../../shared/src/snooze', () => spies.table('snoozeWakeDescription'));
 vi.mock('../../app/shell/open-session', () => spies.table('launchNewSession'));
 
 import { lexical, maybeMore, more } from './tabs-page';
-
-type Entry = [string, (...args: unknown[]) => unknown];
+import { forwardEntries } from '../../../../testing/project-page-forwards';
 
 describe('tabs-page: lexical', () => {
   test('reads each value of the shell when it is asked for', () => {
     expect(lexical.cachedProjectTree()).toEqual({ projects: ['tree'] });
     expect(lexical.cachedProjectTreeAll()).toEqual({ projects: ['all'] });
-    expect(lexical.filesListTtlMs()).toBe(4242);
     expect(lexical.activeTab()).toBe('projects');
     expect(lexical.sessionMap()).toBe(spies.sessions);
   });
 });
 
 describe('tabs-page: more', () => {
-  const entries = Object.entries(more) as Entry[];
+  const entries = forwardEntries(more);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(20);
@@ -61,7 +57,7 @@ describe('tabs-page: more', () => {
 });
 
 describe('tabs-page: maybeMore', () => {
-  test.each(Object.entries(maybeMore) as Entry[])('%s goes to the function of its name with the arguments it declares', (name, forward) => {
+  test.each(forwardEntries(maybeMore))('%s goes to the function of its name with the arguments it declares', (name, forward) => {
     const given = ['first', 2, 'third'].slice(0, forward.length);
     expect(forward(...given)).toEqual({ name, args: given });
   });
@@ -75,7 +71,8 @@ describe('tabs-page: the project icon module', () => {
   test('is read as a plain module when its default export is empty', async () => {
     vi.doMock('../../../common/project-icon', () => ({ default: undefined, ...spies.table('pickProjectIconFile', 'makeProjectIcon') }));
     const page = await import('./tabs-page');
+    const file = new File([], 'file');
     expect(page.more.pickProjectIconFile()).toEqual({ name: 'pickProjectIconFile', args: [] });
-    expect(page.more.makeProjectIcon('file' as never)).toEqual({ name: 'makeProjectIcon', args: ['file'] });
+    expect(page.more.makeProjectIcon(file)).toEqual({ name: 'makeProjectIcon', args: [file] });
   });
 });

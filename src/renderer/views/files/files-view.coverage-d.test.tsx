@@ -11,12 +11,14 @@ import {
   confirmOnTarget, api, page, view, file, AGENTS_TWO, NONE, fresh, rows, paths, rowFor, headerOf, labels, lastMenu,
   item, editor, settle, setUpFilesView,
 } from '../../../../testing/page-doubles/cov12-files-view';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilesView();
 
 const ok = (content = 'text') => ({ ok: true, content });
 const openFilter = () => localStorage.setItem('files.filter', 'opened');
-const asRect = (top: number, bottom: number): DOMRect => ({ top, bottom, height: bottom - top }) as DOMRect;
+const asRect = (top: number, bottom: number): DOMRect => unchecked<DOMRect>({ top, bottom, height: bottom - top });
 
 /** A drag event as a browser makes it: with a data transfer, and where the pointer is. */
 function drag(type: 'dragStart' | 'dragOver' | 'drop', target: Element, init: { types?: string[]; data?: string; y?: number } = {}) {
@@ -89,7 +91,7 @@ describe('a pinned row moved by dragging', () => {
     await view.loadFiles();
     api.movePinnedFile.mockResolvedValue({ ...PINNED, pinned: [file('/p/b.md'), file('/p/c.md'), file('/p/a.md')] });
     const started = drag('dragStart', rowFor('/p/a.md'));
-    const [type] = must(started.setData.mock.calls[0]) as [string, string];
+    const [type] = unchecked<[string, string]>(must(callsOf(started.setData)[0]));
     drag('drop', rowFor('/p/c.md'), { types: [type], data: '/p/a.md', y: 5 });
     await settle();
     expect(api.movePinnedFile).toHaveBeenCalledWith('/p/a.md', 2);
@@ -133,7 +135,7 @@ describe('the corners of what main answers', () => {
     api.readFileForPanel.mockResolvedValue(ok());
     const both = rows().filter((row) => row.dataset.filepath === '/work/demo/AGENTS.md');
     expect(both).toHaveLength(2);
-    const scroll = HTMLElement.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+    const scroll = unchecked<ReturnType<typeof vi.fn>>(HTMLElement.prototype.scrollIntoView);
     const view0 = asRect(0, 100);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       if (this.id === 'memory-content') return view0;
@@ -142,17 +144,17 @@ describe('the corners of what main answers', () => {
       return asRect(0, 0);
     });
     await view.openFileHere('/work/demo/AGENTS.md');
-    expect(scroll.mock.contexts.at(-1)).toBe(rows().filter((row) => row.dataset.filepath === '/work/demo/AGENTS.md')[1]);
+    expect(unchecked<unknown[]>(Reflect.get(scroll.mock, 'contexts')).at(-1)).toBe(rows().filter((row) => row.dataset.filepath === '/work/demo/AGENTS.md')[1]);
     vi.mocked(HTMLElement.prototype.getBoundingClientRect).mockImplementation(function (this: HTMLElement) {
       return this.id === 'memory-content' ? view0 : asRect(300, 320);
     });
     await view.openFileHere('/work/demo/AGENTS.md');
-    expect(scroll.mock.contexts.at(-1)).toBe(rows().filter((row) => row.dataset.filepath === '/work/demo/AGENTS.md')[0]);
+    expect(unchecked<unknown[]>(Reflect.get(scroll.mock, 'contexts')).at(-1)).toBe(rows().filter((row) => row.dataset.filepath === '/work/demo/AGENTS.md')[0]);
   });
 
   test('a tab that another path filled while the file was read is not filled again', async () => {
     await fresh(NONE);
-    const tabs = (page.newEditorTabs as unknown as (host: HTMLElement, options: never) => FakeTabs);
+    const tabs = (unchecked<(host: HTMLElement, options: never) => FakeTabs>(page.newEditorTabs));
     expect(tabs).toBeDefined();
     api.readFileForPanel.mockResolvedValueOnce(ok());
     await view.openFileHere('/p/a.md');

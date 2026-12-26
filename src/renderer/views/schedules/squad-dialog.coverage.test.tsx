@@ -3,37 +3,43 @@
 // The "New squad" dialog's edges: closing while the squad starts, and the presets read from a module with no default export.
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const stubs = vi.hoisted(() => ({ loadProjects: vi.fn(), alertOnTarget: vi.fn() }));
 vi.mock('../../app/shell/projects', () => ({ loadProjects: stubs.loadProjects }));
 vi.mock('../../ui/overlay-target', async (orig) => ({ ...(await orig<object>()), alertOnTarget: stubs.alertOnTarget }));
 
 import { showSquadDialog } from './squad-dialog';
+import { instance } from '../../../../testing/must';
 
-const w = window as unknown as { api?: Record<string, ReturnType<typeof vi.fn>> };
+/** Puts a window.api whose start-squad is `startSquad` on the page, and gives it back. */
+const starting = (startSquad: Mock<(request: unknown) => unknown>): Mock<(request: unknown) => unknown> => {
+  Object.assign(window, { api: { startSquad } });
+  return startSquad;
+};
 const PROJECT = { id: 'p', name: 'Demo', tracks: [{ id: 't', name: 'Track', status: 'open' }, { id: 'u', name: 'Old', status: 'done' }] };
 
 beforeEach(() => {
   stubs.loadProjects.mockReset();
   stubs.alertOnTarget.mockReset();
-  w.api = { startSquad: vi.fn().mockResolvedValue({ sessions: [{}] }) };
+  starting(vi.fn().mockResolvedValue({ sessions: [{}] }));
 });
 
 afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
   vi.doUnmock('../../../common/squad-presets');
   vi.resetModules();
 });
 
 test('closing while the squad starts leaves the second close with nothing to do', async () => {
   let finish: (value: unknown) => void = () => {};
-  w.api = { startSquad: vi.fn(() => new Promise((resolve) => { finish = resolve; })) };
+  const startSquad = starting(vi.fn(() => new Promise((resolve) => { finish = resolve; })));
   showSquadDialog(PROJECT);
-  fireEvent.change(document.getElementById('sq-goal') as HTMLTextAreaElement, { target: { value: 'ship it' } });
+  fireEvent.change(instance(document.getElementById('sq-goal'), HTMLTextAreaElement), { target: { value: 'ship it' } });
   fireEvent.click(screen.getByText('Start squad'));
-  expect(w.api.startSquad).toHaveBeenCalledTimes(1);
+  expect(startSquad).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(document.querySelector('.schedule-dialog')).toBeNull();
   await act(async () => { finish({ sessions: [{}] }); await Promise.resolve(); });
@@ -41,9 +47,9 @@ test('closing while the squad starts leaves the second close with nothing to do'
 });
 
 test('a squad that started some sessions and not others closes and says what did not start', async () => {
-  w.api = { startSquad: vi.fn().mockResolvedValue({ sessions: [{}], error: 'one failed' }) };
+  starting(vi.fn().mockResolvedValue({ sessions: [{}], error: 'one failed' }));
   showSquadDialog(PROJECT);
-  fireEvent.change(document.getElementById('sq-goal') as HTMLTextAreaElement, { target: { value: 'goal' } });
+  fireEvent.change(instance(document.getElementById('sq-goal'), HTMLTextAreaElement), { target: { value: 'goal' } });
   fireEvent.click(screen.getByText('Start squad'));
   await vi.waitFor(() => expect(stubs.alertOnTarget).toHaveBeenCalledWith('one failed'));
   expect(document.querySelector('.schedule-dialog')).toBeNull();

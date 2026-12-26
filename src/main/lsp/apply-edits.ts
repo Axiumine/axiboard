@@ -8,6 +8,8 @@
 
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { fieldsIn, present } from '../../common/unknown-values';
+import { ownWrite } from '../agent-setup/own-writes';
 
 /** An LSP position: line and UTF-16 character. */
 export interface Position { line: number; character: number }
@@ -27,7 +29,7 @@ export interface WriteOptions {
 }
 export type WriteResult = { ok: true; files: number } | { error: string };
 
-const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String((err as { message?: unknown } | null)?.message));
+const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(fieldsIn(err).message));
 
 /** The offset of an LSP position in `text` (a character past a line's end is its end). */
 export function offsetAt(text: string, lineStarts: number[], { line, character }: Position): number {
@@ -77,10 +79,10 @@ export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folder
   for (const file of files) {
     let text: string;
     try { text = readFile(file); } catch (err) { return { error: `Could not read ${file}: ${errorMessage(err)}` }; }
-    next.push([file, applyTextEdits(text, (fileEdits as FileEdits)[file])]);
+    next.push([file, applyTextEdits(text, present(fileEdits, 'edits')[file])]);
   }
   for (const [file, text] of next) {
-    try { writeFile(file, text); } catch (err) { return { error: `Could not write ${file}: ${errorMessage(err)}` }; }
+    try { ownWrite([file], () => writeFile(file, text)); } catch (err) { return { error: `Could not write ${file}: ${errorMessage(err)}` }; }
   }
   return { ok: true, files: files.length };
 }

@@ -22,7 +22,7 @@ after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: 
 const SUMMARY = ['one', 'two', 'three'];
 const INTAKE = {
   decision: 'ACCEPT', risk: 'low', surfaces: ['ui'], rescoped: false, summary: SUMMARY, scope: 'Build the filter.',
-  why: 'Clear.', questions: [], dependsOn: [],
+  why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [],
 };
 const SPEC = {
   title: 'Filter bar', summary: SUMMARY, context: 'src/filter.ts', requirements: ['It filters'],
@@ -78,7 +78,7 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
       if (next instanceof Error || typeof next === 'string') throw next;
       return next;
     },
-    gitOps: { diff: async (...args) => { diffs.push(args); return diff; } },
+    gitOps: { diff: async (...args) => { diffs.push(args); return diff; }, changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async (projectId, cwd) => { launches.push([projectId, cwd]); return { launch: { shell: '/bin/zsh' }, env: { CLAUDE_CONFIG_DIR: '/cfg' } }; },
     baseRef: async (job) => `origin/${job.baseBranch}`,
@@ -195,7 +195,8 @@ test('an invalid structured answer throws the field that is wrong, with the cost
     [{ ...INTAKE, surfaces: ['ui', 'audio'] }, 'surfaces[1] must be one of ui, security (got "audio")'],
     [{ ...INTAKE, scope: 'x'.repeat(100) }, null],
   ];
-  const { stages } = setup({ answers: cases.map(([answer]) => ok(answer)) });
+  // An answer that does not fit is asked for twice: both are paid for.
+  const { stages } = setup({ answers: cases.flatMap(([answer, expected]) => (expected === null ? [ok(answer)] : [ok(answer), ok(answer)])) });
   for (const [, expected] of cases) {
     if (expected === null) {
       assert.equal((await stages.intake(makeJob())).output.scope.length, 100);
@@ -203,7 +204,7 @@ test('an invalid structured answer throws the field that is wrong, with the cost
     }
     const err = await rejection(stages.intake(makeJob()));
     assert.equal(err.message, `The intake stage gave an answer that is not valid: ${expected}.`);
-    assert.equal(err.costUsd, 0.5);
+    assert.equal(err.costUsd, 1);
   }
 });
 
@@ -343,8 +344,8 @@ test('the review writes the diff, runs every routed reviewer and writes a file f
   const { stages, files, specs, diffs, dir } = setup({ answers, settings });
   const job = makeJob({ stage: 'review', round: 2, reviewers: { code: 'sonnet', security: 'opus', ux: undefined } });
   const result = await stages.review(job);
-  assert.deepEqual(diffs, [['/trees/007', 'origin/main', 400 * 1024]]);
-  assert.equal(files.read('p1', '007-add-filter', 'round-2/diff.patch'), 'DIFF TEXT');
+  assert.deepEqual(diffs, [['/trees/007', 'origin/main', { maxBytes: 400 * 1024, without: [] }]]);
+  assert.equal(files.read('p1', '007-add-filter', 'round-2/diff.patch'), 'Changed files:\n\nDIFF TEXT');
   assert.deepEqual(result.outcome, { stage: 'review', changes: ['security'] });
   assert.deepEqual(result.outputs, { code: REVIEW, security: CHANGES });
   assert.equal(result.costUsd, 1.5);
@@ -380,7 +381,7 @@ test('a review with no reviewer writes the diff and runs nothing', async () => {
   const result = await stages.review(makeJob({ reviewers: {} }));
   assert.deepEqual(result, { outcome: { stage: 'review', changes: [] }, outputs: {}, costUsd: 0, runs: [] });
   assert.equal(specs.length, 0);
-  assert.equal(files.read('p1', '007-add-filter', 'round-1/diff.patch'), 'DIFF TEXT');
+  assert.equal(files.read('p1', '007-add-filter', 'round-1/diff.patch'), 'Changed files:\n\nDIFF TEXT');
 });
 
 test('the kill hook of a review kills every reviewer that has started', async () => {
@@ -413,7 +414,7 @@ test('a review that fails for another reason than a run still throws an Error wi
 });
 
 test('a review answer that is not valid throws the field', async () => {
-  const { stages } = setup({ answers: [ok({ ...REVIEW, verdict: 'MAYBE' })] });
+  const { stages } = setup({ answers: [ok({ ...REVIEW, verdict: 'MAYBE' }), ok({ ...REVIEW, verdict: 'MAYBE' })] });
   const err = await rejection(stages.review(makeJob({ reviewers: { code: 'sonnet' } })));
   assert.equal(err.message, 'The review-code stage gave an answer that is not valid: verdict must be one of PASS, CHANGES (got "MAYBE").');
 });
@@ -458,6 +459,12 @@ test('16: the approver is told when the diff of the round was cut, and only then
   await cut.stages.approve(makeJob({ stage: 'approve', round: 2 }));
   assert.match(cut.specs[0].prompt, /## The diff was cut/);
   assert.match(cut.specs[0].prompt, /ESCALATE and say what was not seen/);
+
+  const alone = setup({ answers: [ok(APPROVE)] });
+  alone.files.write('p1', '007-add-filter', 'round-2/diff.patch', 'diff --git a b\n[diff cut at 409600 bytes]\n');
+  await alone.stages.approve(makeJob({ stage: 'approve', round: 2, level: 'merge' }));
+  assert.match(alone.specs[0].prompt, /Read every other changed file in the worktree before you decide/);
+  assert.match(alone.specs[0].prompt, /sends it back to the builder/);
 
   const whole = setup({ answers: [ok(APPROVE), ok(APPROVE)] });
   await whole.stages.approve(makeJob({ stage: 'approve', round: 2 }));

@@ -40,7 +40,10 @@
           "todos",
           "files",
           "git",
+          "hg",
+          "queue",
           "factory",
+          "activity",
           "knowledge",
           "env",
           "settings"

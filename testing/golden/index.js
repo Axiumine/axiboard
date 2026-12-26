@@ -14,7 +14,7 @@ const { createEnv, settle, FakeClock } = require('./env');
 const { legacyRoot } = require('./paths');
 
 /** Is jsdom (and React, for renderReact) installed? Tests skip with this message when not. */
-function missingDeps(names = ['jsdom', 'react', 'react-dom']) {
+function missingDeps(/** @type {string[]} */ names = ['jsdom', 'react', 'react-dom']) {
   const missing = names.filter(name => { try { require.resolve(name); return false; } catch { return true; } });
   return missing.length ? `golden harness: ${missing.join(', ')} not installed (dev dependencies added by the port's L1)` : '';
 }

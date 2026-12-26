@@ -7,18 +7,11 @@
 import * as React from 'react';
 import { OverlayPortal } from '../../ui/overlay-target';
 import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
+import type { LicenseDocument } from '../../../common/ipc/settings-answers';
+import { htmlElement } from '../../ui/html-element';
 
-type Doc = { id: string; title: string; kind: 'text' | 'page' };
-type LicensesApi = {
-  licenseDocuments: {
-    list(): Promise<Doc[]>;
-    read(id: string): Promise<{ text?: string; error?: string }>;
-    open(id: string): Promise<{ error?: string }>;
-    onShow(listener: () => void): unknown;
-  };
-  getAppVersion(): Promise<string>;
-};
-const api = (): LicensesApi => (window as unknown as { api: LicensesApi }).api;
+type Doc = LicenseDocument;
+const api = () => window.api;
 
 type Snap = { open: false } | { open: true; documents: Doc[]; version: string; picked: string | null; text: string; seq: number };
 
@@ -26,7 +19,7 @@ type Snap = { open: false } | { open: true; documents: Doc[]; version: string; p
 export class LicensesStore {
   snap: Snap = { open: false };
   private opened = false;
-  private opener: HTMLElement | null = null;
+  private opener: HTMLElement | null | undefined = null;
   private readonly listeners = new Set<() => void>();
   subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
   get = () => this.snap;
@@ -43,7 +36,7 @@ export class LicensesStore {
   open = async (): Promise<void> => {
     if (this.opened) return;
     this.opened = true;
-    this.opener = activeElementInPage() as HTMLElement | null;
+    this.opener = htmlElement(activeElementInPage());
     let documents: Doc[] = [];
     let version = '';
     try {
@@ -53,7 +46,7 @@ export class LicensesStore {
       return;
     }
     this.stopKeys?.();
-    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey as (event: Event) => void, { capture: true });
+    this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey, { capture: true });
     this.set({ open: true, documents, version, picked: null, text: '', seq: 0 });
     const first = documents.find(doc => doc.kind === 'text');
     if (first) void this.pick(first);
@@ -103,7 +96,7 @@ export function LicensesDialog({ store }: { store: LicensesStore }): React.React
           <div className="licenses-body">
             <div className="licenses-list">
               {snap.documents.map(doc => (
-                <button key={doc.id} className="licenses-item" type="button" aria-current={String(snap.picked === doc.id) as 'true' | 'false'} title={doc.kind === 'page' ? 'Opens outside the app' : undefined} onClick={() => { void store.pick(doc); }}>
+                <button key={doc.id} className="licenses-item" type="button" aria-current={snap.picked === doc.id} title={doc.kind === 'page' ? 'Opens outside the app' : undefined} onClick={() => { void store.pick(doc); }}>
                   {doc.kind === 'page' ? `${doc.title} ↗` : doc.title}
                 </button>
               ))}

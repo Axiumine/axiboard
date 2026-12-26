@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The entry of each tool window (commands, file-window, prompt-improver, stats, task-manager, web-window): what each
+// The entry of each tool window (commands, file-window, prompt-improver, stats, task-manager, web-window, annotations, listening, voice, screen-control): what each
 // one installs, and in which order. The modules they install are stand-ins that log their call.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -16,6 +16,10 @@ vi.mock('../views/commands/island', () => ({ installCommandsWindow: logged('inst
 vi.mock('../views/prompt-improver/island', () => ({ installPromptImproverWindow: logged('installPromptImproverWindow') }));
 vi.mock('../views/stats/island', () => ({ installStatsWindow: logged('installStatsWindow') }));
 vi.mock('../views/task-manager/island', () => ({ installTaskManagerWindow: logged('installTaskManagerWindow') }));
+vi.mock('../views/screen/island', () => ({ installAnnotations: logged('installAnnotations') }));
+vi.mock('../views/listening/island', () => ({ installListening: logged('installListening') }));
+vi.mock('../views/voice/island', () => ({ installVoiceWindow: logged('installVoiceWindow') }));
+vi.mock('../views/screen-control/island', () => ({ installControlFrame: logged('installControlFrame') }));
 vi.mock('../views/web/island', () => ({ installWebWindow: logged('installWebWindow') }));
 
 beforeEach(() => {
@@ -30,6 +34,10 @@ describe('the tool windows\' entries', () => {
     ['stats', () => import('./stats'), ['installBridge', 'installStatsWindow', 'windowPinAtLoad']],
     ['task-manager', () => import('./task-manager'), ['installBridge', 'installTaskManagerWindow', 'windowPinAtLoad']],
     ['web-window', () => import('./web-window'), ['installBridge', 'installWebWindow', 'windowPinAtLoad']],
+    ['annotations', () => import('./annotations'), ['installAnnotations']],
+    ['listening', () => import('./listening'), ['installBridge', 'installListening']],
+    ['voice', () => import('./voice'), ['installBridge', 'installVoiceWindow']],
+    ['screen-control', () => import('./screen-control'), ['installBridge', 'installControlFrame']],
   ])('%s installs its window in order', async (_name, load, expected) => {
     await load();
     expect(calls).toEqual(expected);

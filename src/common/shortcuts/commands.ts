@@ -40,15 +40,19 @@ export const COMMANDS = list([
   { id: 'session-overview', group: 'Session', label: 'Session Overview', ...both('KeyG') },
   { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
   { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
+  { id: 'chat-terminal', group: 'Session', label: 'Switch Chat and Terminal', help: 'In a project\'s Sessions tab: from the Chat of the session in front to its terminal, and back.', ...none },
+  { id: 'previous-prompt', group: 'Session', label: 'Previous prompt', help: 'In the Chat: to your request before what is in view.', ...both('Comma') },
+  { id: 'next-prompt', group: 'Session', label: 'Next prompt', help: 'In the Chat: to your request after what is in view.', ...both('Period') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
-  { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyP') },
+  { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },
   { id: 'split-down', group: 'Session', label: 'Split down', ...none },
+  { id: 'close-pane', group: 'Session', label: 'Close pane', help: 'The session in front leaves the split and keeps running, as Remove from split does.', ...none },
   { id: 'fork', group: 'Session', label: 'Fork session', ...none },
   { id: 'session-window', group: 'Session', label: 'Open session in new window', ...none },
   { id: 'stop', group: 'Session', label: 'Stop session', help: 'Asks first.', ...none },
   { id: 'rename', group: 'Session', label: 'Rename session', ...none },
-  { id: 'star', group: 'Session', label: 'Star or unstar session', ...none },
+  { id: 'star', group: 'Session', label: 'Pin or unpin session', ...none },
   { id: 'archive', group: 'Session', label: 'Archive or unarchive session', ...none },
   { id: 'unread', group: 'Session', label: 'Mark session as unread', ...none },
   { id: 'messages', group: 'Session', label: 'View messages', ...none },
@@ -57,6 +61,7 @@ export const COMMANDS = list([
   { id: 'new-schedule', group: 'Project', label: 'New scheduled task', ...none },
   { id: 'new-squad', group: 'Project', label: 'New squad', ...none },
   { id: 'project-note', group: 'Project', label: 'Project note', ...none },
+  { id: 'edit-overview', group: 'Project', label: 'Edit overview', help: 'Add, move and resize the widgets of the project\'s Overview.', ...none },
 
   { id: 'project-overview', group: 'Project tabs', label: 'Project Overview', ...none },
   { id: 'project-sessions', group: 'Project tabs', label: 'Project Sessions', ...none },
@@ -65,6 +70,9 @@ export const COMMANDS = list([
   { id: 'project-files', group: 'Project tabs', label: 'Project Files', ...none },
   { id: 'project-git', group: 'Project tabs', label: 'Project Git', ...none },
 
+  { id: 'command-palette', group: 'App', label: 'Command palette', help: 'Every command for where you are, and without the > in front the files of the project.', ...both('KeyP') },
+  { id: 'voice', group: 'App', label: 'Voice', help: 'A box to type or say what to do, in Italian or in English: open a session, go to a project, a file or the plan.', ...both('KeyY') },
+  { id: 'dictate', group: 'App', label: 'Dictate', help: 'Hold the keys while you speak: the words are written where the cursor is, in a terminal and in a Chat too. They are never sent, and never a command. It needs an engine, from Settings › Voice.', ...both('KeyD') },
   { id: 'toggle-sidebar', group: 'App', label: 'Show or hide the sidebar', ...none },
   { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
   { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },
@@ -94,10 +102,12 @@ export function firstKeys(id: CommandId, mac: boolean): string | null {
   return (mac ? command?.mac : command?.other) ?? null;
 }
 
-/** The keys a command has now. */
+/** The keys a command has now: the user's choice, else its first ones unless the user gave those to another command. */
 export function keysFor(id: CommandId, changes: ShortcutChanges, mac: boolean): string | null {
   const changed = changes[id];
-  return changed === undefined ? firstKeys(id, mac) : changed;
+  if (changed !== undefined) return changed;
+  const first = firstKeys(id, mac);
+  return first && Object.values(changes).includes(first) ? null : first;
 }
 
 /** Every combination in use, with its command. */

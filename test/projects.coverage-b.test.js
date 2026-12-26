@@ -4,6 +4,7 @@
 // ran late or that wait for a run, the plan tools of a session, the watch of the plan files (a folder that goes, a watch that
 // fails, a plan that is still in files), the status of a repository that git cannot read, and the files git is told to ignore.
 const srcPaths = require('../testing/paths');
+const { standInWatch } = require('../testing/stand-in-watch');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const childProcess = require('child_process');
@@ -144,17 +145,27 @@ test('the watch of the plan files: a project that is gone loses its watcher, one
 
 test('a plan file that changes while the plan is in files makes the page read it again', async (t) => {
   const env = start(t);
+  const system = standInWatch(t);
   const { project } = await projects.createProject({ name: 'Files' });
   const sent = [];
   projects.initPlanWatch({ activeSessions: new Map(), send: (...args) => sent.push(args) });
   t.after(() => projects.stopPlanWatchers());
   env.db.getProject(project.id).planStore = 'files';
   const failing = path.join(project.root, 'plan.md');
+  fs.writeFileSync(failing, 'plan\n');
+  system.fire(project.root, 'plan.md');
   await waitUntil(() => {
-    fs.writeFileSync(failing, `plan ${Date.now()}\n`);
     return sent.some(([channel, id]) => channel === 'project-plan-changed' && id === project.id && env.db.getProject(project.id).planStore === 'files');
-  }, { interval: 400 });
+  });
   assert.ok(sent.length > 0);
+
+  // A project deleted between the change and its reading: nobody is told.
+  const before = sent.length;
+  env.db.deleteProject(project.id);
+  const asked = t.mock.method(env.db, 'getProject');
+  system.fire(project.root, 'plan.md');
+  await waitUntil(() => asked.mock.callCount() > 0);
+  assert.equal(sent.length, before);
 });
 
 test('a repository that git cannot read has a status that says it is not one, and the log says why; the next read is not asked for again for a while', { skip }, async (t) => {

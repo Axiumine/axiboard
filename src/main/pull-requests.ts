@@ -35,6 +35,7 @@ import fs from 'fs';
 import os from 'os';
 import { locateCli } from './locate-cli';
 import type { CliLocation } from './locate-cli';
+import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import { buildPtyEnv } from './pty-env';
 
 // find-binary is still CommonJS: a typed require keeps its load order.
@@ -322,9 +323,7 @@ export function locateGh({ override = process.env.AXIBOARD_GH, finder = find, re
 }
 
 function missingError(): Error & { code: string } {
-  const err = new Error(GH_MISSING) as Error & { code: string };
-  err.code = 'gh-missing';
-  return err;
+  return Object.assign(new Error(GH_MISSING), { code: 'gh-missing' });
 }
 
 /**
@@ -343,7 +342,7 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
     try {
       child = cp.spawn(gh.path, args, { cwd: os.tmpdir(), env: { ...ghEnv(), ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     } catch (err) {
-      reject((err as NodeJS.ErrnoException).code === 'ENOENT' ? missingError() : err);
+      reject(codeOf(err) === 'ENOENT' ? missingError() : err);
       return;
     }
     const out: Buffer[] = [];
@@ -352,12 +351,12 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
     let failure: Error | null = null;
     const stop = (err: Error) => { if (!failure) failure = err; try { child.kill('SIGTERM'); } catch {} };
     const timer = setTimeout(() => stop(new Error(`gh did not answer within ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
-    child.stdout.on('data', (chunk) => {
+    child.stdout.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > MAX_OUTPUT_BYTES) stop(new Error('gh answered with more data than the app reads'));
       else out.push(chunk);
     });
-    child.stderr.on('data', (chunk) => { if (errOut.length < 256) errOut.push(chunk); });
+    child.stderr.on('data', (chunk: Buffer) => { if (errOut.length < 256) errOut.push(chunk); });
     child.on('error', (err: NodeJS.ErrnoException) => {
       clearTimeout(timer);
       reject(err.code === 'ENOENT' ? missingError() : err);
@@ -411,9 +410,9 @@ export function ghFailure(result: GhFailureInput, target?: { host?: string } | n
 
 /** A thrown error (gh missing, timed out, could not start) as a result. */
 export function thrownFailure(err: unknown): ErrorResult {
-  const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  if (e && e.code === 'gh-missing') return { error: GH_MISSING, code: 'gh-missing' };
-  return { error: ((e && e.message) as string) || String(err), code: 'gh-failed' };
+  const { code, message } = fieldsOf(err);
+  if (code === 'gh-missing') return { error: GH_MISSING, code: 'gh-missing' };
+  return { error: message ? messageOf(err) : String(err), code: 'gh-failed' };
 }
 
 // --- Which repository ---
@@ -523,15 +522,16 @@ export async function graphql<T = GqlData>(target: { host: string }, query: stri
   } catch (err) {
     return thrownFailure(err);
   }
-  let json: { errors?: ({ message?: string } | null)[]; data?: Record<string, unknown> | null } | null = null;
+  // The shape of `data` is the one the caller's query asks GitHub for.
+  let json: { errors?: ({ message?: string } | null)[]; data?: T | null } | null = null;
   try { json = JSON.parse(result.stdout); } catch {}
   if (json && Array.isArray(json.errors) && json.errors.length) {
     return ghFailure({ code: 1, stderr: json.errors.map(e => e && e.message).filter(Boolean).join('\n') }, target);
   }
   if (result.code !== 0) return ghFailure(result, target);
   if (!json || !json.data) return { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' };
-  if (repository && !json.data.repository) return ghFailure({ code: 1, stderr: 'Could not resolve to a Repository' }, target);
-  return { ok: true, data: json.data as T };
+  if (repository && !fieldsOf(json.data).repository) return ghFailure({ code: 1, stderr: 'Could not resolve to a Repository' }, target);
+  return { ok: true, data: json.data };
 }
 
 export function normalizePullRequest(node: PullRequestNode): NormalizedPullRequest {
@@ -598,7 +598,7 @@ export async function targetFor(dir: string, remote?: string | null): Promise<Ta
     const target = await resolveRepo(dir, remote || null);
     return target ? { target } : { failure: { error: NO_GITHUB_REMOTE, code: 'no-github-remote' } };
   } catch (err) {
-    return { failure: { error: (err as Error).message || String(err), code: 'git-failed' } };
+    return { failure: { error: fieldsOf(err).message ? messageOf(err) : String(err), code: 'git-failed' } };
   }
 }
 
@@ -636,7 +636,7 @@ export async function listOpen(dir: string, { remote = null }: { remote?: string
 }
 
 /** GitHub, or gh, gave up waiting: worth asking again for less. */
-function isGitHubTimeout(error: unknown): boolean {
+export function isGitHubTimeout(error: unknown): boolean {
   return /HTTP 50[234]|Bad Gateway|Gateway Time-?out|did not answer within|timed? ?out|Something went wrong while executing your query/i.test(String(error));
 }
 
@@ -722,7 +722,7 @@ export function parseFileLines(stdout: unknown): { files: PullRequestFile[]; tru
     list.push({
       path: entry.filename,
       oldPath: typeof entry.previous_filename === 'string' ? entry.previous_filename : null,
-      status: FILE_STATUS[entry.status as string] || 'modified',
+      status: FILE_STATUS[String(entry.status)] || 'modified',
       insertions: entry.additions || 0,
       deletions: entry.deletions || 0,
       patch,
@@ -738,13 +738,13 @@ export function parseFileLines(stdout: unknown): { files: PullRequestFile[]; tru
 export function actionArgs(target: ParsedRemote, { number, action, method, deleteBranch, headOid }: ActionParams = {}): ActionArgs {
   const n = validNumber(number);
   if (!n) return { error: 'Not a pull request number' };
-  if (!ACTIONS.includes(action as string)) return { error: `Unknown pull request action: ${action}` };
+  if (!ACTIONS.some(known => known === action)) return { error: `Unknown pull request action: ${action}` };
   const repo = ['-R', repoArg(target)];
   if (action === 'draft') return { args: ['pr', 'ready', String(n), ...repo, '--undo'] };
   if (action === 'ready') return { args: ['pr', 'ready', String(n), ...repo] };
   if (action === 'close') return { args: ['pr', 'close', String(n), ...repo] };
   if (action === 'reopen') return { args: ['pr', 'reopen', String(n), ...repo] };
-  if (!MERGE_METHODS.includes(method as string)) return { error: `Unknown merge method: ${method}` };
+  if (!MERGE_METHODS.some(known => known === method)) return { error: `Unknown merge method: ${method}` };
   if (headOid != null && !/^[0-9a-f]{40}$/.test(String(headOid))) return { error: 'Not a commit hash' };
   const args: string[] = ['pr', 'merge', String(n), ...repo, `--${method}`];
   if (deleteBranch === true) args.push('--delete-branch');

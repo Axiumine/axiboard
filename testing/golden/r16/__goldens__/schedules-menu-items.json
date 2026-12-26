@@ -8,6 +8,12 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
         }
       ]
     },

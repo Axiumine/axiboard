@@ -30,3 +30,45 @@ export function byId(id: string): HTMLElement {
 export function first(root: ParentNode, selector: string): HTMLElement {
   return must(root.querySelector<HTMLElement>(selector), selector);
 }
+
+/** The calls of a mock, their arguments unknown (a bare `vi.fn()` types them any). */
+export function callsOf(fn: { mock: { calls: unknown[][] } }): unknown[][] {
+  return fn.mock.calls;
+}
+
+/** `holder[name](...args)`: a function held under a name that no type declares (a page's global, an element's handler). */
+export function invoke(holder: object, name: string, ...args: unknown[]): unknown {
+  const held: unknown = Reflect.get(holder, name);
+  if (typeof held !== 'function') throw new TypeError(`${name} is not a function`);
+  return Reflect.apply(held, holder, args);
+}
+
+/** `value` as an instance of `type`, or an Error saying it is none. */
+export function instance<T>(value: unknown, type: abstract new () => T): T {
+  if (!(value instanceof type)) throw new Error(`not a ${type.name}`);
+  return value;
+}
+
+/** `target`'s members read and written by name: a page's window, the global object of a test's world, a prototype. */
+export function byName(target: object): Record<string, unknown>;
+export function byName(target: object): object {
+  return target;
+}
+
+/** `value`, which must be a function, as one a test calls, its answer unknown. */
+export function callable(value: unknown): (...args: unknown[]) => unknown {
+  if (typeof value !== 'function') throw new Error('not a function');
+  return function (this: unknown, ...args: unknown[]): unknown { return Reflect.apply(value, this, args); };
+}
+
+/** The names of `record`'s members, typed as such (Object.keys says `string[]`). */
+export function keysOf<T extends object>(record: T): (keyof T & string)[];
+export function keysOf(record: object): string[] {
+  return Object.keys(record);
+}
+
+/** `target`'s members as functions by name, for a test that spies on a module's export: what a test names is one. */
+export function functionsOf(target: object): Record<string, (...args: never[]) => unknown>;
+export function functionsOf(target: object): object {
+  return target;
+}

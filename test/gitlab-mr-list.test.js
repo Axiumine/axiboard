@@ -96,7 +96,7 @@ test('a page of the list comes with the counts of the three states, the next pag
   const gql = ({ input }) => {
     assert.deepEqual(input.variables, { path: 'acme/widgets', iids: ['12', '13'] });
     return { stdout: JSON.stringify({ data: { project: { mergeRequests: { nodes: [
-      { iid: '12', approved: true, approvalsLeft: 0, headPipeline: { status: 'SUCCESS' } },
+      { iid: '12', approved: true, approvalsLeft: 0, approvedBy: { nodes: [{ username: 'bob' }] }, headPipeline: { status: 'SUCCESS' } },
       { iid: '13', approved: false, approvalsLeft: null, headPipeline: null },
       { iid: '99', approved: true },
     ] } } } }), stderr: '', code: 0 };
@@ -107,11 +107,22 @@ test('a page of the list comes with the counts of the three states, the next pag
   assert.deepEqual([answer.state, answer.page, answer.nextPage, answer.total, answer.decorated], ['opened', 1, 2, 42, true]);
   assert.deepEqual(answer.counts, { opened: 7, merged: 30, closed: 5, all: 42 });
   assert.deepEqual([answer.remote, answer.host, answer.fullPath, answer.remotes], ['origin', 'gitlab.com', 'acme/widgets', [{ name: 'origin', slug: 'acme/widgets' }]]);
-  assert.deepEqual(answer.items.map(item => [item.iid, item.draft, item.pipeline?.status ?? null, item.approval]), [[12, false, 'success', { approved: true, left: 0 }], [13, true, null, { approved: false, left: 0 }]]);
+  assert.deepEqual(answer.items.map(item => [item.iid, item.draft, item.pipeline?.status ?? null, item.approval]), [[12, false, 'success', { approved: true, left: 0 }], [13, true, null, null]]);
   const lists = calls.filter(call => call.endpoint.includes('merge_requests?'));
   assert.equal(lists.length, 4);
   assert.match(lists[0].endpoint, /author_username=ann/);
   assert.equal(calls.filter(call => call.endpoint === 'graphql').length, 1);
+});
+
+test('a merge request is approved only when somebody approved it: where no approval is required GitLab says so of every one', async () => {
+  const nodes = [
+    { iid: '12', approved: true, approvalsLeft: 0, approvedBy: { nodes: [] } },
+    { iid: '13', approved: false, approvalsLeft: 2, approvedBy: { nodes: [{ username: 'bob' }] } },
+  ];
+  const { calls } = setup(listRoutes([[/^POST graphql/, { stdout: JSON.stringify({ data: { project: { mergeRequests: { nodes } } } }), stderr: '', code: 0 }]]));
+  const answer = await mrs.list('/code/w', {});
+  assert.deepEqual(answer.items.map(item => item.approval), [null, { approved: false, left: 2 }]);
+  assert.match(calls.find(call => call.endpoint === 'graphql').input.query, /approvedBy\(first: 1\)/);
 });
 
 test('a list without GraphQL, a count that fails and a list that is no list are still a list', async () => {

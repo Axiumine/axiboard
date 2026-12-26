@@ -20,6 +20,7 @@ import path from 'path';
 import os from 'os';
 import { emit } from './broadcast';
 import { createIdeBridgeClient } from './ide-bridge-client';
+import { messageOf } from '../common/unknown-values';
 import { readForIde } from './ide-file';
 import type { BridgeServerInfo } from './ide-bridge-protocol';
 
@@ -190,7 +191,7 @@ async function handleOpenDiff(entry: ServerEntry, callId: number, args: ToolArgs
 
   // Read the current file from disk
   const oldContent = await readForIde(
-    old_file_path as string,
+    old_file_path,
     () => log.debug(`[mcp] Could not read ${old_file_path} — treating as new file`),
     (message) => sendError(entry, callId, -32602, message),
   );
@@ -242,8 +243,8 @@ async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs
   const { filePath, preview, startText, endText } = args;
 
   const content = await readForIde(
-    filePath as string,
-    (err) => log.debug(`[mcp] Could not read ${filePath}: ${err.message}`),
+    filePath,
+    (err) => log.debug(`[mcp] Could not read ${filePath}: ${messageOf(err)}`),
     (message) => sendError(entry, callId, -32602, message),
   );
   if (content === null) return;

@@ -13,6 +13,7 @@ import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useAreaWidth } from '@/layout/size';
+import { leaveOverviews } from '@/overview/edit/leave';
 import { onTouch } from '@/shell/touch';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { colors } from '@/theme';
@@ -33,8 +34,10 @@ type Options = { headerTitle?: unknown; headerRight?: unknown; headerStyle?: obj
 type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavigationState<ParamListBase>, Options, Record<string, never>, any> & TabRouterOptions;
 
 /** Whether what is open over the workspace may close for a tab of it. */
-function mayLeaveScreens(): Promise<boolean> {
-  if (!router.canDismiss() || useReloadHolds.getState().count === 0) return Promise.resolve(true);
+async function mayLeaveScreens(): Promise<boolean> {
+  if (!router.canDismiss()) return true;
+  if (!(await leaveOverviews())) return false;
+  if (useReloadHolds.getState().count === 0) return true;
   return new Promise((resolve) => {
     Alert.alert('Leave this screen?', 'It has edits that were not saved. They are lost when it closes.', [
       { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
@@ -133,7 +136,7 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
           {free && !main ? (
             // The Sessions list's page is the Session Overview, as on the desktop; the other lists have nothing yet.
             side === 'index' ? (
-              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage /></View>
+              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage beside /></View>
             ) : (
               <View style={[styles.workspace, styles.nothing, { left: hinge.x + hinge.width }]}>
                 <Text style={styles.hint}>Select a session from the sidebar to begin.</Text>

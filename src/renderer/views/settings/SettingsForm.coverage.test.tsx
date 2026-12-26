@@ -10,6 +10,7 @@ import { FALLBACKS, SettingsForm, valuesOf } from './SettingsForm';
 import type { FormData } from './SettingsForm';
 import { ImproverStore, KnowledgeStore } from './sections';
 import { FieldState } from './field-state';
+import { must } from '../../../../testing/must';
 
 beforeEach(() => { resetPage(); });
 afterEach(() => { cleanup(); dropPage(); vi.restoreAllMocks(); });
@@ -24,7 +25,7 @@ const draw = async (form: FormData, fields?: FieldState): Promise<HTMLElement> =
   await act(async () => { await Promise.resolve(); });
   return view.container;
 };
-const value = (container: HTMLElement, id: string): string => (container.querySelector(`#${id}`) as HTMLInputElement).value;
+const value = (container: HTMLElement, id: string): string => (must(container.querySelector<HTMLInputElement>(`#${id}`))).value;
 
 test('a field starts from the folder\'s own value, else the global one, else the app\'s default, else the fallback', () => {
   const values = valuesOf(data({ isProject: true, current: { chrome: false }, globalSettings: { worktreeName: 'global' }, appDefaults: { addDirs: '/app', worktreeName: 'app' } }));
@@ -76,6 +77,20 @@ test('a form drawn without the panel\'s state keeps one of its own; with it, the
   act(() => { fields.noteSaved('harness:claude'); fields.setLocked(new Set(['claude'])); });
   expect(container.textContent).toContain('Saved');
   expect(container.textContent).toContain('Kept on');
+});
+
+test('a switch that is not for this computer yet is off, whatever is saved, cannot be turned on, and says why', async () => {
+  const toggle = (container: HTMLElement) => must(container.querySelector<HTMLInputElement>('#sv-axiboard-uses-screen'));
+  const disabled = (container: HTMLElement) => container.querySelectorAll('.settings-toggle input:disabled').length;
+  const saved = { current: { axiboardUsesScreen: true } };
+  const here = await draw(data({ ...saved, appDefaults: { notHere: {} } }));
+  expect([toggle(here).checked, toggle(here).disabled]).toEqual([true, false]);
+  const others = disabled(here);
+  cleanup();
+  const container = await draw(data({ ...saved, appDefaults: { notHere: { axiboardUsesScreen: 'Not on this computer yet.' } } }));
+  expect([toggle(container).checked, toggle(container).disabled]).toEqual([false, true]);
+  expect(must(toggle(container).closest('.settings-field')).querySelector('.settings-notice')?.textContent).toBe('Not on this computer yet.');
+  expect(disabled(container)).toBe(others + 1);
 });
 
 test('a folder\'s form has the Agents sections alone, each field with its "Use global default"', async () => {

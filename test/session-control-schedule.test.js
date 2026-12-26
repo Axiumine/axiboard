@@ -60,7 +60,7 @@ function createApp({ folders = {} } = {}) {
     settingsFor: folder => ({ ...SETTINGS, ...folders[folder] }),
     isCliEnabled: cli => !app.clisOff.has(cli),
     newId: () => 'squad-1',
-    app: { unread: () => [], runningTasks: () => [], findText: () => [] },
+    app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {} },
     log: { error: (...args) => app.errors.push(args) },
     squads: createSquadStore({ dir, now: () => 0 }),
     wake: () => {},

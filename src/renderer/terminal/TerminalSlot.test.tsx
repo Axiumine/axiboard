@@ -11,9 +11,10 @@ import { TerminalSlot } from './TerminalSlot';
 import type { TerminalEntry } from './terminal-manager';
 import { setPageGpu } from './terminal-gpu';
 import { installTerminalGpu } from '../../../testing/page-names/terminal/terminal-gpu';
-
-// The shell's values the registry reaches through app/shell/state (mocked above): openSessions and terminalsEl.
-const g = globalThis as unknown as Record<string, unknown>;
+import type { IBuffer, IBufferNamespace, Terminal } from '@xterm/xterm';
+import type { FitAddon } from '@xterm/addon-fit';
+import { partly } from '../../../testing/stand-in';
+import { first, instance, must } from '../../../testing/must';
 
 let frames: FrameRequestCallback[] = [];
 let terminalsEl: HTMLElement;
@@ -26,13 +27,13 @@ function makeEntry(id: string): TerminalEntry {
   element.className = 'terminal-container';
   element.innerHTML = '<div class="xterm"><div class="xterm-screen"></div></div>';
   terminalsEl.appendChild(element);
-  const terminal = {
-    buffer: { active: { viewportY: 0, baseY: 0 } },
+  const terminal = partly<Terminal>({
+    buffer: partly<IBufferNamespace>({ active: partly<IBuffer>({ viewportY: 0, baseY: 0 }) }),
     resize: (cols: number, rows: number) => fits.push(`${id} ${cols}x${rows}`),
     scrollToBottom: () => {},
-  };
-  const fitAddon = { proposeDimensions: () => ({ cols: 80, rows: 24 }), fit: () => {} };
-  const entry = { terminal, element, fitAddon, session: { sessionId: id }, closed: false } as unknown as TerminalEntry;
+  });
+  const fitAddon = partly<FitAddon>({ proposeDimensions: () => ({ cols: 80, rows: 24 }), fit: () => {} });
+  const entry = partly<TerminalEntry>({ terminal, element, fitAddon, session: { sessionId: id }, closed: false });
   open.set(id, entry);
   return entry;
 }
@@ -50,15 +51,15 @@ beforeEach(() => {
   terminalsEl.id = 'terminals';
   document.body.appendChild(terminalsEl);
   open = new Map();
-  g.openSessions = open;
-  g.terminalsEl = terminalsEl;
+  Reflect.set(globalThis, 'openSessions', open);
+  Reflect.set(globalThis, 'terminalsEl', terminalsEl);
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => { frames.push(fn); return frames.length; });
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete g.openSessions;
-  delete g.terminalsEl;
+  Reflect.deleteProperty(globalThis, 'openSessions');
+  Reflect.deleteProperty(globalThis, 'terminalsEl');
   document.body.innerHTML = '';
 });
 
@@ -145,7 +146,7 @@ describe('TerminalRegistry', () => {
     const budget = { active: () => [] };
     // window.terminalGpu is the test world's name for the page's budget (testing/page-names/terminal/terminal-gpu.ts).
     installTerminalGpu();
-    (window as unknown as { terminalGpu: unknown }).terminalGpu = budget;
+    Reflect.set(window, 'terminalGpu', budget);
     expect(terminalRegistry.gpu).toBe(budget);
     setPageGpu(undefined);
   });
@@ -164,7 +165,7 @@ describe('<TerminalSlot>', () => {
   test('holds the existing terminal while mounted, and gives it back on unmount', () => {
     const entry = makeEntry('s1');
     act(() => root.render(<TerminalSlot id="s1" className="tile-terminal" />));
-    const host = container.querySelector('.tile-terminal')!;
+    const host = first(container, '.tile-terminal');
     expect(entry.element.parentNode).toBe(host);
     expect(host.outerHTML).toBe('<div class="tile-terminal"><div class="terminal-container"><div class="xterm"><div class="xterm-screen"></div></div></div></div>');
     act(() => root.unmount());
@@ -204,13 +205,13 @@ describe('<TerminalSlot>', () => {
     }
     for (let i = 0; i < 50; i++) {
       act(() => root.render(<Layout side={i % 2} />));
-      const place = container.querySelector(i % 2 ? '.right' : '.left')!;
+      const place = first(container, i % 2 ? '.right' : '.left');
       expect(element.parentNode?.parentNode).toBe(place);
       expect(document.querySelectorAll('.terminal-container').length).toBe(1);
     }
     runFrames();
-    expect(open.get('s1')!.terminal).toBe(terminal);
-    expect(open.get('s1')!.element).toBe(element);
+    expect(must(open.get('s1')).terminal).toBe(terminal);
+    expect(must(open.get('s1')).element).toBe(element);
     expect(fits.length).toBe(50);
     act(() => root.unmount());
     expect(element.parentNode).toBe(terminalsEl);
@@ -242,7 +243,7 @@ describe('<TerminalSlot>', () => {
     runFrames();
     fits = [];
     act(() => root.render(<TerminalSlot id="s1" hidden />));
-    const host = container.firstChild as HTMLElement;
+    const host = instance(container.firstChild, HTMLElement);
     expect(host.hidden).toBe(true);
     expect(entry.element.parentNode).toBe(host);
     runFrames();
@@ -348,7 +349,7 @@ describe('<TerminalSlot> for the views', () => {
     const one = makeEntry('s1');
     const two = makeEntry('s2');
     act(() => root.render(<StrictMode><TerminalSlot id="s1" claim={0} fit={false} className="tile-pane-body" /></StrictMode>));
-    const host = container.firstChild as HTMLElement;
+    const host = instance(container.firstChild, HTMLElement);
     expect(host.className).toBe('tile-pane-body');
     expect(one.element.parentNode).toBe(terminalsEl);
     act(() => root.render(<StrictMode><TerminalSlot id="s1" claim={1} fit={false} className="tile-pane-body" /></StrictMode>));
@@ -367,8 +368,8 @@ describe('<TerminalSlot> for the views', () => {
     const card = document.createElement('div');
     document.body.appendChild(card);
     act(() => root.render(<TerminalSlot id="s1" claim={1} fit={false}><span className="stopped">Stopped</span></TerminalSlot>));
-    const host = container.firstChild as HTMLElement;
-    expect([...host.childNodes].map(n => (n as HTMLElement).className)).toEqual(['stopped', 'terminal-container']);
+    const host = instance(container.firstChild, HTMLElement);
+    expect([...host.children].map(n => n.className)).toEqual(['stopped', 'terminal-container']);
     terminalRegistry.adopt('s1', card, { fit: false });
     act(() => root.render(<TerminalSlot id="s1" claim={1} fit={false} />));
     expect(entry.element.parentNode).toBe(card);

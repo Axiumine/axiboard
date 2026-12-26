@@ -7,6 +7,8 @@
 // and writes the goldens; the React twin (src/renderer/views/session-config-form/
 // session-config-form.golden.test.tsx) runs the same steps and must match them.
 
+import { fieldOf, saidBy } from '../../../src/common/unknown-values';
+
 export interface MountArgs {
   runtime: string;
   defaults?: Record<string, unknown>;
@@ -55,7 +57,7 @@ export interface FormHandle {
 }
 
 const attempt = (fn: () => unknown): unknown => {
-  try { return fn(); } catch (error) { return { threw: (error as Error).message }; }
+  try { return fn(); } catch (error) { return { threw: fieldOf(error, 'message') }; }
 };
 
 /** Collects what a scenario records: the same shape on the legacy form and on the React twin. */
@@ -68,14 +70,17 @@ export class FormRecorder {
   /** The onChange of the form that will be mounted next. */
   nextOnChange(): (saved: unknown) => void {
     const form = this.handles.length + 1;
-    return saved => { this.changes.push({ form, saved: JSON.parse(JSON.stringify(saved)) }); };
+    return saved => {
+      const copy: unknown = JSON.parse(JSON.stringify(saved));
+      this.changes.push({ form, saved: copy });
+    };
   }
 
   /** Add the outcome of a mount: the handle, or what mount threw. */
   mounted(run: () => FormHandle): void {
     try { this.handles.push(run()); } catch (error) {
       this.handles.push(null);
-      this.mountErrors.push((error as Error).message);
+      this.mountErrors.push(saidBy(error));
     }
   }
 

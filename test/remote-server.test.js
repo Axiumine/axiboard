@@ -7,7 +7,7 @@ const net = require('node:net');
 const nacl = require('tweetnacl');
 const WebSocket = require('ws');
 
-const { createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protocol'));
+const { MAX_MESSAGE_LENGTH, createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protocol'));
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, reachableAddresses, pairingLink, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
@@ -16,7 +16,7 @@ const protocol = createRemoteProtocol(nacl);
 const quietLog = { info() {}, warn() {}, error() {} };
 
 /** A running server with in-memory settings and a few fake handlers. */
-async function setup(handlers = {}, { localMethods = {}, onClientClosed } = {}) {
+async function setup(handlers = {}, { localMethods = {}, onClientClosed, log = quietLog } = {}) {
   const settings = new Map();
   const auth = createRemoteAuth({
     nacl,
@@ -26,7 +26,7 @@ async function setup(handlers = {}, { localMethods = {}, onClientClosed } = {}) 
   const registry = new Map(Object.entries(handlers).map(([channel, fn]) => [channel, { kind: 'handle', fn: (_e, ...args) => fn(...args) }]));
   const api = createRemoteApi({ getHandler: (channel) => registry.get(channel) || null, localMethods });
   const statuses = [];
-  const server = createRemoteServer({ protocol, auth, api, log: quietLog, appVersion: '9.9.9', desktopName: 'Test Mac', onStatus: (s) => statuses.push(s), onClientClosed });
+  const server = createRemoteServer({ protocol, auth, api, log, appVersion: '9.9.9', desktopName: 'Test Mac', onStatus: (s) => statuses.push(s), onClientClosed });
   const status = await server.start(0);
   return { server, auth, port: status.port, statuses };
 }
@@ -164,6 +164,38 @@ test('phones receive their events, with projects-changed at most once a second',
   }
 });
 
+test("a CLI's raw notice reaches the phones without its words", async () => {
+  const { server, auth, port } = await setup();
+  try {
+    const device = nacl.box.keyPair();
+    auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
+    const phone = await connectPhone(port, { device, desktopPublicKey: auth.identity().publicKey });
+    server.eventSink('terminal-notification', ['s1', 'Use the token sk-secret?', 'attention']);
+    server.eventSink('session-alert', [{ sessionId: 's1', body: 'Use the token ***?' }]);
+    await wait(100);
+    assert.deepEqual(phone.events, [['terminal-notification', 's1', '', 'attention'], ['session-alert', { sessionId: 's1', body: 'Use the token ***?' }]]);
+    phone.ws.close();
+  } finally {
+    await server.stop();
+  }
+});
+
+test('the open questions reach the phones without those for the computer alone', async () => {
+  const { server, auth, port } = await setup();
+  try {
+    const device = nacl.box.keyPair();
+    auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
+    const phone = await connectPhone(port, { device, desktopPublicKey: auth.identity().publicKey });
+    server.eventSink('confirmations-changed', [[{ id: 'a' }, { id: 'b', where: 'computer' }]]);
+    server.eventSink('confirmations-changed', ['no list']);
+    await wait(100);
+    assert.deepEqual(phone.events, [['confirmations-changed', [{ id: 'a' }]], ['confirmations-changed', []]]);
+    phone.ws.close();
+  } finally {
+    await server.stop();
+  }
+});
+
 test('revoking a device or turning the server off disconnects at once', async () => {
   const { server, auth, port, statuses } = await setup();
   const desktopPublicKey = auth.identity().publicKey;
@@ -242,6 +274,25 @@ test('a local method gets the calling phone, can push to it, and hears when it l
     phone.ws.close();
     await wait(50);
     assert.deepEqual(closed, ['Phone']);
+  } finally {
+    await server.stop();
+  }
+});
+
+test('an answer too large to send is an error of its call: the phone stays connected', async () => {
+  const warnings = [];
+  const { server, auth, port } = await setup(
+    { 'get-projects': () => 'a'.repeat(MAX_MESSAGE_LENGTH), 'get-session-states': () => [] },
+    { log: { ...quietLog, warn: (line) => warnings.push(line) } },
+  );
+  try {
+    const device = nacl.box.keyPair();
+    auth.completePairing(auth.startPairing().code, device.publicKey, 'Phone');
+    const phone = await connectPhone(port, { device, desktopPublicKey: auth.identity().publicKey });
+    const outcome = await Promise.race([call(phone, 'get-projects'), closed(phone)]);
+    assert.deepEqual(outcome, { id: 1, error: 'The message is too large to send (64 MB)' });
+    assert.deepEqual(warnings, ['[remote] "Phone": no answer to get-projects: The message is too large to send (64 MB)']);
+    assert.deepEqual((await call(phone, 'get-session-states')).result, []);
   } finally {
     await server.stop();
   }

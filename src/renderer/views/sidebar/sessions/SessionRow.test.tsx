@@ -21,6 +21,9 @@ vi.mock('./menu', () => menu);
 
 import { SessionRow } from './SessionRow';
 import { SidebarUi } from './ui-state';
+import { setSessionContext } from '../../../state/session-context';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 /** The row as the tree draws it: again when the state of the list changes. */
 function Harness({ row, bound, ui, generation = 1 }: Readonly<{ row: SessionRowData; bound: SidebarSession | undefined; ui: SidebarUi; generation?: number }>) {
@@ -47,12 +50,21 @@ beforeEach(() => {
   fakeEnv.reset();
   actions.folderOfSession.mockReset();
   menu.sessionMoreMenuItems.mockReset();
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
   ui = new SidebarUi();
   session = sessionData('a', { summary: 'Original summary', aiTitle: 'AI title' });
 });
 
 describe('what a row shows', () => {
+  test('the context of its session, beside the time, and nothing while it is not known', () => {
+    const { container } = draw();
+    expect(container.querySelector('.context-meter')).toBeNull();
+    act(() => setSessionContext('a', { tokens: 142_000, window: null }));
+    expect(screen.getByRole('img', { name: 'Context: 142k tokens' }).parentElement?.className).toBe('session-meta');
+    act(() => setSessionContext('a', null));
+    expect(container.querySelector('.context-meter')).toBeNull();
+  });
+
   test('a plain row has its classes, ids, summary, time and the usual buttons', () => {
     const { container } = draw(rowData('a', { className: 'session-item has-running-pty', active: true, timeText: '3h ago · 4 msgs' }));
     const row = root(container);
@@ -78,7 +90,7 @@ describe('what a row shows', () => {
 
   test('a pinned, running session with its owner, folder, memory and chips', () => {
     const { container } = draw(rowData('a', {
-      starred: true, pinTitle: 'Unstar session', pinColor: '#f5be3c', dotRunning: true, leaveOut: true, dismissible: true, stopTitle: 'Dismiss session',
+      starred: true, pinTitle: 'Unpin session', pinColor: '#f5be3c', dotRunning: true, leaveOut: true, dismissible: true, stopTitle: 'Dismiss session',
       owner: { name: 'Demo' }, folder: { text: 'work/demo', title: '/work/demo' }, ram: { props: { className: 'session-ram has-ram' }, text: '1.2 GB' },
       scheduleChipHtml: '<i class="sched">S</i>', launchChipHtml: '<i class="launch">L</i>',
     }));
@@ -140,24 +152,24 @@ describe('the buttons', () => {
 
   test('pin, archive, stop and leave out act on the session, and do not open it', () => {
     const { container } = draw(rowData('a', { leaveOut: true }));
-    fireEvent.click(container.querySelector('.session-pin') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-pin')));
     expect(actions.toggleSessionStar).toHaveBeenCalledWith(session);
-    fireEvent.click(container.querySelector('.session-archive-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-archive-btn')));
     expect(actions.toggleArchive).toHaveBeenCalledWith(session);
-    fireEvent.click(container.querySelector('.session-stop-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-stop-btn')));
     expect(actions.stopOrDismiss).toHaveBeenCalledWith('a');
-    fireEvent.click(container.querySelector('.session-exclude-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-exclude-btn')));
     expect(fakeEnv.leaveOutOfSearch).toHaveBeenCalledWith({ sessionId: 'a' });
     expect(fakeEnv.selectSession).not.toHaveBeenCalled();
   });
 
   test('the unread button marks a read session as unread, and a session with a reply as read', () => {
     const { container } = draw();
-    fireEvent.click(container.querySelector('.session-unread-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-unread-btn')));
     expect(fakeEnv.markUnread).toHaveBeenCalledWith('a');
     expect(fakeEnv.clearUnread).not.toHaveBeenCalled();
     fakeEnv.responseReadySessions.add('a');
-    fireEvent.click(container.querySelector('.session-unread-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-unread-btn')));
     expect(fakeEnv.clearUnread).toHaveBeenCalledWith('a');
     expect(fakeEnv.refreshSidebar).toHaveBeenCalledTimes(2);
     expect(fakeEnv.selectSession).not.toHaveBeenCalled();
@@ -165,11 +177,11 @@ describe('the buttons', () => {
 
   test('fork starts from the folder that holds the session, and does nothing without one', () => {
     const { container } = draw();
-    fireEvent.click(container.querySelector('.session-fork-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-fork-btn')));
     expect(fakeEnv.forkSession).not.toHaveBeenCalled();
     const folder = { projectPath: '/work/demo', sessions: [session] };
     actions.folderOfSession.mockReturnValue(folder);
-    fireEvent.click(container.querySelector('.session-fork-btn') as Element);
+    fireEvent.click(unchecked<Element>(container.querySelector('.session-fork-btn')));
     expect(actions.folderOfSession).toHaveBeenCalledWith('a');
     expect(fakeEnv.forkSession).toHaveBeenCalledWith(session, folder);
   });
@@ -179,9 +191,9 @@ describe('the buttons', () => {
     menu.sessionMoreMenuItems.mockReturnValue(items);
     const { container } = draw();
     const more = container.querySelector('.session-more-btn');
-    fireEvent.click(more as Element);
+    fireEvent.click(unchecked<Element>(more));
     expect(menu.sessionMoreMenuItems).toHaveBeenCalledTimes(1);
-    const [forSession, target] = menu.sessionMoreMenuItems.mock.calls.at(0) as [SidebarSession, { anchor: Element; rename(): void }];
+    const [forSession, target] = unchecked<[SidebarSession, { anchor: Element; rename(): void }]>(callsOf(menu.sessionMoreMenuItems).at(0));
     expect(forSession).toBe(session);
     expect(target.anchor).toBe(more);
     expect(fakeEnv.showContextMenu).toHaveBeenCalledWith(items, { anchor: more });
@@ -193,7 +205,7 @@ describe('the buttons', () => {
 describe('a rename', () => {
   function startRename(row = rowData('a')) {
     const view = draw(row);
-    fireEvent.doubleClick(view.container.querySelector('.session-summary') as Element);
+    fireEvent.doubleClick(unchecked<Element>(view.container.querySelector('.session-summary')));
     const input = view.container.querySelector<HTMLInputElement>('input.session-rename-input');
     if (!input) throw new Error('no rename input');
     return { ...view, input };

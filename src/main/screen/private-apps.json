@@ -1,0 +1,22 @@
+{
+  "brands": [
+    "1password", "onepassword", "bitwarden", "buttercup", "dashlane", "enpass", "keepass", "keeperpassword", "keychainaccess", "kwalletmanager", "lastpass", "macpass",
+    "nordpass", "padloc", "passbolt", "passwordsafe", "protonpass", "psono", "qtpass", "roboform", "seahorse", "securityagent", "stickypassword", "zohovault"
+  ],
+  "words": ["authy", "keeper", "passwords", "secrets", "strongbox"],
+  "browsers": ["arc", "brave", "chrome", "chromium", "edge", "firefox", "librewolf", "opera", "safari", "vivaldi", "zen"],
+  "inBrowser": [
+    "adgangskodeadministrator", "administradordecontraseñas", "gerenciadordesenhas", "gestionnairedemotsdepasse", "gestordecontrasenyes",
+    "gestordecontraseñas", "gestordepalavraspasse", "gestoredellepassword", "googleменаџерулозинки", "jelszókezelő", "keepersecurity",
+    "kidhibitichamanenosiri", "lösenordshantering", "managerdeparole", "menedżerhaseł", "paroolihaldur", "paroļupārvaldnieks", "passordlagring",
+    "passwordmanager", "passwortmanager", "pengelolasandi", "penguruskatalaluan", "salasanojenylläpito", "slaptažodžiųtvarkytuvė", "správcahesiel",
+    "správcehesel", "trìnhquảnlýmậtkhẩu", "upraviteljgesel", "upraviteljzaporki", "wachtwoordmanager", "wagwoordbestuurder", "şifreyöneticisi",
+    "διαχείρισηκωδικώνπρόσβασης", "менаџерлозинки", "менеджерпаролей", "менеджерпаролів", "мениджърнапаролите", "מנהלהסיסמאות", "مديركلماتالمرور",
+    "مدیرگذرواژه", "پاسورڈمینیجر", "पसवरडवयवसथपक", "পসওয়রডমযনজর", "પસવરડમનજર", "கடவசசலநரவக", "పసవరడమనజర", "ಪಸವರಡನರವಹಕ", "പസവഡമനജർ",
+    "เครองมอจดการรหสผาน", "የይለፍቃልአስተዳዳሪ", "パスワードマネージャー", "密码管理工具", "密碼管理工具", "비밀번호관리자"
+  ],
+  "pages": [
+    "passwords", "loginspasswords", "contraseñas", "hasła", "lösenord", "motsdepasse", "palavraspasse", "parolalar", "password", "passwörter", "senhas", "wachtwoorden",
+    "пароли", "パスワード", "密码", "密碼", "비밀번호"
+  ]
+}

@@ -23,15 +23,19 @@ registerHooks({
   },
 });
 
+/** @typedef {import('node:test').TestContext} TestContext */
+/** @typedef {{ stdout?: string, stderr?: string, status?: number }} Canned what a stub prints, and how it ends */
+/** @typedef {{ cwd?: string, env?: NodeJS.ProcessEnv, input?: string }} RunOptions */
+
 /** The module of scripts/<name>. */
 // eslint-disable-next-line no-unsanitized/method -- the path of this repository's own script
-const loadScript = (name) => import(pathToFileURL(path.join(REPO, 'scripts', name)).href);
+const loadScript = (/** @type {string} */ name) => import(pathToFileURL(path.join(REPO, 'scripts', name)).href);
 
 /**
  * A new folder, removed when the test ends. Its real path: on macOS the temporary folder is behind a link
  * (/var is /private/var), and a script finds itself, and the files it is given, by their real paths.
  */
-function tempDir(t, prefix = 'gate-') {
+function tempDir(/** @type {TestContext} */ t, prefix = 'gate-') {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -40,31 +44,34 @@ function tempDir(t, prefix = 'gate-') {
 }
 
 /** Writes `text` to `rel` under `root`, folders included. */
-function put(root, rel, text, mode = 0o644) {
+function put(/** @type {string} */ root, /** @type {string} */ rel, /** @type {string} */ text, mode = 0o644) {
   const file = path.join(root, rel);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text, { mode });
   return file;
 }
 
-const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = (/** @type {string} */ root, /** @type {string} */ rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 /** An `io` that keeps what a script prints. */
 function collect() {
+  /** @type {string[]} */
   const out = [];
+  /** @type {string[]} */
   const err = [];
   return {
     out,
     err,
     io: {
-      out: (line) => out.push(line),
-      err: (line) => err.push(line),
+      out: (/** @type {string} */ line) => out.push(line),
+      err: (/** @type {string} */ line) => err.push(line),
     },
   };
 }
 
 /** An `io` whose `out` throws `value`, which is not an Error: what a script does when something else throws. */
-function collectThrowing(value) {
+function collectThrowing(/** @type {unknown} */ value) {
+  /** @type {string[]} */
   const err = [];
   return {
     err,
@@ -72,7 +79,7 @@ function collectThrowing(value) {
       out: () => {
         throw value;
       },
-      err: (line) => err.push(line),
+      err: (/** @type {string} */ line) => err.push(line),
     },
   };
 }
@@ -81,7 +88,7 @@ function collectThrowing(value) {
  * An executable that prints canned output and exits with a canned status, whatever it is given:
  * `<file>.out` is its stdout and `<file>.err` its stderr.
  */
-function cannedTool(root, rel, { stdout = '', stderr = '', status = 0 } = {}) {
+function cannedTool(/** @type {string} */ root, /** @type {string} */ rel, /** @type {Canned} */ { stdout = '', stderr = '', status = 0 } = {}) {
   const file = put(root, rel, `#!/bin/sh\ncat "$0.out"\ncat "$0.err" >&2\nexit ${String(status)}\n`, 0o755);
   fs.writeFileSync(`${file}.out`, stdout);
   fs.writeFileSync(`${file}.err`, stderr);
@@ -92,7 +99,7 @@ function cannedTool(root, rel, { stdout = '', stderr = '', status = 0 } = {}) {
  * An executable called as `<tool> -p <project> ...` that prints, per project, the canned output of `byProject`
  * (`{ stdout, stderr }`) and keeps its arguments in `<file>.d/<key>.args`; `key` is the project with `/` as `_`.
  */
-function perProjectTool(root, rel, byProject) {
+function perProjectTool(/** @type {string} */ root, /** @type {string} */ rel, /** @type {Record<string, Canned>} */ byProject) {
   const file = put(
     root,
     rel,
@@ -117,7 +124,7 @@ function perProjectTool(root, rel, byProject) {
 }
 
 /** The `tsc` the strict-types gate runs as `node <tsc> -p <project> ...`: canned output and status per project. */
-function tscStub(root, byProject) {
+function tscStub(/** @type {string} */ root, /** @type {Record<string, Canned>} */ byProject) {
   const file = put(
     root,
     'node_modules/typescript/bin/tsc',
@@ -143,16 +150,16 @@ function tscStub(root, byProject) {
 }
 
 /** The arguments a stub of perProjectTool or tscStub got for `project`, the folder it ran in first. */
-const argsOf = (file, project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.args`).trim().split('\n');
+const argsOf = (/** @type {string} */ file, /** @type {string} */ project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.args`).trim().split('\n');
 
 /** The NODE_OPTIONS a stub of perProjectTool ran `project` with. */
-const nodeOptionsOf = (file, project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.env`);
+const nodeOptionsOf = (/** @type {string} */ file, /** @type {string} */ project) => read(`${file}.d`, `${project.replaceAll('/', '_')}.env`);
 
 /**
  * Git as a test needs it: none of the GIT_* variables a hook sets reach it, it does not look for a repository above
  * the temp folder, and it reads no global or system configuration. Restored when the test ends.
  */
-function isolateGit(t) {
+function isolateGit(/** @type {TestContext} */ t) {
   const saved = { ...process.env };
   for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name];
   Object.assign(process.env, {
@@ -170,7 +177,7 @@ function isolateGit(t) {
  * Runs node as `npm run` does (Node alone strips types, no tsx): `args` are its arguments; `cwd` is where it starts;
  * `env` adds to the environment. Returns spawnSync's result, output as text.
  */
-function node(args, { cwd = REPO, env = {}, input } = {}) {
+function node(/** @type {string[]} */ args, /** @type {RunOptions} */ { cwd = REPO, env = {}, input } = {}) {
   const options = (process.env.NODE_OPTIONS ?? '').split(/\s+/).filter((option) => option !== '' && !option.startsWith('--import'));
   const base = { ...process.env, ...env };
   if (options.length > 0) base.NODE_OPTIONS = options.join(' ');
@@ -179,7 +186,7 @@ function node(args, { cwd = REPO, env = {}, input } = {}) {
 }
 
 /** Runs `node scripts/<name> ...args`; `from` is the root whose scripts/ holds the script. */
-function cli(name, args, { cwd = REPO, env = {}, input, from = REPO } = {}) {
+function cli(/** @type {string} */ name, /** @type {string[]} */ args, /** @type {RunOptions & { from?: string }} */ { cwd = REPO, env = {}, input, from = REPO } = {}) {
   return node([path.join(from, 'scripts', name), ...args], { cwd, env, input });
 }
 
@@ -188,7 +195,7 @@ function cli(name, args, { cwd = REPO, env = {}, input, from = REPO } = {}) {
  * two restore the same PATH). Each stub logs its arguments, a line per call, to `<dir>/<name>.log`, and fails,
  * printing what it was given with no line break, when `<dir>/failing` holds its arguments as a line.
  */
-function pathStubs(t, names) {
+function pathStubs(/** @type {TestContext} */ t, /** @type {string[]} */ names) {
   const dir = tempDir(t, 'gate-bin-');
   for (const name of names) {
     const body = [
@@ -212,17 +219,17 @@ function pathStubs(t, names) {
 }
 
 /** The calls a stub of pathStubs got: one string of arguments each. */
-const callsOf = (dir, name) => (fs.existsSync(path.join(dir, `${name}.log`)) ? read(dir, `${name}.log`).trimEnd().split('\n') : []);
+const callsOf = (/** @type {string} */ dir, /** @type {string} */ name) => (fs.existsSync(path.join(dir, `${name}.log`)) ? read(dir, `${name}.log`).trimEnd().split('\n') : []);
 
 /** A new root whose scripts/ holds copies of `names` (paths under scripts/): a script finds its own root there. */
-function copyScripts(t, names) {
+function copyScripts(/** @type {TestContext} */ t, /** @type {string[]} */ names) {
   const root = tempDir(t, 'gate-copy-');
   for (const name of names) put(root, path.join('scripts', name), fs.readFileSync(path.join(REPO, 'scripts', name), 'utf8'));
   return root;
 }
 
 /** Runs git in `cwd`; returns its stdout. */
-function git(cwd, ...args) {
+function git(/** @type {string} */ cwd, /** @type {string[]} */ ...args) {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook of this repository
   const done = spawnSync('git', args, { cwd, encoding: 'utf8' });
   if (done.status !== 0) throw new Error(`git ${args.join(' ')}: ${done.stderr}`);
@@ -230,7 +237,7 @@ function git(cwd, ...args) {
 }
 
 /** Makes `root` a git repository with an identity of its own and no commit signing. */
-function initRepo(root) {
+function initRepo(/** @type {string} */ root) {
   git(root, 'init', '-q');
   git(root, 'config', 'user.name', 'Gate Test');
   git(root, 'config', 'user.email', 'gate@example.invalid');

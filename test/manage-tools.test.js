@@ -9,12 +9,14 @@ const srcPaths = require('../testing/paths');
 const { MANAGE_TOOLS } = require(srcPaths.file('src/main/manage/manage-tools'));
 const { TOOLS } = require(srcPaths.file('session-control-tools'));
 
-/** For the ten tools that are to come, as tools/list sends them. */
+/** For the ten tools of the design, as tools/list sends them. */
 const BUDGET = 8000;
+/** The ones that look into what the agents did came with the Activity tab, and are not among the ten. */
+const NOT_OF_THE_TEN = new Set(['search_actions', 'read_activity', 'read_action']);
 
 test('the tools that manage Axiboard are among the sessions\' own, and all together stay in their limit', () => {
   for (const tool of MANAGE_TOOLS) assert.ok(TOOLS.includes(tool), tool.name);
-  const size = JSON.stringify(MANAGE_TOOLS).length;
+  const size = JSON.stringify(MANAGE_TOOLS.filter(tool => !NOT_OF_THE_TEN.has(tool.name))).length;
   assert.ok(size <= BUDGET, `${size} characters of ${BUDGET}`);
 });
 

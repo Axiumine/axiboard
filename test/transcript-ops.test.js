@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { runTranscriptRequest } = require(srcPaths.file('transcript-ops'));
-const { conversationBefore, conversationTail } = require(srcPaths.file('transcript-reader'));
+const { MAX_ANSWER_BYTES, conversationBefore, conversationTail } = require(srcPaths.file('transcript-reader'));
 const { lastAssistantMessage } = require(srcPaths.file('session-preview'));
 
 const says = (type, text, extra = {}) => ({ type, message: { role: type, content: [{ type: 'text', text }] }, ...extra });
@@ -53,6 +53,36 @@ test('the entries after a cursor and the cursor for the next read are what readi
   assert.deepEqual(next.entries, [says('user', 'later')]);
   assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: 10 ** 9 }), { entries: wholeFile(file), cursor: fs.statSync(file).size, reset: true });
   assert.deepEqual((await run(claudeLike, { op: 'since', row })).entries, wholeFile(file), 'no cursor is the start');
+});
+
+test('more than an answer may hold since the cursor: the end of the conversation comes in its place, to start over from', async (t) => {
+  const large = 3 * 1024 * 1024;
+  const file = fixture(t, [says('user', 'first'), ...conversation(4, { result: large })]);
+  const row = { runtime: 'claude', file };
+  const size = fs.statSync(file).size;
+  const read = await run(claudeLike, { op: 'since', row, cursor: 0 });
+  assert.equal(read.reset, true);
+  assert.equal(read.cursor, size, 'the next read goes on from the end');
+  assert.ok(Buffer.byteLength(JSON.stringify(read)) <= MAX_ANSWER_BYTES + 200, 'no more than an answer');
+  assert.deepEqual(read.entries.at(-1), says('assistant', 'answer 3'));
+  assert.deepEqual(read, { ...conversationTail(wholeFile(file), 500), cursor: size, reset: true });
+  assert.ok(read.earlier > 0 && read.before > 0, 'what is left out can be asked for');
+  // What was written since the last read still comes alone.
+  fs.appendFileSync(file, `${JSON.stringify(says('user', 'later'))}\n`);
+  assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: read.cursor }), { entries: [says('user', 'later')], cursor: fs.statSync(file).size, reset: false });
+});
+
+test('a read that names the size of its answer holds no more than that, whichever part of the conversation it is', async (t) => {
+  const file = fixture(t, conversation(8, { result: 1000 }));
+  const row = { runtime: 'claude', file };
+  const all = wholeFile(file);
+  const maxBytes = 3000;
+  const tail = await run(claudeLike, { op: 'tail', row, count: 500, maxBytes });
+  assert.deepEqual(tail, { ...conversationTail(all, 500, maxBytes), cursor: fs.statSync(file).size });
+  assert.ok(tail.before > 0, 'the conversation is larger than the answer');
+  assert.deepEqual(await run(claudeLike, { op: 'before', row, before: tail.before, count: 100, maxBytes }), conversationBefore(all, tail.before, 100, maxBytes));
+  assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: 0, maxBytes }), { ...tail, reset: true });
+  assert.equal((await run(claudeLike, { op: 'since', row, cursor: 0 })).reset, false, 'without one, all of it still fits');
 });
 
 test('the tail, and the pages before it, are what the whole conversation gives', async (t) => {
@@ -151,4 +181,26 @@ test('a read nobody knows is refused, and the CLI is the one of the session\'s r
   const file = fixture(t, conversation(1));
   await runTranscriptRequest({ op: 'since', row: { runtime: 'codex', file }, cursor: 0 }, (runtime) => { asked.push(runtime); return claudeLike; });
   assert.deepEqual(asked, ['codex']);
+});
+
+test('the question the agent waits on is read with when the session was opened and the last stamp', async (t) => {
+  const asks = { type: 'assistant', timestamp: new Date(10_000).toISOString(), message: { content: [{ type: 'tool_use', id: 'q1', name: 'AskUserQuestion', input: { questions: [{ question: 'Which?', options: [] }] } }] } };
+  const row = { file: fixture(t, [asks]) };
+  const read = await run(claudeLike, { op: 'openQuestion', row, since: 5000 });
+  assert.equal(read.question.callId, 'q1');
+  assert.deepEqual(await run(claudeLike, { op: 'openQuestion', row, since: 5000, stamp: read.stamp }), { stamp: read.stamp });
+  assert.equal((await run(claudeLike, { op: 'openQuestion', row, since: 20_000 })).question, null);
+});
+
+test('one action is read again from the transcript it is in, as the CLI of its session wrote it', async (t) => {
+  const file = fixture(t, [toolCall('t7'), toolResult('t7', 5), { type: 'event_msg', payload: { item: { id: 'i1', command: 'ls', aggregated_output: 'a b' } } }]);
+  const action = (row, callId) => run(claudeLike, { op: 'action', row, action: { path: file, callId } });
+  assert.deepEqual(await action({ runtime: 'claude', file }, 't7'), { input: '{}', output: 'ooooo' });
+  assert.deepEqual(await action({ file }, 't7'), { input: '{}', output: 'ooooo' }, 'a row with no CLI is a Claude Code one');
+  assert.deepEqual(await action({ runtime: 'codex', file }, 'i1'), { input: 'ls', output: 'a b' });
+  assert.deepEqual(await action({ runtime: 'claude', file }, 'i1'), { input: null, output: null });
+});
+
+test('a read of an action that names no tool call is refused', async () => {
+  await assert.rejects(async () => run(claudeLike, { op: 'action', row: {} }), /No tool call to read/);
 });

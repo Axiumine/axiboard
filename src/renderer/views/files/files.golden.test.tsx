@@ -13,16 +13,15 @@ process.env.TZ = 'UTC';
 import { describe, expect, test, vi } from 'vitest';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { FILES_SCENARIOS, NOTE_SCENARIOS, NOW, PAGE_NAMES, PAGE_STUBS, pageHtml, playScenario } from '../../../../testing/golden/r13b/files.fixtures';
 import type { Env, Scenario } from '../../../../testing/golden/r13b/files.fixtures';
+import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
 // R23e: page.ts imports the modules it reads; the worlds stub them on window, so the page here reads window.
 vi.mock('./page', async () => await import('../../../../testing/golden/r13b/files-page-window'));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r13b/__goldens__');
 const skip = !!golden.missingDeps();
 
@@ -44,7 +43,7 @@ function twins(prefix: string, scenarios: Record<string, () => Scenario>, roots:
         const names = await import('../../../../testing/page-names/views/files/install');
         names.installFiles();
         names.installNotePanel();
-        const steps = await playScenario(env as Env, scenario, value => golden.cloneArg(value), roots);
+        const steps = await playScenario(unchecked<Env>(env), scenario, value => golden.cloneArg(value), roots);
         golden.matchGolden(`${prefix}-${name}`, { steps }, { dir: GOLDENS });
         expect(true).toBe(true);
         await env.unmount();

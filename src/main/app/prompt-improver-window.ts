@@ -10,18 +10,19 @@
 import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
+import type { ImproverWindow } from '../prompt-improver-windows';
 
 interface PromptImproverWindows {
   open(state: unknown): unknown;
   take(token: unknown): unknown;
-  apply(request: unknown): Promise<{ ok?: boolean }>;
+  apply(request: unknown): Promise<{ ok?: boolean; error?: string }>;
   applied(id: unknown, result: unknown): void;
 }
 
 export interface PromptImproverWindowMade {
   createPromptImproverWindows(deps: {
     openWindow(request: { token: string; title?: string }): BrowserWindow;
-    bringForward(win: BrowserWindow): void;
+    bringForward(win: ImproverWindow): void;
     mainWindow(sessionId: string): BrowserWindow | null;
   }): PromptImproverWindows;
   bringForward(win: BrowserWindow): void;

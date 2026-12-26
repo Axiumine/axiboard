@@ -3,6 +3,7 @@
 // list-env.ts: what the project list reads of the page: the session row components, the environment (the page's own, or the one a
 // test gives) and the stand-ins of a test for the functions the list's sections call by name.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 type Env = typeof import('./list-env');
 const load = async (): Promise<Env> => {
@@ -18,7 +19,7 @@ describe('the session row components', () => {
   test('cannot be read before the page installs them, and are the ones it gave after', async () => {
     const env = await load();
     expect(() => env.sessionRowViews()).toThrow(ReferenceError);
-    const views = { SessionRow: () => null, ArchivedSection: () => null } as never;
+    const views = partly({ SessionRow: () => null, ArchivedSection: () => null });
     env.setSessionRowViews(views);
     expect(env.sessionRowViews()).toBe(views);
   });
@@ -28,14 +29,14 @@ describe('the environment', () => {
   test('is the page\'s, read when used, and a page that has not installed the list has none', async () => {
     const env = await load();
     expect(() => env.E.searchMatchIds).toThrow('the project list is not installed');
-    env.setPageListEnv({ searchMatchIds: 'rows' } as never);
+    env.setPageListEnv(unchecked({ searchMatchIds: 'rows' }));
     expect(env.E.searchMatchIds).toBe('rows');
   });
 
   test('can be replaced for a test, and gives back the one it replaced', async () => {
     const env = await load();
-    env.setPageListEnv({ searchMatchIds: 'page' } as never);
-    const before = env.setListEnv({ searchMatchIds: 'test' } as never);
+    env.setPageListEnv(unchecked({ searchMatchIds: 'page' }));
+    const before = env.setListEnv(unchecked({ searchMatchIds: 'test' }));
     expect(env.E.searchMatchIds).toBe('test');
     expect(env.setListEnv(before)).toEqual({ searchMatchIds: 'test' });
     expect(env.E.searchMatchIds).toBe('page');

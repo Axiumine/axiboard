@@ -33,7 +33,7 @@
 import * as yaml from 'js-yaml';
 import * as pr from './pull-requests';
 import * as detail from './pull-request-detail';
-import { isBranchName } from './pull-request-edits';
+import { isBranchName } from './pull-request-edits'; import { fieldOf, fieldsIn, isList, isObject, present as must } from '../common/unknown-values';
 
 // --- Types ---
 
@@ -154,7 +154,7 @@ export function resetCaches() {
 function remember<V>(map: Map<string, V>, key: string, value: V, max: number) {
   map.delete(key);
   map.set(key, value);
-  while (map.size > max) map.delete(map.keys().next().value as string);
+  while (map.size > max) map.delete(must(map.keys().next().value, 'oldest entry'));
 }
 
 // --- Validation ---
@@ -198,7 +198,7 @@ export function parseHttp(stdout: unknown): HttpAnswer | null {
   const rest = text.slice(first[0].length);
   let head = rest;
   let body = '';
-  const blank: { index: number; 0: string } | null = /^\r?\n/.test(rest) ? { index: 0, 0: (rest.match(/^\r?\n/) as RegExpMatchArray)[0] } : /\r?\n\r?\n/.exec(rest);
+  const blank = /^\r?\n/.exec(rest) || /\r?\n\r?\n/.exec(rest);
   if (blank) {
     head = rest.slice(0, blank.index);
     body = rest.slice(blank.index + blank[0].length);
@@ -281,11 +281,11 @@ export async function restPages<T = Rec>(target: Target, basePath: string, listK
   const items: T[] = [];
   let total = 0;
   for (let page = 1; page <= max; page++) {
-    const answer = await restJson<T[] | Rec>(target, `${basePath}${basePath.includes('?') ? '&' : '?'}per_page=${MAX_PER_PAGE}&page=${page}`);
+    const answer = await restJson<T[] | Partial<Record<string, T[]>>>(target, `${basePath}${basePath.includes('?') ? '&' : '?'}per_page=${MAX_PER_PAGE}&page=${page}`);
     if (!answer.ok) return answer;
     const json = answer.json;
-    const list = ((Array.isArray(json) ? json : json && json[listKey as string]) || []) as T[];
-    total = Number.isFinite(json && (json as Rec).total_count) ? (json as { total_count: number }).total_count : items.length + list.length;
+    const list = (Array.isArray(json) ? json : json && json[String(listKey)]) || []; const count = fieldsIn(json).total_count;
+    total = typeof count === 'number' && Number.isFinite(count) ? count : items.length + list.length;
     items.push(...list);
     if (list.length < MAX_PER_PAGE || items.length >= total) break;
   }
@@ -516,7 +516,7 @@ export function normalizeJob(j: GhJob) {
     attempt: j.run_attempt || 1,
     runnerName: j.runner_name || '',
     runnerGroup: j.runner_group_name || '',
-    labels: Array.isArray(j.labels) ? j.labels : [],
+    labels: isList(j.labels) ? j.labels : [],
     workflow: j.workflow_name || '',
     branch: j.head_branch || '',
     sha: j.head_sha || '',
@@ -783,9 +783,10 @@ export async function jobLog(dir: string, { remote = null, jobId }: { remote?: s
 
 // --- Workflow files ---
 
+const isJobDef = (value: unknown): value is WorkflowJobDef => isObject(value);
 function needsOf(value: unknown): string[] {
   if (typeof value === 'string') return [value];
-  return Array.isArray(value) ? value.filter(v => typeof v === 'string') : [];
+  return isList(value) ? value.filter((v): v is string => typeof v === 'string') : [];
 }
 
 function scalar(value: unknown): string {
@@ -798,29 +799,28 @@ function scalar(value: unknown): string {
  * its jobs with their needs. A file YAML cannot read gives { error }.
  */
 export function parseWorkflow(text: unknown): ParsedWorkflow | { error: string } {
-  let doc: Rec;
+  let doc: unknown;
   try {
-    doc = yaml.load(String(text || ''), { json: true }) as Rec;
+    doc = yaml.load(String(text || ''), { json: true });
   } catch (err) {
-    const e = err as { reason?: unknown; message?: unknown };
-    return { error: `The workflow file is not valid YAML: ${String(e.reason || e.message || err).split('\n')[0]}` };
+    return { error: `The workflow file is not valid YAML: ${String(fieldOf(err, 'reason') || fieldOf(err, 'message') || err).split('\n')[0]}` };
   }
-  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return { error: 'The workflow file has no workflow in it.' };
+  if (!isObject(doc) || isList(doc)) return { error: 'The workflow file has no workflow in it.' };
   const on = doc.on === undefined ? doc.true : doc.on; // YAML 1.1 readers turn `on` into true
   let events: string[] = [];
-  let triggers: Rec = {};
+  let triggers: Record<string, unknown> = {};
   if (typeof on === 'string') events = [on];
-  else if (Array.isArray(on)) events = on.filter((e): e is string => typeof e === 'string');
-  else if (on && typeof on === 'object') { triggers = on as Rec; events = Object.keys(on); }
+  else if (isList(on)) events = on.filter((e): e is string => typeof e === 'string');
+  else if (isObject(on)) { triggers = on; events = Object.keys(on); }
   const dispatch = events.includes('workflow_dispatch')
-    ? AM.dispatchFields(triggers.workflow_dispatch && (triggers.workflow_dispatch as { inputs?: unknown }).inputs)
+    ? AM.dispatchFields(triggers.workflow_dispatch && fieldsIn(triggers.workflow_dispatch).inputs)
     : null;
-  const schedule = Array.isArray(triggers.schedule)
-    ? (triggers.schedule as ({ cron?: unknown; timezone?: unknown } | null)[]).filter((s): s is { cron: string; timezone?: unknown } => !!s && typeof s.cron === 'string').map(s => ({ cron: s.cron, timezone: scalar(s.timezone) }))
+  const schedule = isList(triggers.schedule)
+    ? triggers.schedule.filter((s): s is { cron: string; timezone?: unknown } => isObject(s) && typeof s.cron === 'string').map(s => ({ cron: s.cron, timezone: scalar(s.timezone) }))
     : [];
-  const jobsDoc = (doc.jobs && typeof doc.jobs === 'object' && !Array.isArray(doc.jobs) ? doc.jobs : {}) as Record<string, WorkflowJobDef | null | undefined>;
+  const jobsDoc: Record<string, unknown> = isObject(doc.jobs) && !isList(doc.jobs) ? doc.jobs : {};
   const jobs = Object.keys(jobsDoc).map((key) => {
-    const def: WorkflowJobDef = jobsDoc[key] && typeof jobsDoc[key] === 'object' ? jobsDoc[key] : {};
+    const def: WorkflowJobDef = isJobDef(jobsDoc[key]) ? jobsDoc[key] : {};
     return {
       key,
       name: scalar(def.name) || key,
@@ -836,7 +836,7 @@ export function parseWorkflow(text: unknown): ParsedWorkflow | { error: string }
 /** A workflow file at a commit (kept: it cannot change) or a branch (with its ETag), parsed. */
 async function workflowFileAt(target: Target, filePath: string, ref: string): Promise<{ ok: true; text: string; parsed: ParsedWorkflow; error?: undefined; code?: undefined } | (Failed & { text?: string })> {
   const key = `${target.host}/${target.owner}/${target.repo}/${filePath}@${ref}`;
-  if (isSha(ref) && files.has(key)) return { ok: true, ...(files.get(key) as { text: string; parsed: ParsedWorkflow }) };
+  const kept = isSha(ref) ? files.get(key) : undefined; if (kept) return { ok: true, ...kept };
   const answer = await restGet(target, `${repoPath(target)}/contents/${filePath}?ref=${encodeURIComponent(ref)}`, { accept: 'application/vnd.github.raw' });
   if (!answer.ok) return reword(answer, `There is no ${filePath} at ${isSha(ref) ? AM.shortSha(ref) : ref}.`);
   if (Buffer.byteLength(answer.body) > MAX_FILE_BYTES) return { error: 'The workflow file is larger than the app reads.', code: 'gh-failed' };

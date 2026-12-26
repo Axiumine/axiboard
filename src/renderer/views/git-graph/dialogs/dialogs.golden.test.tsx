@@ -13,6 +13,9 @@ import { afterEach, beforeEach, test } from 'vitest';
 import { GIT_GRAPH_DIALOGS_GLOBALS, GIT_GRAPH_DIALOGS_VALUES, installGitGraphDialogs } from '../../../../../testing/page-names/views/git-graph/dialogs/island';
 import { GOLDENS, SCENARIOS, golden, helperTable } from './dialogs.scenarios';
 import type { Ctx, Dialogs, Scenario, Step } from './dialogs.scenarios';
+import { answerWith, isPromise } from '../../../../../testing/git-graph/kit';
+import { fieldsIn, isList } from '../../../../common/unknown-values';
+import { gitGraphCheckoutAlwaysAccept } from './dialogs';
 
 // What git-graph-dialogs.js exported: its top-level functions and the two consts other files read.
 const LEGACY_GLOBALS = [
@@ -34,8 +37,7 @@ const LEGACY_GLOBALS = [
 /** The dialogs as the pages reach them: installGitGraphDialogs() publishes them on window under their old names. */
 function loadDialogs(): Dialogs {
   installGitGraphDialogs();
-  const page = window as unknown as Record<string, unknown>;
-  return Object.fromEntries(LEGACY_GLOBALS.map(name => [name, page[name]]));
+  return Object.fromEntries(LEGACY_GLOBALS.map((name): [string, unknown] => [name, Reflect.get(window, name)]));
 }
 
 let dialogs: Dialogs;
@@ -61,7 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const a of added.splice(0)) realRemove(a.type, a.listener, a.options);
   document.body.innerHTML = '';
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 const settle = async () => {
@@ -69,13 +71,15 @@ const settle = async () => {
   await new Promise(resolve => setTimeout(resolve, 0));
 };
 
+const isMap = (value: unknown): value is Map<unknown, unknown> => value instanceof Map;
+
 /** A value as the golden keeps it: undefined, functions and maps made visible. */
 function plain(value: unknown): unknown {
   if (value === undefined) return '(undefined)';
   if (typeof value === 'function') return '(function)';
-  if (value instanceof Map) return { map: [...value.entries()].map(([k, v]) => [plain(k), plain(v)]) };
-  if (Array.isArray(value)) return value.map(plain);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)]));
+  if (isMap(value)) return { map: [...value.entries()].map(([k, v]) => [plain(k), plain(v)]) };
+  if (isList(value)) return value.map(plain);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(fieldsIn(value)).map(([k, v]) => [k, plain(v)]));
   return value;
 }
 
@@ -85,22 +89,22 @@ const focus = () => {
   return el && el !== document.body ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : null;
 };
 const query = (selector: string) => {
-  const el = document.querySelector(selector);
+  const el = document.querySelector<HTMLElement>(selector);
   if (!el) throw new Error(`scenario: no ${selector}`);
-  return el as HTMLInputElement;
+  return el;
 };
 
 async function perform(step: Step, release: (() => void)[]) {
-  if ('type' in step) { const [selector, text] = step.type; query(selector).value = text; }
+  if ('type' in step) { const [selector, text] = step.type; Reflect.set(query(selector), 'value', text); }
   else if ('check' in step) {
     const [selector, checked] = step.check;
     const el = query(selector);
-    el.checked = checked;
+    Reflect.set(el, 'checked', checked);
     el.dispatchEvent(new window.Event('change', { bubbles: true }));
   } else if ('select' in step) {
     const [selector, value] = step.select;
     const el = query(selector);
-    el.value = value;
+    Reflect.set(el, 'value', value);
     el.dispatchEvent(new window.Event('change', { bubbles: true }));
   } else if ('click' in step) query(step.click).click();
   else if ('key' in step) {
@@ -117,25 +121,25 @@ async function run(scenario: Scenario) {
   const log: unknown[] = [];
   const release: (() => void)[] = [];
   let refreshes = 0;
-  Reflect.set(window, 'api', {
+  Object.assign(window, { api: {
     runGitGraphAction: async (projectId: string, folderPath: string, actionId: string, params: unknown) => {
       calls.push(plain({ projectId, folderPath, actionId, params }));
       counts[actionId] = (counts[actionId] || 0) + 1;
       const response = scenario.responses?.[actionId];
       if (response === undefined) return { ok: true };
-      const value = typeof response === 'function' ? (response as (p: unknown, n: number) => unknown)(params, counts[actionId]) : response;
-      if (value instanceof Promise) return value.then(v => new Promise(resolve => { release.push(() => resolve(v)); }));
+      const value = answerWith(response, [params, counts[actionId]]);
+      if (isPromise(value)) return value.then(v => new Promise(resolve => { release.push(() => resolve(v)); }));
       return value;
     },
-  });
+  } });
   const ctx: Ctx = {
     log,
     params: (more = {}) => ({ projectId: 'proj-1', folderPath: '/work/repo', refresh: () => { refreshes += 1; }, ...more }),
   };
-  (dialogs.gitGraphCheckoutAlwaysAccept as Map<string, boolean>).clear();
+  gitGraphCheckoutAlwaysAccept.clear();
   let outcome: unknown = { status: 'pending' };
   const opened = scenario.open(dialogs, ctx);
-  if (opened instanceof Promise) opened.then(value => { outcome = { status: 'resolved', value: plain(value) }; }, error => { outcome = { status: 'rejected', error: String(error) }; });
+  if (isPromise(opened)) void opened.then(value => { outcome = { status: 'resolved', value: plain(value) }; }, (error: unknown) => { outcome = { status: 'rejected', error: String(error) }; });
   else outcome = { status: 'returned', keys: opened && typeof opened === 'object' ? Object.keys(opened).sort() : plain(opened) };
   await settle();
   let last = html();
@@ -157,13 +161,12 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
 
 test('dialogs globals: the island publishes every name the legacy script defined', () => {
   installGitGraphDialogs();
-  const page = window as unknown as Record<string, unknown>;
   const published = [...Object.keys(GIT_GRAPH_DIALOGS_GLOBALS), ...Object.keys(GIT_GRAPH_DIALOGS_VALUES)].sort();
   if (JSON.stringify(published) !== JSON.stringify([...LEGACY_GLOBALS].sort())) throw new Error(`published names differ: ${published.join(' ')}`);
-  for (const name of LEGACY_GLOBALS) if (page[name] === undefined) throw new Error(`window.${name} is not published`);
+  for (const name of LEGACY_GLOBALS) if (Reflect.get(window, name) === undefined) throw new Error(`window.${name} is not published`);
 });
 
 test('dialogs helpers: input to output tables', async () => {
-  window.api = undefined as never;
+  Reflect.set(window, 'api', undefined);
   golden.matchGolden('dialogs-helpers', plain(helperTable(dialogs)), { dir: GOLDENS });
 });

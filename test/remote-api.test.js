@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
+const { DEVICE_ANSWER_BYTES } = require(srcPaths.file('remote-limits'));
 
 /** An API over a few fake handlers, recording how they were called. */
 function setup(handlers) {
@@ -206,6 +207,11 @@ test('schedules from a phone: the window\'s timings only, no cron or source file
   const { api, calls } = setup({ 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }), 'get-schedule-context': () => ({}) });
   const spec = { name: 'Nightly', prompt: 'Check the build', projectId: 'p1', every: 'day', atHour: 2, atMinute: 30, cli: 'claude', enabled: true };
   assert.deepEqual(await api.call('create-schedule', [spec]), { result: { ok: true } });
+  // A condition may hold a command this computer runs: a paired device runs any command already, and its app shows it first.
+  const condition = { commits: true, command: 'echo hi' };
+  assert.deepEqual(await api.call('create-schedule', [{ ...spec, condition }]), { result: { ok: true } });
+  assert.deepEqual(await api.call('update-schedule', ['s1', { condition }]), { result: { ok: true } });
+  assert.match((await api.call('update-schedule', ['s1', { condition: { shell: 'zsh' } }])).error, /Wrong parameter 2/);
   assert.deepEqual(await api.call('update-schedule', ['s1', { enabled: false }]), { result: { ok: true } });
   assert.deepEqual(await api.call('get-schedule-context', [{ projectId: 'p1' }]), { result: {} });
   assert.deepEqual(await api.call('create-schedule', [{ ...spec, every: 'once', runAt: '2026-12-24T09:30:00.000Z' }]), { result: { ok: true } }, 'a one-shot, with its date');
@@ -213,7 +219,7 @@ test('schedules from a phone: the window\'s timings only, no cron or source file
     { ...spec, every: 'once', runAt: 20261224 }, { ...spec, every: 'once', runAt: 'x'.repeat(41) }]) {
     assert.match((await api.call('create-schedule', [bad])).error, /Wrong parameter 1/, JSON.stringify(bad));
   }
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 6);
 });
 
 test('plan edits, file reads and saves and the folder picker are local methods', async () => {
@@ -377,11 +383,26 @@ test('a phone reads the Env tab\'s list, makes a local.sh and keeps it out of Gi
 test('a phone asks for the messages before a place in a conversation, up to 100 at a time', async () => {
   const { api, calls } = setup({ 'read-session-before': () => ({ entries: [], before: 0, earlier: 0 }) });
   assert.deepEqual(await api.call('read-session-before', ['s1', 40, 10]), { result: { entries: [], before: 0, earlier: 0 } });
-  assert.deepEqual(calls, [['read-session-before', null, 's1', 40, 10]]);
+  assert.deepEqual(calls, [['read-session-before', null, 's1', 40, 10, DEVICE_ANSWER_BYTES]]);
   assert.match((await api.call('read-session-before', ['s1', -1, 10])).error, /Wrong parameter 2/);
   assert.match((await api.call('read-session-before', ['s1', 40, 0])).error, /Wrong parameter 3/);
   assert.match((await api.call('read-session-before', ['s1', 40, 101])).error, /Wrong parameter 3/);
   assert.equal(calls.length, 1);
+});
+
+test('a conversation is read for a device with the size of its answers, which the device cannot choose', async () => {
+  const { api, calls } = setup({ 'read-session-tail': () => ({}), 'read-session-entries': () => ({}) });
+  assert.equal(DEVICE_ANSWER_BYTES, 4 * 1024 * 1024);
+  await api.call('read-session-tail', ['s1', 500]);
+  await api.call('read-session-entries', ['s1', 7]);
+  await api.call('read-session-entries', ['s1']);
+  assert.deepEqual(calls, [
+    ['read-session-tail', null, 's1', 500, DEVICE_ANSWER_BYTES],
+    ['read-session-entries', null, 's1', 7, DEVICE_ANSWER_BYTES],
+    ['read-session-entries', null, 's1', undefined, DEVICE_ANSWER_BYTES],
+  ]);
+  assert.match((await api.call('read-session-tail', ['s1', 500, 10 ** 9])).error, /Wrong parameters/);
+  assert.equal(calls.length, 3);
 });
 
 test("the Sessions tab's search in messages and previews take only what the window would send", async () => {
@@ -428,4 +449,29 @@ test("a phone may list Claude's plans", async () => {
   assert.deepEqual(await api.call('get-plans'), { result: plans });
   assert.match((await api.call('get-plans', ['extra'])).error, /Wrong parameters/);
   assert.equal(calls.length, 1);
+});
+
+test('a phone only stops a session that may use the screen, and asks everything else of it as before', async () => {
+  const typed = [];
+  const open = new Set(['s1']);
+  const api = createRemoteApi({
+    getHandler: (channel) => ({ kind: 'handle', fn: (_event, ...args) => { typed.push([channel, ...args]); return true; } }),
+    localMethods: { 'mcp-diff-accept-edited': (_client, ...args) => { typed.push(['edited', ...args]); } },
+    isScreenOpenTo: (id) => open.has(id),
+  });
+  const refused = await api.call('terminal-input', ['s1', 'yes\r']);
+  assert.match(refused.error, /it can only be stopped, with Escape/);
+  assert.match((await api.call('terminal-input', ['s1', 7])).error, /Wrong parameter 2/);
+  assert.deepEqual(typed, []);
+  assert.deepEqual(await api.call('terminal-input', ['s1', '\x1b']), { result: true });
+  assert.deepEqual(typed.splice(0), [['terminal-input', 's1', '\x1b']]);
+  assert.match((await api.call('mcp-diff-accept-edited', ['s1', 'd1', 'edited'])).error, /Accept or reject it as it is/);
+  await api.call('terminal-input', ['s2', 'a']);
+  await api.call('stop-session', ['s1']);
+  open.clear();
+  await api.call('terminal-input', ['s1', 'b']);
+  const { api: withoutScreen, calls } = setup({ 'terminal-input': () => true });
+  await withoutScreen.call('terminal-input', ['s1', 'c']);
+  assert.equal(calls.length, 1, 'an app that shows no session its screen');
+  assert.deepEqual(typed.map(([channel, id]) => [channel, id]), [['terminal-input', 's2'], ['stop-session', 's1'], ['terminal-input', 's1']]);
 });

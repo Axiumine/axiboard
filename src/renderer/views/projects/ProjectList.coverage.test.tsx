@@ -9,12 +9,12 @@ import { first, must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
+  return { later: { projectPath: 'later', sessions: [] }, env: spyBag('ArchivedSection', 'SessionRow', 'archivedSessionsOf', 'chooseProjectIcon', 'findTreeProject', 'launchFromTrack', 'leaveOutOfSearch', 'projectSessionsAll', 'projectsUi', 'searchMatchIds', 'selectSession', 'showContextMenu', 'showNewSessionMenu', 'visibleSessionCount'), model: spyBag('groupSessions', 'otherFolderOpen', 'paneGroupMode', 'sessionsWithoutProject'), render: spyBag('refreshProjectDrawer', 'refreshProjectDrawers', 'renderProjectList', 'selectProject', 'toggleOtherSessions', 'toggleProjectDrawer'), menus: spyBag('projectMenuItems', 'sessionMenuItems', 'showNewSessionMenu', 'trackMenuItems'), rows: spyBag('map', 'toggleProjectStar') };
 });
 
 vi.mock('./list-env', () => ({ E: bags.env, standIn: (_name: string, fn: unknown) => fn }));
 vi.mock('./drawers-model', () => ({
-  NO_PROJECT: { id: '' }, PANE_GROUP_LIMIT: 2, groupSessions: bags.model.groupSessions, otherFolderOpen: bags.model.otherFolderOpen,
+  LATER_FOLDER: bags.later, NO_PROJECT: { id: '' }, PANE_GROUP_LIMIT: 2, groupSessions: bags.model.groupSessions, otherFolderOpen: bags.model.otherFolderOpen,
   paneGroupMode: bags.model.paneGroupMode, sessionsWithoutProject: bags.model.sessionsWithoutProject,
 }));
 vi.mock('./drawers-render', () => ({
@@ -36,9 +36,10 @@ import { OtherSessionsList, ProjectList, ProjectRowView, SearchSessionRow, Sessi
 import type { ListModel } from './ProjectList';
 import type { RowData } from './list-rows';
 import type { PProject, PSession } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const { env, model, menus } = bags;
-const project = { id: 'p1', name: 'Alpha' } as unknown as PProject;
+const project = partly<PProject>({ id: 'p1', name: 'Alpha' });
 const session = (sessionId: string, extra: Record<string, unknown> = {}): PSession => ({ sessionId, ...extra });
 
 function SessionRowStub({ session: row, className, rowProps, children }: Readonly<{ session: PSession; className: string; rowProps?: Record<string, unknown>; children?: ReactNode }>): ReactElement {
@@ -55,11 +56,11 @@ function rowData(extra: Partial<RowData> = {}): RowData {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  env.SessionRow = SessionRowStub as never;
-  env.ArchivedSection = (() => <div className="archived-section" />) as never;
-  env.projectsUi = { expandedLists: {}, otherFolders: {}, selectedProjectId: null } as never;
-  env.visibleSessionCount = 3 as never;
-  env.searchMatchIds = null as never;
+  Object.assign(env, { SessionRow: SessionRowStub });
+  Object.assign(env, { ArchivedSection: () => <div className="archived-section" /> });
+  Object.assign(env, { projectsUi: { expandedLists: {}, otherFolders: {}, selectedProjectId: null } });
+  Object.assign(env, { visibleSessionCount: 3 });
+  Object.assign(env, { searchMatchIds: null });
   env.archivedSessionsOf.mockReturnValue([]);
   model.paneGroupMode.mockReturnValue('time');
 });
@@ -86,7 +87,7 @@ describe('a project row the tree does not hold', () => {
 
 describe('a project row the tree holds', () => {
   test('acts on the tree\'s copy of the project for its picture and its + menu, or on the row\'s own when the tree has none', () => {
-    const copy = { id: 'p1', name: 'Copy' } as unknown as PProject;
+    const copy = partly<PProject>({ id: 'p1', name: 'Copy' });
     const { container } = render(<ProjectRowView data={rowData({ bound: project })} selected={false} />);
     env.findTreeProject.mockReturnValue(copy);
     act(() => { first(container, '.mark').click(); });
@@ -179,19 +180,29 @@ describe('OtherSessionsList', () => {
     expect(env.projectsUi).toMatchObject({ expandedLists: { 'other:/demo/loose': true } });
     expect(bags.render.refreshProjectDrawers).toHaveBeenCalledTimes(1);
   });
+
+  test('those set aside have a heading that is no folder: no path, and no session to start', () => {
+    model.sessionsWithoutProject.mockReturnValue([{ folder: { projectPath: '/demo/loose' }, sessions: [session('a')] }, { folder: bags.later, sessions: [session('z')] }]);
+    model.otherFolderOpen.mockReturnValue(true);
+    const { container } = render(<OtherSessionsList rev={1} />);
+    const heads = [...container.querySelectorAll<HTMLElement>('.pane-sec--folder')];
+    expect(heads.map(head => [head.querySelector('.pane-sec-title')?.textContent, head.title, head.querySelector('.pane-sec-plus') !== null])).toEqual([
+      ['demo/loose', '/demo/loose', true], ['Later', 'Set aside until later', false],
+    ]);
+  });
 });
 
 describe('ProjectList', () => {
-  const emptyModel = (entries: unknown[]): ListModel => ({ entries, rows: new Map(), drawers: new Map(), searchRows: new Map() }) as unknown as ListModel;
+  const emptyModel = (entries: ListModel['entries']): ListModel => partly<ListModel>({ entries, rows: new Map(), drawers: new Map(), searchRows: new Map() });
 
   test('draws nothing for an entry it does not know, nor for a search row that is not there', () => {
-    env.projectsUi = { selectedProjectId: null } as never;
-    const { container } = render(<ProjectList model={emptyModel([{ kind: 'unknown' }, { kind: 'search', key: 'missing' }])} />);
+    Object.assign(env, { projectsUi: { selectedProjectId: null } });
+    const { container } = render(<ProjectList model={emptyModel(unchecked([{ kind: 'unknown' }, { kind: 'search', key: 'missing' }]))} />);
     expect(container.childNodes).toHaveLength(0);
   });
 
   test('draws the search row it has', () => {
-    env.projectsUi = { selectedProjectId: null } as never;
+    Object.assign(env, { projectsUi: { selectedProjectId: null } });
     const searchRows = new Map([['k', <div key="k" className="found-row" />]]);
     const { container } = render(<ProjectList model={{ ...emptyModel([{ kind: 'search', key: 'k' }]), searchRows }} />);
     expect(must(container.querySelector('.found-row'))).not.toBeNull();

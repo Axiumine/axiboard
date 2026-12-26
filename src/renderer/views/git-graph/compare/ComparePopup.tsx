@@ -6,6 +6,7 @@
 // The panel is then the host of the comparison view (compare.ts draws that
 // into it).
 import { gitGraphDrawInBody, gitGraphUndrawInBody } from '../root';
+import { present } from '../../../../common/present';
 
 /** Draws the popup's overlay and panel at the end of the body; both elements. onBackdrop: a press on the overlay itself (beside the panel). */
 export function gitGraphDrawComparePopup(onBackdrop?: () => void): { overlay: HTMLElement; panel: HTMLElement } {
@@ -16,7 +17,7 @@ export function gitGraphDrawComparePopup(onBackdrop?: () => void): { overlay: HT
     document,
     { dialog: true },
   );
-  return { overlay, panel: overlay.querySelector('.gg-cmp-popup') as HTMLElement };
+  return { overlay, panel: present(overlay.querySelector<HTMLElement>('.gg-cmp-popup'), 'panel of the comparison') };
 }
 
 /** Takes the popup's overlay out of the body (and lets its root go). */

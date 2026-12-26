@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { useOpenSession } from '@/projects/open-session';
@@ -14,11 +15,16 @@ import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { chrome, colors, spacing } from '@/theme';
 
 export type SessionTab = 'chat' | 'terminal';
+/** The project's Sessions tab has the desktop's third one. */
+export type SessionsSegment = SessionTab | 'cards';
 
-const TABS: { key: SessionTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const TABS: { key: SessionsSegment; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'chat', label: 'Chat', icon: 'book-outline' },
   { key: 'terminal', label: 'Terminal', icon: 'terminal-outline' },
+  { key: 'cards', label: 'Cards', icon: 'grid-outline' },
 ];
+
+const CHAT_TERMINAL: readonly SessionsSegment[] = ['chat', 'terminal'];
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -27,20 +33,21 @@ function goBack() {
 
 /**
  * Chat | Terminal, 40pt, with an amber pip on Chat while the session waits for
- * the user. `compact` is the narrower one beside a title (a project's Session
- * tab): 34pt, and only the icons when `iconsOnly`.
+ * the user. `keys` picks other segments (a project's Sessions tab adds Cards).
+ * `compact` is the narrower one in that tab's bar: 34pt, and only the icons
+ * when `iconsOnly`.
  */
-export function SegmentedControl({ tab, onChange, waiting, compact, iconsOnly }: {
-  tab: SessionTab; onChange: (tab: SessionTab) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean;
+export function SegmentedControl<T extends SessionsSegment = SessionTab>({ tab, onChange, waiting, compact, iconsOnly, keys }: {
+  tab: T; onChange: (tab: T) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean; keys?: readonly T[];
 }) {
   return (
     <View style={[styles.segments, compact && styles.segmentsCompact]} accessibilityRole="tablist">
-      {TABS.map(({ key, label, icon }) => {
+      {TABS.filter(({ key }) => (keys ?? CHAT_TERMINAL).includes(key)).map(({ key, label, icon }) => {
         const on = key === tab;
         return (
           <Pressable
             key={key}
-            onPress={() => onChange(key)}
+            onPress={() => onChange(key as T)}
             style={[styles.segment, compact ? styles.segmentCompact : styles.segmentWide, on && styles.segmentOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -80,8 +87,10 @@ export function LaunchedBy({ session }: { session: Session | undefined }) {
  * what it does, the session actions; under it the session that started it,
  * when another one did, and Chat | Terminal (not for a plain terminal, which
  * has no chat). `onFind` adds a search button (find in what is shown).
+ * `back` false: a window of its own, which goes nowhere.
  */
-export function SessionHeader({ title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session }: {
+export function SessionHeader({ back = true, title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session }: {
+  back?: boolean;
   title: string;
   subtitle: string;
   state: SessionState;
@@ -97,17 +106,21 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
 }) {
   const { top } = useSafeAreaInsets();
   const dot = STATE_COLORS[state];
+  const context = useContextUsage(session?.sessionId);
   return (
     <View style={[styles.container, { paddingTop: top }]}>
-      <View style={styles.bar}>
-        <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={24} color={chrome.header.text} />
-        </Pressable>
+      <View style={[styles.bar, !back && styles.barAlone]}>
+        {back ? (
+          <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={24} color={chrome.header.text} />
+          </Pressable>
+        ) : null}
         <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${title}, ${subtitle}`}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
         </View>
+        <ContextMeter usage={context} />
         {onFind ? <View style={styles.more}><HeaderButton icon={finding ? 'close' : 'search-outline'} accessibilityLabel={finding ? 'Close find' : 'Find'} onPress={onFind} /></View> : null}
         {onMore ? <View style={styles.more}><HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={onMore} /></View> : null}
       </View>
@@ -124,6 +137,7 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
 const styles = StyleSheet.create({
   container: { backgroundColor: chrome.header.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   bar: { height: 56, flexDirection: 'row', alignItems: 'center', paddingStart: 6, paddingEnd: spacing.md },
+  barAlone: { paddingStart: spacing.lg },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, marginStart: 2, marginEnd: spacing.sm },
   titles: { flex: 1, minWidth: 0 },

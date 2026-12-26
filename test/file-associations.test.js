@@ -33,4 +33,6 @@ test('Markdown files are offered, never taken over', () => {
   assert.doesNotMatch(nsis, /Classes\\\.markdown" ""/);
   // What the install adds, the uninstall takes away.
   assert.match(nsis, /DeleteRegValue SHELL_CONTEXT "Software\\Classes\\\.md\\OpenWithProgids" "Axiboard\.md"/);
+  // The key of the program goes too, once nothing is left in it.
+  assert.match(nsis, /DeleteRegKey \/ifempty SHELL_CONTEXT "Software\\Classes\\Applications\\\$\{APP_EXECUTABLE_FILENAME}"/);
 });

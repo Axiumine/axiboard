@@ -14,6 +14,8 @@ import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo } from './changes-model';
 import { canDiscardFolder, discardableFolders } from './folder-entry';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const original = { ...pageDeps };
@@ -61,7 +63,7 @@ async function mount(short = true, changes: GitChange[] = CHANGES) {
 }
 
 const rowOf = (body: HTMLElement, path: string): HTMLElement => (
-  [...body.querySelectorAll<HTMLElement>('.git-file-row')].find(row => row.dataset.key === `unstaged\0${path}`) as HTMLElement
+  unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-file-row')].find(row => row.dataset.key === `unstaged\0${path}`))
 );
 const text = (row: HTMLElement): (string | null | undefined)[] => [row.querySelector('.git-file-path')?.textContent, row.querySelector('.git-file-dir')?.textContent];
 
@@ -69,7 +71,7 @@ const text = (row: HTMLElement): (string | null | undefined)[] => [row.querySele
 function ignoreEntry(body: HTMLElement, path: string): { label: string; onClick: () => void } {
   fireEvent.contextMenu(rowOf(body, path));
   const items = showContextMenu.mock.lastCall?.[0] as { label?: string; onClick: () => void }[];
-  return items.find(item => item.label?.includes('.gitignore')) as { label: string; onClick: () => void };
+  return unchecked<{ label: string; onClick: () => void }>(items.find(item => item.label?.includes('.gitignore')));
 }
 
 beforeEach(() => {
@@ -85,7 +87,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
+  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
   Object.assign(pageDeps, original);
   document.body.replaceChildren();
 });
@@ -143,7 +145,7 @@ test('a question answered no writes nothing and is no error', async () => {
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
 });
 
-const pane = (body: HTMLElement): HTMLElement => body.querySelector('#git-diff-pane') as HTMLElement;
+const pane = (body: HTMLElement): HTMLElement => first(body, '#git-diff-pane');
 const buttons = (body: HTMLElement): (string | null)[] => [...pane(body).querySelectorAll('button')].map(button => button.textContent);
 
 test('a folder row asks for no diff, not even as the one selected when the tab opens; its pane says what it is', async () => {
@@ -164,7 +166,7 @@ test('a folder row asks for no diff, not even as the one selected when the tab o
   await tick();
   expect(diffs).toEqual(['note.txt']);
   expect(buttons(body)).toEqual(['Stage Folder']);
-  fireEvent.click(pane(body).querySelector('button') as HTMLElement);
+  fireEvent.click(unchecked<HTMLElement>(pane(body).querySelector('button')));
   await tick();
   expect(staged).toEqual([['src/new/']]);
 });
@@ -186,7 +188,7 @@ test('Discard is offered for a folder row only where the computer takes the fold
 
 const modified = (path: string): GitChange => ({ path, status: 'modified', indexStatus: ' ', worktreeStatus: 'M' });
 const folderRowOf = (body: HTMLElement, name: string): HTMLElement => (
-  [...body.querySelectorAll<HTMLElement>('.git-folder-row')].find(row => row.dataset.key === `unstaged/${name}`) as HTMLElement
+  unchecked<HTMLElement>([...body.querySelectorAll<HTMLElement>('.git-folder-row')].find(row => row.dataset.key === `unstaged/${name}`))
 );
 const MIXED = [modified('a/x.txt'), untracked('a/newdir/'), untracked('only/new/')];
 const LEFT_TWO = '2 folders with too many new files to list are left as they are.';
@@ -198,7 +200,7 @@ test('with the short list a folder row and Discard All still discard what they c
   expect(body.querySelector('[data-act="discard-all"]')).not.toBeNull();
   expect(discards(body, 'a/newdir/')).toEqual([false, false]);
 
-  fireEvent.click(row.querySelector('[data-act="discard"]') as HTMLElement);
+  fireEvent.click(first(row, '[data-act="discard"]'));
   await tick();
   expect(confirm.mock.calls[0]?.[0]).toEqual({
     title: 'Discard the changes in 1 file in “a”?',
@@ -210,7 +212,7 @@ test('with the short list a folder row and Discard All still discard what they c
 
   confirm.mockClear();
   discarded.length = 0;
-  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  fireEvent.click(first(body, '[data-act="discard-all"]'));
   await tick();
   expect(confirm.mock.calls[0]?.[0].detail).toBe(`It goes back to its last staged or committed version. This cannot be undone. ${LEFT_TWO}`);
   expect(discarded).toEqual([['a/x.txt']]);
@@ -220,7 +222,7 @@ test('with the short list a folder row and Discard All still discard what they c
 test('the result tells what was left together with what could not go to the Trash', async () => {
   const body = await mount(true, MIXED);
   discardAnswer = { ok: true, failed: [{ path: 'a/x.txt', error: 'busy' }] };
-  fireEvent.click(body.querySelector('[data-act="discard-all"]') as HTMLElement);
+  fireEvent.click(first(body, '[data-act="discard-all"]'));
   await tick();
   expect(alerts.alertOnTarget).toHaveBeenLastCalledWith(`These could not be moved to the Trash:\na/x.txt: busy\n${LEFT_TWO}`);
 });
@@ -240,7 +242,7 @@ test('with the short list nothing is offered to discard where only folders shown
 test('a short list is read once for all its folder rows, not once per row, and each row still says what a Discard of its folder would do', async () => {
   const COUNT = 120;
   let reads = 0;
-  const counted = (path: string): GitChange => Object.defineProperty({ path, indexStatus: ' ', worktreeStatus: 'M' } as GitChange, 'status', {
+  const counted = (path: string): GitChange => Object.defineProperty(unchecked<GitChange>({ path, indexStatus: ' ', worktreeStatus: 'M' }), 'status', {
     enumerable: true,
     get: () => { reads++; return 'modified'; },
   });
@@ -255,7 +257,7 @@ test('a short list is read once for all its folder rows, not once per row, and e
 });
 
 test('the folders that hold a discardable change are the ones a Discard of a folder reaches', () => {
-  const repo = { untrackedFolded: true, changes: [modified('a/b/x.txt'), modified('top.txt'), untracked('a/c/'), untracked('a/lone.txt'), untracked('only/new/')] } as unknown as GitRepo;
+  const repo = unchecked<GitRepo>({ untrackedFolded: true, changes: [modified('a/b/x.txt'), modified('top.txt'), untracked('a/c/'), untracked('a/lone.txt'), untracked('only/new/')] });
   const folders = discardableFolders(repo);
   const target = (path: string) => ({ path, dir: true });
   for (const path of ['a', 'a/b', 'a/c', 'only', 'only/new', 'none']) {

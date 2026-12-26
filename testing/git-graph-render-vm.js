@@ -20,7 +20,8 @@ const READS = ['escapeAttr', 'PICONS', 'computeGitGraphLayout'];
  * @param {unknown} value
  */
 function override(name, value) {
-  const g = /** @type {any} */ (globalThis);
+  /** @type {Record<string, unknown>} */
+  const g = globalThis;
   const own = Object.getOwnPropertyDescriptor(g, name);
   if (value === undefined) delete g[name];
   else Object.defineProperty(g, name, { value, configurable: true, writable: true, enumerable: false });
@@ -33,16 +34,18 @@ function override(name, value) {
 /**
  * Assigns render.ts's exports into `context` (functions wrapped as above,
  * constants as they are). Call it where git-graph-render.js used to be loaded.
- * @param {any} context a vm context or a jsdom window
- * @param {any} [render] the module, when the caller loads it
- * @returns {Record<string, Function>} the wrapped functions
+ * @param {import('./vm').VmContext} context a vm context or a jsdom window
+ * @param {Record<string, unknown>} [render] the module, when the caller loads it
+ * @returns {Record<string, import('./vm').Fn>} the wrapped functions
  */
 function installGitGraphRender(context, render = require(srcPaths.file('src/renderer/views/git-graph/render.ts'))) {
-  /** @type {Record<string, Function>} */
+  /** @type {Record<string, import('./vm').Fn>} */
   const wrapped = {};
+  /** @returns {value is import('./vm').Fn} */
+  const isFn = (/** @type {unknown} */ value) => typeof value === 'function';
   for (const [name, value] of Object.entries(render)) {
-    if (typeof value !== 'function') { context[name] = value; continue; }
-    /** @param {unknown[]} args */
+    if (!isFn(value)) { context[name] = value; continue; }
+    /** @this {unknown} @param {unknown[]} args */
     wrapped[name] = function (...args) {
       const restores = READS.map(key => override(key, context[key]));
       if (typeof context.Date === 'function') restores.push(override('Date', context.Date));

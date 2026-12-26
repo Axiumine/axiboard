@@ -27,14 +27,14 @@ beforeEach(() => {
   hub.reset();
   openSessions.clear(); attentionSessions.clear(); sessionBusyState.clear(); sessions.clear();
   projectForSession.mockReset();
-  (window as unknown as { api: unknown }).api = {
+  Object.assign(window, { api: {
     onCliBusyState: on('busy'), onTerminalNotification: on('notice'), onProcessExited: on('exit'), onSessionDetected: on('detected'),
-  };
+  } });
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 type Focus = { id: string | null };

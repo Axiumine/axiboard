@@ -8,7 +8,7 @@ const api = { getGitlabIssues: vi.fn(), editGitlabIssue: vi.fn() };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
 });
 
 test('calls the method with the project, the folder and the options, and answers what main answered', async () => {

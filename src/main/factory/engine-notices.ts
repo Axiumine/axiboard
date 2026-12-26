@@ -3,7 +3,9 @@
 // What the factory tells the user through the notification centre (which reaches the paired phones too): where a job needs
 // a person, the pull requests it merged by itself, and the day merging alone is turned on. The words are plain and name no
 // path of this computer.
+import { isTestFile } from '../../common/factory/test-files';
 import type { FactoryJob, FactoryStage } from '../../common/factory/types';
+import { publicText } from './engine-text';
 import type { EngineDeps, Notice } from './engine-types';
 
 /** What a person is told about a merge the engine made alone. */
@@ -12,32 +14,22 @@ interface MergedAlone {
   commit: string | null;
   /** How many files of tests the change touched, or null when git could not say. */
   tests: number | null;
+  /** The stage of a job that no longer waited for its commit when the merge queue landed it. */
+  despite?: FactoryStage;
 }
 
-/** The extensions of files of code: a document, an image or a data file under a folder of tests is not a test. */
-const CODE_EXTENSIONS: ReadonlySet<string> = new Set(
-  'js jsx mjs cjs ts tsx mts cts py go rs java kt kts swift rb php cs c cc cpp h hpp scala ex exs dart vue svelte lua sh'.split(' '),
-);
+/** The file of a job that says what its approved change touches that is worth a person's eyes, one reason a line. */
+const delicateFile = (job: Pick<FactoryJob, 'round'>): string => `round-${job.round}/delicate.md`;
 
-/** Whether the path is a file of code. */
-function isCode(path: string): boolean {
-  return CODE_EXTENSIONS.has(path.slice(path.lastIndexOf('.') + 1).toLowerCase());
+/** What a person may want to look at after a merge nobody was asked about: the content of `delicateFile`, or null. */
+function delicateLine(delicate: string | null): string[] {
+  const reasons = publicText(delicate ?? '').split('\n').map((reason) => reason.trim().replace(/\.$/, '')).filter(Boolean);
+  return reasons.length === 0 ? [] : [`Worth a look: ${reasons.join('; ')}.`];
 }
-
-/** What makes a file of code a test: in a `test`, `tests`, `__tests__`, `spec`, `specs` or `e2e` folder (or one that starts like `tests-e2e`, or ends in `.Tests`); named like `a.test.ts`, `a.tests.js`, `a.spec.ts`, `a_test.go`, `a_tests.go`, `a_spec.rb`, `test_a.py`; or ending in `Test`, `Tests` or `Spec` (`FooTest.java`). */
-const TEST_PATTERNS: readonly RegExp[] = [
-  /(^|\/)(?:__tests__|tests?|specs?|e2e)\//i,
-  /(^|\/)(?:tests?|specs?|e2e)[-_.][^/]*\//i,
-  /(^|\/)[^/]*\.tests?\//i,
-  /\.(?:tests?|spec)\.[^/]+$/i,
-  /(^|\/)test_[^/]*$/,
-  /_(?:tests?|spec)\.[^/]+$/i,
-  /[a-z0-9](?:Tests?|Spec)\.[A-Za-z]+$/,
-];
 
 /** How many of the changed paths are tests. */
 function testsAmong(paths: readonly string[]): number {
-  return new Set(paths.filter((path) => isCode(path) && TEST_PATTERNS.some((pattern) => pattern.test(path)))).size;
+  return new Set(paths.filter(isTestFile)).size;
 }
 
 /** What the notice says about the tests of a merge: none changed, how many did, or that git could not tell. */
@@ -54,11 +46,27 @@ function undoLine(commit: string | null): string {
     : `To undo it, run git revert -m 1 ${commit.slice(0, 7)}.`;
 }
 
-/** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
-function mergedAloneText(job: FactoryJob, facts: MergedAlone): string {
+/** What the notice says first: a merge made alone, or a commit that landed although its job had left the merge. */
+function mergedHead(job: FactoryJob, despite: FactoryStage | undefined): string {
   const number = job.pr === undefined ? '' : ` Pull request #${job.pr.number}.`;
+  if (despite === undefined) return `Merged by itself into ${job.baseBranch}: ${job.item.title}.${number} Nobody read it before it was merged.`;
+  const left = despite === 'stopped' || despite === 'rejected' ? `was ${despite}` : 'had left the merge';
+  return `Landed on ${job.baseBranch} although the job ${left}: ${job.item.title}.${number} The merge queue did not let its commit go in time.`;
+}
+
+/** What the factory went on with when nobody answered a question of the job: said again now that it is merged. */
+function assumedLine(job: FactoryJob): string[] {
+  const assumed = publicText(job.recovery?.assumed?.text ?? '').replaceAll('\n', '; ');
+  if (assumed === '') return [];
+  return [`Nobody answered its question, so it went on with: ${assumed}${assumed.endsWith('.') ? '' : '.'}`];
+}
+
+/** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
+function mergedAloneText(job: FactoryJob, facts: MergedAlone, delicate: string | null): string {
   return [
-    `Merged by itself into ${job.baseBranch}: ${job.item.title}.${number} Nobody read it before it was merged.`,
+    mergedHead(job, facts.despite),
+    ...delicateLine(delicate),
+    ...assumedLine(job),
     testsLine(facts.tests),
     undoLine(facts.commit),
   ].join(' ');
@@ -96,5 +104,5 @@ const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string
   rejected: (job) => ['rejected', `Rejected: ${job.item.title}`],
 };
 
-export { NOTICES, mergeAloneIsOn, mergedAloneText, testsAmong };
+export { NOTICES, delicateFile, mergeAloneIsOn, mergedAloneText, testsAmong };
 export type { MergedAlone };

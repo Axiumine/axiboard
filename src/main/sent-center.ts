@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Send: a text and files from this computer to the paired devices, or from one
-// of them to this computer and the others. Each that gets it has a line of its
+// Send: a text and files from this computer, by the user or by an agent
+// (manage/device-tools.ts), to the paired devices, or from one of them to this
+// computer and the others. Each that gets it has a line of its
 // own in the notification center (notification-center.ts); the files wait here
 // (sent-files.ts). A device that is offline finds it when it connects.
 
 import { randomUUID } from 'node:crypto';
+import { messageOf } from '../common/unknown-values';
 import type { SentFile, UserNotification } from '../../shared/src/notifications-model';
 import { DESKTOP, sendProblem, sentSummary, sentTitle } from '../../shared/src/send-model';
 import type { SendAnswer, SendTarget, SendTo } from '../../shared/src/send-model';
@@ -14,7 +16,7 @@ import type { SentFiles } from './sent-files';
 
 export interface SentCenterDeps {
   files: Pick<SentFiles, 'copyIn' | 'send' | 'drop'>;
-  center: () => Pick<NotificationCenterLike, 'receive'>;
+  center: () => Pick<NotificationCenterLike, 'receive' | 'sender'>;
   desktopName: string;
   /** The paired devices, connected or not. */
   devices: () => readonly { id: string; name: string; takesSent?: boolean }[];
@@ -30,6 +32,16 @@ export interface Outgoing {
   text: string;
   files: readonly string[];
 }
+
+/** What goes from this computer: the files by where they are. */
+export interface OutgoingFromHere {
+  to: SendTo;
+  text: string;
+  paths: readonly string[];
+}
+
+/** An agent that sends: its session, or its app outside Axiboard, and the name it goes by. */
+interface Agent { sessionId: string; name: string }
 
 export class SentCenter {
   readonly #deps: SentCenterDeps;
@@ -50,6 +62,21 @@ export class SentCenter {
 
   /** From a device, or from here once its files are in. */
   send(sender: string, outgoing: Outgoing): SendAnswer {
+    return this.#deliver(sender, outgoing);
+  }
+
+  /** From this computer, its files copied in first. */
+  sendFromHere(outgoing: OutgoingFromHere): Promise<SendAnswer> {
+    return this.#copyAndDeliver(outgoing);
+  }
+
+  /** So too, from an agent: under its name, while the user takes notifications from agents and has not too many of its own to read. */
+  async sendFromAgent(sessionId: string, outgoing: OutgoingFromHere): Promise<SendAnswer> {
+    const sender = this.#deps.center().sender(sessionId);
+    return 'error' in sender ? sender : this.#copyAndDeliver(outgoing, { sessionId, name: `${sender.name} on ${this.#deps.desktopName}` });
+  }
+
+  #deliver(sender: string, outgoing: Outgoing, agent?: Agent): SendAnswer {
     const chosen = this.#receivers(sender, outgoing);
     if ('error' in chosen) return chosen;
     const { files, center, tell } = this.#deps;
@@ -57,13 +84,14 @@ export class SentCenter {
     const sent = files.send(outgoing.files, sender, shareId);
     if (!sent) return { error: 'A file did not arrive. Try again.' };
     const text = outgoing.text.trim();
-    const got = center().receive(chosen.ids, { title: sentTitle(this.#nameOf(sender)), body: text, summary: sentSummary(text, sent), shareId });
+    const got = center().receive(chosen.ids, {
+      title: sentTitle(agent?.name ?? this.#nameOf(sender)), body: text, summary: sentSummary(text, sent), shareId, ...(agent ? { sessionId: agent.sessionId } : {}),
+    });
     for (const [device, notification] of got) if (device !== DESKTOP) tell(device, notification);
     return { sent: got.size };
   }
 
-  /** From this computer, its files copied in first. */
-  async sendFromHere({ to, text, paths }: { to: SendTo; text: string; paths: readonly string[] }): Promise<SendAnswer> {
+  async #copyAndDeliver({ to, text, paths }: OutgoingFromHere, agent?: Agent): Promise<SendAnswer> {
     const chosen = this.#receivers(DESKTOP, { to, text, files: paths });
     if ('error' in chosen) return chosen;
     const { files } = this.#deps;
@@ -73,9 +101,9 @@ export class SentCenter {
       for (const path of paths) copied.push(await files.copyIn(DESKTOP, path));
     } catch (err) {
       files.drop(ids());
-      return { error: (err as Error).message };
+      return { error: messageOf(err) };
     }
-    const answer = this.send(DESKTOP, { to: chosen.ids, text, files: ids() });
+    const answer = this.#deliver(DESKTOP, { to: chosen.ids, text, files: ids() }, agent);
     if ('error' in answer) files.drop(ids());
     return answer;
   }

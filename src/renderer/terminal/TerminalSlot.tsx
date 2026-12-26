@@ -17,7 +17,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { terminalRegistry } from './registry';
-import type { TerminalOwnership } from './registry';
+import type { TerminalOwnership, TerminalRegistry } from './registry';
+import { present } from '../../common/present';
 
 export interface TerminalSlotProps {
   /** The session whose terminal the slot holds. */
@@ -31,9 +32,11 @@ export interface TerminalSlotProps {
   claim?: number;
   /** What the slot shows beside the terminal. */
   children?: ReactNode;
+  /** Where the terminal is found by `id`: the sessions' registry when left out. */
+  registry?: TerminalRegistry;
 }
 
-export function TerminalSlot({ id, className, hidden = false, fit = true, claim, children }: TerminalSlotProps) {
+export function TerminalSlot({ id, className, hidden = false, fit = true, claim, children, registry = terminalRegistry }: TerminalSlotProps) {
   const host = useRef<HTMLDivElement>(null);
   const owner = useRef<TerminalOwnership | null>(null);
   const wasHidden = useRef(hidden);
@@ -45,19 +48,19 @@ export function TerminalSlot({ id, className, hidden = false, fit = true, claim,
 
   useLayoutEffect(() => {
     if (claimed && !(typeof trigger === 'number' && trigger > 0)) return;
-    const token = terminalRegistry.adopt(latest.current.id, host.current!, { fit: latest.current.fit });
+    const token = registry.adopt(latest.current.id, present(host.current, 'slot element'), { fit: latest.current.fit });
     owner.current = token;
     return () => {
-      terminalRegistry.release(token);
+      registry.release(token);
       // React runs a cleanup before the next effect makes its token, so `owner` still holds this one.
       owner.current = null;
     };
-  }, [trigger, claimed]);
+  }, [trigger, claimed, registry]);
 
   useLayoutEffect(() => {
-    if (wasHidden.current && !hidden && owner.current) terminalRegistry.refit(owner.current);
+    if (wasHidden.current && !hidden && owner.current) registry.refit(owner.current);
     wasHidden.current = hidden;
-  }, [hidden]);
+  }, [hidden, registry]);
 
   return <div ref={host} className={className} hidden={hidden}>{children}</div>;
 }

@@ -255,13 +255,9 @@ function codeType(code: CategorizedFile[], files: CategorizedFile[], diff: strin
 /** The type, and the files that decided it. */
 function decideType(files: CategorizedFile[], diff: string | null | undefined): TypeDecision {
   const categories = new Set(files.map(file => file.category));
-  if (categories.size === 1 && !categories.has('source')) {
-    return { type: TYPE_OF_CATEGORY[files[0].category as Exclude<FileCategory, 'source'>], deciding: files };
-  }
-  if (!categories.has('source')) {
-    const winner = WITHOUT_SOURCE.find(group => group.some(category => categories.has(category))) as Exclude<FileCategory, 'source'>[];
-    return { type: TYPE_OF_CATEGORY[winner[0]], deciding: files.filter(file => (winner as FileCategory[]).includes(file.category)) };
-  }
+  // With no source file among them, the first group of WITHOUT_SOURCE that has one of the files decides.
+  const winner = categories.has('source') ? undefined : WITHOUT_SOURCE.find(group => group.some(category => categories.has(category)));
+  if (winner) return { type: TYPE_OF_CATEGORY[winner[0]], deciding: files.filter(file => winner.some(category => category === file.category)) };
   const code = files.filter(file => file.category === 'source' || file.category === 'style');
   const type = codeType(code, files, diff);
   const added = code.filter(file => file.status === 'added');
@@ -333,7 +329,7 @@ function shortNames(paths: string[]): string[] {
 }
 
 function renamePhrase(file: CategorizedFile): string {
-  const oldPath = file.oldPath as string;
+  const oldPath = String(file.oldPath);
   const sameFolder = dirName(oldPath) === dirName(file.path);
   const from = sameFolder ? baseName(oldPath) : oldPath;
   const to = sameFolder ? baseName(file.path) : file.path;

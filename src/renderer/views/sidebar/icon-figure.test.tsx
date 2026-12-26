@@ -5,6 +5,7 @@
 import { expect, test } from 'vitest';
 import { FIGURE, figureShape, ramShare } from '../../../../shared/src/icon-figure';
 import type { UsageData } from '../../../../shared/src/usage-chart';
+import { unchecked } from '../../../../testing/stand-in';
 
 test('a short number leaves the icon at its sides, the same at both', () => {
   const one = figureShape('3');
@@ -36,7 +37,7 @@ test('the number stays in the height of the box', () => {
 
 test('the share of the memory Axiboard and its sessions use', () => {
   const GB = 1024 ** 3;
-  const measured = (data: object) => ramShare(data as UsageData);
+  const measured = (data: object) => ramShare(unchecked<UsageData>(data));
   expect(measured({ totalMemBytes: 64 * GB, app: { rssBytes: 2 * GB }, owners: [{ kind: 'session', id: 'a', rssBytes: 10 * GB }] })).toBe('19%');
   expect(measured({ totalMemBytes: 64 * GB, axiboard: { rssBytes: GB, processCount: 3 }, owners: [] })).toBe('1.6%');
   expect(measured({ owners: [] })).toBe('');

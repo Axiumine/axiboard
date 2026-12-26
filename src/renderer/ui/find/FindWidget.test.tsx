@@ -9,6 +9,7 @@ import { createFindController, findCountText } from './find-controller';
 import type { FindController } from './find-controller';
 import type { FindEngine, FindQuery, FindStatus } from './find-engine';
 import { FindWidget } from './FindWidget';
+import { first } from '../../../../testing/must';
 
 type Call = ['search', FindQuery | null] | ['step', number] | ['focus'];
 
@@ -44,7 +45,7 @@ const setup = (seed = '') => {
   act(() => controller.open());
 };
 const field = () => screen.getByRole('textbox', { name: 'Find here' }) as HTMLInputElement;
-const count = () => document.querySelector('.terminal-search-count')!.textContent;
+const count = () => first(document, '.terminal-search-count').textContent;
 const option = (name: string) => screen.getByRole('button', { name });
 const lastSearch = () => fake.calls.filter((c) => c[0] === 'search').at(-1)?.[1];
 
@@ -94,7 +95,7 @@ describe('FindWidget', () => {
     fireEvent.change(field(), { target: { value: 'a[' } });
     expect(count()).toBe('Invalid');
     expect(document.querySelector('.find-widget')).toHaveClass('is-invalid');
-    expect(document.querySelector('.terminal-search-count')!.getAttribute('title')).toMatch(/Invalid regular expression: \/a\[\//);
+    expect(first(document, '.terminal-search-count').getAttribute('title')).toMatch(/Invalid regular expression: \/a\[\//);
     expect(fake.calls.filter((c) => c[0] === 'search' && c[1]?.query === 'a[')).toEqual([]);
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(fake.calls.some((c) => c[0] === 'step')).toBe(false);

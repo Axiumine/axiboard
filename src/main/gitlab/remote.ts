@@ -10,6 +10,7 @@
 // GitLab. Only the URL of a remote is read here: nothing is asked of the host.
 
 import type { ErrorShape } from './glab';
+import { messageIn } from '../../common/unknown-values';
 
 /** A configured remote, as ../git's remoteList gives it. */
 export interface RemoteEntry {
@@ -204,7 +205,7 @@ export async function resolveProject(dir: string, { remoteName = null, trusted =
   try {
     list = await loadGit().remoteList(dir);
   } catch (err) {
-    return { failure: { error: (err as Error).message || String(err), code: 'git-failed' } };
+    return { failure: { error: messageIn(err) || String(err), code: 'git-failed' } };
   }
   const remotes = gitlabRemotes(list, trusted);
   const chosen = await chooseRemote(dir, remotes, remoteName);

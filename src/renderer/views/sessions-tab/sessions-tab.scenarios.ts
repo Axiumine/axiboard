@@ -5,6 +5,9 @@
 import { vi } from 'vitest';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
+import { partly } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 
 export interface Prefs {
   sort: { by: string; dir: string };
@@ -21,7 +24,7 @@ export const basePrefs = (): Prefs => ({
 export const m = {
   showSession: vi.fn(),
   refreshSidebar: vi.fn(),
-  showContextMenu: vi.fn(),
+  showContextMenu: vi.fn<(items: { label: string; onClick(): void }[], options: { anchor: Element }) => void>(),
   hideAllViewers: vi.fn(),
   enterWorking: vi.fn(),
   showProjectOverview: vi.fn(),
@@ -34,7 +37,7 @@ export const m = {
   refreshSessionOverview: vi.fn(),
   setOverviewPrefs: vi.fn(),
   overview: { open: false, scope: null as string | null, prefs: basePrefs(), applied: basePrefs() },
-  panel: { search: '', showIn: vi.fn(), hideIn: vi.fn(), hasPanel: true },
+  panel: { search: '', typeSearch: vi.fn(), showIn: vi.fn(), hideIn: vi.fn(), hasPanel: true },
   ui: { working: true as unknown },
   project: null as { id: string; name?: string } | null,
   helpers: {
@@ -77,6 +80,7 @@ export const factories = {
   }),
   overviewPanel: () => ({
     getOverviewSearch: () => m.panel.search,
+    typeOverviewSearch: m.panel.typeSearch,
     showOverviewPanelIn: m.panel.showIn,
     hideOverviewPanelIn: m.panel.hideIn,
     overviewPanel: () => (m.panel.hasPanel ? { showOverviewPanelIn: m.panel.showIn } : {}),
@@ -101,9 +105,9 @@ export function sessionOf(id: string): S {
   return session;
 }
 
-export function openSession(id: string, extra: { closed?: boolean; shadow?: unknown } = {}): void {
+export function openSession(id: string, extra: { closed?: boolean; shadow?: boolean } = {}): void {
   const session = sessionOf(id);
-  openSessions.set(id, { session, ...extra } as never);
+  openSessions.set(id, partly<TerminalEntry>({ session, ...extra }));
   sessionMap().set(id, session);
 }
 
@@ -114,8 +118,8 @@ export function page(): void {
     <div id="sidebar"></div>`;
 }
 
-export const barOf = (): HTMLElement => document.getElementById('sessions-bar') as HTMLElement;
-export const btn = (selector: string): HTMLButtonElement => barOf().querySelector(selector) as HTMLButtonElement;
+export const barOf = (): HTMLElement => must(document.getElementById('sessions-bar'));
+export const btn = (selector: string): HTMLButtonElement => must(barOf().querySelector<HTMLButtonElement>(selector));
 
 /** Every stand-in empty, the page and the tab's state as at the start. */
 export function resetWorld(tab: { modes: Map<string, string>; bar: HTMLElement | null; viewPopover: unknown; dragId: string | null; armedRow: HTMLElement | null }): void {
@@ -140,7 +144,7 @@ export function resetWorld(tab: { modes: Map<string, string>; bar: HTMLElement |
   openSessions.clear();
   sessionMap().clear();
   app.activeSessionId = null;
-  (app as unknown as Record<string, unknown>).cachedProjectTree = null;
+  Reflect.set(app, 'cachedProjectTree', null);
   tab.modes.clear();
   tab.bar = null;
   tab.viewPopover = null;

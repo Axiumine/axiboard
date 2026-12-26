@@ -34,12 +34,17 @@ const FIELD_TEXT = {
   },
   checkCommand: { label: 'Check command' },
   setupCommand: { label: 'Setup command', hint: 'Run once in a new worktree, before anything else (npm ci).' },
+  screenshotCommand: { label: 'Screenshot command', hint: 'Run in the worktree before the UX and UI review: it starts the app and saves PNG, JPEG or WebP files in the folder AXIBOARD_SHOTS_DIR names. Blank: the reviewers read the code alone.' },
   baseBranch: { label: 'Base branch' },
   commitStyle: { label: 'Commit style' },
   protectedPaths: { label: 'Protected paths' },
   worktreeGraph: {
     label: 'Code graph',
     hint: 'Gives the stages of each job that run on Claude Code a graph of the code in their worktree, which they search instead of reading files at random. Stages on another provider do not use it: they read the files.',
+  },
+  review: {
+    label: 'Review',
+    hint: 'The reviewers get a list of every changed file and then the diff. A lock file left out of it cannot push code past the part they read; a change to one still goes to you. A job that removes test files can ask you even when its approver agrees. At L3 neither waits for you: the notice of the merge says it.',
   },
 } as const satisfies Record<string, FieldText>;
 
@@ -49,6 +54,8 @@ const SWITCH_TEXT = {
   gantt: 'Offer the Gantt view',
   anyHours: 'Any time',
   worktreeGraph: "Code graph of each job's worktree (uses disk space)",
+  leaveLockFilesOut: 'Leave lock files out of the review diff',
+  askOnTestRemoval: 'Ask me when tests are removed',
 } as const;
 
 /** The two commit styles of a folder, as the form offers them. */

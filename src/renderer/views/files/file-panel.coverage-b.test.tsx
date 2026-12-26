@@ -10,6 +10,7 @@ import { panelPage, viewers, world } from '../../../../testing/page-doubles/cov1
 import type { FakeEditorTabs, FakeTab } from '../../../../testing/page-doubles/cov12-file-panel-page';
 import * as panel from './file-panel';
 import type { PanelFileData } from './file-panel';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilePanel();
 
@@ -79,7 +80,7 @@ describe('what the tabs and the viewers call back', () => {
     const { tabs, tab } = await shownFile();
     const created = tabs.options.createPanel(document.createElement('div'), tab, { history: { back: [], forward: [] }, shared: 1 });
     expect(created.options).toMatchObject({ language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true, shared: 1 });
-    const options = created.options as { onSave(p: string, c: string, o?: object): unknown; onPopOut(): void; onClose(): void; openFile(p: string, at?: object): unknown };
+    const options = unchecked<{ onSave(p: string, c: string, o?: object): unknown; onPopOut(): void; onClose(): void; openFile(p: string, at?: object): unknown }>(created.options);
     await options.onSave('/p/a.ts', 'saved', { create: true });
     expect(api.saveFileForPanel).toHaveBeenCalledWith('/p/a.ts', 'saved', { create: true });
     options.onPopOut();
@@ -92,7 +93,7 @@ describe('what the tabs and the viewers call back', () => {
     ready();
     const { tabs, tab } = await shownFile();
     const created = tabs.options.createPanel(document.createElement('div'), tab, {});
-    await (created.options as { openFile(p: string, at?: object): Promise<unknown> }).openFile('/p/b.ts', { line: 4 });
+    await (unchecked<{ openFile(p: string, at?: object): Promise<unknown> }>(created.options)).openFile('/p/b.ts', { line: 4 });
     expect(api.readFileForPanel).toHaveBeenCalledWith('/p/b.ts');
     expect(tabs.find('/p/b.ts')).not.toBeNull();
   });

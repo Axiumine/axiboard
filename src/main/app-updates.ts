@@ -4,9 +4,13 @@
 // by itself and says so; it downloads it, and restarts into it, only when the user asks (Settings › Application, and the
 // toast). One state says where it is, for every window (updater-api.d.ts).
 //
-// On macOS the system's updater (Squirrel) takes a new app only when it is signed as the running one: a release is, with
-// Axiboard's own certificate (scripts/sign-mac.mjs). A build signed ad hoc is another app to it each time: such a copy
-// says there is a new version and opens its page.
+// On macOS the system's updater (Squirrel) takes a new app only when it satisfies the designated requirement of the running
+// one: a release is signed with the Developer ID of Axiboard's team, which the requirement names (scripts/sign-mac.mjs). A
+// build signed ad hoc is another app to it each time: such a copy says there is a new version and opens its page. 1.20.1 is
+// the first published version that accepts a Developer ID update (its designated requirement also names the team). A copy of 1.20.0
+// (only builds made by hand) or of 1.19.0 or older, signed with the certificate of Axiboard's own, finds the first Developer
+// ID version not signed as it is: Squirrel refuses it ("code signature ... did not pass validation", said by PROBLEMS below)
+// and that one is installed by hand.
 import cp from 'child_process';
 import fs from 'fs';
 import path from 'path';
@@ -117,8 +121,9 @@ export class AppUpdates {
     }
   }
 
-  async install(): Promise<void> {
-    if (this.state.phase !== 'ready' || !await this.agreed()) return;
+  /** `asked`: a paired device has confirmed the restart itself, so the computer does not ask about the sessions that stop. */
+  async install(asked = false): Promise<void> {
+    if (this.state.phase !== 'ready' || !(asked || await this.agreed())) return;
     await this.deps.settle(() => {
       this.tell({ ...this.state, phase: 'installing' });
       try {

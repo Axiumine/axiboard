@@ -54,7 +54,7 @@ function fakeWebSocket(failures) {
   return FakeSocket;
 }
 
-function makeHost({ failures = 0, request } = {}) {
+function makeHost({ failures = 0, request, handleRpc = async () => null, realpath = (folder) => folder } = {}) {
   const timers = fakeTimers();
   const WebSocket = fakeWebSocket(failures);
   const service = {
@@ -65,8 +65,8 @@ function makeHost({ failures = 0, request } = {}) {
   };
   const log = { info() {}, warn() {}, error() {}, debug() {} };
   const host = createOpencodeMcpHost({
-    service, handleRpc: async () => null, callerOf: () => ({ ok: true, callerId: 'a' }), name: 'axiboard',
-    WebSocket, realpath: (folder) => folder, timers, log,
+    service, handleRpc, callerOf: () => ({ ok: true, callerId: 'a' }), name: 'axiboard',
+    WebSocket, realpath, timers, log,
   });
   return { host, timers, WebSocket };
 }
@@ -115,4 +115,24 @@ test('whether a folder has a server of a name: by the list OpenCode keeps, by it
   assert.equal(await hasServerIn(answers({ status: 200, body: { nothing: true } }, empty), '/app', 'axiboard', { strict: true }), null);
   assert.equal(await hasServerIn(answers({ status: 200, body: { nothing: true } }, empty), '/app', 'axiboard'), false);
   assert.equal(await hasServerIn(answers({ status: 200, body: null }, empty), '/app', 'axiboard', { strict: true }), null);
+});
+
+test('what is no handler answers nothing, and a folder that is not there is not ready and has no name', async () => {
+  const realpath = (folder) => {
+    if (folder === '/gone') throw new Error('ENOENT');
+    return folder;
+  };
+  const made = makeHost({ handleRpc: null, realpath });
+  made.host.retain(APP, 'launch-1');
+  await settle();
+  const [socket] = made.WebSocket.made;
+  const sent = [];
+  socket.send = (text) => sent.push(text);
+  socket.emit('open');
+  socket.emit('message', Buffer.from(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })), false);
+  await settle();
+  assert.deepEqual(sent, []);
+  assert.equal(await made.host.ready('/gone'), false);
+  assert.equal(made.host.serverName('/gone'), null);
+  made.host.close();
 });

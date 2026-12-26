@@ -5,8 +5,8 @@
 // (factory-preflight), the models of OpenRouter (factory-models), the files of a job (read-factory-job-file) and Ask the factory
 // (ask-factory, answered by the Factory tab's own handler). A phone does what the Factory tab does, over the same encrypted
 // connection that can already open a terminal: consents, the level of autonomy, settings, providers, trusted bots, queueing and
-// marking work. The engine keeps every rule of its own (the project's name typed for merging alone, a protected
-// base branch, never Axiboard's own repository, consent before anything runs), and every field is checked before the engine
+// marking work. The engine keeps every rule of its own (the project's name typed for merging alone and for a
+// base branch with no protection, consent before anything runs), and every field is checked before the engine
 // hears of it (remote-factory-checks.ts): an op or a field that is not listed there is refused, and a folder the settings or a check
 // name must be one of the project's own (or one its settings already held). The OpenRouter key goes in and is
 // never sent back. The engine is handed over when the factory is built (bindRemoteFactory, factory-wiring.ts); the methods
@@ -119,7 +119,12 @@ async function factoryAction(_client: unknown, projectId: string, action: Factor
   const deps = depsFor(projectId);
   if ('error' in deps) return deps;
   if (stale(deps, projectId, action)) return MOVED_ON;
-  return (PERFORM[action.op] as Perform<typeof action.op>)(deps, projectId, action);
+  return perform(action.op, deps, projectId, action);
+}
+
+/** `op` names the entry, so that the action is the one the entry takes. */
+function perform<Op extends FactoryRemoteAction['op']>(op: Op, deps: RemoteFactoryDeps, projectId: string, action: Extract<FactoryRemoteAction, { op: Op }>): FactoryActionAnswer | Promise<FactoryActionAnswer> {
+  return PERFORM[op](deps, projectId, action);
 }
 
 function getFactoryState(_client: unknown, projectId: string): FactoryStateDto | Bad {
@@ -128,7 +133,11 @@ function getFactoryState(_client: unknown, projectId: string): FactoryStateDto |
 }
 
 /** A work item as the phone lists it: without its text. */
-const listed = (item: WorkItem): FactoryWorkItemDto => Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'body')) as FactoryWorkItemDto;
+const listed = (item: WorkItem): FactoryWorkItemDto => {
+  const shown: FactoryWorkItemDto & { body?: string } = { ...item };
+  delete shown.body;
+  return shown;
+};
 
 async function getWorkItems(_client: unknown, projectId: string, source: FactorySource): Promise<FactoryWorkItemDto[] | Bad> {
   const deps = depsFor(projectId);

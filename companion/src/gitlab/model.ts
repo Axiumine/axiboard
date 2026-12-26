@@ -15,7 +15,8 @@ import type { Notice } from '@/issues/notices';
 export type {
   GitlabFailure, IssueAnswer, IssueEditAnswer, IssueEvent, IssueHead, IssueMessage, IssueRow, IssuesAnswer, JobAnswer, JobLogAnswer, JobRow,
   MergeRequestAnswer, MergeRequestEditAnswer, MergeRequestHead, MergeRequestRow, MergeRequestsAnswer, MrApprovals, MrCommit, MrFile,
-  MrLabel, MrNote, MrPerson, MrPipeline, MrTimelineItem, PipelineAnswer, PipelineRow, PipelineStage, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer,
+  MrLabel, MrNote, MrPerson, MrPipeline, MrTimelineItem, PipelineAnswer, PipelineRow, PipelineStage, PipelinesAnswer, PipelinesEditAnswer,
+  CiFileAnswer, PipelineSchedule, PipelinesManageAnswer, PipelinesSection, ProjectDeployment, ProjectEnvironment, ProjectRunner, RunFormAnswer, RunVariable, StatusAnswer,
 } from '@axiboard/shared/remote/dto-gitlab';
 
 export type GitlabRef = RepoRef;
@@ -186,6 +187,13 @@ export function mrActions(head: MergeRequestHead, approvals: MrApprovals | null)
   if (head.divergedCommits > 0) list.push('rebase');
   list.push('close');
   return list;
+}
+
+/** Who approved a merge request, or how many approvals it needs. Null when nobody approved it and it needs none: GitLab calls that approved too. */
+export function approvalText({ approved, left, approvedBy }: MrApprovals): string | null {
+  if (approved && !approvedBy.length) return null;
+  const state = approved ? 'Approved' : `${left} approval${left === 1 ? '' : 's'} needed`;
+  return [state, approvedBy.map((person) => person.username).join(', ')].filter(Boolean).join(' · ');
 }
 
 /** How many of a merge request's threads are still to resolve. */

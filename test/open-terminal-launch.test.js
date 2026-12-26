@@ -9,7 +9,8 @@ const fs = require('node:fs');
 // app/open-terminal-launch.ts and run as written; the handler is in app/open-terminal.ts.
 const main = fs.readFileSync(srcPaths.file('src/main/app/open-terminal.ts'), 'utf8');
 const handlerStart = main.indexOf("ipcMain.handle('open-terminal'");
-const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
+const { createLaunchHelpers, optionsToStart } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
+const { continuations, createContinuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
 
 function load({ recordFails = false, meta = {} } = {}) {
   const recorded = [];
@@ -43,6 +44,20 @@ test('a call from the launcher, which has no event, keeps its launch', () => {
   }
 });
 
+test('where the user started a session from is kept as who started it, and a window cannot say it', () => {
+  const { context, recorded } = load();
+  const start = (id, options, extra = {}) => context.recordLaunchLink(id, { startFresh: true, isPlainTerminal: false, sessionOptions: options, ...extra });
+  assert.deepEqual(context.withoutWindowLaunch({ sender: {} }, { model: 'opus', origin: 'phone' }), { model: 'opus' });
+  start('window', context.withoutWindowLaunch({ sender: {} }, { origin: 'phone' }));
+  start('phone', context.withoutWindowLaunch(null, { origin: 'phone' }));
+  start('voice', { origin: 'voice' });
+  start('child', { origin: 'phone', launch: LAUNCH });
+  start('unknown', { origin: 'watch' });
+  start('terminal', { origin: 'phone' }, { isPlainTerminal: true });
+  assert.deepEqual(recorded, [['phone', { launchedBy: 'user:phone' }], ['voice', { launchedBy: 'user:voice' }], ['child', LAUNCH]]);
+  assert.equal(context.launchedSessionError({ origin: 'phone' }), null, 'it starts as any session of the user');
+});
+
 test('options without a launch, or none at all, come back as they are', () => {
   const { context } = load();
   const options = { model: 'opus' };
@@ -62,9 +77,25 @@ test('a window call is not recorded, a launcher call is, in a plain folder witho
   assert.deepEqual(JSON.parse(JSON.stringify(recorded)), [['child', LAUNCH]]);
 });
 
-test('nothing is recorded for a resumed session or a plain terminal', () => {
+test('a session that another one resumes is recorded too', () => {
   const { context, recorded } = load();
   context.recordLaunchLink('resumed', { startFresh: false, isPlainTerminal: false, sessionOptions: { launch: LAUNCH } });
+  assert.deepEqual(recorded, [['resumed', LAUNCH]]);
+});
+
+test("a window's resume never sends a first prompt again; the launcher's does", () => {
+  const options = { model: 'opus', initialPrompt: 'Fix it' };
+  const start = (event, startFresh) => optionsToStart('s', options, { event, isNew: false, startFresh });
+  assert.deepEqual(start({ sender: {} }, false), { model: 'opus' });
+  assert.deepEqual(start(null, false), options);
+  assert.deepEqual(start({ sender: {} }, true), options, 'it never wrote a transcript: it starts again with its prompt');
+  assert.deepEqual(optionsToStart('s', { model: 'opus' }, { event: { sender: {} }, isNew: false, startFresh: false }), { model: 'opus' });
+  assert.equal(optionsToStart('s', undefined, { event: {}, isNew: false, startFresh: false }), undefined);
+  assert.equal(options.initialPrompt, 'Fix it', "the caller's object is left as it was");
+});
+
+test('nothing is recorded for a plain terminal or a session nobody asked for', () => {
+  const { context, recorded } = load();
   context.recordLaunchLink('terminal', { startFresh: true, isPlainTerminal: true, sessionOptions: { type: 'terminal', launch: LAUNCH } });
   context.recordLaunchLink('plain', { startFresh: true, isPlainTerminal: false, sessionOptions: { model: 'opus' } });
   context.recordLaunchLink('none', { startFresh: true, isPlainTerminal: false, sessionOptions: undefined });
@@ -76,6 +107,27 @@ test('an error while recording is logged and does not stop the session', () => {
   assert.doesNotThrow(() => context.recordLaunchLink('child', { startFresh: true, isPlainTerminal: false, sessionOptions: { launch: LAUNCH } }));
   assert.equal(errors.length, 1);
   assert.match(errors[0][0], /could not record the launch/);
+});
+
+test('what a new session continues is told once it has started, with the options it was started with', (t) => {
+  const started = [];
+  continuations.keepWith((id, options) => { started.push([id, options.continueFrom]); });
+  t.after(() => continuations.keepWith(() => {}));
+  const { context } = load();
+  context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
+  context.recordLaunchLink('none', { startFresh: true, isPlainTerminal: false, sessionOptions: undefined });
+  context.recordLaunchLink('resumed', { startFresh: false, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
+  context.recordLaunchLink('terminal', { startFresh: true, isPlainTerminal: true, sessionOptions: { continueFrom: 'old' } });
+  assert.deepEqual(started, [['new', 'old'], ['none', undefined]]);
+});
+
+test('a link that could not be kept is logged, and the session goes on', (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  continuations.keepWith(() => { throw new Error('database is locked'); });
+  t.after(() => continuations.keepWith(() => {}));
+  const { context } = load();
+  assert.doesNotThrow(() => context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } }));
+  assert.deepEqual(logged.mock.calls[0].arguments.slice(1), ['database is locked']);
 });
 
 // A fork is filed under the id it is started with, in its source's project and track.
@@ -109,7 +161,16 @@ test('open-terminal drops the window\'s launch first and records the link after 
   assert.ok(record > body.indexOf('activeSessions.set(sessionId, session)'), 'after the session is registered');
   assert.equal(body.slice(0, body.indexOf('\n});\n')).includes('projects.recordSessionLaunch'), false, 'only through the helper');
   // The fork's project and track are settled before the launch assignment is recorded under the id the session runs with.
-  const filing = body.indexOf('sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);');
+  const filing = body.indexOf('sessionOptions = withForkProject(optionsToStart(sessionId, sessionOptions, { event: _event, isNew, startFresh }), isPlainTerminal);');
   assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
   assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
+});
+
+test('a start told of before anyone keeps the links is no failure, and one with no options is kept as empty', () => {
+  const own = createContinuations();
+  assert.doesNotThrow(() => own.started('early', { continueFrom: 'old' }));
+  const kept = [];
+  own.keepWith((id, options) => { kept.push([id, options]); });
+  own.started('new', null);
+  assert.deepEqual(kept, [['new', {}]]);
 });

@@ -44,6 +44,7 @@ function setup({ rounds, key = SENTINEL, folder, spec = {}, deps = {} } = {}) {
     inspect: (cwd, allowed) => { calls.push({ inspected: [cwd, allowed] }); return folder ?? { links: [], secrets: [], tooBig: false }; },
     scratch: { make: () => { scratch.made += 1; return '/scratch/run1'; }, remove: (dir) => scratch.removed.push(dir) },
     newId: () => 'abc123',
+    lease: async () => { throw new Error('a judge leases nothing'); },
     now: () => clock.t,
     ...deps,
   };
@@ -256,10 +257,8 @@ test('a sentinel key reaches only the environment of the run: not the arguments,
   assert.match(result.error, /\[key]/);
 });
 
-test('a builder, a missing model, a model of another provider or a missing key never starts a run', async () => {
+test('a missing model, a model of another provider or a missing key never starts a run', async () => {
   const none = (extra) => setup({ rounds: [], ...extra });
-  const builder = none({ spec: { mode: 'builder' } });
-  assert.deepEqual([(await builder.run()).error, builder.scratch.made], ['OpenCode runs the judges only; a builder stays on Claude Code.', 0]);
   assert.match((await none({ spec: { model: '' } }).run()).error, /Choose a model for OpenCode/);
   assert.match((await none({ spec: { model: 'anthropic/claude' } }).run()).error, /runs only OpenRouter models/);
   const keyless = await none({ key: null }).run();
@@ -271,7 +270,6 @@ test('a builder, a missing model, a model of another provider or a missing key n
   assert.equal(unreadable.errorKind, 'auth');
   const both = await none({ key: null, spec: { model: 'x' } }).run();
   assert.equal(both.errorKind, 'other');
-  assert.equal(shellCalls(builder.calls).length, 0);
 });
 
 test('the log starts at the first JSON line: the banner of the login shell is left out, in every round, and the key stays out of what is kept', async () => {

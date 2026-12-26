@@ -35,6 +35,9 @@ export interface CompareViewProps {
 /** What nothing owns: the topics of a view drawn without a state. */
 const NO_VIEW = {};
 
+/** The number of steps, which the sheet lays the diffs' columns out by. */
+const stepsStyle = (steps: number): CSSProperties & Record<'--gg-cmp-steps', number> => ({ '--gg-cmp-steps': steps });
+
 const summaries = new WeakMap<object, string>();
 
 /** The text of the summary line of `view`'s comparison (empty after the comparison is drawn anew), shown at once. */
@@ -80,7 +83,7 @@ export function CompareView({ inPopup, commits, stepCount, hasWindowButton, hasC
         {hasCloseButton ? <button type="button" className="gg-icon-btn gg-cmp-close" id="gg-cmp-close" title="Close (Esc)" onClick={onClose}>×</button> : null}
       </div>
       <div className="gg-cmp-table-wrap" id="gg-cmp-table"><GgLoading>{`Comparing ${stepCount} step${stepCount === 1 ? '' : 's'}…`}</GgLoading></div>
-      <div className="gg-cmp-diffs" id="gg-cmp-diffs" style={{ '--gg-cmp-steps': Math.max(stepCount, 1) } as CSSProperties}></div>
+      <div className="gg-cmp-diffs" id="gg-cmp-diffs" style={stepsStyle(Math.max(stepCount, 1))}></div>
     </div>
   );
 }

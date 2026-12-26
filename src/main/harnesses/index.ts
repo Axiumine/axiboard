@@ -18,6 +18,7 @@
 // viewer reader described there.
 
 import type { Harness, SessionRow } from './types';
+import { present } from '../../common/present';
 
 // require(), not import: each harness module is a plain CommonJS object whose
 // functions the tests reassign, and its type comes from the interface.
@@ -33,7 +34,7 @@ const DEFAULT_HARNESS: string = claude.id;
 /** Look up a harness by id, falling back to Claude for rows written before
  *  the harness column existed (and for any unknown value). */
 function getHarness(harnessId: string | null | undefined): Harness {
-  return HARNESSES[harnessId as string] || HARNESSES[DEFAULT_HARNESS]!;
+  return HARNESSES[String(harnessId)] || present(HARNESSES[DEFAULT_HARNESS], 'default CLI');
 }
 
 /** Every registered harness, whether or not it is usable here. */
@@ -87,4 +88,4 @@ const api = {
   getHarness, allHarnesses, availableHarnesses,
   harnessForFolder, transcriptPath,
 };
-module.exports = api;
+Object.assign(module, { exports: api }); // module.exports itself would be untyped (`any`)

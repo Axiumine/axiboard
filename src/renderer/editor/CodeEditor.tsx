@@ -13,6 +13,7 @@ import type { EditorView, ViewUpdate } from '@codemirror/view';
 import type { MergeView } from '@codemirror/merge';
 import type { CodeEditorOptions, EditorHooks } from './core';
 import { editor } from './factories';
+import { present } from '../../common/present';
 
 /** What <CodeEditor> and <MergeView> give through their `ref`. */
 interface EditorHandle {
@@ -58,8 +59,9 @@ interface CodeEditorProps {
 
 /** The handle of an editor made by the bundle (an EditorView, or a MergeView for a two-column diff). */
 /** `options` without the ones left undefined, so the factory sees what a legacy caller would pass. */
-function defined<T extends object>(options: T): T {
-  return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined)) as T;
+function defined<T extends object>(options: T): T;
+function defined(options: object): object {
+  return Object.fromEntries(Object.entries(options).filter(([, value]: [string, unknown]) => value !== undefined));
 }
 
 function editorHandle(current: () => EditorView | MergeView | null): EditorHandle {
@@ -110,7 +112,7 @@ function CodeEditor(props: CodeEditorProps) {
 
   useLayoutEffect(() => {
     // The div this component renders holds the ref before its layout effect runs.
-    const el = host.current as HTMLDivElement;
+    const el = present(host.current, 'editor host');
     const {
       doc: text = '', filename, language, readOnly, wrap, statusBar, compact, changeMarks, file, hooks, onReady,
     } = initial.current;

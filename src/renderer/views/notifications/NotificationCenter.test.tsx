@@ -10,6 +10,7 @@ import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import { tabFigures } from '../sidebar/tab-figures';
 import { bubblePlace } from './NotificationsBubble';
 import { installNotifications, installNotificationsWindow, startNotifications } from './install';
+import { must } from '../../../../testing/must';
 
 const NOW = Date.UTC(2026, 11, 16, 12);
 const MINUTE = 60_000;
@@ -62,9 +63,9 @@ const api = {
   setWindowOnTop: vi.fn((on: boolean) => Promise.resolve(on)),
 };
 
-const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const el = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
 const texts = (selector: string): (string | null)[] => [...document.querySelectorAll(selector)].map(node => node.textContent);
-const button = (name: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name) as HTMLElement;
+const button = (name: string): HTMLElement => must([...document.querySelectorAll<HTMLElement>('button')].find(one => one.textContent === name || one.getAttribute('aria-label') === name));
 const click = (target: HTMLElement) => act(async () => { target.click(); await Promise.resolve(); });
 const key = (name: string) => act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await Promise.resolve(); });
 
@@ -75,7 +76,7 @@ async function openBubble(): Promise<void> {
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   items = [];
   more = false;
   gone = false;
@@ -188,7 +189,7 @@ test('Delete all asks first: Cancel and Escape keep them and the bubble, Continu
   await click(button('Cancel'));
   await click(button('Delete all'));
   await key('Escape');
-  expect(el('.gg-confirm-dialog')).toBeNull();
+  expect(document.querySelector('.gg-confirm-dialog')).toBeNull();
   expect(el('.notif-bubble')).not.toBeNull();
   expect(api.deleteAllNotifications).not.toHaveBeenCalled();
   await click(button('Delete all'));
@@ -206,7 +207,7 @@ test('a click opens the session and closes the bubble; when there is none it say
   gone = false;
   await click(el('.notif-open'));
   expect(api.openNotification).toHaveBeenLastCalledWith(2);
-  expect(el('.notif-bubble')).toBeNull();
+  expect(document.querySelector('.notif-bubble')).toBeNull();
 });
 
 test('why a change was refused is said until the next one', async () => {
@@ -254,13 +255,13 @@ test('a press outside, Escape, its X and the bell close the bubble; a press in i
   await key('a');
   expect(el('.notif-bubble')).not.toBeNull();
   await press(document.body);
-  expect(el('.notif-bubble')).toBeNull();
+  expect(document.querySelector('.notif-bubble')).toBeNull();
   expect([bell.classList.contains('open'), bell.getAttribute('aria-expanded')]).toEqual([false, 'false']);
   for (const close of [() => key('Escape'), () => click(button('Close')), () => click(bell)]) {
     await click(bell);
     expect(el('.notif-bubble')).not.toBeNull();
     await close();
-    expect(el('.notif-bubble')).toBeNull();
+    expect(document.querySelector('.notif-bubble')).toBeNull();
   }
 });
 
@@ -297,7 +298,7 @@ test('the bubble opens the center in a window of its own instead', async () => {
   await openBubble();
   await click(button('Open Notifications in a window of its own'));
   expect(api.openToolWindow).toHaveBeenCalledWith('notifications');
-  expect(el('.notif-bubble')).toBeNull();
+  expect(document.querySelector('.notif-bubble')).toBeNull();
 });
 
 test('its window has the same center with a pin, and stays when a session opens', async () => {

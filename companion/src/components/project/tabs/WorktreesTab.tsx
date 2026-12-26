@@ -10,9 +10,11 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
+import { SelectionBar } from '@/components/worktrees/SelectionBar';
 import { repoColors } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
+import { plainProjectId, vcsOf } from '@/git/vcs';
 import { useProjectUi } from '@/projects/ui-store';
 import { relativeTime, type Session } from '@/sessions/model';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -26,6 +28,7 @@ import {
   ask, patchCachedSettings, runAction, setNotice, SLOW_TIMEOUT_MS, startInWorktree, useNotice, useProjectWorktrees, useRunningByWorktree, type Notice,
 } from '@/worktrees/queries';
 import { canShowChanges, hasPendingWork } from '@/worktrees/changes';
+import { pickable, pickedRows, setPicked, togglePicked, usePicked } from '@/worktrees/selection';
 import { DEVICE } from '@/shell/words';
 import { useTabScroll } from '../useTabScroll';
 
@@ -55,10 +58,15 @@ const BADGE_COLORS: Record<Badge['tone'], { color: string; background: string }>
  * repositories, grouped by repository, as
  * on the desktop: create, start a session in, attach, lock, move, repair,
  * prune and remove them. Tapping a worktree offers its actions; the + on its
- * row starts a session there.
+ * row starts a session there. On the Mercurial tab (a project id scoped to
+ * Mercurial) the same, of its repositories' shares.
  */
 export function WorktreesTab({ project, active = true }: { project: Project; active?: boolean }) {
   const pid = project.id;
+  // On the Mercurial tab the id is scoped to Mercurial: its worktrees are shares.
+  const hg = vcsOf(pid) === 'hg';
+  const tool = hg ? 'Mercurial' : 'Git';
+  const history = hg ? 'History' : 'the Git Graph';
   const openInTab = useOpenSession();
   const scroll = useTabScroll(pid, 'worktrees');
   const supported = useCapability('get-project-worktrees');
@@ -99,6 +107,14 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const groups = useMemo(() => visibleRepositories(shown, query, order, filter, running), [shown, query, order, filter, running]);
   const usable = shown.filter((repo) => !repo.error);
   const clis = (harnesses.data || []).filter((h) => h.enabled);
+  // The rows ticked to remove together; null while not picking.
+  const picked = usePicked(pid);
+  /** Tick every row on screen: the filtered ones of the open repositories. */
+  const pickShown = () => {
+    const open = groups.filter(({ repo }) => !collapsed.includes(repo.id) || query || filter !== 'all');
+    const paths = open.flatMap(({ worktrees }) => worktrees.filter(pickable).map((wt) => wt.path));
+    setPicked(pid, [...new Set([...(picked || []), ...paths])]);
+  };
 
   // --- Actions ---
 
@@ -120,7 +136,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
 
   const openSession = (session: Session) => openInTab(session.sessionId);
 
-  const configure = (wt: Worktree, runtime: string) => router.push({ pathname: '/new', params: { worktree: wt.path, projectId: pid, runtime } });
+  const configure = (wt: Worktree, runtime: string) => router.push({ pathname: '/new', params: { worktree: wt.path, projectId: plainProjectId(pid), runtime } });
 
   const attach = (wt: Worktree) => runAction(pid, `Attaching ${worktreeLabel(wt)}…`, () => ask('worktree-attach', [pid, wt.path]), `Attached ${worktreeLabel(wt)} to the project`);
 
@@ -212,11 +228,11 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     options.push({ label: 'Copy path', hint: shortPath(wt.path, homeDir), onPress: () => copyPath(wt.path) });
     const folder = folderFor(project.folders, wt);
     options.push(folder
-      ? { label: 'Show in Git', onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) }
-      : { label: 'Show in Git', hint: 'attach it first', onPress: notAttached('Git') });
+      ? { label: `Show in ${tool}`, onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) }
+      : { label: `Show in ${tool}`, hint: 'attach it first', onPress: notAttached(tool) });
     options.push(folder
-      ? { label: 'Show in the Git Graph', onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) }
-      : { label: 'Show in the Git Graph', hint: 'attach it first', onPress: notAttached('The Git Graph') });
+      ? { label: `Show in ${history}`, onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) }
+      : { label: `Show in ${history}`, hint: 'attach it first', onPress: notAttached(hg ? 'History' : 'The Git Graph') });
     if (wt.attached) options.push({ label: 'Detach from project', hint: 'keeps the folder', onPress: () => detach(repo, wt) });
     else if (wt.exists) options.push({ label: 'Attach to project', hint: 'listed with its folders, added to its new sessions', onPress: () => attach(wt) });
     if (wt.isMain) return options;
@@ -225,7 +241,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       : { label: 'Lock…', hint: 'not pruned, moved or removed until unlocked', onPress: () => setLocking(wt) });
     if (wt.exists) {
       options.push(wt.locked
-        ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', 'Git does not move a locked worktree.') }
+        ? { label: 'Move…', hint: 'unlock it first', onPress: () => Alert.alert('Unlock it first', hg ? 'A locked worktree is not moved.' : 'Git does not move a locked worktree.') }
         : { label: 'Move…', onPress: () => router.push({ pathname: '/worktrees/folder', params: { projectId: pid, action: 'move', path: wt.path } }) });
     }
     options.push({ label: 'Repair', hint: 'reconnect it with its repository', onPress: () => repair(repo, [wt.path]) });
@@ -291,6 +307,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
         <ToolButton icon="add" label="New worktree" onPress={() => create(usable.length === 1 && (repositories?.length ?? 0) > 1 ? usable[0] : null)} disabled={!usable.length} primary />
         <ToolButton icon="git-merge-outline" label="Remove merged" onPress={() => pickRepository('merged')} disabled={!usable.length} />
         <ToolButton icon="cut-outline" label="Prune" onPress={() => pickRepository('prune')} disabled={!usable.length} />
+        <ToolButton icon="checkbox-outline" label="Select worktrees" onPress={() => setPicked(pid, picked ? null : [])} disabled={!usable.length} />
         <ToolButton icon="options-outline" label="Worktree settings" onPress={() => router.push({ pathname: '/worktrees/settings', params: { projectId: pid } })} disabled={!repositories} />
       </View>
       <View style={styles.searchRow}>
@@ -321,6 +338,15 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
           <Text style={[styles.sortText, filter !== 'all' && styles.filterOnText]} numberOfLines={1}>{filterChoice.short}</Text>
         </Pressable>
       </View>
+      {picked ? (
+        <SelectionBar
+          count={pickedRows(repositories, picked).length}
+          onAll={pickShown}
+          onClear={() => setPicked(pid, [])}
+          onRemove={() => router.push({ pathname: '/worktrees/remove-many', params: { projectId: pid } })}
+          onCancel={() => setPicked(pid, null)}
+        />
+      ) : null}
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setNotice(pid, null)} /> : null}
     </View>
   );
@@ -339,8 +365,8 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     body = (
       <View style={styles.emptyBox}>
         <Text style={styles.emptyTitle}>No repositories in this project</Text>
-        <Text style={styles.emptyText}>Attach a folder that is a git repository, or holds some, to manage its worktrees here.</Text>
-        <Pressable onPress={() => router.push({ pathname: '/folders', params: { projectId: pid } })} accessibilityRole="button">
+        <Text style={styles.emptyText}>Attach a folder that is a {hg ? 'Mercurial' : 'git'} repository, or holds some, to manage its worktrees here.</Text>
+        <Pressable onPress={() => router.push({ pathname: '/folders', params: { projectId: plainProjectId(pid) } })} accessibilityRole="button">
           <Text style={styles.link}>Attach a folder…</Text>
         </Pressable>
       </View>
@@ -385,7 +411,11 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
               order={order}
               path={rowPath(wt, repo, homeDir)}
               live={running.get(wt.path) || []}
-              onPress={() => setMenu({ kind: 'row', repo, wt })}
+              ticked={picked && pickable(wt) ? picked.includes(wt.path) : null}
+              onPress={() => {
+                if (!picked) setMenu({ kind: 'row', repo, wt });
+                else if (pickable(wt)) setPicked(pid, togglePicked(picked, wt.path));
+              }}
               onSession={() => setMenu({ kind: 'session', wt })}
               onRunning={() => setMenu({ kind: 'running', wt })}
               onChanges={canChanges && canShowChanges(wt) ? () => openChanges(wt) : undefined}
@@ -422,8 +452,10 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   );
 }
 
-function WorktreeRow({ wt, order, path, live, onPress, onSession, onRunning, onChanges }: {
+function WorktreeRow({ wt, order, path, live, ticked, onPress, onSession, onRunning, onChanges }: {
   wt: Worktree; order: SortOrder; path: string; live: Session[]; onPress: () => void; onSession: () => void;
+  /** Whether it is ticked, while picking; null for a row with no box. */
+  ticked: boolean | null;
   /** Lists the sessions running here, to open one. */
   onRunning: () => void;
   /** Opens the worktree's uncommitted files and unpushed commits; none from an older desktop. */
@@ -449,10 +481,13 @@ function WorktreeRow({ wt, order, path, live, onPress, onSession, onRunning, onC
       onPress={onPress}
       onLongPress={onPress}
       style={({ pressed }) => [styles.row, !wt.exists && styles.rowMissing, pressed && styles.pressed]}
-      accessibilityRole="button"
+      accessibilityRole={ticked === null ? 'button' : 'checkbox'}
+      accessibilityState={ticked === null ? undefined : { checked: ticked }}
       accessibilityLabel={[label, ...badges.map((b) => b.label), ...status.map((s) => s.text), live.length ? `${live.length} running` : ''].filter(Boolean).join(', ')}
     >
-      <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
+      {ticked === null
+        ? <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
+        : <Ionicons name={ticked ? 'checkbox' : 'square-outline'} size={16} color={ticked ? colors.accent : colors.textDim} style={styles.rowIcon} />}
       <View style={styles.flex}>
         <View style={styles.rowLine}>
           <Text style={[styles.rowLabel, wt.detached && styles.mono]} numberOfLines={1}>{label}</Text>

@@ -59,13 +59,13 @@ export async function loadPart(ctl: MrsController, iid: number, name: PartName):
   part.loading = true;
   part.error = null;
   ctl.bump();
-  const answer = await ask('getGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, iid, part: name });
+  const answer = await ask<Answer & { pipelines?: PipelineView[] }>('getGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, iid, part: name });
   if (part.request !== request) return;
   part.loading = false;
   if (answer.ok) Object.assign(part, { data: answer[FIELDS[name]] ?? [], truncated: answer.truncated === true });
   else part.error = answer.error || `Could not read the ${name}.`;
   ctl.bump();
-  if (name === 'pipelines' && answer.ok) openLatest(ctl, iid, (part.data as PipelineView[])[0]);
+  if (name === 'pipelines' && answer.ok) openLatest(ctl, iid, answer.pipelines?.[0]);
 }
 
 /** The jobs of one of the merge request's pipelines. */
@@ -80,10 +80,10 @@ export async function loadJobs(ctl: MrsController, iid: number, pipeline: number
   part.loading = true;
   part.error = null;
   ctl.bump();
-  const answer = await ask('getGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, iid, part: 'jobs', pipeline });
+  const answer = await ask<Answer & { jobs?: JobView[] }>('getGitlabMergeRequest', ctl.project.id, ctl.path, { remote: ctl.remote, iid, part: 'jobs', pipeline });
   if (part.request !== request) return;
   part.loading = false;
-  if (answer.ok) Object.assign(part, { data: (answer.jobs as JobView[] | undefined) ?? [], truncated: answer.truncated === true });
+  if (answer.ok) Object.assign(part, { data: answer.jobs ?? [], truncated: answer.truncated === true });
   else part.error = answer.error || 'Could not read the jobs.';
   ctl.bump();
 }
@@ -137,9 +137,9 @@ export async function openNewMr(ctl: MrsController): Promise<void> {
   const draft = data.draft ?? emptyDraft();
   data.draft = draft;
   if (draft.templates) return;
-  const answer = await ask('getGitlabMergeRequestCandidates', ctl.project.id, ctl.path, { remote: ctl.remote, kind: 'templates' });
+  const answer = await ask<Answer & { items?: { name: string; path: string }[] }>('getGitlabMergeRequestCandidates', ctl.project.id, ctl.path, { remote: ctl.remote, kind: 'templates' });
   if (ctl.data.draft !== draft) return;
-  draft.templates = answer.ok ? (answer.items as { name: string; path: string }[] | undefined) ?? [] : [];
+  draft.templates = answer.ok ? answer.items ?? [] : [];
   draft.templatesRef = text(answer.ref);
   if (!draft.defaultBranch) Object.assign(draft, { defaultBranch: draft.templatesRef, target: draft.target || draft.templatesRef });
   ctl.bump();
@@ -170,7 +170,7 @@ export async function createMr(ctl: MrsController): Promise<Answer> {
     assigneeIds: draft.assignees.map(person => person.id), reviewerIds: draft.reviewers.map(person => person.id), milestoneId: draft.milestone?.id,
   });
   if (!answer.ok) return answer;
-  const iid = (answer.result as { iid?: number } | null)?.iid;
+  const iid = answer.result?.iid;
   ctl.data.draft = null;
   ctl.go(iid ? { kind: 'mr', iid } : { kind: 'list' });
   return answer;

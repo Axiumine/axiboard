@@ -9,26 +9,13 @@ import type { AppSession } from './state';
 import { app, ideLostSessions, openSessions, projectWindow, sessionMap, sessionWindow } from './state';
 import { createTerminalEntry, destroySession } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
+import { shadowSessionsInWindows } from '../../views/session-window/host';
 import { endTerminalReplay } from '../../views/session-window/session-window';
 import { answerOfStart } from './answer-of-start';
 import { stepAsync } from '../step';
 
 /** How many terminals are reattached at once: each one replays its screen. */
 const AT_ONCE = 6;
-
-/** Main's answer to open-terminal (the fields read here). */
-interface ReattachResult {
-  ok?: boolean;
-  error?: string;
-  reattached?: boolean;
-  mcpActive?: unknown;
-  ideLost?: unknown;
-}
-
-/** The terminal made for a session (the fields read here). */
-interface AttachedEntry {
-  closed?: boolean;
-}
 
 /** Ids being reattached now: a poll that comes before the answer does not ask twice. */
 const attaching = new Set<string>();
@@ -38,17 +25,17 @@ const inMainWindow = (): boolean => !projectWindow() && !sessionWindow();
 
 /** The terminal of a running session, made hidden and reattached. One that is not running any more is taken away again. */
 async function attach(session: AppSession): Promise<void> {
-  const { sessionId, projectPath } = session as AppSession & { projectPath: string };
+  const { sessionId, projectPath } = session;
   // A session waits its turn in a long list: its terminal may have been made by the user meanwhile.
   if (openSessions.has(sessionId)) return;
   const entry = createTerminalEntry(session);
-  const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, false, {
+  const result = await answerOfStart(() => window.api.openTerminal(sessionId, projectPath, false, {
     reattachOnly: true,
     ...(session.type === 'terminal' ? { type: 'terminal' } : {}),
-  })) as ReattachResult);
+  }));
   endTerminalReplay(entry, result);
   // Taken away meanwhile (closed, moved to a window): nothing to say of it.
-  if ((openSessions.get(sessionId) as unknown as AttachedEntry | undefined) !== (entry as unknown as AttachedEntry)) return;
+  if (openSessions.get(sessionId) !== entry) return;
   if (!result.ok) {
     destroySession(sessionId, { forgetPersisted: false, preserveHistory: true });
     return;
@@ -57,12 +44,19 @@ async function attach(session: AppSession): Promise<void> {
   if (result.ideLost) ideLostSessions.add(sessionId); else ideLostSessions.delete(sessionId);
 }
 
+/** The sessions to reattach: one in a window of its own stays there (a main window loaded again). */
+async function notInWindows(sessions: AppSession[]): Promise<AppSession[]> {
+  const here = await shadowSessionsInWindows(sessions);
+  for (const session of sessions) if (!here.includes(session)) attaching.delete(session.sessionId);
+  return here;
+}
+
 /**
  * Gives a terminal to each running session that has none here and that the lists know (a session main started a moment
  * ago is known by the next list). Archived ones are left out. Run at the start, and after each poll of the running
  * sessions, in the main window only.
  */
-export async function attachRunningSessions(ids: Iterable<string> = app.activePtyIds): Promise<void> {
+export async function attachRunningSessions(ids: ReadonlySet<string> | readonly string[] = app.activePtyIds): Promise<void> {
   if (!inMainWindow()) return;
   const sessions: AppSession[] = [];
   for (const id of ids) {
@@ -71,8 +65,9 @@ export async function attachRunningSessions(ids: Iterable<string> = app.activePt
     attaching.add(id);
     sessions.push(session);
   }
-  for (let i = 0; i < sessions.length; i += AT_ONCE) {
-    await Promise.all(sessions.slice(i, i + AT_ONCE).map(session =>
+  const here = await notInWindows(sessions);
+  for (let i = 0; i < here.length; i += AT_ONCE) {
+    await Promise.all(here.slice(i, i + AT_ONCE).map(session =>
       stepAsync(`attach running session ${session.sessionId}`, () => attach(session)).finally(() => attaching.delete(session.sessionId))));
   }
 }

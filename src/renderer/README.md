@@ -4,7 +4,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 ## Pages and build
 
-- **Pages.** Each window is `src/renderer/<page>.html`: `index.html` (the main window, also a project's or a session's window), `commands.html`, `file-window.html`, `pptx-preview.html`, `project-icon.html`, `notifications.html`, `prompt-improver.html`, `stats.html`, `task-manager.html`, `web-window.html`.
+- **Pages.** Each window is `src/renderer/<page>.html`: `index.html` (the main window, also a project's or a session's window), `annotations.html`, `commands.html`, `file-window.html`, `listening.html`, `pptx-preview.html`, `project-icon.html`, `notifications.html`, `prompt-improver.html`, `screen-control.html`, `stats.html`, `task-manager.html`, `voice.html`, `web-window.html`.
 - **Build.** Vite (`vite.config.mts`, run by `scripts/build-renderer.mjs` in `npm run bundle`) builds every page into `out/renderer/<page>.html`. Main opens them with `loadFile` through `src/main/app-paths.ts` (one file:// origin, so they share localStorage). The build holds one copy of every module (one React, one `@codemirror/state`; `scripts/editor-chunks.mjs` fails the build otherwise).
 - **What a page loads.** Its stylesheets, the blocking head script `theme-boot.js` (built from `theme/boot.ts`: theme, accent and fonts set before the first paint), and one module script, its islands entry. Two pages are built apart: `pptx-preview.html` loads `pptx-preview-bundle.js` (an esbuild IIFE of `pptx-preview/pptx-preview.ts`, `npm run bundle:pptx`), and `project-icon.html` loads `project-icon.js` (from `src/common/project-icon.ts`, types stripped).
 - **Static files.** `legacy/` holds only CSS and images. The build copies them beside the pages under their own names; `material-icon-theme` and `@fontsource*` are linked from `node_modules` at run time.
@@ -16,7 +16,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 `islands/<page>.tsx` is the one module script of `<page>.html`. It runs once the page is parsed, before `DOMContentLoaded`.
 
 - `islands/index.tsx` installs `window.__ax`, renders the page's containers (`app/shell/Containers.tsx`), then the app shell, then every area of the main window in a fixed order (the sidebar's bridge last), then the page's vendors (`installPageVendors`, `app/install-page-vendors.ts`) and the dev hooks (`installDevBridge`, `app/dev-bridge.ts`). The shell's boot is the page's first `DOMContentLoaded` listener (`bootAppShell`, registered by `installAppShell`).
-- The tool windows' entries (`commands.tsx`, `file-window.tsx`, `prompt-improver.tsx`, `stats.tsx`, `task-manager.tsx`, `notifications.tsx`, `web-window.tsx`) install the bridge and their one view; `file-window.tsx` also installs the viewer, the terminal zoom and its vendors (`installPageVendors`).
+- The tool windows' entries (`commands.tsx`, `file-window.tsx`, `prompt-improver.tsx`, `stats.tsx`, `task-manager.tsx`, `notifications.tsx`, `voice.tsx`, `web-window.tsx`) and those of the two signs that stay on the screen (`listening.tsx`, `screen-control.tsx`) install the bridge and their one view; `annotations.tsx` installs its view alone; `file-window.tsx` also installs the viewer, the terminal zoom and its vendors (`installPageVendors`).
 - The install order matters (an area binds its listeners and wraps where its install runs): add a new install after what it depends on.
 
 ## Folders
@@ -61,21 +61,26 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 **Which keys.** The shortcuts of Settings › Shortcuts are commands (`src/common/shortcuts/commands.ts`) with keys the user can change: a listener asks `app/shortcuts/bindings.ts` whether a press is its command (`isShortcut(id, event)`, `sessionStep(event)`), and a button shows them with `followKeys(id, show)`. `app/shortcuts/run.ts` says what each command does, `install.ts` listens to them. A new command goes in `commands.ts` and in `run.ts` (a test says when one is missing). The new untitled file's is heard by the main process (`src/main/app/untitled-window.ts`), in every page. Where the user is, for New and the + menu: `app/nav/current-place.ts`.
 
+**Without keys.** The main process can ask a window for a command, or for a place the palette goes to (`src/main/app/app-commands.ts`): only what `src/common/shortcuts/app-commands.ts` lists, where a new command of `commands.ts` must be put, as allowed or as left out with its reason: what starts, resumes or makes something is left out. `app/shortcuts/asked-commands.ts` does it and answers whether there was something to do it on: a command of `run.ts` returns `false` when there was not. It looks first (`isThere`, `leavesUnsaved`): a command that would start a stopped session again, show something else than it names, or ask the user before it acts answers `false` at once, and nothing happens afterwards. Done in the detached sidebar it answers `'in-sidebar'`, and the main window stays behind.
+
 `app/keymap/keymap.ts`: `registerKeys({ id, target: 'window' | 'document', phase: 'capture' | 'bubble', windows: 'both' | 'this', priority?, handler })` returns its removal. Each group (type, target, phase, windows) is one native listener, added with its first binding. Bindings run by priority, then registration order; a handler returning true stops its group. `useKeyBinding(binding)` (`app/keymap/react.ts`) for a component; `keymapBindings()` lists them.
 
 | id | Listens on | Windows | Registered by | Keys |
 |---|---|---|---|---|
 | `session-shortcuts` | document, bubble | both | `app/shell/tabs.ts` at boot | ⇧⌘G (Session Overview), ⇧⌘[ ], ⌘Arrows (session navigation; arrows left to text fields; skipped when xterm set `_handled`) |
-| `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, and those the user sets |
+| `app-shortcuts` | document, bubble | both | `app/shortcuts/install.ts` at boot, after the shell | the commands of Settings › Shortcuts that no other binding has: ⌘N, ⇧⌘J, ⇧⌘P (the command palette, `views/project-files/quick-open.tsx`), and those the user sets |
 | `command-palette` | document, bubble | this | `views/commands/CommandPalette.tsx` | ⇧⌘K |
 | `viewer-find` | document, bubble | this | `views/viewer/viewer-panel.ts` | the shown viewer's find keys |
 | `save-page-off` | document, bubble | this | `views/viewer/viewer-toolbar.tsx` | ⌘S (blocks Chromium's Save Page) |
 | `prompt-improver` | document, bubble | this | `views/prompt-improver/PromptImproverMain.tsx` | the improver's keys |
 | `files-search` | document, capture | this | `views/project-files/search-island.ts` | the Files tab's search |
+| `files-quick-open` | document, capture | this | `views/project-files/search-island.ts` | ⌘P (Ctrl+P): Go to File, over the Files tab |
+| `files-switcher`, `files-switcher-pick` (keyup) | document, capture | this | `views/project-files/search-island.ts` | Ctrl+Tab: the Switcher over the files open in the Files tab; Ctrl let go opens the one chosen |
 | `transcript-find` | document, capture | this | `views/transcript/install.ts` | ⌘F in the message viewer |
 | `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
 | `shortcut-recorder` | window, capture | both | `views/settings/ShortcutRow.tsx`, while it records | every key |
 | `untitled-save` | document, bubble | this | `views/viewer/untitled-window.tsx` | ⌘S outside the editor |
+| `overview-edit` | document, bubble | this | `views/overview/edit/use-edit-keys.ts`, while an Overview is being edited | arrows (move the widget with the focus), ⇧Arrows (resize it), Delete, ⌘Z and ⇧⌘Z (Ctrl+Y too), Escape (Cancel, or puts back what is dragged) |
 | `tile-view` | window, capture | this | `views/tiles/tile-view.ts` | ⌘⌥Arrows (pane focus) |
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
@@ -139,11 +144,11 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | Folder | Area |
 |---|---|
 | `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`). The sessions split in one page are a group of a drawer, read from the saved layouts at each render (`split-groups.ts`) |
-| `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
+| `views/project-page/` | A project's page: routing of the main area, header, track cards, Plan and Todos, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
-| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool |
-| `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals`, `#terminal-split` and `#grid-viewer` with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
+| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool. Also the widgets of [a project's Overview](#a-projects-overview): the grid (`OverviewGrid.tsx`), the card, `bodies/`, `own/`, and `edit/`, which composes it |
+| `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals` and `#grid-viewer` (the file panel stays beside it) with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
 | `views/tiles/`, `views/grid/`, `views/split/` | Split panes (a binary layout tree, `tile-layout-model.ts`), the session grid, starting a session beside another |
 | `views/session-window/` | A session in a window of its own, and the main window's side of it |
 | `views/stopped-session/`, `views/transcript/` | A stopped session's panel; the message viewer |
@@ -156,10 +161,17 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/git-workspace/`, `views/git-changes/`, `views/git-graph/`, `views/pull-requests/`, `views/issues/`, `views/actions/`, `views/gitlab/`, `views/worktrees/` | The Git tab: the shell (the row of repositories each view gives it through `git-workspace/WorkspaceRepoTabs.tsx`, and the bar of the views the shown one has, `git-workspace/bar-state.ts`), the Changes and commit (the History's Uncommitted Changes panel and the Changes window), Git Graph, Worktrees, GitHub's Pull Requests, Issues and Actions, GitLab's Merge Requests, Issues and Pipelines |
 | `views/knowledge/` | The Knowledge tab (the code graph) |
 | `views/factory/` | The Factory tab: the run bar with its four levels of autonomy, the Needs you inbox, the board and the Gantt view, the job drawer (files, runs, live log), the queue picker, the settings with the providers (Codex, OpenCode, the OpenRouter key and model picker), Ask the factory and the consent dialogs of the software factory (`renderFactoryTab` in `factory-island.tsx`; `FactoryTabLabel` is its label in the tab bar; its sheet is `legacy/factory.css`). The engine is in `src/main/factory`; see `docs/software-factory.md` |
+| `views/merge-queue/` | The Queue tab (the merge queue): the screen that turns it on, the commits being checked, waiting, landed and rejected with their failure cards, and the program's own dashboard in a read-only terminal that lives through the page's redraws |
+| `views/activity/` | The Activity tab (what the agents did: totals, signals, reviews, tokens and cost, tools, commands, sessions with their timeline, search), its switches in the project's Settings, and the dialog that downloads the history. The words and the numbers are written by `shared/src/activity-text.ts`; what reads the transcripts and answers is in `src/main/activity` |
 | `views/project-env/` | The Preload tab, language servers, repository web links |
 | `views/schedules/` | Scheduled tasks and the New squad dialog |
 | `views/settings/`, `views/remote-access/`, `views/donate/`, `views/star/` | Settings and Licenses, phone access, the Settings' donation box, the box under the projects list that asks for a star |
 | `views/notifications/` | The notification center: the bell of the sidebar's strip (`install.tsx`), its bubble (`NotificationsBubble.tsx`), the window of its own (`notifications.html`) and what both show (`NotificationCenter.tsx`, over `store.ts`); Send (`SendDialog.tsx`, `send-files.ts`) and what another device sent (`SentDialog.tsx`), drawn beside the bubble by `NotificationDialogs.tsx`; its rules are shared with the phone (`shared/src/notifications-model.ts`, `send-model.ts`) |
+| `views/confirmations/` | The questions of sessions that wait for a yes or no (`src/main/manage/confirmations.ts`), in a corner of the main, project and session windows |
+| `views/voice/` | The voice's window (`voice.html`, `island.tsx`; `src/main/voice/window.ts`): the field to type in and its microphone, what was said last with what came of it (`TurnView.tsx`), the questions of the voice, what it did with Undo, and in `board/` the plan of a task, every step and button drawn by the app from the main process's typed plan (`Board.tsx`), with the model's free explanation in a part where nothing acts (`Explained.tsx`). A list, a question or a plan is answered by voice only while the page tells the main process that all of it is in sight |
+| `views/listening/` | The computer's microphone: `listening.html` has it (`capture.ts`, `samples.ts`) and is the sign that it is open (`Indicator.tsx`; `src/main/listening/window.ts`). Dictation in the other pages: the button of a session's Chat and terminal (`DictateButton.tsx`), the words written where the cursor was (`dictate.ts`, `write-in-field.ts`) and those that found no place (`DictationNotice.tsx`) |
+| `views/screen/` | What a session draws on the screen (`annotations.html`; `src/main/screen/drawings.ts`): a page that only draws, from its own address, with a look nobody can change |
+| `views/screen-control/` | The frame that is on the screen while Axiboard has the mouse and the keyboard (`screen-control.html`; `src/main/screen-control/frame-window.ts`): Pause, Resume and Stop, each always in its place, and the act that waits for a click |
 | `views/commands/`, `views/prompt-improver/`, `views/stats/`, `views/task-manager/`, `views/web/` | The tool windows and their in-page versions |
 
 Patterns in these views:
@@ -167,6 +179,28 @@ Patterns in these views:
 - **Controllers and repaints.** Large views keep their state in a controller and render one root; a "repaint" bumps a counter and renders at once (`flushSync`) over the same nodes. Only what must start afresh is keyed by that counter. The Git graph's `gitGraphDraw(container, node, { keep: true })` (`views/git-graph/root.tsx`) keys rows by commit, files by path, branches by name.
 - **Native events kept on purpose.** Where the old behaviour depended on the native `change` (fires on blur or Enter; React's `onChange` fires on input) or `search` events, a component listens through a ref (the Actions "Run workflow" ref box, the Git graph's settings fields).
 - **Environments.** Areas that read much of the page take it through an environment a test can replace (`views/projects/list-env.ts`: `setListEnv`, `setStandIns`; `views/project-flows/flows-env.ts`; `views/sidebar/sessions/env.ts`).
+
+## A project's Overview
+
+It is made of widgets, and the same ones show in the companion apps.
+
+- **Sources** (`src/main/overview`): what widgets read. The hub (`hub.ts`) reads each one once and shares the answer with every window and phone. `shared/src/overview/sources.ts` says what kind each is and how often it is read.
+- **Widgets** (`shared/src/overview`): the catalogue, the grid's rules and, for each widget, a pure function from the answers of its sources to a description (rows, figures, bars, a strip, text). No Node, no DOM.
+- **Shapes**: each app draws those descriptions (`views/overview/bodies` here, `companion/src/components/overview/bodies` there). A widget that no shape fits has a component of its own in `own/`, in both.
+- **Actions** are data (`{ op: 'open-session', id }`), carried out by each app.
+- **Editing** (`views/overview/edit` here): the steps, undo, the save and the words are in `shared/src/overview/edit*.ts`, with no Node and no DOM. `open-edits.ts` keeps the edits outside React, so that none is lost with the page. Whatever takes the user away from the Overview goes through `leave.ts`, which asks before something unsaved is left.
+
+To add a widget:
+
+1. **Catalogue**: its id, tab, title, text and size in `catalog.ts`.
+2. **Source**, if it needs a new one: its type in `sources-<group>.ts`, and its entry in `SourceData`, `SOURCE_LABELS` and `SOURCE_KINDS` (`sources.ts`). One that no event tells of also needs a pace in `SOURCE_PACES`. Write its reader in `src/main/overview/readers/` and add it in `src/main/app/overview-*wiring.ts`; a reader of several repositories goes through `repo-parts.ts`. A phone that has the agents' words off must not get them (`WITHOUT_WORDS` in `src/main/remote-overview.ts`).
+3. **View**, in `widgets/<group>.ts`: `{ ...CATALOG.x, sources, shape, view }`, where `view` goes through `fromSources`, which makes the loading and error states. Add `opens` when "Open" is more than the tab.
+4. **Registry**: its name in `WIDGETS` (`registry.ts`).
+5. **Rows**: only `state` is always in sight; `detail` and `meta` are hidden in a narrow card. A `tone` comes with a `state` or an icon that says the same.
+6. **A shape of its own**: `shape: 'own'`, `body: { kind: 'own' }`, and a component in `own/index.ts` of each app. It asks for no source by itself.
+7. **A new action**: in `action-openers.ts` if it opens something, in `actions.ts` if it changes something, in both apps. Throw what the user must read, or `Gone` when the thing is no longer there.
+8. **Desktop**: after a change to `overview.css` run `node scripts/css-vars/convert.mjs`, and do not import `views/project-page/` from the grid, a card or a body (it closes an import cycle).
+9. **Companion**: a new icon name goes in `src/overview/icons.ts`; text in a card is `CardText` (`Whole` if it may be cut); what is pressed is `ActionButton` or `ActionArea`, at least 48 high; sizes come from `useCardScale()`. No `toSorted`, `toReversed` or `toSpliced` in `shared/` and `companion/`.
 
 ## Tests
 

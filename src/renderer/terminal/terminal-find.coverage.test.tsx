@@ -22,10 +22,10 @@ function fakeAddon(withResults = true) {
     clearDecorations: () => { calls.push(['clear']); },
     ...(withResults ? { onDidChangeResults: (listener: (results: Results) => void) => { send = listener; return { dispose: () => { disposed++; } }; } } : {}),
   };
-  return { addon: addon as unknown as Parameters<typeof createTerminalFindEngine>[1], calls, send: (results: Results) => send?.(results), disposed: () => disposed };
+  return { addon, calls, send: (results: Results) => send?.(results), disposed: () => disposed };
 }
 
-const DECORATIONS = { matchBackground: '#111' } as unknown as SearchDecorations;
+const DECORATIONS: SearchDecorations = { matchBackground: '#111', matchOverviewRuler: '#111', activeMatchColorOverviewRuler: '#111' };
 const query = (patch: Partial<FindQuery> = {}): FindQuery => ({ query: 'abc', isRegex: false, matchCase: false, wholeWord: false, ...patch });
 
 function fakeTerminal(selection = '') {

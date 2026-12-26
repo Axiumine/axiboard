@@ -23,23 +23,14 @@ import {
 import { EditorView, showDialog } from '@codemirror/view';
 import { Text, type ChangeSet } from '@codemirror/state';
 import { indentUnit } from '@codemirror/language';
+import type { LspOpenAnswer } from '../../../common/ipc/types';
+import { present } from '../../../common/present';
+import { isRecord } from '../../../common/unknown-values';
 
 // ── What the main process and the server say ───────────────────────
 
-/** What lsp-open answers: a session, or why there is none (`unavailable`). */
-interface LspSession {
-  sessionId: string;
-  rootUri: string;
-  timeout?: number;
-  languageId: string;
-  state?: string;
-  message?: string;
-  label?: string;
-  unavailable?: string;
-  error?: string;
-  install?: unknown;
-  projectId?: string;
-}
+/** What lsp-open answers when there is a session to join. */
+type LspSession = Extract<LspOpenAnswer, { sessionId: string }>;
 
 /** What lsp-state says of a session: { state, message }. */
 interface LspState { state: string; message?: string }
@@ -90,7 +81,7 @@ let stopListening: (() => void) | null = null;
 function ipcTransport(sessionId: string): Transport {
   if (!stopListening) {
     stopListening = window.api.onLspMessage((id, message) => {
-      for (const handler of handlers.get(id as string) || []) handler(message as string);
+      for (const handler of handlers.get(String(id)) || []) handler(String(message));
     });
   }
   const set = new Set<(message: string) => void>();
@@ -158,8 +149,8 @@ class AppWorkspace extends Workspace {
   override async requestFile(uri: string): Promise<WorkspaceFile | null> {
     const open = this.getFile(uri);
     if (open) return open;
-    const read = (await window.api.readFileForPanel(uriPath(uri)).catch(() => null)) as { ok?: boolean; content?: unknown } | null;
-    if (!read || !read.ok || typeof read.content !== 'string') return null;
+    const read: unknown = await window.api.readFileForPanel(uriPath(uri)).catch(() => null);
+    if (!isRecord(read) || !read.ok || typeof read.content !== 'string') return null;
     return { uri, languageId: '', version: 0, doc: Text.of(read.content.split(/\r\n|\r|\n/)), getView: () => null };
   }
 
@@ -182,24 +173,29 @@ interface ClientEntry {
 }
 
 const clients = new Map<string, ClientEntry>(); // sessionId → { client, session, views, listeners, state }
+const workspaces = new WeakMap<LSPClient, AppWorkspace>(); // each client's, as its factory made it
+
+/** The server's capabilities read here: what each holds is only looked at as yes or no. */
+type Capabilities = Partial<Record<'definitionProvider' | 'referencesProvider' | 'implementationProvider' | 'typeDefinitionProvider' | 'renameProvider' | 'documentRangeFormattingProvider' | 'documentFormattingProvider', unknown>>;
+const capabilitiesOf = ({ serverCapabilities }: { serverCapabilities: Capabilities | null }): Capabilities | null => serverCapabilities;
 let stopStates: (() => void) | null = null;
 
 function listenStates() {
   if (stopStates) return;
   stopStates = window.api.onLspState((sessionId, state) => {
-    const entry = clients.get(sessionId as string);
+    const entry = clients.get(sessionId);
     if (!entry) return;
-    entry.state = state as LspState;
-    if ((state as LspState).state === 'restarted') {
+    entry.state = state;
+    if (state.state === 'restarted') {
       // A new process: the client introduces itself again and reopens its files.
       entry.client.disconnect();
       entry.client.connect(entry.transport);
-    } else if ((state as LspState).state === 'stopped') {
+    } else if (state.state === 'stopped') {
       entry.client.disconnect();
-      clients.delete(sessionId as string);
-      handlers.delete(sessionId as string);
+      clients.delete(sessionId);
+      handlers.delete(sessionId);
     }
-    for (const listener of entry.listeners) listener(state as LspState);
+    for (const listener of entry.listeners) listener(state);
   });
 }
 
@@ -212,7 +208,11 @@ function clientFor(session: LspSession): ClientEntry {
     timeout: session.timeout,
     // Hover and suggestion docs are the server's Markdown made HTML: cleaned before they are shown.
     sanitizeHTML: (html: string) => DOMPurify.sanitize(html),
-    workspace: (c: LSPClient) => new AppWorkspace(c),
+    workspace: (c: LSPClient) => {
+      const made = new AppWorkspace(c);
+      workspaces.set(c, made);
+      return made;
+    },
     extensions: [serverDiagnostics()],
   });
   const transport = ipcTransport(session.sessionId);
@@ -227,12 +227,32 @@ function clientFor(session: LspSession): ClientEntry {
 /** Location | Location[] | LocationLink[] as [{ file, line, character }] (0-based line and character). */
 function locations(response: LspLocationResponse): LspPlace[] {
   const list = Array.isArray(response) ? response : response ? [response] : [];
-  return list.map((loc) => {
+  return list.flatMap((loc) => {
     const uri = loc.targetUri || loc.uri;
     const range = loc.targetSelectionRange || loc.targetRange || loc.range;
-    if (!uri || !range) return null;
-    return { file: uriPath(uri), line: range.start.line, character: range.start.character };
-  }).filter(Boolean) as LspPlace[];
+    if (!uri || !range) return [];
+    return [{ file: uriPath(uri), line: range.start.line, character: range.start.character }];
+  });
+}
+
+/** What a server is asked about the symbol at the cursor. */
+type LspRelation = 'definition' | 'references' | 'implementation' | 'typeDefinition';
+
+/** The places `relation` gives for what is at the cursor ([] for none), or null when the server cannot say. */
+async function placesAt(client: LSPClient, view: EditorView, relation: LspRelation): Promise<LspPlace[] | null> {
+  const plugin = LSPPlugin.get(view);
+  if (!plugin || !capabilitiesOf(client)?.[`${relation}Provider`]) return null;
+  client.sync();
+  const params = {
+    textDocument: { uri: plugin.uri },
+    position: plugin.toPosition(view.state.selection.main.head),
+    ...(relation === 'references' ? { context: { includeDeclaration: false } } : {}),
+  };
+  try {
+    return locations(await client.request<unknown, LspLocationResponse>(`textDocument/${relation}`, params));
+  } catch {
+    return null;
+  }
 }
 
 // ── Rename ──────────────────────────────────────────────────────────
@@ -258,16 +278,17 @@ async function renameAt(view: EditorView, plugin: LSPPlugin, newName: string): P
   }
   const byUri = editsByUri(response);
   if (!byUri.size) return;
-  const workspace = plugin.client.workspace as AppWorkspace;
+  const workspace = present(workspaces.get(plugin.client), 'workspace');
   const closed: Record<string, LspTextEdit[]> = {};
   for (const [uri, edits] of byUri) {
     const file = workspace.getFile(uri);
     if (file && file.view) {
       const target = file.view;
       const doc = target.state.doc;
-      const targetPlugin = LSPPlugin.get(target)!;
+      const found = LSPPlugin.get(target);
+      const targetPlugin = () => present(found, 'server plugin');
       target.dispatch({
-        changes: edits.map(e => ({ from: targetPlugin.fromPosition(e.range.start, doc), to: targetPlugin.fromPosition(e.range.end, doc), insert: e.newText })),
+        changes: edits.map(e => ({ from: targetPlugin().fromPosition(e.range.start, doc), to: targetPlugin().fromPosition(e.range.end, doc), insert: e.newText })),
         userEvent: 'rename',
       });
     } else {
@@ -276,14 +297,17 @@ async function renameAt(view: EditorView, plugin: LSPPlugin, newName: string): P
   }
   if (!Object.keys(closed).length) return;
   // The main process asks first (a native dialog listing the files), then writes them.
-  const result = (await window.api.lspApplyEdits(closed, { title: `Rename to "${newName}"` })) as { error?: string } | null;
-  if (result && result.error) plugin.reportError('Rename failed', new Error(result.error));
+  const result = await window.api.lspApplyEdits(closed, { title: `Rename to "${newName}"` });
+  if (result?.error) plugin.reportError('Rename failed', new Error(result.error));
 }
 
 function promptRename(view: EditorView): boolean {
   const plugin = LSPPlugin.get(view);
   const word = view.state.wordAt(view.state.selection.main.head);
-  if (!plugin || !word || (plugin.client as LSPClient & { hasCapability(name: string): boolean | undefined }).hasCapability('renameProvider') === false) return false;
+  if (!plugin || !word) return false;
+  // A server that says what it can do, and not this.
+  const capabilities = capabilitiesOf(plugin.client);
+  if (capabilities && !capabilities.renameProvider) return false;
   const current = view.state.sliceDoc(word.from, word.to);
   const { close, result } = showDialog(view, {
     label: 'New name',
@@ -294,7 +318,7 @@ function promptRename(view: EditorView): boolean {
   });
   result.then((form) => {
     view.dispatch({ effects: close });
-    const name = form && (form.elements.namedItem('name') as HTMLInputElement).value.trim();
+    const name = form && present(form.querySelector<HTMLInputElement>('[name="name"]'), 'name field').value.trim();
     if (name && name !== current) void renameAt(view, plugin, name);
   });
   return true;
@@ -314,7 +338,7 @@ const lspTheme = EditorView.theme({
  * Join `view` (showing `session`'s file `file`) to its session's client.
  * Returns { extension, release, definitionAt, rename, format, capabilities }.
  */
-function connect(view: EditorView, session: LspSession, { file, readOnly = false, onState = null }: { file: string; readOnly?: boolean; onState?: ((state: LspState) => void) | null } = {} as { file: string }) {
+function connect(view: EditorView, session: LspSession, { file, readOnly = false, onState = null }: { file: string; readOnly?: boolean; onState?: ((state: LspState) => void) | null }) {
   const entry = clientFor(session);
   entry.views.add(view);
   if (onState) { entry.listeners.add(onState); onState(entry.state); }
@@ -332,22 +356,15 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
       if (onState) entry.listeners.delete(onState);
     },
     /** The definitions at the cursor ([] for none), or null when the server cannot say. */
-    async definitionAt(target: EditorView): Promise<LspPlace[] | null> {
-      const plugin = LSPPlugin.get(target);
-      if (!plugin || !entry.client.serverCapabilities || !entry.client.serverCapabilities.definitionProvider) return null;
-      plugin.client.sync();
-      try {
-        return locations(await plugin.client.request<unknown, LspLocationResponse>('textDocument/definition', { textDocument: { uri: plugin.uri }, position: plugin.toPosition(target.state.selection.main.head) }));
-      } catch {
-        return null;
-      }
-    },
+    definitionAt: (target: EditorView) => placesAt(entry.client, target, 'definition'),
+    /** The usages, implementations or type of what is at the cursor, as definitionAt. */
+    placesAt: (target: EditorView, relation: LspRelation) => placesAt(entry.client, target, relation),
     rename: (target: EditorView) => promptRename(target),
-    canRename: () => !!(entry.client.serverCapabilities && entry.client.serverCapabilities.renameProvider),
+    canRename: () => !!capabilitiesOf(entry.client)?.renameProvider,
     /** The server's formatting of the document or of [from, to]: the edits applied, or false when it cannot. */
     async format(target: EditorView, range: { from: number; to: number } | null = null): Promise<boolean> {
       const plugin = LSPPlugin.get(target);
-      const caps: NonNullable<LSPClient['serverCapabilities']> = entry.client.serverCapabilities || {};
+      const caps: Capabilities = capabilitiesOf(entry.client) || {};
       if (!plugin || !(range ? caps.documentRangeFormattingProvider : caps.documentFormattingProvider)) return false;
       plugin.client.sync();
       const options = { tabSize: target.state.tabSize, insertSpaces: !target.state.facet(indentUnit).includes('\t') };
@@ -363,7 +380,7 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
       target.dispatch({ changes: edits.map(e => ({ from: plugin.fromPosition(e.range.start, doc), to: plugin.fromPosition(e.range.end, doc), insert: e.newText })), userEvent: 'format' });
       return true;
     },
-    setOpener(opener: (path: string) => Promise<EditorView | null>) { (entry.client.workspace as AppWorkspace).opener = opener; },
+    setOpener(opener: (path: string) => Promise<EditorView | null>) { present(workspaces.get(entry.client), 'workspace').opener = opener; },
   };
 }
 
@@ -371,4 +388,4 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
 type LspConnection = ReturnType<typeof connect>;
 
 export { connect, fileUri, uriPath, locations, editsByUri, AppWorkspace };
-export type { LspSession, LspState, LspPlace, LspConnection };
+export type { LspSession, LspState, LspPlace, LspConnection, LspRelation };

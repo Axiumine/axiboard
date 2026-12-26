@@ -40,11 +40,20 @@ describe('AskFactory', () => {
   });
 
   test('the answer is Markdown, sanitized, when the reader is there', async () => {
-    (window as unknown as { marked?: unknown }).marked = { parse: () => '<p>Two <strong>jobs</strong></p><script>alert(1)</script>' };
+    Object.assign(window, { marked: { parse: () => '<p>Two <strong>jobs</strong></p><script>alert(1)</script>' } });
     const { container } = render(<AskFactory projectId="p1" />);
     ask('x');
     await waitFor(() => expect(container.querySelector('.fx-ask-text strong')?.textContent).toBe('jobs'));
     expect(container.querySelector('script')).toBeNull();
+    Reflect.deleteProperty(window, 'marked');
+  });
+
+  test('a Markdown reader set to answer later shows nothing of the text', async () => {
+    Object.assign(window, { marked: { parse: () => Promise.resolve('<p>later</p>') } });
+    const { container } = render(<AskFactory projectId="p-later" />);
+    ask('x');
+    await waitFor(() => expect(container.querySelector('.fx-ask-text')).not.toBeNull());
+    expect(container.querySelector('.fx-ask-text')?.textContent).toBe('');
     Reflect.deleteProperty(window, 'marked');
   });
 

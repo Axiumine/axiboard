@@ -13,6 +13,8 @@ export interface NewNotification {
   session: string;
   project: string | null;
   diffId?: string;
+  /** The project whose agent setup changed: a click shows the differences. */
+  setup?: string;
   /** The one device it is for (send-model.ts); every device shows one without. */
   target?: string;
   /** What was sent, the same for each device that got it: its files are found by it. */
@@ -44,6 +46,8 @@ export interface NotificationStoreLike {
   counts(): NotificationCounts;
   page(box: NotificationBox, before?: PageStart | null): NotificationPage;
   add(notification: NewNotification): number;
+  /** New words for the session's unread alert, when it has one. */
+  reword(sessionId: string, body: string): void;
   move(ids: readonly number[], from: NotificationBox, to: NotificationBox, at: number): number;
   moveAll(from: NotificationBox, to: NotificationBox, upTo: number, at: number): number;
   remove(ids: readonly number[], box: NotificationBox): number;
@@ -60,6 +64,8 @@ export interface SentNotification {
   kind: Extract<NotificationKind, 'agent' | 'message'>;
   title: string;
   body: string;
+  /** The project whose agent setup changed (app/agent-setup-wiring.ts). */
+  setup?: string;
 }
 
 /** What one device sent to others (sent-center.ts). */
@@ -69,6 +75,8 @@ export interface ReceivedNotification {
   /** Its words in the system's notification. */
   summary: string;
   shareId: string;
+  /** The session whose agent sent it, which it counts for (`sender`). No device is told. */
+  sessionId?: string;
 }
 
 /** The settings the centre follows (settings-model.ts). */
@@ -76,6 +84,9 @@ export interface NotificationSettings {
   notifyAgents: boolean;
   notificationsArchiveDays: number;
   notificationsDeleteDays: number;
+  /** The agent's words go to the computer and to the phones (Settings); false puts the fixed sentence in what that one lists. */
+  agentTextComputer: boolean;
+  agentTextPhone: boolean;
 }
 
 export interface NotificationCenterDeps {
@@ -95,14 +106,23 @@ export interface NotificationCenterDeps {
   openSession: (sessionId: string) => boolean;
   /** Brings the notification center's own window in front. */
   openList: () => void;
+  /** Shows what changed in a project's agent setup. */
+  openSetup?: (projectId: string) => void;
   now?: () => number;
 }
 
 /** The notification center, as the windows, the phones, the sessions and the alerts use it. */
 export interface NotificationCenterLike {
   record(alert: SaidAlert): void;
-  /** `always` delivers it whatever the user chose for agents and however many of the session they have not read: for what they must learn of. */
-  send(sessionId: string, sent: SentNotification, options?: { always?: boolean }): { id: number } | { error: string };
+  /** New words for the alert a session has unread, without raising it again. */
+  reword(alert: SaidAlert): void;
+  /**
+   * `always` delivers it whatever the user chose for agents and however many of the session they have not read: for
+   * what they must learn of. `evenSeen` pops it up with its session in front too.
+   */
+  send(sessionId: string, sent: SentNotification, options?: { always?: boolean; evenSeen?: boolean }): { id: number } | { error: string };
+  /** The name an agent goes by with the user, or the sentence that tells it why it may not write to them now. */
+  sender(sessionId: string): { name: string } | { error: string };
   receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;
   open(id: number): { opened: boolean };
   page(box: NotificationBox, before?: PageStart | null, device?: string | null): NotificationPage;

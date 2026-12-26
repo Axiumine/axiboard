@@ -3,14 +3,15 @@
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 
+import { firstAge } from '@/git/chosen-remotes';
 import { queryClient } from '@/remote/query';
-import { useConnection } from '@/store/connection';
+import { useCapability, useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
   DEFAULT_FILE_VIEW, PAGE_SIZE,
   type ActionAnswer, type BranchesAnswer, type CandidatesAnswer, type ChecksAnswer, type CommitFilesAnswer, type CommitsAnswer, type ConversationAnswer,
-  type EditAnswer, type EditParams, type FileView, type FilesAnswer, type LogAnswer, type MarkdownAnswer, type MergeMethod, type Message, type OpenListing,
-  type PageListing, type PageState, type PullRequestAction, type PullRequestHead, type ViewedAnswer,
+  type EditAnswer, type EditParams, type FileDiffAnswer, type FileView, type FilesAnswer, type LogAnswer, type MarkdownAnswer, type MergeMethod, type Message, type OpenListing,
+  type PageListing, type PullRequestFile, type PageState, type PullRequestAction, type PullRequestHead, type ViewedAnswer,
 } from './model';
 
 // Every open pull request can take a few requests to GitHub, one per 100.
@@ -30,7 +31,7 @@ export function useOpenPullRequests(projectId: string | undefined, folder: strin
   const online = useConnection((s) => s.status.state === 'online');
   return useQuery({
     queryKey: ['pull-requests', projectId, folder, remote ?? ''],
-    queryFn: () => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote)], LIST_TIMEOUT_MS),
+    queryFn: ({ queryKey }) => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote, firstAge(queryKey))], LIST_TIMEOUT_MS),
     enabled: enabled && online && !!projectId && !!folder,
     staleTime: STALE_MS,
   });
@@ -52,7 +53,7 @@ export function useOpenPullRequestsMany(projectId: string | undefined, targets: 
   return useQueries({
     queries: targets.map(({ folder, remote }) => ({
       queryKey: ['pull-requests', projectId, folder, remote ?? ''],
-      queryFn: () => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote)], LIST_TIMEOUT_MS),
+      queryFn: ({ queryKey }) => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote, firstAge(queryKey))], LIST_TIMEOUT_MS),
       enabled: enabled && online && !!projectId && !!folder,
       staleTime: STALE_MS,
     })),
@@ -131,6 +132,52 @@ export function usePullRequestFiles(projectId: string, folder: string, remote: s
     enabled: enabled && online,
     staleTime: Infinity,
   });
+}
+
+// Expand all can open many files GitHub gave no patch for: the computer reads a few at a time, as for the desktop.
+const DIFFS_AT_ONCE = 3;
+let diffsReading = 0;
+const diffsWaiting: (() => void)[] = [];
+
+async function inDiffTurn<T>(read: () => Promise<T>): Promise<T> {
+  // One that ends hands its place to the next, so the count stays.
+  if (diffsReading < DIFFS_AT_ONCE) diffsReading++;
+  else await new Promise<void>((turn) => diffsWaiting.push(turn));
+  try {
+    return await read();
+  } finally {
+    const next = diffsWaiting.shift();
+    if (next) next();
+    else diffsReading--;
+  }
+}
+
+/** Where the files with no patch come from: a pull request at its head commit, or one of its commits. */
+export type DiffOf = { projectId: string; folder: string; remote: string | undefined } & ({ number: number; headOid: string } | { sha: string });
+
+/**
+ * The diff the computer makes of a file GitHub gave no patch for, when
+ * `wanted`. `supported` is false with a computer too old to make it.
+ */
+export function useTextDiff(of: DiffOf, file: PullRequestFile, wanted: boolean) {
+  const online = useConnection((s) => s.status.state === 'online');
+  const supported = useCapability('get-pull-request-file-diff');
+  const commit = 'sha' in of ? of.sha : of.headOid;
+  const at = 'sha' in of ? { sha: of.sha } : { number: of.number };
+  const query = useQuery({
+    // The number too: two pull requests with one head commit may have different bases.
+    queryKey: ['pull-request-file-diff', of.projectId, of.folder, of.remote ?? '', 'sha' in of ? '' : of.number, commit, file.path],
+    queryFn: async () => {
+      const opts = remoteOpts(of.remote, { ...at, path: file.path, oldPath: file.oldPath, status: file.status });
+      const answer = await inDiffTurn(() => ask<FileDiffAnswer>('get-pull-request-file-diff', [of.projectId, of.folder, opts], FILES_TIMEOUT_MS));
+      if (!answer.ok) throw new Error(answer.error || 'The diff could not be read.');
+      return answer;
+    },
+    enabled: wanted && supported && online,
+    staleTime: Infinity,
+    retry: false,
+  });
+  return { ...query, supported };
 }
 
 /** Read the lists of a repository again; resolves once they are back. */
@@ -295,6 +342,7 @@ export function renderMarkdown(ref: Omit<PullRef, 'number'>, text: string): Prom
 /** What each change reads again once done: the tabs it touched, and the list for what shows on a row. */
 function touched(kind: EditParams['kind']): { tabs: string[]; list: boolean } {
   switch (kind) {
+    case 'create': return { tabs: [], list: true };
     case 'title': case 'base': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
     case 'update-branch': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
     case 'viewed': case 'unviewed': return { tabs: ['pull-request-viewed'], list: false };

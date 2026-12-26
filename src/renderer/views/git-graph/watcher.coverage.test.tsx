@@ -26,11 +26,11 @@ type Handlers = {
 async function load(api: Record<string, unknown> | undefined) {
   vi.resetModules();
   const handlers: Handlers = {};
-  (window as unknown as { api: unknown }).api = api === undefined ? undefined : {
+  Reflect.set(window, 'api', api === undefined ? undefined : {
     ...api,
     ...(api.onGitGraphRepoChanged === undefined ? {} : { onGitGraphRepoChanged: (h: NonNullable<Handlers['changed']>) => { handlers.changed = h; } }),
     ...(api.onGitGraphActionProgress === undefined ? {} : { onGitGraphActionProgress: (h: NonNullable<Handlers['progress']>) => { handlers.progress = h; } }),
-  };
+  });
   const watcher = await import('./watcher');
   const stateModule = await import('./state');
   const { pageDeps } = await import('./page-deps');
@@ -86,7 +86,7 @@ describe('a repository that changed', () => {
   test('every History that shows it is marked stale, the others are left alone', async () => {
     const a = await setup(['/w/a'], { selected: false });
     const other = a.stateModule.gitGraphState('watch-other');
-    other.repositories = [{ path: '/w/x', git: true }] as never;
+    other.repositories = [{ path: '/w/x', git: true }];
     other.stale = false;
     const noList = a.stateModule.gitGraphState('watch-nolist');
     noList.repositories = null;
@@ -140,9 +140,9 @@ describe('the progress of an action', () => {
   async function setup(progress: unknown) {
     const bound = await load(BOTH);
     const id = `progress-${n++}`;
-    const state = bound.stateModule.gitGraphState(id) as unknown as { progress: unknown; selectedRepo: string | null };
+    const state = bound.stateModule.gitGraphState(id);
     state.selectedRepo = '/w/a';
-    state.progress = progress;
+    Object.assign(state, { progress });
     vi.spyOn(bound.pageDeps, 'selectedProject').mockReturnValue({ id });
     bound.watcher.gitGraphEnsureWatcherBound();
     return { ...bound, id, state };
@@ -151,11 +151,11 @@ describe('the progress of an action', () => {
   test('its text goes into the bar of the action that is running, in the repository it was asked for or the selected one, and the bar redraws', async () => {
     const withFolder = await setup({ folderPath: '/w/b', actionId: 'pull', text: '' });
     withFolder.handlers.progress?.({ folderPath: '/w/b', actionId: 'pull', text: 'Receiving 40%' });
-    expect((withFolder.state.progress as { text: string }).text).toBe('Receiving 40%');
+    expect(withFolder.state.progress?.text).toBe('Receiving 40%');
     expect(mocks.notify).toHaveBeenCalledWith(withFolder.state, 'progress');
     const byDefault = await setup({ actionId: 'fetch', text: '' });
     byDefault.handlers.progress?.({ folderPath: '/w/a', actionId: 'fetch', text: 'Counting' });
-    expect((byDefault.state.progress as { text: string }).text).toBe('Counting');
+    expect(byDefault.state.progress?.text).toBe('Counting');
   });
 
   test('another action, another repository, no action running, no event, a tab that is not on screen or a project that is not selected: nothing is written', async () => {

@@ -7,11 +7,14 @@
 // when they connect. A phone can mark a session read or unread, and says which
 // session it has on screen: a session open on a phone counts as seen, like
 // the one open in the window.
+import { isList } from '../common/unknown-values';
 
 const MAX_IDS = 500;
 
-const ids = (list: unknown): string[] => (Array.isArray(list)
-  ? [...new Set(list.filter(id => typeof id === 'string' && id.length > 0 && id.length <= 200))].slice(-MAX_IDS)
+const isId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 200;
+
+const ids = (list: unknown): string[] => (isList(list)
+  ? [...new Set(list.filter(isId))].slice(-MAX_IDS)
   : []);
 
 export interface SessionNoticesState {
@@ -76,8 +79,8 @@ export function createSessionNotices({ emit }: { emit: (channel: string, ...args
   /** A broadcast.js destination: follow sessions whose id changes. */
   function eventSink(channel: string, args: unknown[]): void {
     if (channel !== 'session-detected' && channel !== 'session-forked') return;
-    const [oldId, newId] = args as [string, string | undefined];
-    if (!newId || ![...viewing.values()].includes(oldId)) return;
+    const [oldId, newId] = args;
+    if (typeof newId !== 'string' || !newId || ![...viewing.values()].some(id => id === oldId)) return;
     changeViewing(() => {
       for (const [client, id] of viewing) if (id === oldId) viewing.set(client, newId);
     });

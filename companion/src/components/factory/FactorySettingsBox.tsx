@@ -19,7 +19,7 @@ export function FieldBlock({ label, hint, children }: { label: string; hint?: st
 }
 
 /** A number typed in a box: it is kept as text, and the computer fits it to its limits when it is saved. */
-export function NumberBox({ box, caption, onChange }: { box: NumberBoxView; caption?: string | undefined; onChange: (key: NumberKey, text: string) => void }) {
+export function NumberBox<K extends string = NumberKey>({ box, caption, onChange }: { box: NumberBoxView<K>; caption?: string | undefined; onChange: (key: K, text: string) => void }) {
   return (
     <View style={styles.box}>
       {caption ? <Text style={styles.caption}>{caption}</Text> : null}

@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -58,8 +58,9 @@
         "  <div id=\"terminal-header-controls\">",
         "    <span class=\"running\" id=\"terminal-header-status\" title=\"\">Running</span>",
         "    <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "    <span id=\"dictate-control\"></span>",
         "    <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "    <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "    <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "    <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "    <button aria-label=\"Split\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
@@ -133,7 +134,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -161,7 +162,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Codex session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
@@ -189,7 +190,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Add search to the list</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -236,7 +237,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -264,7 +265,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -294,7 +295,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Only session of gamma</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/gamma</div>",
@@ -322,7 +323,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Starred and old</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
@@ -355,7 +356,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Written a month ago</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -389,6 +390,16 @@
           "args": [
             "a1"
           ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         },
         {
           "method": "publishSessionNotices",
@@ -516,7 +527,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "the poll after it",
@@ -571,7 +582,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 5
+      "pendingTimers": 6
     }
   ]
 }

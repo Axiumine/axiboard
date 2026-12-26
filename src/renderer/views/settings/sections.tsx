@@ -6,11 +6,15 @@
 // did (a new snapshot, drawn anew), with the same markup, api calls and order.
 import * as React from 'react';
 import { activeElementInPage } from '../sidebar/owner-document';
+import { maybe } from '../../../common/maybe';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
 import { editorGlobal } from '../../editor/factories';
 import { knInstallAgents } from '../knowledge/agents';
 import { TemplateEditor } from './TemplateEditor';
+import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer } from '../../../common/ipc/settings-answers';
+import { present } from '../../../common/present';
+import { isList, isRecord } from '../../../common/unknown-values';
 
 /**
  * A native `change` listener, as the legacy sections bind (React's onChange is
@@ -52,7 +56,10 @@ export type EditorPref = { name: string; label: string; on: boolean };
 
 /** The section's content for the preferences the editor has: its title and a switch each; nothing without any. */
 export function EditorFields({ prefs, onToggle }: { prefs: EditorPref[]; onToggle?: (name: string, on: boolean) => void }): React.ReactElement | null {
-  const fields = EDITOR_SETTINGS.map(setting => ({ setting, pref: prefs.find(p => p.name === setting.name) })).filter(f => f.pref);
+  const fields = EDITOR_SETTINGS.flatMap(setting => {
+    const pref = prefs.find(p => p.name === setting.name);
+    return pref ? [{ setting, pref }] : [];
+  });
   if (!fields.length) return null;
   return (
     <>
@@ -60,11 +67,11 @@ export function EditorFields({ prefs, onToggle }: { prefs: EditorPref[]; onToggl
       {fields.map(({ setting, pref }) => (
         <div className="settings-field" key={setting.name}>
           <div className="settings-field-info">
-            <span className="settings-label">{pref!.label}</span>
+            <span className="settings-label">{pref.label}</span>
             <div className="settings-description">{setting.help}</div>
           </div>
           <div className="settings-field-control">
-            <label className="settings-toggle"><input type="checkbox" className="sv-editor-pref" data-pref={setting.name} defaultChecked={pref!.on} ref={onNativeChange<HTMLInputElement>((el) => onToggle?.(setting.name, el.checked))} /><span className="settings-toggle-slider"></span></label>
+            <label className="settings-toggle"><input type="checkbox" className="sv-editor-pref" data-pref={setting.name} defaultChecked={pref.on} ref={onNativeChange<HTMLInputElement>((el) => onToggle?.(setting.name, el.checked))} /><span className="settings-toggle-slider"></span></label>
           </div>
         </div>
       ))}
@@ -79,7 +86,7 @@ export function EditorSection(): React.ReactElement {
   React.useEffect(() => {
     if (!prefs) return undefined;
     return prefs.onChange(() => {
-      ref.current?.querySelectorAll<HTMLInputElement>('.sv-editor-pref').forEach((input) => { input.checked = prefs.get(input.dataset.pref!); });
+      ref.current?.querySelectorAll<HTMLInputElement>('.sv-editor-pref').forEach((input) => { input.checked = prefs.get(String(input.dataset.pref)); });
     });
   }, [prefs]);
   if (!prefs) return <div className="settings-section" id="sv-editor" ref={ref}></div>;
@@ -94,19 +101,13 @@ export function EditorSection(): React.ReactElement {
 
 // --- Node Knowledge ---
 
-type Binary = { found?: { version?: string; source?: string; ok?: boolean; path?: string } | null; minimum?: string; latest?: string; updateAvailable?: boolean; pinned?: string; installDir?: string; canDownload?: boolean };
-type KnowledgeApi = {
-  getKnowledgeBinary(): Promise<{ binary?: Binary } | null>;
-  getKnowledgeConfig(): Promise<{ values: Record<string, string>; keys: Record<string, unknown>; error?: string } | null>;
-  setKnowledgeConfig(key: string, value: string): Promise<{ values?: Record<string, string>; error?: string } | null>;
-  knowledgePickBinary(): Promise<{ canceled?: boolean } | null>;
-  setKnowledgeGlobal(changes: object): Promise<unknown>;
-  knowledgeDownloadBinary(): Promise<{ error?: string } | null>;
-};
-const kapi = (): KnowledgeApi => (window as unknown as { api: KnowledgeApi }).api;
+type Binary = NonNullable<KnowledgeBinaryAnswer['binary']>;
+const kapi = () => window.api;
+/** CBM's settings as a save answers them. */
+const isValues = (values: unknown): values is Record<string, string> => isRecord(values);
 
 type KnowledgeSnap = { kind: 'empty' } | { kind: 'looking' } | { kind: 'drawn'; bin: Binary; values: Record<string, string> | null; keys: Record<string, unknown> };
-type Follow = (onChange: (event: { reason?: string }) => void) => void;
+type Follow = (onChange: (event?: { reason?: string }) => void) => void;
 
 export class KnowledgeStore extends Store<KnowledgeSnap> {
   el: HTMLElement | null = null;
@@ -153,8 +154,8 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
         this.showValues(activeElementInPage());
       } else if (reason === 'binary' || reason === 'latest') {
         const redraw = () => { if (current()) void this.render(options); };
-        const typing = activeElementInPage() as HTMLInputElement | null;
-        if (typing && typing.type === 'text' && this.el?.contains(typing)) typing.addEventListener('blur', redraw, { once: true });
+        const typing = activeElementInPage();
+        if (typing && Reflect.get(typing, 'type') === 'text' && this.el?.contains(typing)) typing.addEventListener('blur', redraw, { once: true });
         else redraw();
       }
     });
@@ -166,27 +167,42 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
   }
 
   async change(input: HTMLInputElement | HTMLSelectElement): Promise<void> {
-    const key = input.dataset.knKey!;
+    input.onblur = null; // What was typed is saved now: nothing older is put back when the field is left.
+    const key = String(input.dataset.knKey);
     const value = input.type === 'checkbox' ? String((input as HTMLInputElement).checked) : input.value.trim();
-    const r = await kapi().setKnowledgeConfig(key, value);
+    const r = maybe(await kapi().setKnowledgeConfig(key, value));
     if (r?.error) { this.say(r.error, true); if (input.type !== 'checkbox' && this.values) input.value = this.values[key] ?? ''; return; }
-    this.values = r?.values || null;
+    this.values = isValues(r?.values) ? r.values : null;
+    this.showKept(input, value);
     this.say(`Saved ${key.replace(/_/g, ' ')}.`);
   }
+
+  /** CBM may keep another value than the typed one (a number too large for it): show it, unless more was typed. */
+  private showKept(input: HTMLInputElement | HTMLSelectElement, sent: string): void {
+    if (!this.values) return;
+    const typing = activeElementInPage();
+    this.showValues(typing === input && input.value.trim() === sent ? null : typing);
+  }
+}
+
+/** One of CBM's settings into its control. */
+function knShowValue(input: HTMLInputElement, values: Record<string, string>): void {
+  input.onblur = null;
+  const key = String(input.dataset.knKey);
+  if (input.type === 'checkbox') input.checked = values[key] === 'true';
+  else if (key === 'ui_port') input.value = values[key] || '9749';
+  else input.value = values[key] ?? '';
 }
 
 /**
  * Put CBM's settings as read (`values`) into the section's controls, all but a
- * field being typed in (`focused`), which keeps what is typed. A switch or a
- * choice follows even with the focus: it is not being typed in.
+ * field being typed in (`focused`), which keeps what is typed until it is left.
+ * A switch or a choice follows even with the focus: it is not being typed in.
  */
 export function knShowConfigValues(el: Pick<Element, 'querySelectorAll'>, values: Record<string, string>, focused: Element | null): void {
   el.querySelectorAll<HTMLInputElement>('[data-kn-key]').forEach(input => {
-    if (input === focused && input.type === 'text') return;
-    const key = input.dataset.knKey!;
-    if (input.type === 'checkbox') input.checked = values[key] === 'true';
-    else if (key === 'ui_port') input.value = values[key] || '9749';
-    else input.value = values[key] ?? '';
+    if (input === focused && input.type === 'text') input.onblur = () => knShowValue(input, values);
+    else knShowValue(input, values);
   });
 }
 
@@ -213,8 +229,8 @@ export function KnControl({ fieldKey, value, keys, onChange }: { fieldKey: strin
   const kind = keys[fieldKey];
   const id = `sv-kn-${fieldKey}`;
   if (kind === 'bool') return <label className="settings-toggle"><input type="checkbox" id={id} data-kn-key={fieldKey} defaultChecked={value === 'true'} ref={ref} /><span className="settings-toggle-slider"></span></label>;
-  if (Array.isArray(kind)) {
-    return <select className="settings-select" id={id} data-kn-key={fieldKey} defaultValue={kind.includes(value) ? value : undefined} ref={ref}>{(kind as string[]).map(v => <option key={v} value={v}>{v}</option>)}</select>;
+  if (isList(kind)) {
+    return <select className="settings-select" id={id} data-kn-key={fieldKey} defaultValue={kind.includes(value) ? value : undefined} ref={ref}>{kind.map(String).map(v => <option key={v} value={v}>{v}</option>)}</select>;
   }
   return <input type="text" className="settings-input settings-input-compact kn-config-input" id={id} data-kn-key={fieldKey} defaultValue={value ?? ''} placeholder={kind === 'limit' ? 'off' : undefined} spellCheck={false} ref={ref} />;
 }
@@ -238,13 +254,13 @@ export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.Re
       <React.Fragment key={store.seq}>
         <div className="settings-section-title">Node Knowledge</div>
         <KnField label="codebase-memory-mcp" help={program}>
-          <button className="settings-check-updates-btn" data-kn-act="pick" onClick={async () => { const r = await kapi().knowledgePickBinary(); if (!r?.canceled) rerender(); }}>Choose…</button>
+          <button className="settings-check-updates-btn" data-kn-act="pick" onClick={async () => { const r = maybe(await kapi().knowledgePickBinary()); if (!r?.canceled) rerender(); }}>Choose…</button>
           {found?.source === 'settings' ? <button className="settings-check-updates-btn" data-kn-act="default" onClick={async () => { await kapi().setKnowledgeGlobal({ binaryPath: '' }); rerender(); }}>Use the default</button> : null}
           {!found && bin.canDownload ? <button className="settings-check-updates-btn" data-kn-act="download" onClick={async (e) => {
             const button = e.currentTarget;
             button.disabled = true;
             store.say('Downloading…');
-            const r = await kapi().knowledgeDownloadBinary();
+            const r = maybe(await kapi().knowledgeDownloadBinary());
             if (r?.error) { store.say(r.error, true); button.disabled = false; return; }
             rerender();
           }}>Download</button> : null}
@@ -277,14 +293,14 @@ export function KnowledgeSection({ store }: { store: KnowledgeStore }): React.Re
 
 // --- Prompt improver ---
 
-type PiSettings = ImproverModel.PromptImproverSettings & { models: Record<string, string> };
-type PiInfo = { settings: PiSettings; defaultTemplate?: string; clis?: string[]; placeholders?: { name: string; description: string }[] };
+type PiInfo = ImproverInfoAnswer;
+/** The preload's prompt improver calls; an older preload reads none. */
 type PiApi = {
   getPromptImproverSettings?: () => Promise<PiInfo>;
-  setPromptImproverSettings(changes: object): Promise<{ ok?: boolean; error?: string; settings?: PiSettings } | null>;
-  onPromptImproverSettingsChanged?: (listener: (settings: PiSettings) => void) => (() => void) | undefined;
+  setPromptImproverSettings(changes: object): Promise<ImproverSavedAnswer | null>;
+  onPromptImproverSettingsChanged?: (listener: (settings: ImproverSettingsAnswer) => void) => (() => void) | undefined;
 };
-const papi = (): PiApi => (window as unknown as { api: PiApi }).api;
+const papi = (): PiApi => window.api;
 
 const PI_CLI_OPTIONS = [
   { value: 'session', label: 'The session\'s CLI' },
@@ -316,7 +332,7 @@ export class ImproverStore extends Store<ImproverSnap> {
   async save(changes: object): Promise<boolean> {
     const res = await papi().setPromptImproverSettings(changes);
     if (!res || !res.ok) { this.showError((res && res.error) || 'Not saved.'); return false; }
-    this.info = { ...this.info!, settings: res.settings! };
+    this.info = { ...present(this.info, 'settings read'), settings: res.settings };
     this.showError('');
     return true;
   }
@@ -326,22 +342,24 @@ export class ImproverStore extends Store<ImproverSnap> {
 
   /** renderPromptImproverSettings: read, draw, and follow changes made elsewhere. */
   async render(): Promise<void> {
-    if (!papi().getPromptImproverSettings) return;
+    const read = papi().getPromptImproverSettings;
+    if (!read) return;
     try {
-      this.info = await papi().getPromptImproverSettings!();
+      this.info = await read();
     } catch {
       this.set({ kind: 'hidden' });
       return;
     }
     this.draw();
-    if (papi().onPromptImproverSettingsChanged && !this.unfollow) {
-      this.unfollow = papi().onPromptImproverSettingsChanged!((settings) => {
+    const follow = papi().onPromptImproverSettingsChanged;
+    if (follow && !this.unfollow) {
+      this.unfollow = follow((settings) => {
         if (!this.el || !this.el.isConnected) return;
-        this.info = { ...this.info!, settings };
+        this.info = { ...present(this.info, 'settings read'), settings };
         const active = activeElementInPage();
         if (!this.el.contains(active)) { this.draw(); return; }
         const rows = [...this.el.querySelectorAll('.settings-field')];
-        const at = rows.indexOf(active as Element);
+        const at = rows.findIndex(row => row === active);
         if (at < 0) return;
         this.draw(at);
       });
@@ -366,10 +384,10 @@ function ImproverContent({ store, info }: { store: ImproverStore; info: PiInfo }
   const clis = info.clis || [];
   const redrawUnlessSaved = async (changes: object) => { if (!(await store.save(changes))) store.draw(); };
   const onPi = onNativeChange<HTMLInputElement & HTMLSelectElement>((input) => {
-    const el = input as HTMLInputElement;
-    const key = input.dataset.pi!;
+    const el: HTMLInputElement = input;
+    const key = String(input.dataset.pi);
     let value: unknown = el.type === 'checkbox' ? el.checked : el.value;
-    if (el.type === 'number') value = parseInt(value as string, 10);
+    if (el.type === 'number') value = parseInt(el.value, 10);
     void redrawUnlessSaved({ [key]: value });
   });
   const toggle = (key: string, on: boolean) => <label className="settings-toggle"><input type="checkbox" data-pi={key} defaultChecked={on} ref={onPi} /><span className="settings-toggle-slider"></span></label>;

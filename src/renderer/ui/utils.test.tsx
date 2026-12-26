@@ -2,12 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import * as ts from './utils';
+import { unchecked } from '../../../testing/stand-in';
 
 // utils.ts reads ICONS and the session choices from its modules; the characterization pins, for each export, the
 // outputs the pages' hand-frozen utils.js gave (frozen outputs of R23a: same inputs, same results), recorded below.
-vi.mock('./icons', () => ({ get ICONS() { return (globalThis as unknown as { ICONS: unknown }).ICONS; } }));
+vi.mock('./icons', () => ({
+  get ICONS(): unknown {
+    return Reflect.get(globalThis, 'ICONS') as unknown;
+  },
+}));
 vi.mock('../../../shared/src/session-config', () => {
-  const config = () => (globalThis as unknown as { SessionConfig: Record<string, unknown> }).SessionConfig;
+  const config = () => unchecked<Record<string, unknown>>(Reflect.get(globalThis, 'SessionConfig'));
   return {
     get PERMISSION_MODES() { return config().PERMISSION_MODES; },
     get CODEX_SANDBOX_MODES() { return config().CODEX_SANDBOX_MODES; },
@@ -28,11 +33,9 @@ const CODEX_APPROVAL_POLICIES: Choice[] = [{ value: 'never', label: 'Never', des
 const draw = (name: string): Draw => (s, c) => `<svg ${name} ${s} ${c}>`;
 const ICONS: Record<string, Draw> = { claude: draw('claude'), codex: draw('codex'), opencode: draw('opencode') };
 
-const g = globalThis as unknown as Record<string, unknown>;
-
 beforeAll(() => {
-  g.SessionConfig = { PERMISSION_MODES, CODEX_SANDBOX_MODES, CODEX_APPROVAL_POLICIES };
-  g.ICONS = ICONS;
+  Reflect.set(globalThis, 'SessionConfig', { PERMISSION_MODES, CODEX_SANDBOX_MODES, CODEX_APPROVAL_POLICIES });
+  Reflect.set(globalThis, 'ICONS', ICONS);
 });
 
 afterEach(() => {
@@ -79,15 +82,15 @@ describe('constants', () => {
   });
 
   test('the getters read SessionConfig at call time', () => {
-    const before = g.SessionConfig;
+    const before: unknown = Reflect.get(globalThis, 'SessionConfig');
     const next: Choice[] = [{ value: 'x', label: 'X', desc: 'x' }];
-    g.SessionConfig = { PERMISSION_MODES: next, CODEX_SANDBOX_MODES: next, CODEX_APPROVAL_POLICIES: next };
+    Reflect.set(globalThis, 'SessionConfig', { PERMISSION_MODES: next, CODEX_SANDBOX_MODES: next, CODEX_APPROVAL_POLICIES: next });
     try {
       expect(ts.permissionModes()).toBe(next);
       expect(ts.codexSandboxModes()).toBe(next);
       expect(ts.codexApprovalPolicies()).toBe(next);
     } finally {
-      g.SessionConfig = before;
+      Reflect.set(globalThis, 'SessionConfig', before);
     }
   });
 });
@@ -125,13 +128,13 @@ describe('harness helpers', () => {
   });
 
   test('harnessIcon reads ICONS at call time', () => {
-    const before = g.ICONS;
-    g.ICONS = { claude: () => 'swapped' };
+    const before: unknown = Reflect.get(globalThis, 'ICONS');
+    Reflect.set(globalThis, 'ICONS', { claude: () => 'swapped' });
     try {
       expect(ts.harnessIcon('claude')).toBe('swapped');
       expect(ts.harnessIcon('codex')).toBe('swapped');
     } finally {
-      g.ICONS = before;
+      Reflect.set(globalThis, 'ICONS', before);
     }
   });
 });
@@ -197,7 +200,7 @@ describe('escaping', () => {
     '\n\t', 0, 5, false, true, 1.5,
   ];
   test.each(cases.map((input, i) => [input, EXPECTED.escapeHtml[i]] as const))('escapeHtml(%j)', (input, expected) => {
-    expect(ts.escapeHtml(input as string)).toBe(expected);
+    expect(ts.escapeHtml(unchecked(input))).toBe(expected);
   });
   test.each(cases.map((input, i) => [input, EXPECTED.escapeAttr[i]] as const))('escapeAttr(%j)', (input, expected) => {
     expect(ts.escapeAttr(input)).toBe(expected);

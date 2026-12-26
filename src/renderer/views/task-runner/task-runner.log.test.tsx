@@ -4,6 +4,9 @@
 // listeners installTaskRunner adds (task output, state, task file changes, the header's buttons, the window's resize).
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { functionOf } from '../../../../testing/git-graph/kit';
+import { partly } from '../../../../testing/stand-in';
 
 const h = vi.hoisted(() => {
   class FakeAddon { activate = vi.fn(); dispose = vi.fn(); }
@@ -19,10 +22,10 @@ const h = vi.hoisted(() => {
   class UnicodeGraphemesAddon extends FakeAddon {}
   class Terminal {
     unicode = { activeVersion: '' };
-    addons: unknown[] = [];
+    addons: object[] = [];
     data: ((data: string) => void) | null = null;
     resized: ((size: { cols: number; rows: number }) => void) | null = null;
-    open = vi.fn(); write = vi.fn(); reset = vi.fn(); focus = vi.fn(); resize = vi.fn(); scrollToBottom = vi.fn(); dispose = vi.fn();
+    open = vi.fn(); write = vi.fn<(data: string) => void>(); reset = vi.fn(); focus = vi.fn(); resize = vi.fn(); scrollToBottom = vi.fn(); dispose = vi.fn();
     options: Record<string, unknown>;
     constructor(options: Record<string, unknown>) { this.options = options; terminals.push(this); }
     loadAddon(addon: { activate?: (terminal: unknown) => void }) { this.addons.push(addon); addon.activate?.(this); }
@@ -73,9 +76,8 @@ function got<T>(value: T | null | undefined): T {
 
 const API_NAMES = ['openExternal', 'sendTaskInput', 'resizeTask', 'getTaskRun', 'startTask', 'restartTask', 'stopTask', 'stopAllTasks',
   'listProjectTasks', 'onTaskOutput', 'onTaskStateChanged', 'onProjectTasksChanged'] as const;
-type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;
-const api = {} as Api;
-const win = window as unknown as { api?: Api };
+type Api = Record<(typeof API_NAMES)[number], Mock<(...args: unknown[]) => unknown>>;
+const api = partly<Api>({});
 const SKELETON = `<div id="terminals"></div><div id="placeholder"></div><div id="grid-viewer"></div>
   <div id="terminal-header"><span id="terminal-header-name"></span><span id="terminal-header-id"></span>
   <span id="terminal-header-status"></span><span id="terminal-header-shell"></span>
@@ -86,10 +88,10 @@ const lastTerminal = () => got(h.terminals.at(-1));
 const run = (extra = {}) => ({ projectPath: '/p', label: 'dev', state: 'running', running: true, output: '', ...extra });
 
 beforeEach(() => {
-  for (const name of API_NAMES) api[name] = vi.fn();
+  for (const name of API_NAMES) api[name] = vi.fn<(...args: unknown[]) => unknown>();
   api.getTaskRun.mockResolvedValue(null);
   api.stopTask.mockResolvedValue({ ok: true });
-  win.api = api;
+  Object.assign(window, { api });
   h.terminals.length = 0;
   h.zoom.length = 0;
   Object.assign(h.state, { dims: { cols: 90, rows: 30 }, fitThrows: false });
@@ -119,7 +121,7 @@ describe('createTaskLogView', () => {
     const terminal = lastTerminal();
     expect(terminal.options).toMatchObject({ fontSize: 13, rows: 24, scrollback: 10000, convertEol: true, cursorBlink: false, minimumContrastRatio: 4.5 });
     expect(terminal.unicode.activeVersion).toBe('15');
-    expect(terminal.addons.map(addon => (addon as object).constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
+    expect(terminal.addons.map(addon => addon.constructor.name)).toEqual(['FitAddon', 'WebLinksAddon', 'UnicodeGraphemesAddon', 'Object']);
     expect(h.gpu.register).toHaveBeenCalledWith(`task:${entry.key}`, terminal, entry.element);
     expect(entry.element.parentElement?.id).toBe('terminals');
     expect(entry.element.className).toBe('terminal-container task-log-container');
@@ -131,7 +133,7 @@ describe('createTaskLogView', () => {
   it('opens a link in the browser, and sends typed data and the new size to the task', () => {
     createTaskLogView('/p', 'dev');
     const terminal = lastTerminal();
-    const [, links] = terminal.addons as [unknown, InstanceType<typeof h.WebLinksAddon>];
+    const links = got(terminal.addons.find(addon => addon instanceof h.WebLinksAddon));
     links.open({}, 'https://example.test');
     expect(api.openExternal).toHaveBeenCalledWith('https://example.test');
     got(terminal.data)('ls\r');
@@ -340,7 +342,7 @@ describe('runProjectTask and restartProjectTask', () => {
     const entry = createTaskLogView('/p', 'dev');
     Object.assign(entry, { outputMirror: 'old', loading: true, queued: ['x'] });
     api.restartTask.mockResolvedValue(run());
-    await restartProjectTask('/p', 'dev', { showLog: false });
+    expect(await restartProjectTask('/p', 'dev', { showLog: false })).toEqual(run());
     expect(lastTerminal().reset).toHaveBeenCalledTimes(1);
     expect([entry.outputMirror, entry.loading, entry.queued]).toEqual(['', false, []]);
     expect(view()).toBeNull();
@@ -350,7 +352,7 @@ describe('runProjectTask and restartProjectTask', () => {
 
   it('restarts a task that has no log yet, and one the main process has no run for', async () => {
     api.restartTask.mockResolvedValue(null);
-    await restartProjectTask('/q', 'other', { showLog: false });
+    expect(await restartProjectTask('/q', 'other', { showLog: false })).toBeNull();
     expect(api.restartTask).toHaveBeenCalledWith('/q', 'other');
     expect(h.terminals).toHaveLength(0);
   });
@@ -360,14 +362,14 @@ describe('restoreActiveTaskView', () => {
   const projectWith = (label: string): TaskProject => ({ projectPath: '/p', tasks: [{ label }] });
 
   it('opens the log that was open, when its task is still there', async () => {
-    app.cachedProjects = [projectWith('dev')] as never;
+    Object.assign(app, { cachedProjects: [projectWith('dev')] });
     sessionStorage.setItem('activeTaskView', JSON.stringify({ projectPath: '/p', label: 'dev' }));
     await restoreActiveTaskView();
     expect(view()).toEqual({ projectPath: '/p', label: 'dev' });
   });
 
   it('does nothing in a session, without a saved view, with a broken or incomplete one, or for a task that is gone', async () => {
-    app.cachedProjects = [projectWith('dev')] as never;
+    Object.assign(app, { cachedProjects: [projectWith('dev')] });
     sessionStorage.setItem('activeTaskView', JSON.stringify({ projectPath: '/p', label: 'dev' }));
     app.activeSessionId = 'sess-1';
     await restoreActiveTaskView();
@@ -403,7 +405,7 @@ describe('the popover buttons', () => {
 });
 
 describe('installTaskRunner', () => {
-  const handler = (name: keyof Api) => got(api[name].mock.calls.at(-1))[0] as (...args: unknown[]) => unknown;
+  const handler = (name: keyof Api) => functionOf(api[name].mock.calls.at(-1), '0');
 
   it('closes the popover when a menu opens', () => {
     installTaskRunner();
@@ -414,7 +416,7 @@ describe('installTaskRunner', () => {
   });
 
   it('does not hear the main process on a page without the preload api', () => {
-    delete win.api;
+    Reflect.deleteProperty(window, 'api');
     expect(() => installTaskRunner()).not.toThrow();
   });
 
@@ -431,16 +433,16 @@ describe('installTaskRunner', () => {
 
   it('applies the state a task changes to', () => {
     installTaskRunner();
-    app.cachedProjects = [{ projectPath: '/p', tasks: [{ label: 'dev' }] }] as never;
+    const listed: TaskProject[] = [{ projectPath: '/p', tasks: [{ label: 'dev' }] }];
+    Object.assign(app, { cachedProjects: listed });
     handler('onTaskStateChanged')(run());
-    expect((app.cachedProjects as unknown as TaskProject[]).at(0)?.tasks?.at(0)?.run?.running).toBe(true);
+    expect(listed.at(0)?.tasks?.at(0)?.run?.running).toBe(true);
   });
 
   it('reads a changed task file again: the lists, the open popover and the sidebar', async () => {
     installTaskRunner();
     const known: TaskProject = { projectPath: '/p', tasks: [] };
-    app.cachedProjects = [known] as never;
-    app.cachedAllProjects = [{ projectPath: '/z' }] as never;
+    Object.assign(app, { cachedProjects: [known], cachedAllProjects: [{ projectPath: '/z' }] });
     showTaskPopover(known, document.body);
     api.listProjectTasks.mockResolvedValue({ tasks: [{ label: 'new' }], error: 'warn', hasTaskFile: true });
     await handler('onProjectTasksChanged')('/p');

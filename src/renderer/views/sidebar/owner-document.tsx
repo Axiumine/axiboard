@@ -23,7 +23,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { currentSidebarBridge } from './two-windows';
 import { listenOnBothWindows, sidebarWindow } from './page-lookups';
-import type { GlobalTarget } from './page-lookups';
+import type { AnyEventListener, GlobalTarget } from './page-lookups';
 
 export type { GlobalTarget } from './page-lookups';
 export {
@@ -54,7 +54,7 @@ export function useOwnerDocument(): Document {
 }
 
 /** listenOnBothWindows for a component: added on mount, removed on unmount, always calling the latest handler. */
-export function useGlobalEvent(target: GlobalTarget, type: string, handler: (event: Event) => void, options: { capture?: boolean; passive?: boolean } = {}): void {
+export function useGlobalEvent(target: GlobalTarget, type: string, handler: AnyEventListener, options: { capture?: boolean; passive?: boolean } = {}): void {
   const latest = useRef(handler);
   latest.current = handler;
   const { capture = false, passive } = options;

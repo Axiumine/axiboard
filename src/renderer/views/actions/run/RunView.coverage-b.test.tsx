@@ -3,7 +3,11 @@
 // The job page of the Actions tab: how it reads a job and its logs, which steps it opens, the options of the log
 // (timestamps, expand and collapse, download), the folded groups and the search with its hits.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-b.test.tsx
-import { must } from '../../../../../testing/must';
+import { callsOf, first, must } from '../../../../../testing/must';
+import { fieldsOf } from '../../../../common/unknown-values';
+import { partly } from '../../../../../testing/stand-in';
+import { queryOf } from '../../../../../testing/test-dom';
+import { kept } from '../kept';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { installApi, jobAnswer, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle, stepInfo } from '../../../../../testing/run-view-harness';
@@ -13,10 +17,10 @@ import type { RunPageRef, StepInfo } from './types';
 let api: Api;
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
-const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const q = (selector: string): HTMLElement => first(document, selector);
 const qa = (selector: string): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>(selector));
 const JOB_PAGE: RunPageRef = { kind: 'job', runId: 900, jobId: 7, attempt: null };
 const LOG = ['2026-01-01T15:00:01.0000000Z ##[group]Run npm test', '2026-01-01T15:00:02.0000000Z inner-line-text', '2026-01-01T15:00:03.0000000Z ##[endgroup]', '2026-01-01T15:00:04.0000000Z ##[error]Failed: needle here', '2026-01-01T15:00:05.0000000Z all done', ''].join('\n');
@@ -56,7 +60,7 @@ describe('reading the job', () => {
     expect(rate).toBeDefined();
     cleanup();
     api = installApi(results({ getActionsJob: jobAnswer(jobInfo(7), { rate: { remaining: 300 } }) }));
-    await mountRunView({ page: JOB_PAGE }, bare as unknown as typeof host);
+    await mountRunView({ page: JOB_PAGE }, partly<typeof host>(bare));
     expect(q('h2')).not.toBeNull();
   });
 
@@ -71,7 +75,7 @@ describe('reading the job', () => {
     const { retry, ...noRetry } = host;
     expect(retry).toBeDefined();
     api = installApi(results({ getActionsJob: { ok: false } }));
-    await mountRunView({ page: JOB_PAGE }, noRetry as unknown as typeof host);
+    await mountRunView({ page: JOB_PAGE }, partly<typeof host>(noRetry));
     expect(q('.git-empty-title').textContent).toBe('The job could not be read');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await settle();
@@ -149,11 +153,11 @@ describe('the steps and their logs', () => {
     await m.press('step-toggle', { step: '1' });
     expect(api.getActionsStepLog).toHaveBeenCalledWith('p1', '/home/user/demo-shop', { jobId: 7, step: 1 });
     expect(must(qa('.act-log-note')[0]).textContent).toBe('Only the end of the log is shown.');
-    const calls = api.getActionsStepLog.mock.calls.length;
+    const calls = callsOf(api.getActionsStepLog).length;
     await m.press('step-toggle', { step: '1' });
     expect(qa('.act-step.is-open')).toHaveLength(2);
     await m.press('step-toggle', { step: '1' });
-    expect(api.getActionsStepLog.mock.calls).toHaveLength(calls);
+    expect(callsOf(api.getActionsStepLog)).toHaveLength(calls);
     // A step that has not finished has no log to read.
     await m.press('step-toggle', { step: '4' });
     expect(document.body.textContent).toContain('This step has not started yet.');
@@ -178,11 +182,11 @@ describe('the steps and their logs', () => {
 
   test('Try again on a log of a page that is not a job does nothing', async () => {
     const m = await open({}, { page: { kind: 'run', runId: 900, attempt: null, tab: 'summary' } });
-    const calls = api.getActionsStepLog.mock.calls.length;
+    const calls = callsOf(api.getActionsStepLog).length;
     await m.press('step-log-retry', { step: '2' });
     await m.press('step-toggle', { step: '2' });
     await m.press('job-more');
-    expect(api.getActionsStepLog.mock.calls).toHaveLength(calls);
+    expect(callsOf(api.getActionsStepLog)).toHaveLength(calls);
     expect(m.host.menu).not.toHaveBeenCalled();
   });
 
@@ -192,10 +196,10 @@ describe('the steps and their logs', () => {
     await m.press('job-more');
     menuItem(m.host, 1).onClick?.();
     await settle();
-    expect(api.getActionsStepLog.mock.calls).toHaveLength(210);
+    expect(callsOf(api.getActionsStepLog)).toHaveLength(210);
     menuItem(m.host, 1).onClick?.();
     await settle();
-    expect(api.getActionsStepLog.mock.calls).toHaveLength(210 + 10);
+    expect(callsOf(api.getActionsStepLog)).toHaveLength(210 + 10);
   });
 
   test('the groups of a log fold and unfold, and the lines in them show with the group open', async () => {
@@ -212,7 +216,7 @@ describe('the steps and their logs', () => {
     const long = Array.from({ length: 4010 }, (_, i) => `2026-01-01T15:00:01.0000000Z line ${i}`).join('\n');
     await open({ getActionsStepLog: { ok: true, text: long, truncated: false } });
     expect(q('.act-log-note').textContent).toContain('The first 10 lines are left out');
-    expect(q('.act-log-time')).toBeNull();
+    expect(document.querySelector('.act-log-time')).toBeNull();
   });
 
   test('shows the time of each line once the timestamps are on, and the menu says how to hide them', async () => {
@@ -249,7 +253,7 @@ describe('the log options', () => {
     act(() => { menuItem(m.host, 1).onClick?.(); });
     await settle();
     expect(qa('.act-step.is-open')).toHaveLength(4);
-    expect(api.getActionsStepLog.mock.calls.map((c) => (c[2] as { step: number }).step).sort((a, b) => a - b)).toEqual([1, 2]);
+    expect(callsOf(api.getActionsStepLog).map((c) => Number(fieldsOf(c[2]).step)).sort((a, b) => a - b)).toEqual([1, 2]);
     await m.press('job-more');
     act(() => { menuItem(m.host, 2).onClick?.(); });
     expect(qa('.act-step.is-open')).toHaveLength(0);
@@ -281,25 +285,25 @@ describe('the log options', () => {
   test('a job that left the store has no menu and no step to open, and one only the run knows is found there', async () => {
     const keep = new Map<string, unknown>();
     const m = await open({}, { keep });
-    const job = keep.get('job:7') as { data: unknown };
-    const run = keep.get('run:900@') as { data: { jobs: unknown[] } };
-    const kept = { job: job.data, jobs: run.data.jobs };
+    const job = must(kept(keep, 'job:7'), 'the job entry');
+    const runData = must(must(kept(keep, 'run:900@'), 'the run entry').data, 'the run answer');
+    const held = { job: job.data, jobs: runData.jobs };
     job.data = null;
-    run.data.jobs = [];
+    runData.jobs = [];
     await m.press('job-more');
     await m.press('step-toggle', { step: '1' });
     expect(m.host.menu).not.toHaveBeenCalled();
-    const calls = api.getActionsStepLog.mock.calls.length;
-    expect(api.getActionsStepLog.mock.calls).toHaveLength(calls);
-    run.data.jobs = kept.jobs;
+    const calls = callsOf(api.getActionsStepLog).length;
+    expect(callsOf(api.getActionsStepLog)).toHaveLength(calls);
+    runData.jobs = held.jobs;
     await m.press('job-more');
     expect(m.host.menu).toHaveBeenCalledTimes(1);
-    job.data = kept.job;
+    job.data = held.job;
   });
 });
 
 describe('the log search', () => {
-  const box = () => q('#act-log-search') as HTMLInputElement;
+  const box = () => queryOf(document, '#act-log-search', HTMLInputElement);
 
   test('marks the hits after a pause, counts them and moves with Enter and Shift+Enter', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -383,7 +387,7 @@ describe('the job page without its host\'s optional parts', () => {
     const { dialog, changed, loaded, refreshSoon, ...bare } = host;
     expect([dialog, changed, loaded, refreshSoon]).toHaveLength(4);
     api = installApi(results());
-    const m = await mountRunView({ page: JOB_PAGE }, bare as unknown as typeof host);
+    const m = await mountRunView({ page: JOB_PAGE }, partly<typeof host>(bare));
     await m.press('job-more');
     act(() => { menuItem(m.host, 0).onClick?.(); });
     expect(qa('.act-log-time').length).toBeGreaterThan(0);

@@ -4,6 +4,7 @@
 // looking at a session here, and the system notification when nobody is.
 
 import type { BrowserWindow, Notification as ElectronNotification, PowerMonitor } from 'electron';
+import { fieldsOf } from '../common/unknown-values';
 
 // Longer without a key or a mouse move than this, and the one at the computer is away.
 export const AWAY_AFTER_SECONDS = 120;
@@ -82,7 +83,7 @@ export function createDesktopNotifications({ Notification, enabled, open, log }:
       shown.set(key, notification);
       notification.show();
     } catch (err) {
-      log.warn(`[notifications] could not show one: ${(err as Error | undefined)?.message || err}`);
+      log.warn(`[notifications] could not show one: ${String(fieldsOf(err).message || err)}`);
     }
   }
 

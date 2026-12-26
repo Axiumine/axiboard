@@ -17,7 +17,7 @@ export type GraphAction = {
   prompt?: { title: string; key: string; initial?: string };
 };
 
-type Target = { hash: string; parents: string[]; kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; refs?: Refs; shortHash: string; subject: string };
+type Target = { hash: string; parents: string[]; kind: 'commit' | 'stash' | 'uncommitted'; stashIndex?: number | null; stashRef?: string; refs?: Refs; shortHash: string; subject: string };
 
 /** The remote a new branch or a tag goes to: origin when there is one. */
 export function defaultRemote(remotes: string[]): string | null {
@@ -27,16 +27,31 @@ export function defaultRemote(remotes: string[]): string | null {
 /**
  * Pushing a branch: to the remote it tracks, as git chooses it (remotes left
  * empty), or, for a branch that tracks nothing, to the default remote, which
- * it then tracks. The label names the remote.
+ * it then tracks. The label names the remote. Mercurial (`hg`) has no upstream
+ * to set: its push goes to the path named `default`.
  */
-export function pushAction(branch: string, upstream: string | null | undefined, remotes: string[]): GraphAction | null {
+export function pushAction(branch: string, upstream: string | null | undefined, remotes: string[], hg = false): GraphAction | null {
   if (upstream) return { label: `Push ${branch} to ${upstream.split('/')[0]}`, actionId: 'pushBranch', params: { branch, remotes: [], setUpstream: false, force: 'none' } };
-  const remote = defaultRemote(remotes);
-  return remote ? { label: `Push ${branch} to ${remote} (and track it)`, actionId: 'pushBranch', params: { branch, remotes: [remote], setUpstream: true, force: 'none' } } : null;
+  const remote = hg && remotes.includes('default') ? 'default' : defaultRemote(remotes);
+  return remote ? { label: `Push ${branch} to ${remote}${hg ? '' : ' (and track it)'}`, actionId: 'pushBranch', params: { branch, remotes: [remote], setUpstream: !hg, force: 'none' } } : null;
+}
+
+/** The same push, overwriting the remote's branch only when nobody moved it meanwhile (--force-with-lease). */
+function forcePush(push: GraphAction | null): GraphAction | null {
+  if (!push) return null;
+  return {
+    ...push, label: `Force ${push.label.charAt(0).toLowerCase()}${push.label.slice(1)} (with lease)`, params: { ...push.params, force: 'lease' }, destructive: true,
+    confirm: 'This replaces the branch on the remote with yours. Commits there that yours does not have are lost. It is refused if the remote changed since it was last fetched.',
+  };
+}
+
+/** Merge as one commit of all the changes. */
+function squashMerge(from: string, into: string, params: Record<string, unknown>): GraphAction {
+  return { label: `Squash merge ${from} into ${into}`, actionId: 'merge', params: { ...params, squash: true }, confirm: `Commit all of ${from} as one commit on ${into}?` };
 }
 
 /** What a row of the graph offers, given the branch checked out, the remotes and what each branch tracks. */
-export function rowActions(row: Target, { currentBranch, remotes, upstreams = {} }: { currentBranch: string | null; remotes: string[]; upstreams?: Record<string, string | null> }): GraphAction[] {
+export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}, hg = false }: { currentBranch: string | null; remotes: string[]; upstreams?: Record<string, string | null>; hg?: boolean }): GraphAction[] {
   if (row.kind === 'uncommitted') {
     return [
       { label: 'Stash the changes', actionId: 'stashPush', params: { includeUntracked: true } },
@@ -47,7 +62,7 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
   if (row.kind === 'stash') {
     if (row.stashIndex === null || row.stashIndex === undefined) return [];
     // The hash lets the computer check it is still this stash at that index.
-    const stash = { stashRef: `stash@{${row.stashIndex}}`, stashHash: row.hash };
+    const stash = { stashRef: row.stashRef ?? `stash@{${row.stashIndex}}`, stashHash: row.hash };
     return [
       { label: 'Apply stash', actionId: 'stashApply', params: stash },
       { label: 'Pop stash', actionId: 'stashPop', params: stash },
@@ -65,17 +80,24 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
       actions.push({ label: `Check out ${name}`, actionId: 'checkoutBranchImmediate', params: { name } });
       if (currentBranch) {
         actions.push({ label: `Merge ${name} into ${currentBranch}`, actionId: 'merge', params: { ref: name, refType: 'branch' } });
+        if (!hg) actions.push(squashMerge(name, currentBranch, { ref: name, refType: 'branch' }));
         actions.push({ label: `Rebase ${currentBranch} onto ${name}`, actionId: 'rebase', params: { upstream: name, refType: 'branch' } });
       }
     }
-    const push = pushAction(name, upstreams[name], remotes);
+    const push = pushAction(name, upstreams[name], remotes, hg);
     if (push) actions.push(push);
+    const forced = hg ? null : forcePush(push);
+    if (forced) actions.push(forced);
     actions.push({ label: `Rename ${name}…`, actionId: 'renameBranch', params: { oldName: name }, prompt: { title: 'New name', key: 'newName', initial: name } });
     if (name !== currentBranch) actions.push({ label: `Delete ${name}`, actionId: 'deleteBranch', params: { name }, confirm: `Delete branch ${name}?`, destructive: true });
   }
   for (const { remote, name } of refs.remotes) {
     actions.push({ label: `Check out ${remote}/${name}`, actionId: 'checkoutRemoteBranch', params: { remote, shortName: name } });
     if (currentBranch) actions.push({ label: `Pull ${remote}/${name} into ${currentBranch}`, actionId: 'pullBranch', params: { remote, shortName: name } });
+    if (!hg) {
+      if (currentBranch) actions.push(squashMerge(`${remote}/${name}`, currentBranch, { ref: name, refType: 'remote-branch', remote }));
+      actions.push({ label: `Fetch ${remote}/${name} into a local branch…`, actionId: 'fetchIntoLocalBranch', params: { remote, shortName: name }, prompt: { title: 'Local branch', key: 'localName', initial: name } });
+    }
     actions.push({ label: `Delete ${remote}/${name}`, actionId: 'deleteRemoteBranch', params: { remote, shortName: name }, confirm: `Delete branch ${name} on remote ${remote}?`, destructive: true });
   }
   for (const name of refs.tags) {
@@ -99,6 +121,11 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
   if (!merge) actions.push({ label: 'Drop this commit', actionId: 'dropCommit', params: { commit }, confirm: `Are you sure you want to drop commit ${row.shortHash}? This cannot be undone.`, destructive: true });
   return actions;
 }
+
+const NETWORK_ACTIONS: readonly string[] = ['fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pushBranch', 'pushTag', 'deleteRemoteBranch'];
+
+/** Whether an action talks to a remote, as Pull does: one of them at a time, as on the desktop. */
+export const usesNetwork = ({ actionId }: Pick<GraphAction, 'actionId'>): boolean => NETWORK_ACTIONS.includes(actionId);
 
 /** deleteBranch failed because the branch is not merged: the desktop offers to force it. */
 export function forceRetry(action: GraphAction, error: string): GraphAction | null {

@@ -11,7 +11,7 @@ const icon = require(srcPaths.file('src/common/project-icon.ts'));
 const SVG = (attrs = '') => `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}><rect width="1" height="1"/></svg>`;
 
 /** Installs the globals the module reads, runs `body(env)`, puts everything back. */
-async function inWindow(body, { image = { width: 300, height: 100 }, parserOverride = null } = {}) {
+async function inWindow(body, { image = { width: 300, height: 100 }, parserOverride = null, context = true } = {}) {
   const win = new JSDOM('').window;
   const env = { drawn: [], images: [], inputs: [], revoked: [], canvas: null };
   class FakeImage {
@@ -26,9 +26,9 @@ async function inWindow(body, { image = { width: 300, height: 100 }, parserOverr
     createElement(tag) {
       if (tag === 'input') { const input = { clicked: 0, click() { this.clicked++; } }; env.inputs.push(input); return input; }
       env.canvas = {
-        getContext: () => ({
+        getContext: () => (context ? {
           drawImage: (...args) => env.drawn.push(args.slice(1)),
-        }),
+        } : null),
         toDataURL: (type) => `data:${type};base64,UE5H`,
       };
       return env.canvas;
@@ -109,6 +109,20 @@ test('squareSvg keeps a viewBox, drops sizes in the style, and refuses what is n
   await inWindow(async () => {
     assert.throws(() => icon.squareSvg('x'), /not a readable SVG image/);
   }, { parserOverride: function Parser() { return noRoot; } });
+});
+
+test('makeProjectIcon says so when the canvas gives no drawing context', async () => {
+  await inWindow(async () => {
+    await assert.rejects(icon.makeProjectIcon(new File([new Uint8Array([1])], 'a.png')), /Could not read this image\./);
+  }, { context: false });
+});
+
+test('projectIconFromBase64 answers the words of what was thrown when it is no error', async () => {
+  class Refusing { parseFromString() { throw 'the parser gave up'; } }
+  await inWindow(async () => {
+    const svg = Buffer.from(SVG('width="4" height="4"')).toString('base64');
+    assert.deepEqual(await icon.projectIconFromBase64('a.svg', svg), { error: 'the parser gave up' });
+  }, { parserOverride: Refusing });
 });
 
 test('projectIconFromBase64 answers { png } or { error }', async () => {

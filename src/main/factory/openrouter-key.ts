@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// openrouter-key.ts: the OpenRouter key in the app's settings, encrypted with the system keychain, never as text. It goes through
-// the asynchronous safeStorage of Electron: the synchronous one freezes the whole app while macOS asks the user for the keychain,
-// the asynchronous one lets the app go on and answers later. What the app shows of the key (is one saved) never decrypts it.
-// A key saved by an earlier build with the synchronous calls is the same bytes: decryptStringAsync reads it.
+// openrouter-key.ts: the OpenRouter key in the app's settings, sealed by the app's secret box (secret-box.ts), never as text. The box
+// is asynchronous: the synchronous safeStorage of Electron freezes the whole app while macOS asks the user for the keychain, the
+// asynchronous one lets the app go on and answers later. What the app shows of the key (is one saved) never opens it.
+// A key saved by an earlier build with safeStorage is the same bytes: the box reads it, and seals it again in the build's mode.
 import type { FactoryAnswer } from '../../common/ipc/factory-api';
-
-/** What Electron's safeStorage gives, the asynchronous side of it. */
-interface SafeStorageLike {
-  isAsyncEncryptionAvailable(): Promise<boolean>;
-  encryptStringAsync(text: string): Promise<Buffer>;
-  decryptStringAsync(data: Buffer): Promise<{ result: string; shouldReEncrypt: boolean }>;
-}
+import type { SecretBox } from '../secret-box';
 
 interface KeyDeps {
   getSetting: (key: string) => unknown;
   setSetting: (key: string, value: unknown) => void;
-  /** Electron's safeStorage, got when it is first needed (a lazy require of electron where the app wires it). */
-  safeStorage: () => SafeStorageLike;
+  /** The app's secret box, got when it is first needed (a lazy require of electron where the app wires it). */
+  secrets: () => SecretBox;
   log: { warn: (...args: unknown[]) => void };
   now: () => number;
 }
@@ -64,10 +58,10 @@ const savedOf = (deps: KeyDeps): string | null => {
   return typeof value === 'string' ? value : null;
 };
 
-/** Seals the key again with what the keychain now prefers, unless the setting changed meanwhile (best effort). */
+/** Seals the key again in the mode of this build, unless the setting changed meanwhile (best effort: the value stays as it was when it fails). */
 async function reseal(deps: KeyDeps, state: State, old: string, key: string): Promise<void> {
   try {
-    const fresh = (await deps.safeStorage().encryptStringAsync(key)).toString('base64');
+    const fresh = await deps.secrets().seal(key);
     if (state.stopped || savedOf(deps) !== old) return;
     deps.setSetting(KEY_SETTING, fresh);
     state.kept = { saved: fresh, key, at: deps.now() };
@@ -79,10 +73,10 @@ async function reseal(deps: KeyDeps, state: State, old: string, key: string): Pr
 async function decrypt(deps: KeyDeps, state: State, value: string): Promise<string | null> {
   let key: string | null = null;
   try {
-    const found = await deps.safeStorage().decryptStringAsync(Buffer.from(value, 'base64'));
-    key = found.result === '' ? null : found.result;
+    const found = await deps.secrets().open(value);
+    key = found.plain === '' ? null : found.plain;
     // A save or a Forget meanwhile made this value stale: it answers the read that asked, and is neither kept nor sealed again.
-    if (key !== null && found.shouldReEncrypt && savedOf(deps) === value) void reseal(deps, state, value, key);
+    if (key !== null && found.reseal && savedOf(deps) === value) void reseal(deps, state, value, key);
   } catch (error) {
     deps.log.warn('The OpenRouter key could not be decrypted:', messageOf(error));
   }
@@ -105,9 +99,9 @@ function read(deps: KeyDeps, state: State): Promise<string | null> {
 /** Encrypts and saves a key that has the right shape; `mine` is the version of this save. */
 async function seal(deps: KeyDeps, state: State, key: string, mine: number): Promise<FactoryAnswer> {
   try {
-    const storage = deps.safeStorage();
-    if (!(await storage.isAsyncEncryptionAvailable())) return CANNOT;
-    const value = (await storage.encryptStringAsync(key)).toString('base64');
+    const box = deps.secrets();
+    if (!(await box.available())) return CANNOT;
+    const value = await box.seal(key);
     if (state.stopped) return CLOSING;
     if (mine !== state.version) return REPLACED;
     deps.setSetting(KEY_SETTING, value);
@@ -148,4 +142,4 @@ function createOpenRouterKey(deps: KeyDeps): OpenRouterKey {
 }
 
 export { createOpenRouterKey };
-export type { OpenRouterKey, SafeStorageLike };
+export type { OpenRouterKey };

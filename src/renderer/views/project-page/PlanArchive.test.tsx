@@ -7,7 +7,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 interface Row { label?: string; sep?: boolean; disabled?: boolean; onClick?: () => void }
-const calls = vi.hoisted(() => ({ reload: 0, menu: [] as unknown[], files: new Map<string, unknown>() }));
+const calls = vi.hoisted(() => ({ reload: 0, menu: [] as Row[], files: new Map<string, { content: string }>() }));
 
 vi.mock('./tabs-calls', () => ({
   own: {
@@ -18,7 +18,7 @@ vi.mock('./tabs-calls', () => ({
     linkedSessions: () => [],
   },
 }));
-vi.mock('./shell-page', () => ({ call: { showContextMenu: (items: unknown[]) => { calls.menu = items; } } }));
+vi.mock('./shell-page', () => ({ call: { showContextMenu: (items: Row[]) => { calls.menu = items; } } }));
 vi.mock('./tabs-page', () => ({ lexical: { sessionMap: () => new Map() }, more: {} }));
 vi.mock('./shell-state', () => ({ ui: () => ({ files: calls.files }) }));
 vi.mock('./shell-calls', () => ({ own: {} }));
@@ -28,8 +28,9 @@ import { loadProjectPlan, keepShowsArchived, showsArchived } from './plan-model'
 import type { PlanData, PlanPhase, PlanTabState } from './plan-model';
 import { archivedCounts } from './project-files';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 let state: PlanTabState;
 
 const phase = (id: string, title: string, more: Partial<PlanPhase> = {}): PlanPhase => ({ id, line: 0, title, headingDone: null, done: false, ticked: 0, items: [], archivedAt: null, ...more });
@@ -78,7 +79,7 @@ beforeEach(() => {
   calls.reload = 0; calls.menu = []; calls.files.clear(); localStorage.clear();
   state = { data: answer([NOW]), error: null, expanded: new Set(), showDone: false };
 });
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('The archive in the Plan tab', () => {
   test('the archived phases are listed at first, the last archived first, and the progress counts them', () => {
@@ -123,12 +124,12 @@ describe('The archive in the Plan tab', () => {
 
   test('the "…" menu archives an active phase and takes an archived one back', async () => {
     const ops: unknown[] = [];
-    (window as unknown as { api: unknown }).api = { applyPlanOps: (_id: string, changes: unknown) => { ops.push(changes); return Promise.resolve({ ok: true }); } };
+    window.api = partly<typeof window.api>({ applyPlanOps: (_id: unknown, changes: unknown) => { ops.push(changes); return Promise.resolve({ ok: true }); } });
     state.data = answer([OLD, NOW]);
     const { root } = draw(PhasesView);
     const menus = root.querySelectorAll('.ws-phase-more');
     const [now, old] = [must(menus[0], 'the menu of Now'), must(menus[1], 'the menu of Old')];
-    const row = (label: string) => (calls.menu as Row[]).find(item => item.label === label);
+    const row = (label: string) => calls.menu.find(item => item.label === label);
     const press = (label: string): void => { must(must(row(label), label).onClick, `${label} click`)(); };
     fireEvent.click(now);
     expect([must(row('Move up'), 'Move up').disabled, must(row('Move down'), 'Move down').disabled], 'its place is among the active ones').toEqual([true, true]);
@@ -159,7 +160,7 @@ describe('The archive in the Todos tab', () => {
 
 test('the window asks for the archive only while it shows it, and keeps its counts for the rows and the cards', async () => {
   const asked: unknown[] = [];
-  (window as unknown as { api: unknown }).api = { getProjectPlan: (...args: unknown[]) => { asked.push(args); return Promise.resolve(answer([OLD, NOW])); } };
+  window.api = partly<typeof window.api>({ getProjectPlan: (...args: unknown[]) => { asked.push(args); return Promise.resolve(answer([OLD, NOW])); } });
   expect(archivedCounts(project)).toEqual({ phases: 0, phasesDone: 0, todos: 0, todosDone: 0 });
   await loadProjectPlan(project);
   state.onPlanTab = true;
@@ -171,5 +172,5 @@ test('the window asks for the archive only while it shows it, and keeps its coun
   expect(asked).toEqual([['p1', { archive: false }], ['p1', { archive: true }], ['p1', { archive: false }], ['p1', { archive: true }]]);
   expect(archivedCounts(project)).toEqual(COUNTS);
   // What the cards count from has the active phases only, whatever the answer held: the archive is counted once.
-  expect((calls.files.get('p1:plan-tracker.md') as { content: string }).content).toBe('## Now\n- [ ] go\n');
+  expect(must(calls.files.get('p1:plan-tracker.md'), 'the tracker file').content).toBe('## Now\n- [ ] go\n');
 });

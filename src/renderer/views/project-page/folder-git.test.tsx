@@ -18,18 +18,19 @@ vi.mock('./shell-state', () => ({ ui: () => ({ git: mocks.git }), projectViewerE
 vi.mock('../projects/helpers', () => ({ pathBasename: (path: string) => path.split('/').pop() ?? '' }));
 
 import {
-  FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit, folderModeText,
+  FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit,
   folderSettingsText, loadProjectGit, paintFolderChipLabels,
 } from './folder-git';
 import type { ShellFolder, ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
+import { nth } from '../../../../testing/nth';
 
 const { call, maybe } = bags;
-const place = { path: '/demo/alpha' } as unknown as ShellFolder;
-const tree = { path: '/demo/wt', mode: 'worktree', branch: 'feat', sourcePath: '/demo/alpha' } as unknown as ShellFolder;
-const bare = { path: '/demo/bare', mode: 'worktree' } as unknown as ShellFolder;
-const project = { id: 'p1', folders: [place, tree] } as unknown as ShellProject;
+const place = partly<ShellFolder>({ path: '/demo/alpha' });
+const tree = partly<ShellFolder>({ path: '/demo/wt', mode: 'worktree', branch: 'feat', sourcePath: '/demo/alpha' });
+const bare = partly<ShellFolder>({ path: '/demo/bare', mode: 'worktree' });
+const project = partly<ShellProject>({ id: 'p1', folders: [place, tree] });
 const api = { getProjectGitStatus: vi.fn() };
-const win = window as unknown as { api: typeof api };
 
 const setGit = (byPath: Record<string, unknown>, at = Date.now()): void => { mocks.git.set('p1', { at, byPath }); };
 
@@ -37,8 +38,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.git.clear();
   mocks.viewer.current = null;
-  Object.assign(mocks.own, { folderModeText, folderSettingsText });
-  win.api = api;
+  Object.assign(mocks.own, { folderSettingsText });
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -74,28 +75,22 @@ describe('what is known of a folder', () => {
   });
 });
 
-describe('folderModeText and folderSettingsText', () => {
+describe('folderSettingsText', () => {
   test('a worktree says its branch, whether it is modified, and where it comes from', () => {
-    expect(folderModeText(project, tree)).toBe('worktree · feat');
-    expect(folderModeText(project, bare)).toBe('worktree · ');
     expect(folderSettingsText(project, tree)).toBe('on feat · from /demo/alpha');
     expect(folderSettingsText(project, bare)).toBe('on  · from ');
     setGit({ '/demo/wt': { git: true, dirty: true } });
-    expect(folderModeText(project, tree)).toBe('worktree · feat · modified');
     expect(folderSettingsText(project, tree)).toBe('on feat · modified · from /demo/alpha');
   });
 
-  test('a folder in place says its branch and whether it is modified, or only that it is in place', () => {
-    expect(folderModeText(project, place)).toBe('in place');
+  test('a folder in place says its branch, whether it is modified and where it is, or only where it is', () => {
     expect(folderSettingsText(project, place)).toBe('/demo/alpha');
     setGit({ '/demo/alpha': { git: true, branch: 'main' } });
-    expect(folderModeText(project, place)).toBe('in place · main');
     expect(folderSettingsText(project, place)).toBe('on main · /demo/alpha');
     setGit({ '/demo/alpha': { git: true, branch: 'main', dirty: true } });
-    expect(folderModeText(project, place)).toBe('in place · main · modified');
     expect(folderSettingsText(project, place)).toBe('on main · modified · /demo/alpha');
     setGit({ '/demo/alpha': { git: false, dirty: true } });
-    expect(folderModeText(project, place)).toBe('in place');
+    expect(folderSettingsText(project, place)).toBe('/demo/alpha');
   });
 });
 
@@ -123,7 +118,7 @@ describe('FolderChip', () => {
   });
 
   test('a folder in place has no worktree class, and a page without the link draws none', () => {
-    maybe.repoWebLinkHtml = undefined as never;
+    Reflect.set(maybe, 'repoWebLinkHtml', undefined);
     const { container } = render(<FolderChip project={project} folder={place} />);
     expect(first(container, '.ws-chip').classList.contains('ws-chip--worktree')).toBe(false);
     expect(container.querySelector('.repo-link')).toBeNull();
@@ -137,7 +132,7 @@ describe('FolderChip', () => {
     call.detachFolderFlow.mockClear();
     rerender(<FolderChip project={project} folder={{ path: '/demo/stranger' }} />);
     act(() => { first(container, '.ws-chip-x').click(); });
-    rerender(<FolderChip project={{ id: 'p1' } as unknown as ShellProject} folder={tree} />);
+    rerender(<FolderChip project={partly<ShellProject>({ id: 'p1' })} folder={tree} />);
     act(() => { first(container, '.ws-chip-x').click(); });
     expect(call.detachFolderFlow).not.toHaveBeenCalled();
   });
@@ -153,7 +148,8 @@ describe('bindDetachButtons', () => {
   test('makes each button ask to detach the folder of its row', () => {
     const root = rows();
     bindDetachButtons(project, root, '.detach');
-    const [mine, stranger] = [...root.querySelectorAll<HTMLElement>('.detach')] as [HTMLElement, HTMLElement];
+    const buttons = root.querySelectorAll<HTMLElement>('.detach');
+    const [mine, stranger] = [nth(buttons, 0), nth(buttons, 1)];
     mine.click();
     stranger.click();
     expect(call.detachFolderFlow).toHaveBeenCalledTimes(1);
@@ -162,7 +158,7 @@ describe('bindDetachButtons', () => {
 
   test('a project with no folders detaches nothing', () => {
     const root = rows();
-    bindDetachButtons({ id: 'p1' } as unknown as ShellProject, root, '.detach');
+    bindDetachButtons(partly<ShellProject>({ id: 'p1' }), root, '.detach');
     first(root, '.detach').click();
     expect(call.detachFolderFlow).not.toHaveBeenCalled();
   });
@@ -176,7 +172,7 @@ describe('paintFolderChipLabels', () => {
     const labels = root.querySelectorAll('.ws-chip-label');
     expect(labels.item(0).textContent).toBe('wt · feat');
     expect(labels.item(1).textContent).toBe('');
-    paintFolderChipLabels({ id: 'p1' } as unknown as ShellProject, root);
+    paintFolderChipLabels(partly<ShellProject>({ id: 'p1' }), root);
   });
 });
 
@@ -213,7 +209,7 @@ describe('loadProjectGit', () => {
     expect(await loadProjectGit(project)).toBe(true);
     expect(api.getProjectGitStatus).toHaveBeenCalledTimes(2);
     mocks.git.set('p1', { at: Date.now() });
-    expect(await loadProjectGit({ id: 'p1' } as unknown as ShellProject)).toBe(false);
+    expect(await loadProjectGit(partly<ShellProject>({ id: 'p1' }))).toBe(false);
     expect(api.getProjectGitStatus).toHaveBeenCalledTimes(2);
   });
 
@@ -229,19 +225,17 @@ describe('loadProjectGit', () => {
 });
 
 describe('applyGitStatus', () => {
-  test('patches the chips, and the mode and settings rows, of the folders in place', () => {
+  test('patches the chips and the settings rows of the folders in place', () => {
     const viewer = document.createElement('div');
     viewer.id = 'viewer';
     viewer.innerHTML = `<span class="ws-chip" data-path="/demo/wt"><span class="ws-chip-label"></span></span>
-      <div class="ws-frow" data-path="/demo/alpha" data-detail="mode"><span class="ws-card-meta">old</span></div>
       <div class="ws-frow" data-path="/demo/alpha" data-detail="settings"><span class="ws-frow-detail">old</span></div>`;
     document.body.replaceChildren(viewer);
     mocks.viewer.current = byId('viewer');
     setGit({ '/demo/alpha': { git: true, branch: 'main' } });
     applyGitStatus(project);
     expect(first(viewer, '.ws-chip-label').textContent).toBe('wt · feat');
-    expect(first(viewer, '.ws-card-meta').textContent).toBe('in place · main');
     expect(first(viewer, '.ws-frow-detail').textContent).toBe('on main · /demo/alpha');
-    expect(() => { applyGitStatus({ id: 'p1' } as unknown as ShellProject); }).not.toThrow();
+    expect(() => { applyGitStatus(partly<ShellProject>({ id: 'p1' })); }).not.toThrow();
   });
 });

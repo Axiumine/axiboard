@@ -18,11 +18,13 @@ import type Database from 'better-sqlite3';
 import type { NotificationBox, NotificationChange, NotificationCounts, NotificationPage, OwnCounts, UserNotification } from '../../shared/src/notifications-model';
 import { BOXES, actionsFor, isAutomatic, isBox, mayMove } from '../../shared/src/notifications-model';
 import { DESKTOP } from '../../shared/src/send-model';
+import { wordedAs } from './alert-words';
 import type { IpcMainLike } from './ipc/handler-types';
 import type {
   NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification,
 } from './notification-center-types';
 import type { SaidAlert } from './session-alerts';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 /** How many notifications one page of a box has. */
 const PAGE_SIZE = 200;
@@ -33,11 +35,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTOMATIC = "kind IN ('attention', 'finished')";
 const TURNED_OFF = 'The user has turned off notifications from agents in Axiboard\'s settings.';
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
+/** How a session without a name is called. */
+const NO_NAME = 'A session';
 const WRONG = { error: 'Wrong notification.' };
 
-interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files'> {
+interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files' | 'setup'> {
   diffId: string | null;
   shareId: string | null;
+  setup: string | null;
 }
 
 const SCHEMA = `
@@ -54,16 +59,17 @@ const SCHEMA = `
     box TEXT NOT NULL DEFAULT 'unread',
     createdAt INTEGER NOT NULL,
     lastAt INTEGER NOT NULL,
-    movedAt INTEGER NOT NULL
+    movedAt INTEGER NOT NULL,
+    setup TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_notifications_box ON notifications(box, lastAt, id);
   CREATE INDEX IF NOT EXISTS idx_notifications_session ON notifications(sessionId, box);
 `;
 
-/** Columns a database from before Send does not have: whose line it is alone, and what was sent. */
-const ADDED = ['target', 'shareId'];
+/** Columns an older database does not have: whose line it is alone, what was sent, and whose agent setup it is about. */
+const ADDED = ['target', 'shareId', 'setup'];
 
-const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt, shareId';
+const COLUMNS = 'id, sessionId, kind, title, body, session, project, diffId, count, box, createdAt, lastAt, shareId, setup';
 /** The lines every device shows, and those of one device; with null for it, only the first. */
 const SEEN = '(target IS NULL OR target = ?)';
 
@@ -85,13 +91,14 @@ function prepareAll(db: Database.Database) {
       SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC} ORDER BY lastAt DESC, id DESC LIMIT 1
     `),
     insert: db.prepare<[Record<string, unknown>]>(`
-      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, target, shareId, createdAt, lastAt, movedAt)
-      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @target, @shareId, @at, @at, @at)
+      INSERT INTO notifications (sessionId, kind, title, body, session, project, diffId, target, shareId, setup, createdAt, lastAt, movedAt)
+      VALUES (@sessionId, @kind, @title, @body, @session, @project, @diffId, @target, @shareId, @setup, @at, @at, @at)
     `),
     raiseAgain: db.prepare<[Record<string, unknown>]>(`
       UPDATE notifications SET kind = @kind, title = @title, body = @body, session = @session, project = @project, diffId = @diffId,
         count = count + 1, lastAt = @at WHERE id = @id
     `),
+    reword: db.prepare<[string, number]>('UPDATE notifications SET body = ? WHERE id = ?'),
     move: db.prepare<[NotificationBox, number, number, NotificationBox, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE id = ? AND box = ? AND ${SEEN}`),
     moveAll: db.prepare<[NotificationBox, number, NotificationBox, number, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE box = ? AND lastAt <= ? AND ${SEEN}`),
     remove: db.prepare<[number, NotificationBox, string | null]>(`DELETE FROM notifications WHERE id = ? AND box = ? AND ${SEEN}`),
@@ -99,7 +106,10 @@ function prepareAll(db: Database.Database) {
     removeDevice: db.prepare<[string]>('DELETE FROM notifications WHERE target = ?'),
     readSession: db.prepare<[number, string]>(`UPDATE notifications SET box = 'read', movedAt = ? WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC}`),
     unreadSessions: db.prepare<[], { sessionId: string }>(`SELECT DISTINCT sessionId FROM notifications WHERE box = 'unread' AND ${AUTOMATIC} ORDER BY sessionId`),
-    unreadSent: db.prepare<[string], { id: number }>(`SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND NOT ${AUTOMATIC}`),
+    // What went to more devices is one, and is read once one of them has read it.
+    unreadSent: db.prepare<[string], { id: number }>(`
+      SELECT MIN(id) AS id FROM notifications WHERE sessionId = ? AND NOT ${AUTOMATIC} GROUP BY COALESCE(shareId, id) HAVING SUM(box <> 'unread') = 0
+    `),
     rekey: db.prepare<[string, string]>('UPDATE notifications SET sessionId = ? WHERE sessionId = ?'),
     archiveOld: db.prepare<[number, number]>("UPDATE notifications SET box = 'archived', movedAt = ? WHERE box = 'read' AND movedAt <= ?"),
     deleteOld: db.prepare<[number]>("DELETE FROM notifications WHERE box = 'archived' AND movedAt <= ?"),
@@ -159,13 +169,19 @@ class NotificationStore implements NotificationStoreLike {
 
   /** Adds it, or raises again the unread line its session has for its own alerts. Returns the line's id. */
   add(notification: NewNotification): number {
-    const row = { ...notification, diffId: notification.diffId ?? null, target: notification.target ?? null, shareId: notification.shareId ?? null };
+    const row = { ...notification, diffId: notification.diffId ?? null, target: notification.target ?? null, shareId: notification.shareId ?? null, setup: notification.setup ?? null };
     return this.#once(() => {
       const open = isAutomatic(notification.kind) ? this.#stmts.ownUnread.get(notification.sessionId) : undefined;
       if (!open) return Number(this.#stmts.insert.run(row).lastInsertRowid);
       this.#stmts.raiseAgain.run({ ...row, id: open.id });
       return open.id;
     });
+  }
+
+  /** New words for the session's unread alert, when it has one. */
+  reword(sessionId: string, body: string): void {
+    const open = this.#stmts.ownUnread.get(sessionId);
+    if (open) this.#stmts.reword.run(body, open.id);
   }
 
   /** How many of them moved: those that were in `from`. */
@@ -232,8 +248,9 @@ class NotificationStore implements NotificationStoreLike {
     return removed;
   }
 
-  #notificationOf({ diffId, shareId, ...row }: NotificationRow): UserNotification {
-    return { ...row, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}) };
+  #notificationOf({ diffId, shareId, setup, sessionId, ...row }: NotificationRow): UserNotification {
+    // What was sent is about no session, also when an agent sent it.
+    return { ...row, sessionId: row.kind === 'sent' ? '' : sessionId, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}), ...(setup ? { setup } : {}) };
   }
 }
 
@@ -258,30 +275,48 @@ class NotificationCenter implements NotificationCenterLike {
     this.#tell();
   }
 
-  /** An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and the cap do not hold it back (the factory's, of what the user must learn of). */
-  send(sessionId: string, { kind, title, body }: SentNotification, options: { always?: boolean } = {}): { id: number } | { error: string } {
-    const { store, settings, about, isSeen } = this.#deps;
+  /** The words of an alert that was recorded, when they come after it. */
+  reword({ sessionId, body }: SaidAlert): void {
+    this.#deps.store.reword(sessionId, body);
+    this.#tell();
+  }
+
+  /**
+   * An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and
+   * the cap do not hold it back (the factory's, of what the user must learn of); with `evenSeen` it pops up with its
+   * session in front too.
+   */
+  send(sessionId: string, { kind, title, body, setup }: SentNotification, options: { always?: boolean; evenSeen?: boolean } = {}): { id: number } | { error: string } {
+    const { store, about, isSeen } = this.#deps;
     if (options.always !== true) {
-      if (!settings().notifyAgents) return { error: TURNED_OFF };
-      if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+      const sender = this.sender(sessionId);
+      if ('error' in sender) return sender;
     }
     const at = this.#now();
     const { session: name, project } = about(sessionId);
-    const session = name || 'A session';
-    const id = store.add({ sessionId, kind, title, body, session, project, at });
+    const session = name || NO_NAME;
+    const id = store.add({ sessionId, kind, title, body, session, project, at, ...(setup ? { setup } : {}) });
     this.#tell();
-    if (!isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at });
+    if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at, setup });
     return { id };
   }
 
-  /** What one device sent: a line for each that gets it. The computer's own pops up here; the others are told by who sends (sent-center.ts). */
-  receive(devices: readonly string[], { title, body, summary, shareId }: ReceivedNotification): Map<string, UserNotification> {
+  sender(sessionId: string): { name: string } | { error: string } {
+    const { store, settings, about } = this.#deps;
+    if (!settings().notifyAgents) return { error: TURNED_OFF };
+    if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+    return { name: about(sessionId).session || NO_NAME };
+  }
+
+  /** What one device sent, or an agent to some: a line for each that gets it. The computer's own pops up here; the others are told by who sends (sent-center.ts). */
+  receive(devices: readonly string[], { title, body, summary, shareId, sessionId = '' }: ReceivedNotification): Map<string, UserNotification> {
     const { store } = this.#deps;
     const at = this.#now();
     const got = new Map<string, UserNotification>();
     for (const target of devices) {
-      const id = store.add({ sessionId: '', kind: 'sent', title, body, session: title, project: null, target, shareId, at });
-      got.set(target, store.seenBy(target).get(id) as UserNotification);
+      const id = store.add({ sessionId, kind: 'sent', title, body, session: title, project: null, target, shareId, at });
+      const stored = store.seenBy(target).get(id);
+      if (stored) got.set(target, stored);
     }
     this.#tell();
     const here = got.get(DESKTOP);
@@ -298,13 +333,22 @@ class NotificationCenter implements NotificationCenterLike {
       return { opened: true };
     }
     if (item.box === 'unread') this.move([id], 'read');
+    if (item.setup) {
+      this.#deps.openSetup?.(item.setup);
+      return { opened: true };
+    }
     return { opened: this.#deps.openSession(item.sessionId) };
   }
 
   // What follows is asked by the computer's windows or, with `device`, by a phone: each changes and counts what it shows.
 
   page(box: NotificationBox, before?: PageStart | null, device: string | null = DESKTOP): NotificationPage {
-    return this.#deps.store.seenBy(device).page(box, before);
+    const { store, settings } = this.#deps;
+    const found = store.seenBy(device).page(box, before);
+    // The computer and the phones list no more of the agent's words than their own alerts carry.
+    const { agentTextComputer, agentTextPhone } = settings();
+    if (device === DESKTOP ? agentTextComputer : agentTextPhone) return found;
+    return { ...found, items: found.items.map(item => (item.kind === 'attention' || item.kind === 'finished' ? wordedAs(item, false) : item)) };
   }
 
   /** Moves each to a box, where its own has a button for it; the others stay. */
@@ -356,10 +400,10 @@ class NotificationCenter implements NotificationCenterLike {
   }
 
   /** The computer's notification and the phones'. */
-  #popUp(id: number, { at, ...words }: { sessionId: string; title: string; body: string; at: number }): void {
+  #popUp(id: number, { at, setup, ...words }: { sessionId: string; title: string; body: string; at: number; setup: string | undefined }): void {
     this.#show(id, words);
     // A phone from before the notification centre knows this event, and this kind.
-    this.#deps.emit('session-alert', { ...words, kind: 'attention', at, notificationId: id });
+    this.#deps.emit('session-alert', { ...words, kind: 'attention', at, notificationId: id, ...(setup ? { setup } : {}) });
   }
 
   #show(id: number, words: { sessionId: string; title: string; body: string }): void {
@@ -396,11 +440,13 @@ class NotificationCenter implements NotificationCenterLike {
   }
 }
 
-const idsOf = (value: unknown): number[] => (Array.isArray(value) ? value.filter((id): id is number => Number.isSafeInteger(id)) : []);
+const isWhole = (value: unknown): value is number => Number.isSafeInteger(value);
+
+const idsOf = (value: unknown): number[] => (isList(value) ? value.filter(isWhole) : []);
 
 function startOf(value: unknown): PageStart | null {
-  const { lastAt, id } = (value ?? {}) as PageStart;
-  return Number.isSafeInteger(lastAt) && Number.isSafeInteger(id) ? { lastAt, id } : null;
+  const { lastAt, id } = fieldsOf(value);
+  return isWhole(lastAt) && isWhole(id) ? { lastAt, id } : null;
 }
 
 /** The center as the windows ask for it, and the phones through the same handlers. One clicked opens its session here, so not for a phone. */

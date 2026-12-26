@@ -11,6 +11,8 @@ import path from 'node:path';
 import type { PlanOp } from '../plan-store';
 import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, ProviderStatus } from '../../common/factory/types';
+import { appSecrets } from './app-secrets';
+import { createAwake, electronBlocker } from './factory-awake';
 import { codexHome, fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { findBinary } from '../find-binary';
 import { baseRefFor } from '../factory/engine-core';
@@ -26,7 +28,7 @@ import { registerFactory } from '../factory/ipc';
 import { createJobFiles } from '../factory/job-files';
 import { createLimitHold, createOpenCodeQuota } from '../factory/opencode-quota';
 import { preflight } from '../factory/preflight';
-import { codexStatus, createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
+import { codexStatus, createSigningProbe } from '../factory/preflight-probes';
 import { codexProblem, codexProblemKind, createCodexStatus } from '../factory/provider-status';
 import { createCodexQuotaGate } from '../factory/codex-quota';
 import { createQuotaGate, createQuotaSources } from '../factory/quota';
@@ -37,15 +39,16 @@ import { createAgentRunner } from '../factory/agent-run';
 import type { StageRunner } from '../factory/agent-stage';
 import { runClaudeStage } from '../factory/claude-runner';
 import { codexRefused, runCodexStage } from '../factory/codex-runner';
-import { appRoot } from '../app-paths';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
-import { runThroughShell } from '../shell-run';
+import { runAtLowPriority } from '../low-priority';
 import { claudeUsage } from '../usage-cache';
-import { createOpenCodeService } from './factory-opencode';
-import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSetup, readFile, realpath, writeFile } from './factory-launch';
+import { createOpenCodeService, systemFetch } from './factory-opencode';
+import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
+import { isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 const CHANNEL = 'factory-changed';
 
@@ -62,7 +65,7 @@ const REAL_IO: FactoryIo = {
   codexHome,
   platform: process.platform,
   machine: systemMachine,
-  runShell: runThroughShell,
+  runShell: runAtLowPriority,
   findBinary,
   env: process.env,
   home: os.homedir(),
@@ -70,8 +73,8 @@ const REAL_IO: FactoryIo = {
   newId: randomUUID,
   fetch: (url, init) => fetch(url, init),
   // Electron is read when the key is first saved or used, never at start-up: tests and workers load this module without it.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a worker or a test loads this module
-  safeStorage: () => (require('electron') as typeof import('electron')).safeStorage,
+  secrets: appSecrets,
+  powerSaveBlocker: electronBlocker,
   statfs: (dir) => fs.promises.statfs(dir),
   exists: (file) => fs.existsSync(file),
   realpath: (file) => fs.realpathSync(file),
@@ -155,11 +158,13 @@ export function openSessionOf(deps: FactoryWiringDeps): EngineDeps['openSession'
   };
 }
 
+const isPlanOp = (value: unknown): value is PlanOp => isObject(value) && typeof value.op === 'string';
+
 /** The ops of the plan the engine makes (it ticks items off), as the factory. */
 function planOpsOf(deps: FactoryWiringDeps): EngineDeps['planOps'] {
   return (projectId, ops) => {
-    const result = deps.projects.planTools().applyOps(projectId, ops as PlanOp[], 'factory');
-    return result.ok ? { ok: true } : { error: result.error };
+    const result = deps.projects.planTools().applyOps(projectId, ops.map(op => narrowed(op, isPlanOp, 'a change of the plan')), 'factory');
+    return result.ok ? { ok: true, created: result.created } : { error: result.error };
   };
 }
 
@@ -185,15 +190,16 @@ interface Parts {
   graphServer: ReturnType<typeof createGraphServer>;
 }
 
-/** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch. */
+/** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch and, for the builder, Electron's. */
 function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, extra: { limit: Parts['limit']; offered: () => boolean }): Parts['opencode'] {
   return createOpenCodeService({
     dataDir: deps.dataDir,
     offered: extra.offered,
     getSetting: deps.getSetting,
     setSetting: deps.setSetting,
-    safeStorage: io.safeStorage,
+    secrets: io.secrets,
     fetch: io.fetch,
+    forward: systemFetch,
     runShell: io.runShell,
     findBinary: io.findBinary,
     env: io.env,
@@ -245,8 +251,8 @@ function partsOf(deps: FactoryWiringDeps, io: FactoryIo, projectIds: () => strin
     graphServer: createGraphServer({ cbm: deps.cbm, log: (message) => deps.log.warn('[factory]', message) }),
     store,
     files: createJobFiles(path.join(deps.dataDir, 'factory', 'jobs')),
-    gitOps: createGitOps(io.git),
-    github: createGithub(io.gh),
+    gitOps: createGitOps(io.git, io.sleep),
+    github: createGithub(io.gh, io.sleep),
     repoOf: (folder) => repoOf(io, folder),
     launchFor: createLaunchFor(deps),
     findClaude: createClaudeFinder(io),
@@ -287,6 +293,7 @@ function stagesOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo): EngineD
     gitOps: parts.gitOps,
     graph: parts.graph,
     graphServer: parts.graphServer,
+    sandboxOf: createSandboxOf(io),
     settings: (projectId) => store.settings(projectId),
     launchFor: parts.launchFor,
     baseRef: (job) => baseRefFor(parts, job),
@@ -330,7 +337,7 @@ function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project
       // OpenRouter's key (its spending limit, the free requests of the day) and the limits a run reports pause OpenCode, and only it.
       opencode: createOpenCodeQuota({ settings: (id) => store.settings(id), pause: parts.opencode.pause, now: () => io.now().getTime() }, parts.limit),
     }),
-    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
+    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign }),
   };
 }
 
@@ -352,6 +359,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     ...project,
     runGate: createGateRunner(run),
     setupWorktree: createSetup(run),
+    takeShots: createShots({ ...run, dirOf: (projectId, jobId) => parts.files.dir(projectId, jobId) }),
     planOps: planOpsOf(deps),
     notify: notifyOf(deps, project.projectName),
     notifyProject: notifyProjectOf(deps, project.projectName),
@@ -362,6 +370,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     machine: io.machine,
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     graph: parts.graph,
+    ...(deps.queue === undefined ? {} : { queue: deps.queue }),
     now: io.now,
     newId: io.newId,
     log: (message) => deps.log.warn('[factory]', message),
@@ -380,7 +389,8 @@ function followPlans(deps: FactoryWiringDeps, engine: FactoryEngine): void {
 export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: FactoryWiringDeps, io: FactoryIo): { start: () => void; stop: () => void } {
   const parts = partsOf(deps, io, () => deps.listProjects().map((project) => project.id));
   const project = projectsOf(deps, io, parts.store);
-  const engine = createFactoryEngine(engineDepsOf(deps, parts, io, project));
+  const awake = createAwake(io.powerSaveBlocker);
+  const engine = createFactoryEngine({ ...engineDepsOf(deps, parts, io, project), onRunning: awake });
   registerFactory(ipcMain, deps.wrappers, () => ({
     engine, files: parts.files, projectIds: project.projectIds, openrouter: { models: parts.opencode.models, setKey: parts.opencode.setKey },
   }));
@@ -395,6 +405,7 @@ export function buildFactory(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Factory
     },
     stop: () => {
       engine.stop();
+      awake(0);
       parts.opencode.stop();
       unbind();
       // Every token of a run dies with the app.

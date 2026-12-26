@@ -13,18 +13,21 @@
 // bar kept where it was scrolled to, the repository links, the window pin, the folder chip labels)
 // is done after the tree is committed, in the order it was.
 import type { ReactElement } from 'react';
-import { mountIsland } from '../../app/mount';
+import { mountIsland, unmountIsland } from '../../app/mount';
 import { ProjectHeader } from './ProjectHeader';
 import { ProjectWindowHeader, windowHeaderModel } from './ProjectWindowHeader';
 import type { WindowHeaderModel } from './ProjectWindowHeader';
-import { OverviewBody } from './OverviewBody';
-import { TrackCards } from './TrackCard';
+import { closeUnchanged } from '../overview/edit/open-edits';
+import { OverviewGrid } from '../overview/OverviewGrid';
+import { followVisit } from './project-visit';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
 import { projectWindow } from './project-window';
+import { renderVcsBody, shownTab } from './vcs-body';
 import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
 import type { ShellProject, ShellSession } from './shell-state';
+import { present } from '../../../common/present';
 
 interface PageProps {
   project: ShellProject;
@@ -65,7 +68,7 @@ export function renderOverview(): void {
   // The Session tab is the terminal under this header; outside the working
   // layout there is nothing to put under it.
   if (call.projectTab(project) === 'session' && !ui().working) call.setProjectTab(project, 'overview');
-  const tabName = call.projectTab(project);
+  const tabName = shownTab(project);
   const tabSession = call.projectTabSession(project);
   const showSessionTab = tabName === 'session' || !!tabSession
     || !!maybe.projectHasOpenSessions?.(project);
@@ -81,23 +84,24 @@ export function renderOverview(): void {
   const inPlace = !(win && win.tab === 'note') && (IN_PLACE_TABS.has(tabName) || pageState.planTabs().has(tabName));
   const bodyKey = inPlace ? `tab:${project.id}:${tabName}` : `draw:${draws}`;
   mountIsland(viewer, <ProjectPage project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
-  if (!win) paintFolderChipLabels(project, viewer.querySelector('.ws-chips') as HTMLElement);
+  leaveOverviewBody();
+  followVisit();
+  if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));
 
-  const body = viewer.querySelector('#ws-body') as HTMLElement;
+  const body = present(viewer.querySelector<HTMLElement>('#ws-body'), 'page body');
   // The Session tab's content is the terminal area, laid out under the header by CSS.
   if (win && win.tab === 'note') call.renderNoteWindow(project, body);
   else if (tabName === 'session') body.replaceChildren();
   else if (tabName === 'settings') call.renderSettings(project, body);
   else if (tabName === 'files') call.renderFilesTab(project, body);
   else if (pageState.planTabs().has(tabName)) call.renderPlanTab(project, body, tabName);
-  else if (tabName === 'git' && win && win.compare) own.renderGitCompareWindow(project, body);
-  else if (tabName === 'git' && win && win.file) own.renderGitFileWindow(project, body);
-  else if (tabName === 'git' && win && win.changes) own.renderGitChangesWindow(project, body);
-  else if (tabName === 'git') call.renderProjectGitWorkspace(project, body);
+  else if (tabName === 'git' || tabName === 'hg') renderVcsBody(project, body, { tab: tabName, win });
   else if (tabName === 'factory') call.renderFactoryTab(project, body);
+  else if (tabName === 'activity') call.renderActivityTab(project, body, () => own.showProjectTab(project, 'overview'));
   else if (tabName === 'knowledge') call.renderKnowledgeTab(project, body);
   else if (tabName === 'env') call.renderEnvTab(project, body);
+  else if (tabName === 'queue') call.renderMergeQueueTab(project, body);
   else own.renderOverviewBody(project, body);
 
   if (win) call.setupWindowPin(viewer.querySelector<HTMLElement>('#tool-window-pin'));
@@ -118,16 +122,19 @@ export function renderPlanMeta(project: ShellProject): void {
   if (todosMeta) todosMeta.textContent = open ? String(open) : '';
 }
 
+/** The body the Overview's widgets are in, a React root of its own. */
+let overviewBody: HTMLElement | null = null;
+
+/** The page took that body away, for another tab or project: what listens and reads in it ends with it. */
+function leaveOverviewBody(): void {
+  if (!overviewBody || overviewBody.isConnected) return;
+  unmountIsland(overviewBody);
+  overviewBody = null;
+  closeUnchanged();
+}
+
+/** The Overview keeps itself up to date (OverviewGrid): it stays as it is when the page is drawn again around it. */
 export function renderOverviewBody(project: ShellProject, body: HTMLElement): void {
-  const tracks = project.tracks || [];
-  const hint = !tracks.length && !project.sessions.length;
-  // The cards: General, then the live tracks and the finished ones below (TrackCards).
-  mountIsland(body, <OverviewBody hint={hint} cards={<TrackCards project={project} />} onNewTrack={() => { void call.promptNewTrack(project); }} />, { sync: true });
-  call.renderSideCards(project, body.querySelector('#ws-side') as HTMLElement);
-  call.loadProjectFiles(project).then(() => {
-    if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== 'overview') return;
-    if (own.editingInPage()) return;
-    const side = projectViewerEl()!.querySelector<HTMLElement>('#ws-side');
-    if (side) call.renderSideCards(project, side);
-  });
+  overviewBody = body;
+  mountIsland(body, <OverviewGrid project={project} />, { sync: true });
 }

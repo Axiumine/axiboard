@@ -12,18 +12,15 @@ import { describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import ts from 'typescript';
 import { SCENARIOS, playScenario } from '../../../../testing/golden/r16/squad.fixtures';
-import type { Env } from '../../../../testing/golden/r16/schedules.fixtures';
 import { installSquad } from '../../../../testing/page-names/views/schedules/island';
+import { golden } from '../../../../testing/golden-api';
 
 // R23e: the module imports what it calls; the world's stubs on window stand for it.
 vi.mock('../../app/shell/projects', async () => (await import('../../../../testing/window-forward')).callsToWindow(['loadProjects']));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const COMMON = path.join(import.meta.dirname, '../../../common');
 const skip = !!golden.missingDeps();
@@ -39,7 +36,7 @@ describe('squad dialog, React twin against the legacy goldens', () => {
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: Date.UTC(2026, 0, 1, 12) });
       new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());
       installSquad();
-      const steps = await playScenario(env as Env, scenario);
+      const steps = await playScenario(env, scenario);
       golden.matchGolden(`squad-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

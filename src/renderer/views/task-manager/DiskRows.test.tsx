@@ -9,9 +9,10 @@ import type { Snapshot } from './controller';
 import type { ProjectFolderSize, ProjectSize } from '../../../../shared/src/usage-chart';
 import type { DiskDirState } from '../../../../shared/src/disk-tree';
 import type { ProcessUsage } from './types';
+import { partly } from '../../../../testing/stand-in';
 
 const format = (bytes: number) => `${bytes}B`;
-const data = { disks: [{ name: 'Root', mount: '/', totalBytes: 100, freeBytes: 50 }] } as ProcessUsage;
+const data = partly<ProcessUsage>({ disks: [{ name: 'Root', mount: '/', totalBytes: 100, freeBytes: 50 }] });
 
 const folder = (path: string, extra: Partial<ProjectFolderSize> = {}): ProjectFolderSize => ({
   path, name: path.split('/').pop() ?? path, bytes: 10, isRoot: false, inside: null, alsoIn: [], ...extra,
@@ -102,6 +103,6 @@ test('"Other files" lists the first disk, and a slice with nothing to open lists
   const other = { kind: 'other-files' as const };
   expect(lines(diskDetails(data, snap([], dirs), format)(other))).toEqual(['usr90B']);
   expect(diskDetails({ ...data, disks: [] }, snap([], dirs), format)(other)).toBeNull();
-  expect(diskDetails({} as ProcessUsage, snap([], dirs), format)(other)).toBeNull();
+  expect(diskDetails(partly<ProcessUsage>({}), snap([], dirs), format)(other)).toBeNull();
   expect(diskDetails(data, snap([], dirs), format)({ kind: 'free' })).toBeNull();
 });

@@ -11,44 +11,22 @@ import * as React from 'react';
 import { pageDeps } from '../page-deps';
 import { formatBytes, shortSha } from '../../../../../shared/src/actions-model';
 import { ManageController } from './controller';
+import { PendingPage } from './PendingPage';
+import { ErrorState, Loading } from './pieces';
 import { confirmEdit } from './confirm';
 import { BranchIcon, DotsIcon, GlobeIcon, SearchIcon, StateIcon, TrashIcon } from './icons';
 import type { StateInfo } from './icons';
 import type {
-  Cache, CacheOptions, CachesAnswer, Deployment, DeploymentEnvironment, DeploymentsAnswer, Entry, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer,
+  Cache, CacheOptions, CachesAnswer, Deployment, DeploymentEnvironment, DeploymentsAnswer, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer,
 } from './types';
+import { present } from '../../../../common/present';
+import { optionalApi } from '../../../state/optional-api';
 
 const plural = (n: number, word: string): string => `${n} ${n === 1 ? word : `${word}s`}`;
 
 /** actRelative: the tab's relative time (prRelative), or the day when the page has none. */
 function relative(iso: string | null | undefined, now: Date): string {
   return pageDeps.prRelative(iso, now);
-}
-
-function Loading({ text }: { text: string }) {
-  return <div className="git-loading act-loading"><span className="git-loading-dot" />{text}</div>;
-}
-
-/** actErrorHtml. */
-function ErrorState({ entry, what, host }: { entry: Entry<unknown>; what: string; host: ManageHost }) {
-  const titles: Record<string, string> = {
-    'gh-missing': 'The GitHub CLI is needed',
-    'gh-auth': 'Sign in to GitHub',
-    'no-github-remote': 'No GitHub remote',
-    'not-found': 'Not found on GitHub',
-    'rate-limited': 'GitHub needs a pause',
-  };
-  const title = (entry.errorCode && titles[entry.errorCode]) || `${what} could not be read`;
-  const text = entry.errorCode === 'no-github-remote'
-    ? 'GitHub Actions is shown for repositories on GitHub, and this one has no GitHub remote.'
-    : entry.error;
-  return (
-    <div className="git-empty-state act-empty">
-      <div className="git-empty-title">{title}</div>
-      <div>{text}</div>
-      <button type="button" className="ws-btn ws-btn--sm" data-act="retry" onClick={() => host.retry()}>Try again</button>
-    </div>
-  );
 }
 
 // --- Caches ---
@@ -154,14 +132,13 @@ export function CachesPage({ controller, snap }: { controller: ManageController;
   if (!entry.data && entry.loading) body = <Loading text="Reading caches…" />;
   else if (!entry.data && entry.error) body = <ErrorState entry={entry} what="The caches" host={host} />;
   else if (!caches.length) body = <div className="act-empty-list">{opts.key || opts.ref ? 'No caches match.' : 'This repository has no caches.'}</div>;
-  else body = <CacheTable controller={controller} entry={entry as Entry<CachesAnswer>} caches={caches} opts={opts} canWrite={canWrite} now={now} />;
+  else body = <CacheTable controller={controller} data={present(entry.data, 'caches')} caches={caches} opts={opts} canWrite={canWrite} now={now} />;
   return <>{head}{body}</>;
 }
 
-function CacheTable({ controller, entry, caches, opts, canWrite, now }: {
-  controller: ManageController; entry: Entry<CachesAnswer>; caches: Cache[]; opts: CacheOptions; canWrite: boolean; now: Date;
+function CacheTable({ controller, data, caches, opts, canWrite, now }: {
+  controller: ManageController; data: CachesAnswer; caches: Cache[]; opts: CacheOptions; canWrite: boolean; now: Date;
 }) {
-  const data = entry.data as CachesAnswer;
   const pages = Math.max(1, Math.ceil((data.total || 0) / (data.perPage || 30)));
   return (
     <>
@@ -210,7 +187,10 @@ function runnerLabelsDialog(controller: ManageController, runner: Runner) {
 
 function openRunnerMenu(controller: ManageController, runner: Runner, anchor: HTMLElement) {
   pageDeps.showContextMenu([
-    { label: 'Copy label', onClick: () => (window.api as unknown as { writeClipboard?: (text: string) => unknown })?.writeClipboard?.(runner.labels.map(l => l.name).join(', ')) },
+    {
+      label: 'Copy label',
+      onClick: () => { void optionalApi()?.writeClipboard?.(runner.labels.map(l => l.name).join(', ')); },
+    },
     { label: 'Edit labels…', onClick: () => runnerLabelsDialog(controller, runner) },
     { sep: true },
     {
@@ -316,9 +296,11 @@ function DeploymentRow({ dep, now, host }: { dep: Deployment; now: Date; host: M
   );
 }
 
+type ActiveEnvironment = DeploymentEnvironment & { active: NonNullable<DeploymentEnvironment['active']> };
+
 /** The card of an environment that has an active deployment: where it runs from, who put it there, and its address. */
-function ActiveEnvCard({ env, now, host }: Readonly<{ env: DeploymentEnvironment; now: Date; host: ManageHost }>) {
-  const active = env.active as NonNullable<typeof env.active>;
+function ActiveEnvCard({ env, now, host }: Readonly<{ env: ActiveEnvironment; now: Date; host: ManageHost }>) {
+  const { active } = env;
   const siteUrl = active.environmentUrl;
   return (
     <div className="act-env-card">
@@ -350,7 +332,7 @@ export function DeploymentsPage({ controller, snap }: { controller: ManageContro
   const data = entry.data as DeploymentsAnswer | null;
   if (!data) return head;
   const envs = data.environments || [];
-  const activeEnvs = envs.filter(e => e.active);
+  const activeEnvs = envs.filter((e): e is ActiveEnvironment => !!e.active);
   const list = [...(data.deployments || []), ...d.more.flatMap(p => p.deployments || [])];
   const last = d.more.length ? d.more[d.more.length - 1] : data;
   return (
@@ -383,21 +365,24 @@ export function DeploymentsPage({ controller, snap }: { controller: ManageContro
 
 // --- The page on screen ---
 
+const PAGES: Record<ManagePage, (props: { controller: ManageController; snap: ManageSnapshot }) => React.ReactElement> = {
+  caches: CachesPage, runners: RunnersPage, pending: PendingPage, deployments: DeploymentsPage,
+};
+
 /**
- * The content of the Actions tab's main area for Caches, Runners or
- * Deployments (the tab's own `<section id="act-main">` wraps it).
+ * The content of the Actions tab's main area for Caches, Runners, Pending jobs
+ * or Deployments (the tab's own `<section id="act-main">` wraps it).
  */
 export function ManageView({ controller }: { controller: ManageController }): React.ReactElement {
   const snap = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const page = snap.page === 'caches' ? <CachesPage controller={controller} snap={snap} />
-    : snap.page === 'runners' ? <RunnersPage controller={controller} snap={snap} /> : <DeploymentsPage controller={controller} snap={snap} />;
-  return <>{page}{snap.dialog ? <React.Fragment key={snap.dialog.key}>{snap.dialog.node}</React.Fragment> : null}</>;
+  const Page = PAGES[snap.page];
+  return <><Page controller={controller} snap={snap} />{snap.dialog ? <React.Fragment key={snap.dialog.key}>{snap.dialog.node}</React.Fragment> : null}</>;
 }
 
 // --- The harness of the golden tests ---
 
 interface Golden<V> {
-  loadLegacy(opts: object): Promise<object>;
+  loadLegacy(opts: object): Promise<{ errors: Error[] }>;
   renderReact(element: React.ReactElement, opts: object): Promise<V>;
 }
 
@@ -412,10 +397,11 @@ interface RenderOptions {
 }
 
 /** index.html's helpers the pages call (dialogs, context menu, relative times), then ManageView inside the tab's <section id="act-main">. */
-export async function renderManage<V>(golden: Golden<V>, options: RenderOptions): Promise<V> {
+export async function renderManage<V extends { run(fn: () => void): Promise<unknown> }>(
+  golden: Golden<V>, options: RenderOptions,
+): Promise<V & { go(page: ManagePage): Promise<unknown>; notice(): Notice | null }> {
   const env = await golden.loadLegacy({ page: 'index', scripts: options.scripts, results: options.results, time: options.time, onScriptError: 'collect', beforeScripts: options.beforeScripts });
-  const errors = (env as { errors: Error[] }).errors;
-  if (errors.length) throw errors[0];
+  if (env.errors.length) throw env.errors[0];
   let notice: Notice | null = null;
   const host: ManageHost = {
     projectId: options.project.id,
@@ -434,8 +420,8 @@ export async function renderManage<V>(golden: Golden<V>, options: RenderOptions)
   };
   const controller = new ManageController(host);
   const react = await golden.renderReact(<section className="act-main" id="act-main"><ManageView controller={controller} /></section>, { env, lexical: true });
-  const view = react as unknown as { run(fn: () => void): Promise<unknown>; go: (page: ManagePage) => Promise<unknown>; notice: () => Notice | null };
-  view.go = (page: ManagePage) => view.run(() => controller.go(page));
-  view.notice = () => notice;
-  return react;
+  return Object.assign(react, {
+    go: (page: ManagePage) => react.run(() => controller.go(page)),
+    notice: () => notice,
+  });
 }

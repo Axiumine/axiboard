@@ -13,13 +13,17 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { escapeAttr, escapeHtml } from '../../ui/utils';
 import { pageBody } from '../../ui/overlay-target';
 import { pageDeps } from './page-deps';
+import { maybe } from '../../../common/maybe';
+import { present } from '../../../common/present';
+import { fieldsIn } from '../../../common/unknown-values';
+import type { GitChange } from '../../../common/ipc/git-changes-answers';
 
 /** What a commit of a folder would take now, and onto what. */
 export interface CommitTarget {
   branch: string;
   detached: boolean;
   head: string;
-  stagedFiles: Record<string, unknown>[];
+  stagedFiles: GitChange[];
 }
 
 /**
@@ -45,22 +49,6 @@ export interface CommitResult {
   branch?: string;
 }
 
-interface RepoInfo {
-  path?: string;
-  git?: boolean;
-  branch?: string;
-  detached?: boolean;
-  head?: string;
-  changes?: Record<string, unknown>[];
-  error?: string;
-}
-
-interface GitInfoResult {
-  ok?: boolean;
-  error?: string;
-  repositories?: RepoInfo[];
-}
-
 const gitCommitInputActions: CommitInputBuild[] = [];
 // `${projectId}\0${repoPath}` -> a message not committed yet, so that Escape
 // does not throw typed text away.
@@ -76,12 +64,12 @@ export function registerCommitInputAction(build: CommitInputBuild): void {
 
 /** What a commit of `repoPath` would take now, and onto what. */
 export async function gitCommitReadTarget(projectId: string, repoPath: string): Promise<CommitTarget> {
-  const result = (await window.api.getProjectGitInfo(projectId)) as GitInfoResult | null | undefined;
+  const result = await window.api.getProjectGitInfo(projectId);
   if (!result || !result.ok) throw new Error((result && result.error) || 'Could not read the repository.');
   const repo = (result.repositories || []).find((item) => item.path === repoPath);
   if (!repo || !repo.git) throw new Error('This folder is not a Git repository.');
   if (repo.error) throw new Error(repo.error);
-  const stagedFiles = (repo.changes || []).filter((change) => change.status !== 'conflicted'
+  const stagedFiles = (maybe(repo.changes) || []).filter((change) => change.status !== 'conflicted'
     && !!change.indexStatus && change.indexStatus !== ' ' && change.indexStatus !== '?');
   return { branch: repo.branch || '', detached: !!repo.detached, head: repo.head || '', stagedFiles };
 }
@@ -126,7 +114,7 @@ export function gitCommitToast(text: string): void {
     unmountIsland(root, { sync: true });
   };
   mountIsland(root, createPortal(<div className="git-commit-toast" role="status" onClick={close}>{text}</div>, pageBody()), { sync: true });
-  const timer = setTimeout(close, 6000) as unknown as { unref?: () => void };
+  const timer: { unref?: () => void } = setTimeout(close, 6000);
   timer?.unref?.();
 }
 
@@ -142,8 +130,17 @@ function gitCommitRefreshViews(projectId: string): void {
 }
 
 function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String((err as { message?: unknown } | null)?.message);
+  return err instanceof Error ? err.message : String(fieldsIn(err).message);
 }
+
+/** The element of the dialog that `selector` names: the dialog's own markup has it. */
+function partOf(dialog: HTMLElement, selector: string): HTMLElement {
+  return present(dialog.querySelector<HTMLElement>(selector), selector);
+}
+
+/** `value`, kept as it is, for the calls that take text: a dialog opened with nothing says so (the overload says these are text). */
+function asText(value: string | undefined): string;
+function asText(value: string | undefined): unknown { return value; }
 
 /**
  * Ask for a message and commit what is staged in `repoPath`, a folder
@@ -172,8 +169,8 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
         <div class="git-commit-hint">The first line is the subject. ${commitKey} commits, Esc cancels.</div>
       </div>`;
 
-    const pid = projectId as string;
-    const path = repoPath as string;
+    const pid = asText(projectId);
+    const path = asText(repoPath);
     let target: CommitTarget | null = null;
     const handle = pageDeps.gitGraphOpenDialog({
       title: 'Commit Staged Changes',
@@ -191,9 +188,9 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
     });
     const { dialog } = handle;
     dialog.className += ' git-commit-dialog';
-    const input = dialog.querySelector('#git-commit-message') as HTMLTextAreaElement;
-    const slot = dialog.querySelector('.git-commit-input-actions') as HTMLElement;
-    const primary = dialog.querySelector('.gg-dialog-primary') as HTMLButtonElement;
+    const input = present(dialog.querySelector<HTMLTextAreaElement>('#git-commit-message'), '#git-commit-message');
+    const slot = partOf(dialog, '.git-commit-input-actions');
+    const primary = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), '.gg-dialog-primary');
     input.value = gitCommitDrafts.get(key) || '';
     if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length);
 
@@ -220,14 +217,14 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
         target = await gitCommitReadTarget(pid, path);
       } catch (err) {
         target = null;
-        (dialog.querySelector('.git-commit-branch') as HTMLElement).textContent = '';
-        handle!.showError(errorMessage(err));
+        partOf(dialog, '.git-commit-branch').textContent = '';
+        handle.showError(errorMessage(err));
         sync();
         return null;
       }
-      (dialog.querySelector('.git-commit-branch') as HTMLElement).textContent = `Branch: ${gitCommitBranchLabel(target)}`;
-      (dialog.querySelector('.git-commit-count') as HTMLElement).textContent = gitCommitCountLabel(target.stagedFiles.length);
-      const warning = dialog.querySelector('.git-commit-detached') as HTMLElement;
+      partOf(dialog, '.git-commit-branch').textContent = `Branch: ${gitCommitBranchLabel(target)}`;
+      partOf(dialog, '.git-commit-count').textContent = gitCommitCountLabel(target.stagedFiles.length);
+      const warning = partOf(dialog, '.git-commit-detached');
       warning.hidden = !target.detached;
       if (target.detached) warning.textContent = 'HEAD is detached: this commit will be on no branch. Create a branch afterwards to keep it.';
       sync();
@@ -238,11 +235,11 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
       const message = input.value;
       let result: CommitResult | null | undefined;
       try {
-        const current = target as CommitTarget;
+        const current = present(target, 'target of the commit');
         result = (await window.api.runGitGraphAction(pid, path, 'commitStaged', {
           message,
           expectedBranch: current.detached ? 'HEAD' : current.branch || undefined,
-        })) as CommitResult | null | undefined;
+        }));
       } catch (err) {
         result = { error: errorMessage(err) };
       }
@@ -253,7 +250,7 @@ export function openCommitDialog({ projectId, repoPath }: { projectId?: string; 
         throw new Error(gitCommitErrorText(result && result.error));
       }
       gitCommitDrafts.delete(key);
-      handle!.close();
+      handle.close();
       showCommitToast(gitCommitDoneText(result, message));
       resolve(result);
     }

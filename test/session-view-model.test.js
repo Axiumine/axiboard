@@ -72,7 +72,7 @@ test('the controls offer these choices, and the defaults hide nothing but closed
   assert.deepEqual(values(model.PERIODS), ['any', 'today', 'yesterday', '3d', '7d', '30d']);
   assert.deepEqual(model.CLIS, ['claude', 'codex', 'opencode', 'terminal']);
   assert.deepEqual(values(model.SORTS), ['activity', 'priority', 'created', 'name', 'status', 'place']);
-  assert.deepEqual(values(model.GROUPS), ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher']);
+  assert.deepEqual(values(model.GROUPS), ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher', 'next']);
   assert.deepEqual(model.defaults(), {
     includeClosed: false,
     showArchived: false,
@@ -200,7 +200,7 @@ test('inside a project there is no project to filter, group or sort by', () => {
   const alpha = SESSIONS.filter(s => s.project === 'p1');
   const inProject = (patch, ctx = {}) => build(patch, { inProject: true, ...ctx }, alpha);
   assert.deepEqual(model.groupChoices(true).map(([v]) => v), ['none', 'folder', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher']);
-  assert.deepEqual(model.groupChoices(false), model.GROUPS);
+  assert.deepEqual(model.groupChoices(false, true), model.GROUPS);
   assert.deepEqual(model.sortChoices(true).find(([v]) => v === 'place'), ['place', 'Folder']);
   assert.deepEqual(model.sortChoices(false), model.SORTS);
 

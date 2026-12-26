@@ -6,14 +6,20 @@ import { must } from '../../../../testing/must';
 
 const mocks = vi.hoisted(() => ({
   installProjectWindow: vi.fn(),
+  installActivity: vi.fn(),
   observeProjectViewer: vi.fn(),
-  closeOnMenu: vi.fn(),
+  closeOnMenu: vi.fn<(close: () => void) => void>(),
   closeProjectPopover: vi.fn(),
   onProjectPlanChanged: vi.fn(),
   onProjectNoteChanged: vi.fn(),
   onProjectPlanStraggler: vi.fn(),
+  installProjectVisit: vi.fn<(page: { project(): unknown; viewer(): unknown }) => void>(),
+  selectedProject: vi.fn(),
 }));
 
+vi.mock('./project-visit', () => ({ installProjectVisit: mocks.installProjectVisit }));
+vi.mock('./shell-page', () => ({ call: { selectedProject: mocks.selectedProject } }));
+vi.mock('../activity/install', () => ({ installActivity: mocks.installActivity }));
 vi.mock('./project-window', () => ({ installProjectWindow: mocks.installProjectWindow }));
 vi.mock('./routing', () => ({ observeProjectViewer: mocks.observeProjectViewer }));
 vi.mock('../../ui/context-menu', () => ({ closeOnMenu: mocks.closeOnMenu }));
@@ -28,12 +34,11 @@ import { lazy } from './lazy';
 import { installProjectPage } from './install';
 import { installProjectShell } from './shell-install';
 import { installProjectTabs } from './tabs-install';
-
-const win = window as unknown as { api?: Record<string, unknown> };
+import { partly } from '../../../../testing/stand-in';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('installProjectShell', () => {
@@ -44,35 +49,46 @@ describe('installProjectShell', () => {
     installProjectShell();
     expect(order).toEqual(['window', 'observe']);
   });
+
+  test('the visit of a project is followed on the page: the project that is selected, and the element it is shown in', () => {
+    installProjectShell();
+    const page = must(mocks.installProjectVisit.mock.calls[0])[0];
+    mocks.selectedProject.mockReturnValue({ id: 'p1' });
+    const viewer = document.body.appendChild(document.createElement('div'));
+    viewer.id = 'project-viewer';
+    expect([page.project(), page.viewer()]).toEqual([{ id: 'p1' }, viewer]);
+    viewer.remove();
+  });
 });
 
 describe('installProjectTabs', () => {
   test('makes a menu that opens close the Move popover, and subscribes to the plan and note events', () => {
     const api = { onProjectPlanChanged: vi.fn(), onProjectNoteChanged: vi.fn(), onProjectPlanStraggler: vi.fn() };
-    win.api = api;
+    window.api = partly<typeof window.api>(api);
     installProjectTabs();
     expect(api.onProjectPlanChanged).toHaveBeenCalledWith(mocks.onProjectPlanChanged);
     expect(api.onProjectNoteChanged).toHaveBeenCalledWith(mocks.onProjectNoteChanged);
     expect(api.onProjectPlanStraggler).toHaveBeenCalledWith(mocks.onProjectPlanStraggler);
-    const close = must(mocks.closeOnMenu.mock.calls[0])[0] as () => void;
+    const close = must(mocks.closeOnMenu.mock.calls[0])[0];
     close();
     expect(mocks.closeProjectPopover).toHaveBeenCalledTimes(1);
   });
 
   test('works in a page whose preload lacks the events', () => {
     installProjectTabs();
-    win.api = {};
+    window.api = partly<typeof window.api>({});
     installProjectTabs();
     expect(mocks.closeOnMenu).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('installProjectPage', () => {
-  test('installs the shell and the tabs', () => {
+  test('installs the shell, the tabs and the Activity tab\'s way to open a session', () => {
     installProjectPage();
     expect(mocks.installProjectWindow).toHaveBeenCalledTimes(1);
     expect(mocks.observeProjectViewer).toHaveBeenCalledTimes(1);
     expect(mocks.closeOnMenu).toHaveBeenCalledTimes(1);
+    expect(mocks.installActivity).toHaveBeenCalledTimes(1);
   });
 });
 

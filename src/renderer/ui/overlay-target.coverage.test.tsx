@@ -9,16 +9,15 @@ import {
   REACT_OWNED, useOverlayTarget,
 } from './overlay-target';
 import type { OverlayTarget } from './overlay-target';
-
-const g = globalThis as unknown as { sidebarBridge?: unknown };
+import { partly, unchecked } from '../../../testing/stand-in';
 
 /** A sidebar window of its own: a document without a view, with a confirm and an alert that record what they are asked. */
 function sidebarWindow() {
   const asked: string[] = [];
   const doc = document.implementation.createHTMLDocument('sidebar');
   const win = { document: doc, confirm: (message?: string) => { asked.push(`confirm ${message}`); return true; }, alert: (message: string) => { asked.push(`alert ${message}`); } };
-  g.sidebarBridge = { activeWindow: () => win };
-  return { win: win as unknown as Window, doc, asked };
+  Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => win });
+  return { win: partly<Window>(win), doc, asked };
 }
 
 beforeEach(() => {
@@ -27,17 +26,17 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   cleanup();
-  delete g.sidebarBridge;
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(globalThis, 'sidebarBridge');
+  Reflect.deleteProperty(window, 'api');
   vi.restoreAllMocks();
 });
 
 describe('lastInWindow', () => {
   test('is null without a bridge, with a bridge that cannot say, and the other window when it can', () => {
     expect(lastInWindow()).toBeNull();
-    g.sidebarBridge = {};
+    Reflect.set(globalThis, 'sidebarBridge', {});
     expect(lastInWindow()).toBeNull();
-    g.sidebarBridge = { activeWindow: () => null };
+    Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => null });
     expect(lastInWindow()).toBeNull();
     const { win } = sidebarWindow();
     expect(lastInWindow()).toBe(win);
@@ -53,7 +52,7 @@ describe('overlayTarget', () => {
     const { win, doc } = sidebarWindow();
     expect(overlayTarget('menu')).toMatchObject({ lastIn: 'child', window: win, body: doc.body });
     const reveal = vi.fn();
-    (window as unknown as { api: unknown }).api = { revealMainFromSidebar: reveal };
+    Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
     expect(overlayTarget('dialog')).toMatchObject({ lastIn: 'child', body: document.body });
     expect(reveal).not.toHaveBeenCalled();
     overlayTarget('dialog', { reveal: true });
@@ -63,12 +62,12 @@ describe('overlayTarget', () => {
   test('a dialog revealed with no api, or no reveal function, asks nothing', () => {
     sidebarWindow();
     expect(() => overlayTarget('dialog', { reveal: true })).not.toThrow();
-    (window as unknown as { api: unknown }).api = {};
+    Reflect.set(window, 'api', {});
     expect(() => overlayTarget('dialog', { reveal: true })).not.toThrow();
   });
 
   test('a stand-in window without a document is the global document', () => {
-    const fake = {} as unknown as Window;
+    const fake = unchecked<Window>({});
     expect(overlayTarget('menu', { here: fake }).body).toBe(document.body);
     expect(pageBody(fake)).toBe(document.body);
   });
@@ -79,7 +78,7 @@ describe('overlayKindOf', () => {
     const make = (className: string) => Object.assign(document.createElement('div'), { className });
     expect(overlayKindOf(null)).toBeNull();
     expect(overlayKindOf(undefined)).toBeNull();
-    expect(overlayKindOf({} as Element)).toBeNull();
+    expect(overlayKindOf(unchecked<Element>({}))).toBeNull();
     for (const name of ['ctx-menu', 'new-session-popover', 'task-popover', 'ax-view-popover']) expect(overlayKindOf(make(name))).toBe('menu');
     expect(overlayKindOf(make('confirm-overlay'))).toBe('dialog');
     expect(overlayKindOf(make('a x-overlay'))).toBe('dialog');
@@ -104,7 +103,7 @@ describe('placeOverlay', () => {
   test('a dialog backdrop (or a node of no kind) goes in this body and reveals the main window', () => {
     sidebarWindow();
     const reveal = vi.fn();
-    (window as unknown as { api: unknown }).api = { revealMainFromSidebar: reveal };
+    Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
     const backdrop = document.createElement('div');
     backdrop.className = 'ask-overlay';
     placeOverlay(backdrop);
@@ -139,7 +138,7 @@ describe('confirm and alert', () => {
   });
 
   test('ask through the window given, when one is', () => {
-    const here = { confirm: vi.fn(() => true), alert: vi.fn() } as unknown as Window;
+    const here = partly<Window>({ confirm: vi.fn(() => true), alert: vi.fn() });
     expect(confirmOnTarget('Q', here)).toBe(true);
     alertOnTarget('A', here);
     expect(here.confirm).toHaveBeenCalledWith('Q');
@@ -181,7 +180,7 @@ describe('useOverlayTarget and OverlayPortal', () => {
   test('a dialog brings the main window forward once per mount', () => {
     sidebarWindow();
     const reveal = vi.fn();
-    (window as unknown as { api: unknown }).api = { revealMainFromSidebar: reveal };
+    Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
     const view = render(<Probe kind="dialog" onTarget={() => {}} />);
     expect(reveal).toHaveBeenCalledTimes(1);
     view.rerender(<Probe kind="dialog" onTarget={() => {}} />);
@@ -191,7 +190,7 @@ describe('useOverlayTarget and OverlayPortal', () => {
   test('a menu reveals nothing', () => {
     sidebarWindow();
     const reveal = vi.fn();
-    (window as unknown as { api: unknown }).api = { revealMainFromSidebar: reveal };
+    Reflect.set(window, 'api', { revealMainFromSidebar: reveal });
     render(<Probe kind="menu" onTarget={() => {}} />);
     expect(reveal).not.toHaveBeenCalled();
   });

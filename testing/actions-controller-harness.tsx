@@ -10,6 +10,7 @@ import { pageDeps } from '../src/renderer/views/actions/page-deps';
 import type { ActionsPageDeps } from '../src/renderer/views/actions/page-deps';
 import { ActionsTabController, resetActionsTabState } from '../src/renderer/views/actions/tab/controller';
 import type { Repository, Workflow } from '../src/renderer/views/actions/tab/types';
+import { partly } from './stand-in';
 
 export type Api = ActionsApi;
 export const REPO = '/home/user/demo-shop';
@@ -29,7 +30,7 @@ export interface Harness {
 /** Registers the hooks of a test file: a fresh api and fresh stand-ins before each test, all put back after it. */
 export function controllerHarness(): Harness {
   const saved: ActionsPageDeps = { ...pageDeps };
-  const h = {} as Harness;
+  const h = partly<Harness>({});
   beforeEach(() => {
     const empty = () => vi.fn(() => Promise.resolve(null));
     h.api = {
@@ -40,7 +41,7 @@ export function controllerHarness(): Harness {
       getActionsRun: empty(), getActionsJob: empty(), getActionsStepLog: empty(), saveActionsLog: empty(), saveActionsArtifact: empty(),
       editActions: empty(), openFileWindow: empty(), getActionsRefs: empty(), getActionsCaches: empty(), getActionsRunners: empty(), getActionsDeployments: empty(),
     };
-    (window as unknown as { api?: Api }).api = h.api;
+    Object.assign(window, { api: h.api });
     h.loadRepositories = vi.fn((_project: unknown, state: { repositories: Repository[] | null }) => { state.repositories = [{ path: REPO }]; return Promise.resolve(); });
     Object.assign(pageDeps, {
       prSavedRemote: () => null,
@@ -55,7 +56,7 @@ export function controllerHarness(): Harness {
   afterEach(() => {
     resetActionsTabState();
     Object.assign(pageDeps, saved);
-    delete (window as unknown as { api?: Api }).api;
+    Reflect.deleteProperty(window, 'api');
     document.body.innerHTML = '';
     vi.useRealTimers();
     vi.restoreAllMocks();

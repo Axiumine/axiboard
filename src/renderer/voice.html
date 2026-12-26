@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Words of models are drawn here: nothing in them can load or send anything. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Voice</title>
+  <!-- The app's colours, as variables the sheets draw from (scripts/css-vars). -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="voice.css">
+  <link rel="stylesheet" href="voice-board.css">
+  <link rel="stylesheet" href="genui.css">
+  <link rel="stylesheet" href="app-font.css">
+  <!-- The app theme, accent and fonts (src/renderer/theme): its own rules after the app's sheets, then, before the first paint, the theme. -->
+  <link rel="stylesheet" href="app-theme.css">
+  <script src="theme-boot.js"></script>
+</head>
+<!-- The voice in a window of its own, above the other apps (src/main/voice/window.ts),
+     in React (islands/voice.tsx, src/renderer/views/voice). -->
+<body class="voice-window">
+  <main id="voice"></main>
+  <script type="module" src="./islands/voice.tsx"></script>
+</body>
+</html>

@@ -19,7 +19,7 @@ function pageOf(made: () => (() => void) | undefined) {
 
 describe('useWhileDrawn', () => {
   test('makes once, however often the page is drawn, and lets go of it when the page goes', async () => {
-    const undone = vi.fn();
+    const undone = vi.fn<() => void>();
     const made = vi.fn(() => undone);
     const Page = pageOf(made);
     const view = render(<Page tick={1} />);
@@ -31,7 +31,7 @@ describe('useWhileDrawn', () => {
   });
 
   test('keeps what it made when React mounts the page twice, and lets it go when the page goes', async () => {
-    const undone = vi.fn();
+    const undone = vi.fn<() => void>();
     const made = vi.fn(() => undone);
     const Page = pageOf(made);
     const view = render(<StrictMode><Page tick={1} /></StrictMode>);

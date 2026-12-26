@@ -17,7 +17,7 @@ function setup(...answers) {
     const [code = 0, stdout = '', stderr = ''] = answers[calls.length - 1] ?? [];
     return { code, stdout, stderr };
   };
-  return { gh: createGithub(run), calls };
+  return { gh: createGithub(run, async () => {}), calls };
 }
 
 const json = (value) => [0, JSON.stringify(value)];
@@ -187,6 +187,16 @@ test('findOpenPr never takes the pull request of a fork that uses the same branc
   assert.deepEqual(await setup(json([fork, gone, mine])).gh.findOpenPr('git.example.com/acme/widgets', 'job/003-x'), { number: 12, url: mine.url });
 });
 
+test('mergedPr says whether a merged pull request of the repository itself ended at that commit', async () => {
+  const mine = { headRefOid: OID, headRepositoryOwner: { login: 'ACME' } };
+  const found = setup(json([mine]));
+  assert.equal(await found.gh.mergedPr(REPO, 'feature/x', OID), true);
+  assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'feature/x', '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100']);
+  const others = [{ ...mine, headRefOid: 'f'.repeat(40) }, { ...mine, headRepositoryOwner: { login: 'stranger' } }];
+  assert.equal(await setup(json(others)).gh.mergedPr(REPO, 'feature/x', OID), false);
+  await assert.rejects(setup(json([])).gh.mergedPr(REPO, '-x', OID), /Not a branch name/);
+});
+
 test('closePr closes the pull request by number', async () => {
   const { gh, calls } = setup([0]);
   await gh.closePr(REPO, 8);
@@ -241,9 +251,10 @@ test('baseProtection is false when neither exists and an error otherwise', async
   await assert.rejects(forbidden.gh.baseProtection(REPO, 'main'), /gh api repos.*failed: gh: Resource not accessible by personal access token \(HTTP 403\)/);
   const rulesForbidden = setup([1, '', 'HTTP 404'], [1, '', 'gh: Must have admin rights to Repository. (HTTP 403)']);
   await assert.rejects(rulesForbidden.gh.baseProtection(REPO, 'main'), /HTTP 403/);
-  const upgrade404 = setup([1, '', 'gh: Upgrade to GitHub Pro (HTTP 500)']);
+  const down = [1, '', 'gh: Server Error (HTTP 500)'];
+  const upgrade404 = setup(down, down, down);
   await assert.rejects(upgrade404.gh.baseProtection(REPO, 'main'), /HTTP 500/);
-  const rulesFail = setup([1, '', 'HTTP 404'], [1, '', 'gh: Server Error (HTTP 500)']);
+  const rulesFail = setup([1, '', 'HTTP 404'], down, down, down);
   await assert.rejects(rulesFail.gh.baseProtection(REPO, 'main'), /HTTP 500/);
   for (const bad of ['', '-x', 'a b', 'a\u0001b']) await assert.rejects(none.gh.baseProtection(REPO, bad), /Not a branch name/);
 });
@@ -300,4 +311,24 @@ test('a bad repository or number is refused before gh is called', async () => {
   }
   for (const n of [0, -1, 1.5, NaN]) await assert.rejects(gh.markReady(REPO, n), /Not an issue or pull request number/);
   assert.equal(calls.length, 0);
+});
+
+test('an answer that leaves out what was asked for is an error, not an empty answer', async () => {
+  await assert.rejects(setup(json(null)).gh.prView(REPO, 1), /gh left out a part of its answer/);
+  await assert.rejects(setup(json({})).gh.listLabeledIssues(REPO, 'factory'), /gh gave no list/);
+});
+
+test('issue does not trust a comment GitHub gave no edit time for', async () => {
+  const comment = { id: 'c1', author: { login: 'ann' }, body: 'hi', createdAt: 'c', authorAssociation: 'MEMBER' };
+  const view = json({ number: 7, title: 'T', body: 'B', url: 'u', author: { login: 'ann' }, state: 'OPEN', comments: [comment] });
+  const page = { data: { repository: { issue: { lastEditedAt: null, comments: { nodes: [{ id: 'c1' }] } } } } };
+  const { gh } = setup(view, json({ author_association: 'NONE' }), json([page]));
+  assert.equal((await gh.issue(REPO, 7)).comments[0].editedAt, '9999-12-31T23:59:59Z');
+});
+
+test('mergeState reads what GitHub says of merging a pull request now, and nothing when it says nothing', async () => {
+  const { gh, calls } = setup(json({ mergeStateStatus: 'CLEAN' }), json({}));
+  assert.equal(await gh.mergeState(REPO, 7), 'CLEAN');
+  assert.deepEqual(calls[0].args, ['pr', 'view', '7', '-R', REPO, '--json', 'mergeStateStatus']);
+  assert.equal(await gh.mergeState(REPO, 7), '');
 });

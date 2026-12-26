@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const nacl = require('tweetnacl');
 
-const { createRemoteProtocol, toBase64, fromBase64, PROTOCOL_VERSION } = require(srcPaths.file('shared/src/remote-protocol'));
+const { createRemoteProtocol, toBase64, fromBase64, MAX_MESSAGE_LENGTH, PROTOCOL_VERSION } = require(srcPaths.file('shared/src/remote-protocol'));
 
 const protocol = createRemoteProtocol(nacl);
 const desktop = nacl.box.keyPair();
@@ -108,4 +108,23 @@ test('UTF-8 is encoded without TextEncoder, exactly as Node does', () => {
   assert.equal(decodeUtf8(Uint8Array.from([0x61, 0xe2, 0x82])), 'a�');
   assert.equal(decodeUtf8(Uint8Array.from([0x80, 0x62])), '�b');
   assert.equal(decodeUtf8(encodeUtf8('\ud800x')), '�x');
+  // Half a pair, whichever half and whatever follows it, takes the bytes Node gives it.
+  for (const text of ['\ud83d', '\ude00', '\ude00\ud83d', '\ud83d\ud83d\ude00', '\ud83d\uffff', 'a\ude00b']) {
+    assert.deepEqual(Buffer.from(encodeUtf8(text)), Buffer.from(text, 'utf8'));
+  }
+});
+
+test('a text with more bytes than an array of numbers can hold is encoded', () => {
+  const { encodeUtf8 } = require(srcPaths.file('shared/src/remote-protocol'));
+  // 2^27 is the most elements V8 gives an array that grows: one byte each, it stopped there ("Invalid array length").
+  const length = 2 ** 27 + 1024;
+  const bytes = encodeUtf8('a'.repeat(length));
+  assert.equal(bytes.length, length);
+  assert.equal(bytes[length - 1], 0x61);
+});
+
+test('a message past the limit is refused before it is encoded, and the channel goes on', () => {
+  const { phoneChannel, desktopChannel } = handshake();
+  assert.throws(() => desktopChannel.seal('a'.repeat(MAX_MESSAGE_LENGTH)), /The message is too large to send \(64 MB\)/);
+  assert.deepEqual(phoneChannel.open(desktopChannel.seal({ id: 1 })), { id: 1 });
 });

@@ -8,19 +8,23 @@
 // where the legacy view drew, with the same focus rule: a draw that does not
 // focus the search drops the focus, as the legacy innerHTML did.
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
+import type { ChatInsertKind } from '../chat/chat-insert';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
 import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
+import { nodeOf } from '../../ui/event-target';
 import { listenOnBothWindows, activeElementInPage } from '../sidebar/owner-document';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
 import { flashButtonText } from '../viewer/viewer-toolbar';
 import { INSTALLERS_TAB, InstallersController } from './installers-controller';
 import { paletteKey } from './palette-keys';
+import { openSkillFile, readSkillUsage, unusedOnly } from './skill-usage';
+import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
-export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string; projectPath?: string };
+export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
 /** `shadow`: the session is in a window of its own, and its terminal here is not the one the user sees. */
 export type TerminalEntry = { session?: Session; terminal?: { focus(): void }; shadow?: boolean };
 
@@ -33,11 +37,14 @@ export interface PaletteHost {
   sessionMap(): Map<string, Session>;
   attention(): Set<string>;
   busy(): Map<string, boolean>;
+  /** Puts the text in the session's Chat; false when the session is not in Chat mode. */
+  chatInsert?(sessionId: string, text: string, kind: ChatInsertKind): boolean | Promise<boolean>;
 }
 
 interface CatalogApi {
   getCommandCatalogClis(): Promise<string[] | null>;
   getCommandCatalog(sessionId: string, options: { cli?: string; runtime: string }): Promise<CommandCatalog | null>;
+  openFileWindow(filePath: string): Promise<unknown>;
   sendInput(sessionId: string, text: string): void;
   writeClipboard(text: string): Promise<unknown>;
   openExternal(url: string): void;
@@ -45,7 +52,7 @@ interface CatalogApi {
   onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
 }
 
-const api = (): CatalogApi => (window as unknown as { api: CatalogApi }).api;
+const api = (): CatalogApi => window.api;
 /** The shared catalog model (command-catalog-model.ts), as the phone uses it. */
 const model = (): typeof CatalogModel => CatalogModel;
 
@@ -65,6 +72,10 @@ export type Palette = {
   anchor: HTMLElement | null;
   window: boolean;
   pinned: boolean;
+  /** By entry id, the use and the file of the user's own skills; null when not read. */
+  usage: SkillUsageMap | null;
+  /** "Not used" is on: the skills tab lists only those. */
+  unused: boolean;
 };
 
 export type Snapshot = {
@@ -87,6 +98,13 @@ function setCommandPalettePinned(pinned: boolean): void {
   } catch { /* as the legacy view */ }
 }
 
+/** The text of a command on the clipboard. The commands window (commands.html) has no file viewer, so no flash there. */
+async function copyInsertion(text: string, el: HTMLElement | null, inWindow: boolean): Promise<void> {
+  await api().writeClipboard(text.trimEnd());
+  const btn = el?.querySelector<HTMLElement>('[data-act="copy"]');
+  if (btn && !inWindow) flashButtonText(btn, 'Copied');
+}
+
 /** Under the button, its right edge on the button's, inside the window. */
 function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   const anchor = button && button.offsetParent ? button.getBoundingClientRect() : null;
@@ -97,6 +115,18 @@ function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
   const below = anchor ? anchor.bottom + 6 : 48;
   el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
+}
+
+/** What a palette opens with: the session's catalog (null when it cannot be read) and the use of its skills, read together. */
+async function readPalette(sessionId: string, cli: string | undefined, runtime: string): Promise<[CommandCatalog | null, SkillUsageMap | null]> {
+  const usage = readSkillUsage(sessionId, runtime);
+  let catalog: CommandCatalog | null = null;
+  try {
+    catalog = await api().getCommandCatalog(sessionId, cli ? { cli, runtime } : { runtime });
+  } catch {
+    catalog = null;
+  }
+  return [catalog, await usage];
 }
 
 export class CommandPaletteController {
@@ -215,7 +245,7 @@ export class CommandPaletteController {
     const inWindow = this.host.inWindow;
     const palette: Palette = {
       sessionId: target.sessionId, catalog: null, empty: 'loading', tab: null, query: '', selected: 0, cli, confirm: null,
-      anchor: options.anchor || null, window: inWindow, pinned: !inWindow && commandPalettePinned(),
+      anchor: options.anchor || null, window: inWindow, pinned: !inWindow && commandPalettePinned(), usage: null, unused: false,
     };
     this.palette = palette;
     this.emit(null);
@@ -225,18 +255,14 @@ export class CommandPaletteController {
       listenOnBothWindows('document', 'mousedown', this.onOutside, { capture: true }),
       listenOnBothWindows('window', 'resize', this.onResize),
     ];
-    let catalog: CommandCatalog | null = null;
-    try {
-      catalog = await api().getCommandCatalog(target.sessionId, cli ? { cli, runtime } : { runtime });
-    } catch {
-      catalog = null;
-    }
+    const [catalog, usage] = await readPalette(target.sessionId, cli, runtime);
     if (this.palette !== palette) return;
     if (!catalog) {
       palette.empty = 'none';
       this.emit(null);
       return;
     }
+    palette.usage = usage;
     palette.catalog = catalog;
     palette.empty = null;
     palette.cli = catalog.cli;
@@ -259,10 +285,10 @@ export class CommandPaletteController {
   }
 
   /** A click outside: the palette closes, unless pinned, in a window of its own or asking in a dialog. */
-  outside(event: Event | { target: unknown }): void {
+  outside(event: { target: EventTarget | null }): void {
     const p = this.palette;
     if (!p || p.pinned || p.window || p.confirm?.expect) return;
-    const node = event.target as Node;
+    const node = nodeOf(event.target);
     if ([this.el, p.anchor ?? this.button].some(el => el?.contains(node))) return;
     this.close();
   }
@@ -291,10 +317,10 @@ export class CommandPaletteController {
     const p = this.palette;
     if (!p || !p.catalog || this.onInstallers()) return [];
     const M = model();
-    return M.searchCommands(p.catalog.entries, p.query, {
-      tab: (p.query ? null : p.tab) as never,
+    return unusedOnly(p, M.searchCommands(p.catalog.entries, p.query, {
+      tab: p.query ? null : p.tab,
       tabs: M.tabsFor(p.catalog).map((t) => t.id),
-    });
+    }));
   }
 
   /** Where the legacy view drew the palette. */
@@ -402,6 +428,7 @@ export class CommandPaletteController {
     const insertion = M.insertionFor(entry, { target: p.catalog.target });
     let action: string | null = requested;
     if (action === 'cancel') { p.confirm = null; this.render(true); return; }
+    if (action === 'open-file') { await openSkillFile(p.usage?.[entry.id]?.file); return; }
     if (action === 'docs') { if (entry.docUrl) api().openExternal(entry.docUrl); return; }
     if (action === 'primary') action = insertion ? insertion.mode : null;
     if (!action) return;
@@ -412,28 +439,27 @@ export class CommandPaletteController {
     }
     const confirmed = !!(p.confirm && p.confirm.done && p.confirm.id === entry.id);
     if (action === 'copy') {
-      if (!insertion) return;
-      await api().writeClipboard(insertion.text.trimEnd());
-      const btn = this.el?.querySelector('[data-act="copy"]');
-      // The commands window (commands.html) has no file viewer, so no flash there, as before.
-      if (btn && !this.host.inWindow) flashButtonText(btn as HTMLElement, 'Copied');
+      if (insertion) await copyInsertion(insertion.text, this.el, this.host.inWindow);
       return;
     }
     if (!insertion || insertion.mode !== 'insert') return;
+    const target = this.target();
+    const sessionId = target ? target.sessionId : p.sessionId;
+    // In Chat mode Insert goes to the box on screen, so no question about the terminal.
+    let inChat = action === 'insert' && (this.host.chatInsert?.(sessionId, insertion.text, 'command') ?? false);
+    if (typeof inChat !== 'boolean') inChat = await inChat;
     if (action === 'run') {
       const run = M.canRun(entry, { target: p.catalog.target, state });
       if (!run.ok) return;
       const question = M.needsConfirm(entry);
       if (question && !confirmed) { p.confirm = { id: entry.id, action: 'run', question }; this.render(true); return; }
-    } else if (action === 'insert' && state === 'attention' && !confirmed) {
+    } else if (!inChat && action === 'insert' && state === 'attention' && !confirmed) {
       p.confirm = { id: entry.id, action: 'insert', question: M.stateNotice(entry, state) };
       this.render(true);
       return;
     }
-    const target = this.target();
-    const sessionId = target ? target.sessionId : p.sessionId;
-    const stays = p.pinned || p.window;
-    if (stays) { p.confirm = null; this.render(); } else this.close();
+    if (p.pinned || p.window) { p.confirm = null; this.render(); } else this.close();
+    if (inChat) return;
     this.send(sessionId, insertion.text, { run: action === 'run' });
     this.focusTerminal(sessionId);
   }

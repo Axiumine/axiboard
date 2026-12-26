@@ -15,6 +15,7 @@ import { renderTaskManagerWindow, standaloneHost, TaskManagerWindow } from './Ta
 import { DiskCard, MemoryCard } from './Summary';
 import { GraphStore } from './graph-store';
 import { LayoutStore } from './layout-store';
+import { must } from '../../../../testing/must';
 
 const windowApi = {
   getProjects: vi.fn<(includeArchived: boolean) => Promise<{ sessions?: { sessionId: string; name?: string }[] }[] | null>>(),
@@ -93,11 +94,11 @@ describe('TaskManagerWindow', () => {
 
 describe('renderTaskManagerWindow', () => {
   test('loads the legacy page, empties its body, and draws the window there', async () => {
-    const body = document.getElementById('process-viewer-body') as HTMLElement;
+    const body = must(document.getElementById('process-viewer-body'));
     body.textContent = 'old';
     const env = { window: { document } };
-    const loadLegacy = vi.fn(() => Promise.resolve(env as never));
-    const renderReact = vi.fn<(element: ReactElement, options: object) => Promise<string>>(() => Promise.resolve('view'));
+    const loadLegacy = vi.fn(() => Promise.resolve(env));
+    const renderReact = vi.fn<(element: ReactElement, options: Record<string, unknown>) => Promise<string>>(() => Promise.resolve('view'));
     const result = await renderTaskManagerWindow({ loadLegacy, renderReact }, { time: 1 });
     expect(result).toBe('view');
     expect(loadLegacy).toHaveBeenCalledWith({ time: 1, page: 'task-manager', scripts: ['action-icons.js', 'icons.js', 'session-config.js', 'utils.js'] });

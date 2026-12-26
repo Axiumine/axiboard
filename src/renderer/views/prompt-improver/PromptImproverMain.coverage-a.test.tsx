@@ -7,13 +7,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { applyToSession, paletteCalls, readSessionPrompt, sessionLabel } from './PromptImproverMain';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const RULE = '─'.repeat(100);
 
 /** An xterm stand-in whose screen is `lines` (plain text), as rowsFromXterm reads it. */
-function terminal(lines: string[]) {
+function terminal(lines: string[]): TerminalEntry['terminal'] {
   const cell = (ch: string) => ({ getWidth: () => 1, getChars: () => ch, isDim: () => 0, isBold: () => 0, isInverse: () => 0, isFgDefault: () => true, getFgColor: () => 0 });
-  return {
+  return unchecked<TerminalEntry['terminal']>({
     cols: 100,
     rows: lines.length,
     focus: vi.fn(),
@@ -23,7 +25,7 @@ function terminal(lines: string[]) {
       const chars = Array.from(text);
       return { length: chars.length, getCell: (x: number) => cell(chars[x] ?? ' ') };
     } } },
-  };
+  });
 }
 
 const claudeScreen = (prompt: string): string[] => ['  Some answer', '', RULE, `❯ ${prompt}`, RULE, '  Model: Opus'];
@@ -45,7 +47,7 @@ beforeEach(() => {
   paletteCalls.showSession = (id) => { shown.push(id); };
   paletteCalls.commandCatalogState = () => state;
   paletteCalls.focusCommandTerminal = (id) => { focused.push(id); };
-  window.api = { sendInput, platform: 'linux' } as unknown as typeof window.api;
+  window.api = partly<typeof window.api>({ sendInput, platform: 'linux' });
 });
 
 afterEach(() => {
@@ -107,14 +109,14 @@ describe('how a session is named', () => {
 describe('typing the prompt into a session', () => {
   const request = (extra: Record<string, unknown> = {}) => ({ sessionId: 's1', cli: 'claude', how: 'insert', readText: 'make it faster', readConfident: true, text: 'Better prompt', ...extra });
   const open = (screen: string[] = claudeScreen('make it faster'), extra: Record<string, unknown> = {}): void => {
-    openSessions.set('s1', { session: { sessionId: 's1', runtime: 'claude' }, terminal: terminal(screen), ...extra } as never);
+    openSessions.set('s1', partly<TerminalEntry>({ session: { sessionId: 's1', runtime: 'claude' }, terminal: terminal(screen), ...extra }));
   };
 
   test('a session whose terminal is not open here cannot be typed into', () => {
     expect(applyToSession(request()).error).toContain('not open in the main window');
     open(undefined, { closed: true });
     expect(applyToSession(request()).error).toContain('not open in the main window');
-    openSessions.set('s1', { terminal: terminal([]) } as never);
+    openSessions.set('s1', partly<TerminalEntry>({ terminal: terminal([]) }));
     app.activePtyIds = new Set(['s2']);
     expect(applyToSession(request()).error).toContain('not open in the main window');
   });
@@ -135,11 +137,50 @@ describe('typing the prompt into a session', () => {
     expect(focused).toEqual(['s1']);
   });
 
+  test('what is dictated is typed and followed by a space, and moves neither the page nor the focus', () => {
+    open();
+    app.activeSessionId = 's2';
+    expect(applyToSession(request({ how: 'dictate', text: 'Fix the test.' }))).toEqual({ ok: true });
+    expect(sendInput).toHaveBeenCalledWith('s1', 'Fix the test. ');
+    expect([shown, focused]).toEqual([[], []]);
+  });
+
+  test('what is dictated is never the answer to a question or a menu', () => {
+    open();
+    state = 'attention';
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toBe('The CLI is waiting for your answer.');
+    state = 'idle';
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toContain('not its prompt');
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
+  test('what is at the prompt is told without a key typed, and only one that is there and empty is ok', () => {
+    const look = () => applyToSession(request({ how: 'look', text: '' }));
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open(['─'.repeat(40), '❯ ', '─'.repeat(40)]);
+    expect(look()).toEqual({ ok: true });
+    Object.assign(openSessions.get('s1') ?? {}, { closed: true });
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open();
+    expect(look()).toEqual({ ok: false, error: 'draft' });
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(look()).toEqual({ ok: false, error: 'none' });
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
+  test('nothing is dictated where the screen cannot be read', () => {
+    open();
+    Object.assign(openSessions.get('s1') ?? {}, { shadow: true });
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toContain('could not be read');
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
   test('the session already in front is not shown again', () => {
     open();
     applyToSession(request());
     expect(shown).toEqual([]);
-    app.activeSessionId = undefined as never;
+    Reflect.set(app, 'activeSessionId', undefined);
     applyToSession(request());
     expect(shown).toEqual([]);
   });

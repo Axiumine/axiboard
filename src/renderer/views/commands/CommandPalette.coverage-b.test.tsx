@@ -14,6 +14,10 @@ import {
   CommandPaletteHooked, CommandsWindow, commandsMain, commandsWindowSession, currentCommandPalette, mainCommandPalette, setupCommandsMain,
 } from './CommandPalette';
 import { installCommandsIsland, installCommandsWindow } from './island';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { instance } from '../../../../testing/must';
+import type { Terminal } from '@xterm/xterm';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 
 const entry = (name: string): CommandDoc => ({ id: `claude:slash:${name}`, cli: 'claude', kind: 'slash', command: `/${name}`, name, description: `About ${name}`, source: 'official-docs' });
 const CATALOG: CommandCatalog = { cli: 'claude', target: 'agent', version: { session: '2.1.0' }, docs: { origin: 'bundled' }, entries: [entry('compact'), entry('exit')] };
@@ -21,6 +25,7 @@ const CATALOG: CommandCatalog = { cli: 'claude', target: 'agent', version: { ses
 const hub = chatEventHub();
 let api: Record<string, unknown>;
 const getCommandCatalog = vi.fn();
+const getCommandCatalogClis = vi.fn<() => Promise<string[]>>();
 const off = vi.fn();
 
 const useAddress = (search: string) => window.history.replaceState({}, '', `/commands.html${search}`);
@@ -29,12 +34,16 @@ beforeEach(() => {
   hub.reset();
   getCommandCatalog.mockReset().mockResolvedValue(CATALOG);
   off.mockReset();
+  getCommandCatalogClis.mockReset().mockResolvedValue(['claude', 'codex']);
   api = {
-    getCommandCatalogClis: vi.fn().mockResolvedValue(['claude', 'codex']),
+    getCommandCatalogClis,
     getCommandCatalog,
     onCliBusyState: hub.on('busy'),
     onTerminalNotification: hub.on('notice'),
-    onCommandCatalogUpdated: (listener: (info: { cli?: string } | null) => void) => { hub.on('updated')(listener as never); return off; },
+    onCommandCatalogUpdated: (listener: (info: { cli?: string } | null) => void) => {
+      hub.on('updated')((...args) => { Reflect.apply(listener, undefined, args); });
+      return off;
+    },
     sendInput: vi.fn(),
     writeClipboard: vi.fn().mockResolvedValue(undefined),
     getWindowOnTop: vi.fn().mockResolvedValue(false),
@@ -43,7 +52,7 @@ beforeEach(() => {
     onShortcutsChanged: vi.fn(),
     getShortcuts: vi.fn().mockResolvedValue({}),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   localStorage.clear();
 });
 afterEach(() => {
@@ -53,7 +62,7 @@ afterEach(() => {
   document.title = '';
   app.activeSessionId = null;
   openSessions.clear(); sessionMap().clear(); attentionSessions.clear(); sessionBusyState.clear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('commandsWindowSession', () => {
@@ -65,7 +74,7 @@ describe('commandsWindowSession', () => {
 
   test('none without a session, or from a query that cannot be read', () => {
     expect(commandsWindowSession('')).toBeNull();
-    expect(commandsWindowSession(Symbol('x') as unknown as string)).toBeNull();
+    expect(commandsWindowSession(unchecked<string>(Symbol('x')))).toBeNull();
   });
 });
 
@@ -108,7 +117,7 @@ describe('CommandsWindow', () => {
   });
 
   test('without the api the window has nothing to follow and nothing to open', async () => {
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     useAddress('?session=s1&runtime=claude');
     render(<CommandsWindow />);
     await act(async () => { await Promise.resolve(); });
@@ -173,7 +182,7 @@ describe('CommandsWindow', () => {
   test('leaving before the palette opened opens nothing', async () => {
     useAddress('?session=s1&runtime=claude');
     let clis: (value: string[]) => void = () => {};
-    (api.getCommandCatalogClis as ReturnType<typeof vi.fn>).mockReturnValueOnce(new Promise((resolve) => { clis = resolve; }));
+    getCommandCatalogClis.mockReturnValueOnce(new Promise((resolve) => { clis = resolve; }));
     const { unmount } = render(<CommandsWindow />);
     unmount();
     clis(['claude']);
@@ -223,7 +232,7 @@ describe('the palette of the main window', () => {
     fns.toggleCommandPalette();
     expect(currentCommandPalette()).not.toBeNull();
     const focus = vi.fn();
-    openSessions.set('s1', { session: { sessionId: 's1' }, terminal: { focus } } as never);
+    openSessions.set('s1', partly<TerminalEntry>({ session: { sessionId: 's1' }, terminal: partly<Terminal>({ focus }) }));
     fns.focusCommandTerminal('s1');
     expect(focus).toHaveBeenCalledOnce();
     fns.closeCommandPalette();
@@ -267,7 +276,7 @@ describe('the palette of the main window', () => {
     dispose();
     expect(off).not.toHaveBeenCalled();
     dispose = () => {};
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     dispose = setupCommandsMain().dispose;
   });
 
@@ -299,7 +308,7 @@ describe('the islands', () => {
     installCommandsIsland();
     try {
       expect(commandsMain()).not.toBeNull();
-      const container = must(document.body.children[before]) as HTMLElement;
+      const container = instance(must(document.body.children[before]), HTMLElement);
       expect(container.hidden).toBe(true);
       expect(isMounted(container)).toBe(true);
       unmountIsland(container, { sync: true });
@@ -315,7 +324,7 @@ describe('the islands', () => {
     // The user's shortcuts are asked for, so the palette's own key is the one they chose.
     expect(api.pauseShortcuts).toHaveBeenCalledWith(false);
     expect(api.getShortcuts).toHaveBeenCalledOnce();
-    const container = must(document.body.children[before]) as HTMLElement;
+    const container = instance(must(document.body.children[before]), HTMLElement);
     expect(container.hidden).toBe(true);
     expect(isMounted(container)).toBe(true);
     await screen.findByRole('dialog', { name: 'Commands' });

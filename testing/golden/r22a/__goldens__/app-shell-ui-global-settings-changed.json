@@ -10,7 +10,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -38,7 +38,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Starred and old</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
@@ -71,7 +71,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Codex session</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
@@ -99,7 +99,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Add search to the list</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -146,7 +146,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Refactor the parser</div>",
-        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -174,7 +174,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -204,7 +204,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Only session of gamma</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/gamma</div>",
@@ -232,7 +232,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Written a month ago</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
@@ -346,7 +346,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "and the width",
@@ -365,7 +365,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

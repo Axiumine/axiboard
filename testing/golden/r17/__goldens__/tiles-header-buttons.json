@@ -237,7 +237,7 @@
       "calls": [],
       "log": [
         "popOut S1",
-        "menu [Rename S1|Star session] anchor terminal-more-btn"
+        "menu [Rename S1|Pin session] anchor terminal-more-btn"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "tile": {

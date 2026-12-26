@@ -67,7 +67,7 @@ class SessionLaunches {
 
   /**
    * A session was spawned as a new one with `options`, as the window asked for it. The `launch` of a session that
-   * another one started is not kept: it holds what only main may set (session-control.js), and is already recorded.
+   * another one started is not kept, nor its `origin`: only main may set them, and they are already recorded.
    * A start that gives no options leaves a launch kept before as it is: a window that brings the session back to
    * itself starts it with none, and that is not a new choice. Nor is the engine one that goes from herdr-core to
    * inside the app: a session of herdr-core that its window starts again inside the app may still run in herdr-core
@@ -77,6 +77,7 @@ class SessionLaunches {
   remember(sessionId: string, options: Options | null | undefined, cached: (sessionId: string) => unknown = () => null, started: LaunchEngine | null = null): void {
     const rest = { ...options };
     delete rest.launch;
+    delete rest.origin;
     const given = Object.keys(rest).length > 0;
     const before = this.#kept.get(sessionId);
     const engine = engineKept(before, started);
@@ -111,9 +112,10 @@ class SessionLaunches {
    * itself once its CLI is gone), the launch kept, as a window would start it again (startedOptions: its plan item and
    * its schedule were recorded by its first start).
    */
-  startWith<T extends Options>(sessionId: string, options: T | null | undefined): T | null | undefined {
+  startWith<T extends Options>(sessionId: string, options: T | null | undefined): T | null | undefined;
+  startWith(sessionId: string, options: Options | null | undefined): Options | null | undefined {
     if (Object.keys(options ?? {}).length) return options;
-    return (startedOptions(this.#kept.get(sessionId)?.options) as T | null) ?? options;
+    return startedOptions(this.#kept.get(sessionId)?.options) ?? options;
   }
 
   /** The user removed the row of the session: its launch is not asked for again. */

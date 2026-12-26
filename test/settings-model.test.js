@@ -8,16 +8,17 @@ const fs = require('node:fs');
 const M = require(srcPaths.file('public/settings-model'));
 
 test('tabs: desktop order, the phone starts with Computer', () => {
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Notifications', 'Agents', 'Editor', 'Node Knowledge', 'Prompt Improver']);
+  assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Notifications', 'Features', 'Agents', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver']);
   assert.equal(M.PHONE_TABS[0].label, 'Computer');
 });
 
 test('the Notifications tab: what is notified, and how long the list keeps it', () => {
   const fields = M.FIELDS.filter(f => f.tab === 'notifications');
   assert.deepEqual(fields.map(f => [f.key, f.default]), [
-    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyAgents', true],
+    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyQuietMinutes', 30], ['notifyAgents', true],
+    ['agentTextComputer', true], ['agentTextPhone', true],
     ['notificationsNumber', true], ['notificationsArchiveDays', 0], ['notificationsDeleteDays', 0],
   ]);
   assert.ok(fields.every(f => !f.folder), 'for the whole app');
@@ -25,6 +26,10 @@ test('the Notifications tab: what is notified, and how long the list keeps it', 
   for (const ok of [0, 30, 365]) assert.equal(M.validateGlobalPatch({ notificationsDeleteDays: ok }, ctx).ok, true, String(ok));
   for (const bad of [-1, 366, 1.5, '30']) assert.equal(M.validateGlobalPatch({ notificationsArchiveDays: bad }, ctx).ok, false, String(bad));
   assert.equal(M.validateFolderPatch({ notifyAgents: false }).ok, false);
+  for (const key of ['agentTextComputer', 'agentTextPhone']) {
+    assert.equal(M.validateGlobalPatch({ [key]: false }, ctx).ok, true, key);
+    assert.equal(M.validateFolderPatch({ [key]: false }).ok, false, key);
+  }
 });
 
 test('global patch: bounds, choices, unknown keys', () => {
@@ -114,7 +119,7 @@ test('effective values: stored, then app defaults, then the catalog', () => {
   assert.equal(v.sessionMaxAgeDays, 3);
   assert.equal(v.accentColor, '#8088ff');
   assert.equal(v.terminalEngine, 'hc');
-  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, vim: false });
+  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false });
   assert.equal(v.languageServers, true);
 });
 
@@ -128,7 +133,7 @@ test('effective values: precedence, partial editor prefs, engine and accent', ()
   assert.equal(v.accentColor, '#2fc4b2');
   assert.equal(v.terminalEngine, 'inside');
   assert.equal(v.codexModel, '', 'an empty saved text still wins');
-  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, vim: true });
+  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: true });
   // The engine is 'inside' only when it is saved so, whatever the app defaults say.
   assert.equal(M.effectiveGlobalValues({}, { terminalEngine: 'inside' }).terminalEngine, 'hc');
   assert.equal(M.effectiveGlobalValues({ accentColor: 'red' }, {}).accentColor, '#8088ff');
@@ -150,9 +155,9 @@ test('changed patch: nothing when the value is the saved one', () => {
 });
 
 test('editor prefs: migrate once, then follow the saved ones', () => {
-  const current = { minimap: false, stickyScroll: true, whitespace: false, vim: true };
+  const current = { minimap: false, stickyScroll: true, whitespace: false, usageHints: true, vim: true };
   assert.deepEqual(M.editorPrefsSync({}, current), { migrate: current, apply: {} });
-  assert.deepEqual(M.editorPrefsSync({ editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: true } }, current), { migrate: null, apply: { minimap: true } });
+  assert.deepEqual(M.editorPrefsSync({ editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: true } }, current), { migrate: null, apply: { minimap: true } });
   assert.deepEqual(M.editorPrefsSync({ editorPrefs: { vim: false } }, current), { migrate: null, apply: { vim: false } });
 });
 
@@ -177,7 +182,7 @@ test('the catalog matches the accent (src/renderer/theme/accent.ts) and prefs.mj
     assert.equal(pref.label, defined[pref.name].label, pref.name);
     assert.equal(pref.fallback, defined[pref.name].fallback, pref.name);
   }
-  assert.deepEqual(M.EDITOR_PREFS.map(p => p.name), ['minimap', 'stickyScroll', 'whitespace', 'vim', 'languageServers']);
+  assert.deepEqual(M.EDITOR_PREFS.map(p => p.name), ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers']);
 
   // The help of an editor preference is the one the panel shows today.
   const { EDITOR_SETTINGS } = require('../src/renderer/views/settings/sections.tsx');

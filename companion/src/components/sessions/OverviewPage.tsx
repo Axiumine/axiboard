@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -12,6 +12,7 @@ import { SIDE_BACKGROUND } from '@/computer/look';
 import { rowState, sessionTitle, type Session } from '@/sessions/model';
 import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
+import { askToStopOne } from '@/sessions/stop';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, type Card, type ListGroup } from '@/sessions/view';
 import { defaults, includesClosed } from '@axiboard/shared/session-view-model';
@@ -19,6 +20,7 @@ import { colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
+import { OverviewHeader } from './OverviewHeader';
 
 type Item =
   | { kind: 'row'; key: string; cards: Card[] }
@@ -43,7 +45,13 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * shares its choices. With `projectId` it is that project's cards. A card's
  * Maximize gives its terminal the whole page.
  */
-export function OverviewPage({ projectId, onShowSession }: { projectId?: string; onShowSession?: () => void }) {
+export function OverviewPage({ projectId, beside = false, onShown }: {
+  projectId?: string;
+  /** The page beside the sidebar, which has the toolbar and the search. */
+  beside?: boolean;
+  /** Told of the open sessions it shows, in their order. */
+  onShown?: (ids: readonly string[]) => void;
+}) {
   const model = useSessionListModel(projectId);
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing } = data.facts;
@@ -53,7 +61,8 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
   const size = cardWidth(width - 2 * spacing.lg, columns);
   const onLayout = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
 
-  const grouped = applied.group.by !== 'none';
+  // With no grouping there are headings too once some are under "Later".
+  const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return list.groups.map((group) => {
@@ -63,15 +72,17 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
     });
   }, [list.groups, grouped, applied.group.collapsed, columns]);
 
-  // The live cards in page order, and the ones on screen: only those show their terminal.
+  // The live cards in page order, and every card on screen (one resumed in place is live without a scroll):
+  // only the live ones on screen show their terminal.
   const order = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'row' ? item.cards.filter((c) => c.live).map((c) => c.id) : []))), [sections]);
+  useEffect(() => { onShown?.(order); }, [order, onShown]);
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
   // One function for the list's life: React Native refuses a new one later.
   const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {
     const ids = new Set<string>();
     for (const token of viewableItems) {
       const item = token.item as Item | undefined;
-      if (item?.kind === 'row') for (const card of item.cards) if (card.live) ids.add(card.id);
+      if (item?.kind === 'row') for (const card of item.cards) ids.add(card.id);
     }
     setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids));
   });
@@ -86,7 +97,8 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
   const showActions = useCallback((session: Session) => setSelected(session), []);
   const press = useCallback((session: Session) => open(session), [open]);
   const maximize = useCallback((session: Session) => setMaximized(session), []);
-  const resumable = useCallback((session: Session) => { void resume(session); }, [resume]);
+  // Resumed where it is: the card gets its terminal, and the page stays.
+  const resumable = useCallback((session: Session) => { void resume(session, true); }, [resume]);
 
   const pull = usePullRefresh(async () => {
     await data.refetch();
@@ -126,6 +138,7 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
               onOpen={press}
               onMaximize={maximize}
               onMore={showActions}
+              onStop={askToStopOne}
               onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
             />
           );
@@ -137,7 +150,7 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
   const chips = filterChips(applied.filters, projects);
   const running = selected ? !!live[selected.sessionId] && !live[selected.sessionId].exited : false;
   const rowOptions: SheetOption[] = [];
-  if (selected && !running && selected.type !== 'terminal') rowOptions.push({ label: 'Resume', onPress: () => { void resume(selected); } });
+  if (selected && !running && selected.type !== 'terminal') rowOptions.push({ label: 'Resume', onPress: () => resumable(selected) });
   if (selected && search.searching) rowOptions.push({ label: 'Leave out of this search', onPress: () => search.leaveOut(selected.sessionId) });
   const background = projectId ? colors.background : SIDE_BACKGROUND;
 
@@ -158,7 +171,7 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      <ListControls model={model} onShowSession={onShowSession} />
+      {beside ? <OverviewHeader model={model} shown={order} /> : <ListControls model={model} />}
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

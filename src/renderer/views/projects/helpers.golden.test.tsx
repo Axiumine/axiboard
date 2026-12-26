@@ -9,9 +9,11 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
+import { golden } from '../../../../testing/golden-api';
 import { afterEach, describe, expect, test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { NOW, PAGE_BODY, SCENARIOS, createWorld, plainValue } from '../../../../testing/golden/r20a/helpers.fixtures';
 import type { Consts, Driver, Scenario } from '../../../../testing/golden/r20a/helpers.fixtures';
@@ -23,34 +25,32 @@ import { createHoverPreview } from './hover-preview';
 import { createSessionLaunches } from './session-launches';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PLAN_TABS, PROJECT_DOT_STATES, PROJECT_WORKSPACE_TABS, createProjectsUi } from './ui-state';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r20a/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
-const g = globalThis as unknown as Record<string, unknown>;
 
-afterEach(() => { delete g.ICONS; });
+afterEach(() => { Reflect.deleteProperty(globalThis, 'ICONS'); });
 
 async function runTwin(name: string, scenario: Scenario | { results?: Record<string, unknown>; run(d: Driver): Promise<void> }, prefix: string): Promise<void> {
   const env = await golden.renderReact(React.createElement('div'), {
     html: `<!doctype html><html><body>${PAGE_BODY}</body></html>`,
     results: scenario.results, time: NOW,
-    localStorage: (scenario as Scenario).localStorage, sessionStorage: (scenario as Scenario).sessionStorage,
+    localStorage: 'localStorage' in scenario ? scenario.localStorage : undefined, sessionStorage: 'sessionStorage' in scenario ? scenario.sessionStorage : undefined,
   });
   // icons.js is a classic script of the page: harnessIcon reads its global.
-  g.ICONS = ICONS;
+  Object.assign(globalThis, { ICONS });
   const world = createWorld(env.document);
   world.projectsUi = createProjectsUi();
   world.PICONS = PICONS;
-  const helpersEnv = world as unknown as HelpersEnv;
+  const helpersEnv = unchecked<HelpersEnv>(world);
   const launches = createSessionLaunches(helpersEnv);
   const hover = createHoverPreview(helpersEnv);
   const helpers = createProjectHelpers(helpersEnv, launches, hover);
-  const fns = { ...helpers, ...launches, ...hover } as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const fns = unchecked<Record<string, (...args: unknown[]) => unknown>>({ ...helpers, ...launches, ...hover });
+  const fnOf = (name: string): ((...args: unknown[]) => unknown) => must(fns[name], name);
   const consts: Consts = {
-    projectsUi: world.projectsUi as Consts['projectsUi'], PICONS: PICONS as Consts['PICONS'],
-    PROJECT_WORKSPACE_TABS: PROJECT_WORKSPACE_TABS as Set<string>, PLAN_TABS: PLAN_TABS as Set<string>,
+    projectsUi: unchecked<Consts['projectsUi']>(world.projectsUi), PICONS: unchecked<Consts['PICONS']>(PICONS),
+    PROJECT_WORKSPACE_TABS: new Set<string>(PROJECT_WORKSPACE_TABS), PLAN_TABS: new Set<string>(PLAN_TABS),
     GROUP_STATE_ORDER: [...GROUP_STATE_ORDER], GROUP_STATE_LABEL: { ...GROUP_STATE_LABEL }, PROJECT_DOT_STATES: [...PROJECT_DOT_STATES],
   };
   const steps: unknown[] = [];
@@ -60,10 +60,10 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
     consts,
     async call(fn, ...args) {
       let out: unknown;
-      await env.run(() => { out = fns[fn](...args); });
+      await env.run(() => { out = fnOf(fn)(...args); });
       return out;
     },
-    callSync: (fn, ...args) => fns[fn](...args),
+    callSync: (fn, ...args) => fnOf(fn)(...args),
     async fire(el, type, init = {}) {
       await env.run((w: Window & typeof globalThis) => { el.dispatchEvent(new w.MouseEvent(type, { bubbles: true, cancelable: true, ...init })); });
     },
@@ -72,7 +72,11 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
     settle: () => golden.settle(),
     setPlatform(platform) {
       const real = env.window.api;
-      Object.defineProperty(env.window, 'api', { value: new Proxy(real, { get: (target, prop) => (prop === 'platform' ? platform : Reflect.get(target, prop)) }), configurable: true, writable: true });
+      const get = (target: object, prop: string | symbol): unknown => {
+        const held: unknown = Reflect.get(target, prop);
+        return prop === 'platform' ? platform : held;
+      };
+      Object.defineProperty(env.window, 'api', { value: new Proxy(real, { get }), configurable: true, writable: true });
     },
     html: (node) => (node ? golden.normalizeHtml(node) : null),
     storage: () => ({ local: env.localStorage.dump(), session: env.sessionStorage.dump() }),

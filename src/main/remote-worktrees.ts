@@ -9,7 +9,9 @@
 // A phone may change the post-create and pre-remove commands in the worktree
 // settings. That is deliberate: a paired phone can already start a terminal
 // session and run any command, so locking these two fields would protect
-// nothing.
+// nothing. The same for "Also run it in worktrees that agents create", which
+// has a method of its own (set-worktree-agent-hook), so that a phone knows
+// whether this computer takes it.
 //
 // There are no events here: worktree changes reach phones through
 // projects-changed.
@@ -17,18 +19,26 @@
 // list-env-files takes only a folder on the desktop and checks nothing. For a
 // phone it takes the project too, and the folder must be one of the project's
 // repositories.
+//
+// The phone's Mercurial screen calls all of these with the project id scoped
+// to Mercurial ("hg:<id>"): the window's handlers route them.
 
+import './remote-new-project';
+import './remote-schedules';
 import { allow } from './remote-api';
+import { getHandler } from './ipc-registry';
+import { splitVcsId } from '../../shared/src/vcs-id';
 import { arrayOf, fields, isBool, isPath, isString, isText, oneOf, optional, type Check } from './remote-checks';
+import { fieldsIn, isList } from '../common/unknown-values';
 
 // Free text a phone may also clear: a template, a command, a lock reason.
 const isId = isString(200);
 // The service resolves a relative path or ~ itself (resolveUserPath).
-const isFolder: Check = v => isString(4096)(v) && !(v as string).startsWith('-');
+const isFolder: Check = v => typeof v === 'string' && isString(4096)(v) && !v.startsWith('-');
 // A ref or a hash, never something git could read as an option.
-const isRev: Check = v => isString(300)(v) && !(v as string).startsWith('-');
+const isRev: Check = v => typeof v === 'string' && isString(300)(v) && !v.startsWith('-');
 
-// Same as COMMAND_LENGTH_MAX in worktrees.js.
+// Same as COMMAND_LENGTH_MAX in worktree-options.js.
 const COMMAND_LENGTH_MAX = 2000;
 
 const SETTINGS_PATCH = fields({
@@ -38,7 +48,7 @@ const SETTINGS_PATCH = fields({
   postCreateCmd: isText(COMMAND_LENGTH_MAX),
   preRemoveCmd: isText(COMMAND_LENGTH_MAX),
   startAfterCreate: oneOf('none', 'claude', 'codex', 'opencode', 'terminal'),
-  // The same as SORT_ORDERS in worktrees.js.
+  // The same as SORT_ORDERS in worktree-options.js.
   sortOrder: oneOf('default', 'modifiedDesc', 'modifiedAsc', 'createdDesc', 'createdAsc', 'nameAsc', 'nameDesc', 'changesFirst'),
   collapsedGroups: arrayOf(isText(1000), 100),
 });
@@ -81,9 +91,32 @@ export function envFilesForPhone({ requireRepository, listEnvFiles, defaultEnvSe
   };
 }
 
+/** Whether a repository of get-project-worktrees' answer is `repoPath`, or has a share there. */
+const holds = (repoPath: string) => (repo: Record<string, unknown>): boolean => {
+  const shares = repo['worktrees'];
+  return repo['mainPath'] === repoPath || (isList(shares) && shares.some((share) => fieldsIn(share)['path'] === repoPath));
+};
+
+/**
+ * The repository of the Mercurial screen that `repoPath` is, or is a share of, as the window lists them:
+ * worktrees.ts knows Git's only, and no project by the scoped id.
+ */
+export function listedRepository(list: (projectId: string) => unknown) {
+  return async (projectId: string, repoPath: string) => {
+    const repositories = fieldsIn(await list(projectId))['repositories'];
+    const found = isList(repositories) ? repositories.map(fieldsIn).find(holds(repoPath)) : undefined;
+    if (!found) throw new Error('Not a repository of this project');
+    return { mainPath: String(found['mainPath']) };
+  };
+}
+
+const mercurialRepository = listedRepository((projectId) => getHandler('get-project-worktrees')?.fn(null, projectId));
+
 // Wired on first use: worktrees.js and projects.js need the app's database.
 const realEnvFiles = envFilesForPhone({
-  requireRepository: (projectId, repoPath) => (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath),
+  requireRepository: (projectId, repoPath) => (splitVcsId(projectId).vcs === 'hg'
+    ? mercurialRepository(projectId, repoPath)
+    : (require('./worktrees') as WorktreesModule).requireProjectRepository(projectId, repoPath)),
   listEnvFiles: (dir) => (require('./projects') as ProjectsModule).listEnvFiles(dir),
   defaultEnvSelection: (dir) => (require('./projects') as ProjectsModule).defaultEnvSelection(dir),
 });
@@ -91,6 +124,7 @@ const realEnvFiles = envFilesForPhone({
 allow('get-project-worktrees', [isId]);
 allow('get-worktree-settings', [isId]);
 allow('set-worktree-settings', [isId, SETTINGS_PATCH]);
+allow('set-worktree-agent-hook', [isId, fields({ postCreateForAgents: isBool })], { channel: 'set-worktree-settings' });
 allow('list-worktree-branches', [isId, isPath]);
 allow('suggest-worktree-path', [isId, isPath, isString(300)]);
 allow('worktree-create', [isId, CREATE_SPEC]);

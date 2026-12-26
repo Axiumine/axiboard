@@ -13,6 +13,9 @@ import { createHash } from 'node:crypto';
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { PICONS } from '../../../src/renderer/ui/icons';
+import { fieldsIn, isList } from '../../../src/common/unknown-values';
+import { need } from '../../need-value';
+import { callPage, isNodeLike, jsonList } from '../read';
 
 export const NOW = Date.UTC(2026, 0, 1, 12);
 export const HOME = '/work/demo';
@@ -56,6 +59,8 @@ export interface World {
   promptAnswer: string | null;
   AppTheme: { paint(element: Element): void } | undefined;
   // Functions of the other scripts.
+  projectSessionsAll(project: Json): Json[];
+  groupState(sessions: Json[]): string;
   [fn: string]: unknown;
 }
 
@@ -84,27 +89,30 @@ export interface Driver {
   snap(label: string, extra?: unknown, selector?: string): void;
 }
 
+const isMap = (value: unknown): value is Map<unknown, unknown> => value instanceof Map;
+const isSet = (value: unknown): value is Set<unknown> => value instanceof Set;
+
 export const plainValue = (value: unknown): unknown => {
   const seen = new WeakSet<object>();
   const walk = (v: unknown, depth: number): unknown => {
     if (v === undefined) return '<undefined>';
     if (typeof v === 'function') return '[fn]';
     if (v === null || typeof v !== 'object') return v;
-    if (typeof (v as { nodeType?: unknown }).nodeType === 'number') {
-      const el = v as Element;
+    if (isNodeLike(v)) {
+      const el = v;
       return `<${(el.tagName || '#node').toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.split(/\s+/).join('.')}` : ''}>`;
     }
-    const o = v as Json;
+    const o = fieldsIn(v);
     if (typeof o.sessionId === 'string' && !Array.isArray(v)) return `<session ${o.sessionId}>`;
     if (typeof o.id === 'string' && Array.isArray(o.sessions)) return o.root !== undefined ? `<project ${o.id}>` : `<track ${o.id}>`;
     if (seen.has(v) || depth > 6) return '[deep]';
     seen.add(v);
     let out: unknown;
-    if (v instanceof Map) out = { map: [...v].map(([k, x]) => [k, walk(x, depth + 1)]) };
-    else if (v instanceof Set) out = { set: [...v].map(x => walk(x, depth + 1)) };
-    else if (Array.isArray(v)) out = v.map(x => walk(x, depth + 1));
+    if (isMap(v)) out = { map: [...v].map(([k, x]) => [k, walk(x, depth + 1)]) };
+    else if (isSet(v)) out = { set: [...v].map(x => walk(x, depth + 1)) };
+    else if (isList(v)) out = v.map(x => walk(x, depth + 1));
     else if (v instanceof Date) out = v.toISOString();
-    else out = Object.fromEntries(Object.entries(v as Json).map(([k, x]) => [k, walk(x, depth + 1)]));
+    else out = Object.fromEntries(Object.entries(o).map(([k, x]) => [k, walk(x, depth + 1)]));
     seen.delete(v);
     return out;
   };
@@ -113,9 +121,17 @@ export const plainValue = (value: unknown): unknown => {
 
 const hash = (text: string): string => `svg:${createHash('sha1').update(text).digest('hex').slice(0, 8)}`;
 
+/** A menu's rows: items, and what a menu leaves out (null, false, undefined). */
+type MenuRows = (Json | null | false | undefined)[];
+const isMenuRows = (value: unknown): value is MenuRows => isList(value) && value.every(row => !row || typeof row === 'object');
+function menuRows(value: unknown): MenuRows {
+  if (!isMenuRows(value)) throw new TypeError(`not a menu: ${String(value)}`);
+  return value;
+}
+
 /** A menu as plain data: labels, flags, hashed icons, whether each row has a click, submenus in place. */
 export function plainMenu(items: unknown): unknown[] {
-  return (items as Array<Json | null | false | undefined>).map((entry) => {
+  return menuRows(items).map((entry) => {
     if (!entry) return entry === undefined ? '<undefined>' : entry;
     const { onClick, submenu, side, icon, ...rest } = entry as Json & { side?: Json; submenu?: unknown; onClick?: unknown; icon?: string };
     const out: Json = { ...rest };
@@ -132,22 +148,21 @@ export function plainMenu(items: unknown): unknown[] {
 
 /** The row of a menu labelled `labels[0]`, then in its submenu the one labelled `labels[1]`, and so on. */
 export function menuItem(items: unknown, ...labels: string[]): Json {
-  let level = items as Json[];
+  let level = menuRows(items);
   let found: Json | undefined;
   for (const label of labels) {
-    found = level.find(item => item && item.label === label);
-    if (!found) throw new Error(`no menu item "${label}" in ${JSON.stringify(plainMenu(level).map(i => (i as Json)?.label))}`);
-    level = (found.submenu as Json[] | undefined) ?? [];
+    found = level.find((item): item is Json => !!item && item.label === label);
+    if (!found) throw new Error(`no menu item "${label}" in ${JSON.stringify(plainMenu(level).map(i => (i ? fieldsIn(i).label : undefined)))}`);
+    level = menuRows(found.submenu ?? []);
   }
-  return found as Json;
+  return need(found, 'menu item');
 }
 
 /** Calls the click of a menu row; resolves when it has finished. */
 export async function pressItem(items: unknown, ...labels: string[]): Promise<unknown> {
   const item = menuItem(items, ...labels);
-  const onClick = item.onClick as (() => unknown) | undefined;
-  if (!onClick) throw new Error(`menu item ${labels.join(' > ')} has no click`);
-  return onClick();
+  if (!item.onClick) throw new Error(`menu item ${labels.join(' > ')} has no click`);
+  return callPage(item, 'onClick');
 }
 
 // ---- Demo data ----
@@ -251,9 +266,9 @@ export function createWorld(document: Document): World {
   counter = 0;
   const effects: unknown[] = [];
   const rec = (name: string, ...args: unknown[]): void => { effects.push({ name, args: args.map(plainValue) }); };
-  const recorder = <R,>(name: string, answer?: (...args: never[]) => R) => (...args: never[]): R => {
-    rec(name, ...(args as unknown[]));
-    return (answer ? answer(...args) : undefined) as R;
+  const recorder = <R,>(name: string, answer?: (...args: never[]) => R) => (...args: never[]): R | undefined => {
+    rec(name, ...args);
+    return answer ? answer(...args) : undefined;
   };
   const projectsContent = document.createElement('div');
   projectsContent.id = 'projects-content';
@@ -297,9 +312,9 @@ export function createWorld(document: Document): World {
     promptAnswer: null,
     AppTheme: undefined,
 
-    projectSessionsAll: (project: Json) => [...((project.sessions as Json[]) || []), ...(((project.tracks as Json[]) || []).flatMap(t => (t.sessions as Json[]) || []))],
+    projectSessionsAll: (project: Json) => [...jsonList(project.sessions || []), ...jsonList(project.tracks || []).flatMap(t => jsonList(t.sessions || []))],
     sessionEventTime: (s: Json) => Number(s.event || 0),
-    sessionState: (s: Json) => (s.state as string) || '',
+    sessionState: (s: Json) => (typeof s.state === 'string' ? s.state : ''),
     fileContent: (project: Json, name: string) => world.files[`${project.id}/${name}`] ?? null,
     archivedCounts: () => ({ phases: 0, phasesDone: 0, todos: 0, todosDone: 0 }),
     groupState: (sessions: Json[]) => {
@@ -311,14 +326,14 @@ export function createWorld(document: Document): World {
       return best;
     },
     runningTasksFor: (project: Json) => world.tasksRunning[String(project.id)] || 0,
-    findTreeProject: (id: string) => (world.cachedProjectTreeAll.projects.find(p => p.id === id) as Json | undefined) || null,
+    findTreeProject: (id: string) => world.cachedProjectTreeAll.projects.find(p => p.id === id) || null,
     starIconSvg: (filled: boolean, size = 14) => `<svg class="star" data-filled="${filled}" width="${size}" height="${size}"></svg>`,
     markButtonHtml: (project: Json, size = 28) => `<button type="button" class="proj-mark-btn" title="Change icon" data-size="${size}">${String(project.name).slice(0, 1)}</button>`,
     stateDot: (state: string, extra = '') => `<span class="proj-dot ${state} ${extra}"></span>`,
     projectDotState: (project: Json) => {
-      const sessions = (world.projectSessionsAll as (p: Json) => Json[])(project);
+      const sessions = world.projectSessionsAll(project);
       if (project.snoozedUntil && Date.parse(String(project.snoozedUntil)) <= NOW && !project.woken) return 'woke';
-      return (world.groupState as (s: Json[]) => string)(sessions);
+      return world.groupState(sessions);
     },
     isSessionRunning: (id: string) => world.running.has(id),
     buildSessionRow: (project: Json, s: Json, options: { className?: string; showTrack?: boolean } = {}) => {
@@ -346,7 +361,7 @@ export function createWorld(document: Document): World {
     noArchive ? null : createElement('button', { type: 'button', className: 'pane-row-archive' }, 'x'),
     children),
     ArchivedSection: ({ project, sessions, sectionKey, options }: { project: Json; sessions: Json[]; sectionKey: string; options: Json }) => createElement('div', { className: 'pane-archived', 'data-key': sectionKey }, `Archived ${sessions.length} of ${project.id} ${JSON.stringify(options)}`),
-    archivedSessionsOf: (project: Json) => (project.archivedSessions as Json[]) || [],
+    archivedSessionsOf: (project: Json) => jsonList(project.archivedSessions || []),
     buildArchivedSection: (project: Json, sessions: Json[], key: string, options: Json) => {
       const el = document.createElement('div');
       el.className = 'pane-archived';
@@ -358,7 +373,7 @@ export function createWorld(document: Document): World {
     projectSearchResults: (projects: Json[], o: { matchIds: Set<string>; excludedProjects: Set<string>; excludedSessions: Set<string> }) =>
       projects
         .filter(p => !o.excludedProjects.has(String(p.id)))
-        .map(project => ({ project, sessions: (world.projectSessionsAll as (p: Json) => Json[])(project).filter(s => o.matchIds.has(String(s.sessionId)) && !o.excludedSessions.has(String(s.sessionId))) }))
+        .map(project => ({ project, sessions: world.projectSessionsAll(project).filter(s => o.matchIds.has(String(s.sessionId)) && !o.excludedSessions.has(String(s.sessionId))) }))
         .filter(r => r.sessions.length),
     loadProjects: recorder('loadProjects'),
     loadProjectFiles: async (project: Json, options: { names: string[] }) => {
@@ -377,8 +392,8 @@ export function createWorld(document: Document): World {
     projectForSession: (s: Json) => {
       const projects = world.cachedProjectTreeAll.projects;
       for (const project of projects) {
-        const all = (world.projectSessionsAll as (p: Json) => Json[])(project);
-        if (all.some(x => x.sessionId === s.sessionId) || (project.archivedSessions as Json[] | undefined)?.some(x => x.sessionId === s.sessionId)) return { project, byCwd: false };
+        const all = world.projectSessionsAll(project);
+        if (all.some(x => x.sessionId === s.sessionId) || jsonList(project.archivedSessions || []).some(x => x.sessionId === s.sessionId)) return { project, byCwd: false };
       }
       return null;
     },
@@ -391,7 +406,7 @@ export function createWorld(document: Document): World {
     noteScreen: recorder('noteScreen'),
     trackColors: (_project: Json, track: Json | null) => ({ fg: track ? `#${String(track.id).padEnd(3, '0').slice(0, 3)}` : '#999' }),
     launchFromTrack: recorder('launchFromTrack'),
-    launchTargetFor: (project: Json, track: Json | null = null) => ({ projectPath: (track?.cwd as string) || (project.defaultCwd as string) || project.root, projectId: project.id, trackId: track ? track.id : null, projectName: project.name }),
+    launchTargetFor: (project: Json, track: Json | null = null) => ({ projectPath: track?.cwd || project.defaultCwd || project.root, projectId: project.id, trackId: track ? track.id : null, projectName: project.name }),
     currentLaunchIndex: () => ({ index: true }),
     launchGroupOf: (s: Json) => (s.launchedBy ? { key: `by:${s.launchedBy}`, label: `By ${s.launchedBy}` } : { key: 'none', label: 'Not launched', last: true }),
     launchMenuItems: (s: Json) => (s.launchedBy ? [{ label: `Launched by ${s.launchedBy}`, onClick: () => rec('launchMenuItem', s.sessionId) }] : []),
@@ -412,7 +427,7 @@ export function createWorld(document: Document): World {
     removeProjectFlow: recorder('removeProjectFlow'),
     runningWorkInProject: (project: Json) => world.runningWork[String(project.id)] || { sessions: [], tasks: [], busy: [] },
     anyRunningWork: (work: { sessions: unknown[]; tasks: unknown[]; busy: unknown[] }) => !!(work.sessions.length || work.tasks.length || work.busy.length),
-    sessionsOfTrack: (project: Json, trackKey: string) => ((project.tracks as Json[]) || []).find(t => t.id === trackKey)?.sessions || [],
+    sessionsOfTrack: (project: Json, trackKey: string) => jsonList(project.tracks || []).find(t => t.id === trackKey)?.sessions || [],
     openSession: recorder('openSession'),
     showTrackInDrawer: recorder('showTrackInDrawer'),
     renameTrackFlow: recorder('renameTrackFlow'),
@@ -439,9 +454,8 @@ export function createWorld(document: Document): World {
     showPromptDialog: async (options: Json) => { rec('showPromptDialog', options); return (world.promptAnswer as string | null | undefined) ?? null; },
     forgetTerminalHistory: recorder('forgetTerminalHistory'),
   };
-  const all = (world.projectSessionsAll as (p: Json) => Json[]);
-  for (const project of tree.projects) for (const s of all(project)) world.sessionMap.set(String(s.sessionId), s);
-  for (const folder of folders) for (const s of folder.sessions as Json[]) world.sessionMap.set(String(s.sessionId), s);
+  for (const project of tree.projects) for (const s of world.projectSessionsAll(project)) world.sessionMap.set(String(s.sessionId), s);
+  for (const folder of folders) for (const s of jsonList(folder.sessions)) world.sessionMap.set(String(s.sessionId), s);
   return world;
 }
 

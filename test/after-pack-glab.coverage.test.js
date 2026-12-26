@@ -166,6 +166,7 @@ test('the cache is where the platform keeps caches unless GLAB_CACHE says otherw
     delete process.env.GLAB_CACHE;
     delete process.env.XDG_CACHE_HOME;
     delete process.env.LOCALAPPDATA;
+    setPlatform('linux');
     seed(path.join(dir, '.cache', 'axiboard', 'glab'));
     assert.equal((await glab.fetchGlab(LINUX)).bin, path.join(dir, '.cache', 'axiboard', 'glab', glab.GLAB_VERSION, 'linux_amd64', 'glab'));
     process.env.XDG_CACHE_HOME = path.join(dir, 'xdg');

@@ -15,6 +15,8 @@ interface IpcMainLike {
 }
 
 import type * as ProjectsModule from '../projects';
+import { fieldsOf, messageIn } from '../../common/unknown-values';
+import { notHere } from '../hands/tried';
 
 /** A CLI as these handlers list it (harnesses/). */
 interface HarnessInfo {
@@ -48,6 +50,18 @@ export interface SettingsDeps {
   terminalEngineStatus: unknown;
 }
 
+/** The global settings with nothing on that is not for this computer yet, whoever writes them. */
+function withoutWhatIsNotHere(value: SettingValue): SettingValue {
+  const on = Object.keys(notHere()).filter(name => value?.[name] === true);
+  return on.length ? { ...value, ...Object.fromEntries(on.map(name => [name, false])) } : value;
+}
+
+/** The settings in force. Of no folder, it is the Settings page that asks: also which switch is not for this computer yet, and why. */
+function effectiveFor({ effectiveSettings }: Pick<SettingsDeps, 'effectiveSettings'>, projectPath: unknown): unknown {
+  const effective = effectiveSettings(projectPath);
+  return projectPath ? effective : { ...fieldsOf(effective), notHere: notHere() };
+}
+
 export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   // --- IPC: settings ---
   ipcMain.handle('get-setting', (_event: unknown, key: string) => {
@@ -59,7 +73,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const { log, settingsPatcher } = ctx;
     try { return await settingsPatcher.patch(key, patch); } catch (err) {
       log.error('[settings]', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -79,7 +93,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const { log, settingsPatcher } = ctx;
     try { return await settingsPatcher.patch('global', patch); } catch (err) {
       log.error('[settings]', err);
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageIn(err) };
     }
   });
 
@@ -89,8 +103,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
     const before = beforeSet ? [...beforeSet].sort().join(',') : null;
 
     if (key === 'global' && Array.isArray(value?.disabledHarnesses)) {
-      // The settings panel already prevents switching off every CLI; this is
-      // the guard for any other writer.
+      // The settings panel already prevents switching off every CLI: this is for any other writer.
       const kept = keepOneHarnessOn(value.disabledHarnesses, beforeSet, launchableHarnessIds());
       if (kept.length !== value.disabledHarnesses.length) {
         log.warn(`[harness-toggle] refusing to disable every CLI; keeping ${value.disabledHarnesses.find(id => !kept.includes(id))} on`);
@@ -98,6 +111,7 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
       }
     }
 
+    if (key === 'global') value = withoutWhatIsNotHere(value);
     setSetting(key, value);
     opencodeTools.settingsChanged();
 
@@ -128,5 +142,5 @@ export function register(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   // The list is made again here without stopping the app (wsl.exe is slow); what the app reads at once is kept from it.
   ipcMain.handle('get-shell-profiles', () => ctx.shellProfileChoices(ctx.getSetting('global'), true));
 
-  ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => ctx.effectiveSettings(projectPath));
+  ipcMain.handle('get-effective-settings', (_event: unknown, projectPath: unknown) => effectiveFor(ctx, projectPath));
 }

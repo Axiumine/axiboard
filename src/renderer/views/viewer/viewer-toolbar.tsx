@@ -22,15 +22,17 @@ import { actionIconSvg } from '../../../../shared/src/action-icons';
 import { INLINE_COLORED, currentPainter } from '../../theme/paint';
 import type { CSSProperties } from 'react';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
-import { pageEditor, pageMarked } from '../../app/page-vendors';
+import { markdownText } from './markdown-text';
+import { editorGlobal } from '../../editor/factories';
+import { present } from '../../../common/present';
 
 export type { ViewerToolbarButton, ViewerToolbarButtonState, ViewerToolbarFlags } from './ViewerToolbar';
 
 // The buttons that open something take the app's own icons for it
 // (action-icons.js, loaded before this file, the same on the phone): the
 // default application, the file manager, a window of its own.
-export function viewerActionIconSvg(name: string): string {
-  return actionIconSvg(name as Parameters<typeof actionIconSvg>[0], 14);
+export function viewerActionIconSvg(name: Parameters<typeof actionIconSvg>[0]): string {
+  return actionIconSvg(name, 14);
 }
 
 /**
@@ -72,8 +74,9 @@ export interface MarkdownPreviewToggle {
  */
 export function toggleMarkdownPreview({ editorEl, previewEl, toggleBtn, editorView, isPreview, storageKey }: MarkdownPreviewToggle): boolean {
   if (!isPreview) {
-    const content = editorView ? (pageEditor()?.cmGetText ? pageEditor()!.cmGetText!(editorView) : editorView.state.doc.toString()) : '';
-    previewEl.innerHTML = sanitizeMarkdownHtml(pageMarked()!.parse(content) as string);
+    const getText = editorGlobal('cmGetText');
+    const content = editorView ? (getText ? getText(editorView) : editorView.state.doc.toString()) : '';
+    previewEl.innerHTML = sanitizeMarkdownHtml(markdownText(content));
     editorEl.style.display = 'none';
     previewEl.style.display = 'block';
     toggleBtn.classList.add('active');
@@ -205,9 +208,9 @@ export function createViewerToolbar(opts: ViewerToolbarFlags = {}): ViewerToolba
   };
   render();
 
-  const titleEl = refs.titleEl as HTMLElement;
-  const pathEl = refs.pathEl as HTMLElement;
-  const dirtyEl = refs.dirtyEl as HTMLElement;
+  const titleEl = present(refs.titleEl, 'title of the toolbar');
+  const pathEl = present(refs.pathEl, 'path of the toolbar');
+  const dirtyEl = present(refs.dirtyEl, 'mark of the toolbar');
   const { previewBtn, wrapBtn, saveBtn, copyPathBtn, copyContentBtn } = refs;
 
   // API

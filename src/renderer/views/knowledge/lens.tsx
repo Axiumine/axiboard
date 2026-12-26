@@ -16,7 +16,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import type { AccentColorApi, AppThemeApi, AppThemesApi } from '../../theme/types';
+import type { ThemeWindow } from '../../theme/types';
+import { present } from '../../../common/present';
+import type { KnLensInfo } from '../../../common/ipc/knowledge-api';
 import { KnIcon, KnNotice } from './components';
 import { pageDeps } from './page-deps';
 import { KN_LENS_RECOLOR_SOURCE } from './lens-recolor';
@@ -36,11 +38,11 @@ export const KN_LENS_CSS = `
 .atlas-brand-beta { font-size: 10px !important; margin-left: 8px; }
 `;
 
-/** What the tab calls on Electron's <webview>. */
+/** What the tab calls on Electron's <webview>: its methods are there once Electron made it one. */
 interface KnWebview extends HTMLElement {
-  insertCSS(css: string): Promise<unknown>;
-  executeJavaScript(code: string): Promise<unknown>;
-  reload(): void;
+  insertCSS?(css: string): Promise<unknown>;
+  executeJavaScript?(code: string): Promise<unknown>;
+  reload?(): void;
 }
 
 interface KnLensHost {
@@ -74,20 +76,24 @@ export function knLensCode(accent: string, shades: { background: string; foregro
   return `window.__axLensRecolor = ${KN_LENS_RECOLOR_SOURCE}; window.__axLensRecolor(${JSON.stringify(accent)}, ${JSON.stringify(shades)});`;
 }
 
+/** A dark app theme's greys for the Lens: its graph is drawn for a dark page, so with a light theme the Lens stays dark. */
+function knLensShades(page: ThemeWindow): { background: string; foreground: string } | null {
+  const appTheme = page.AppTheme;
+  const theme = appTheme ? appTheme.current() : null;
+  const themes = page.AppThemes;
+  const regions = theme && themes && !themes.isLight(theme) ? themes.regionColors(theme) : null;
+  return regions ? { background: regions.background, foreground: regions.foreground } : null;
+}
+
 /** Give the Lens the app's accent, a dark app theme's greys and its own title: at each load, and when either changes. */
 export function knLensTheme(): void {
   const webview = knLens.webview;
   if (!webview || !knLens.ready) return;
-  const accentColor = (window as unknown as { AccentColor?: AccentColorApi }).AccentColor;
+  const page: ThemeWindow = window;
+  const accentColor = page.AccentColor;
   const accent = accentColor ? accentColor.current() : '#8088ff';
-  // Its graph is drawn for a dark page: with a light theme the Lens stays dark.
-  const appTheme = (window as unknown as { AppTheme?: AppThemeApi }).AppTheme;
-  const theme = appTheme ? appTheme.current() : null;
-  const themes = (window as unknown as { AppThemes?: AppThemesApi }).AppThemes;
-  const regions = theme && themes && !themes.isLight(theme) ? themes.regionColors(theme) : null;
-  const shades = regions ? { background: regions.background, foreground: regions.foreground } : null;
-  const code = knLensCode(accent, shades);
-  try { webview.executeJavaScript(code).catch(() => {}); } catch { /* the page is not there */ }
+  const code = knLensCode(accent, knLensShades(page));
+  try { webview.executeJavaScript?.(code).catch(() => {}); } catch { /* the page is not there */ }
 }
 
 /** Over the Lens: what is wrong with its page, and a button that loads it again (made when needed; a webview that is gone stays blank). */
@@ -105,13 +111,13 @@ function knLensSay(host: HTMLElement, webview: KnWebview, text: string): void {
     reload.className = 'ws-btn ws-btn--sm';
     reload.dataset.knAct = 'lens-reload';
     reload.textContent = 'Reload';
-    reload.addEventListener('click', () => { made.remove(); try { webview.reload(); } catch { /* not attached yet */ } });
+    reload.addEventListener('click', () => { made.remove(); try { webview.reload?.(); } catch { /* not attached yet */ } });
     actions.append(reload);
     made.append(own.createElement('p'), actions);
     host.append(made);
     box = made;
   }
-  (box.querySelector('p') as HTMLElement).textContent = text;
+  present(box.querySelector('p'), 'message of the Lens').textContent = text;
 }
 
 /** A Lens page whose process died says so, and the message goes when it loads again. */
@@ -127,7 +133,7 @@ export function knLensHost(): HTMLDivElement {
   const host = document.createElement('div');
   host.className = 'kn-lens-host';
   host.hidden = true;
-  const webview = document.createElement('webview') as KnWebview;
+  const webview: KnWebview = document.createElement('webview');
   webview.setAttribute('partition', KN_LENS_PARTITION);
   webview.className = 'kn-lens-webview';
   host.appendChild(webview);
@@ -138,7 +144,7 @@ export function knLensHost(): HTMLDivElement {
   knLensWatch(host, webview);
   webview.addEventListener('dom-ready', () => {
     knLens.ready = true;
-    try { webview.insertCSS(KN_LENS_CSS).catch(() => {}); } catch { /* the page is not there */ }
+    try { webview.insertCSS?.(KN_LENS_CSS).catch(() => {}); } catch { /* the page is not there */ }
     knLensTheme();
     // The Lens draws its workspaces after its scripts run.
     setTimeout(knLensTheme, 1500);
@@ -190,19 +196,11 @@ async function knLoadLens(project: KnProject, folder: string, d: KnLensData): Pr
 
 const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
 
-interface LensInfo {
-  enabled?: boolean;
-  reachable?: boolean;
-  port?: number | string;
-  project?: string;
-  url: string;
-}
-
 /** The Lens view: the registered component of 'lens' (legacy renderKnowledgeLens). */
 export function KnowledgeLens({ project, folder, state, hostRef, redraw }: KnowledgeViewProps) {
   const d = knLensState(state, folder);
   const slot = useRef<HTMLDivElement | null>(null);
-  const info = d.info as LensInfo | null;
+  const info: KnLensInfo | null = d.info;
   const loading = !d.info && !d.loading && !d.error;
   const live = !loading && !d.error && !!info && !!info.enabled && !!info.reachable;
 
@@ -264,7 +262,7 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
       <div className="kn-lens-bar">
         <span className="ws-help">{info.project ? <>Lens on <span className="kn-mono">{info.project}</span>{`, served by codebase-memory-mcp on port ${info.port}`}</> : 'This folder is not indexed yet: the Lens opens on its own project list.'}</span>
         <span className="kn-spacer" />
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reload" title="Reload the Lens" onClick={() => { try { knLens.webview?.reload(); } catch { /* not attached yet */ } }}><KnIcon name="refresh" size={11} /></button>
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reload" title="Reload the Lens" onClick={() => { try { knLens.webview?.reload?.(); } catch { /* not attached yet */ } }}><KnIcon name="refresh" size={11} /></button>
         <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="browser" title={LENS_WARNING} onClick={() => { void window.api.openExternal(info.url); }}><KnIcon name="globe" size={11} /><span>Open in the browser</span></button>
       </div>
       <div className="kn-lens-slot" data-kn-lens-slot="" ref={slot} />
@@ -276,7 +274,7 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
 export function knOpenLens(project: KnProject, folder: string, workspace?: string): void {
   const s = knState(project);
   const d = knLensState(s, folder);
-  d.workspace = KnowledgeModel.LENS_WORKSPACES.some(w => w.id === workspace) ? (workspace as string) : 'galaxy';
+  d.workspace = KnowledgeModel.LENS_WORKSPACES.find(w => w.id === workspace)?.id ?? 'galaxy';
   d.info = null;
   s.folder = folder;
   s.view = 'lens';

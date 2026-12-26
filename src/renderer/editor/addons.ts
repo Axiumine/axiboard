@@ -9,6 +9,8 @@
 // checks it when the renderer is built). What the add-on's module exports is
 // the add-on: loadAddon keeps the module import() resolved to, by name.
 
+import { present } from '../../common/present';
+
 /** The add-ons, by name: editor/addons/<name>.ts. */
 const ADDONS: Record<string, () => Promise<unknown>> = {
   'lang-csharp': () => import('./addons/lang-csharp'),
@@ -42,9 +44,10 @@ function reasonText(err: unknown): string {
 }
 
 /** The add-on `name`, loaded once for the page. Rejects when it cannot be loaded. */
-function loadAddon<T = unknown>(name: string): Promise<T> {
+function loadAddon<T = unknown>(name: string): Promise<T>;
+function loadAddon(name: string): Promise<unknown> {
   const ready = loadedAddon(name);
-  if (ready) return Promise.resolve(ready as T);
+  if (ready) return Promise.resolve(ready);
   if (typeof document === 'undefined') return Promise.reject(new Error(`No page to load the editor's ${name} into`));
   if (!loading.has(name)) {
     const load = Object.hasOwn(ADDONS, name) ? ADDONS[name] : null;
@@ -60,12 +63,13 @@ function loadAddon<T = unknown>(name: string): Promise<T> {
       },
     ));
   }
-  return loading.get(name) as Promise<T>;
+  return present(loading.get(name), 'add-on being loaded');
 }
 
 /** The add-on if it is already loaded, else null (no loading). */
-function loadedAddon<T = unknown>(name: string): T | null {
-  return (loaded.get(name) as T | undefined) ?? null;
+function loadedAddon<T = unknown>(name: string): T | null;
+function loadedAddon(name: string): unknown {
+  return loaded.get(name) ?? null;
 }
 
 /** For tests: `exports` as the add-on `name`, loaded (a test that imports an add-on's module itself has it). */

@@ -13,6 +13,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 // The name that the CLIs know the server by, and only that. A shorter one may
 // be the user's: Codex adds our settings to a server with the same name, and
@@ -45,7 +46,7 @@ function lookAt(file: string): fs.Stats | null {
   try {
     return fs.lstatSync(file);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if (codeOf(err) === 'ENOENT') return null;
     throw err;
   }
 }
@@ -157,14 +158,14 @@ function removeFiles(dir: string, isOver: (launchId: string) => boolean): void {
     try {
       fs.unlinkSync(path.join(dir, entry.name)); // a link itself, not what it leads to
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') error = err;
+      if (codeOf(err) !== 'ENOENT') error = err;
     }
   }
   if (error) throw error;
 }
 
 /** Remove the files of every launch that is not in `liveIds`, temporary ones too. */
-export function removeSessionMcpFiles(dir: string, liveIds: Iterable<string>): void {
+export function removeSessionMcpFiles(dir: string, liveIds: Iterable<string, unknown, unknown>): void {
   const live = new Set(liveIds);
   removeFiles(dir, (launchId) => !live.has(launchId));
 }
@@ -194,6 +195,7 @@ export function withoutSecrets(text: unknown, tokens: string[] = []): string {
   // The longest first: one could be a part of another.
   const known = [...tokens].sort((a, b) => b.length - a.length);
   return known.reduce((shown, token) => withoutToken(shown, token), withoutToken(text))
-    .replace(/(?<![\w-])[\w-]{43}(?![\w-])/g, '[token]')
+    // With "axb_" before it, it is that of an app outside Axiboard (external/client-store.ts).
+    .replace(/(?<![\w-])(?:axb_)?[\w-]{43}(?![\w-])/g, '[token]')
     .replace(/[0-9a-f]{64}/gi, '[hash]');
 }

@@ -42,11 +42,11 @@ test('every project session menu offers Rename, terminals included', () => {
 
 test('every project session menu can star and unstar it', () => {
   const { context, calls } = load();
-  const star = context.sessionMenuItems(session()).find(i => i.label === 'Star session');
+  const star = context.sessionMenuItems(session()).find(i => i.label === 'Pin session');
   assert.ok(star);
   star.onClick();
   assert.deepEqual(calls.starred, ['s1']);
-  assert.ok(context.sessionMenuItems(session({ starred: 1 })).some(i => i.label === 'Unstar session'));
+  assert.ok(context.sessionMenuItems(session({ starred: 1 })).some(i => i.label === 'Unpin session'));
 });
 
 test('the menu item opens the rename dialog with the current name', async () => {

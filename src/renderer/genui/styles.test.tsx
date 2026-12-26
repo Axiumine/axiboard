@@ -3,6 +3,7 @@
 // OpenUI's stylesheet link: linked once, and the UI never waits for it for long.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nth } from '../../../testing/nth';
+import { instance } from '../../../testing/must';
 
 const LINK = 'genui-openui-styles';
 
@@ -27,7 +28,7 @@ describe('loadOpenUiStyles', () => {
     const first = loadOpenUiStyles();
     expect(loadOpenUiStyles()).toBe(first);
     expect(links()).toHaveLength(1);
-    const link = links()[0] as HTMLLinkElement;
+    const link = instance(links()[0], HTMLLinkElement);
     expect(link.rel).toBe('stylesheet');
     expect(link.href).toBe(new URL('openui.css', document.baseURI).href);
     link.dispatchEvent(new Event('load'));

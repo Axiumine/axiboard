@@ -3,23 +3,26 @@
 // The Session Overview's React pieces: the page header, a group's header and a card's header and footer, the
 // closed cards, the group buttons, the hand tool's icon and the panel's markup. Each button hands its click to the
 // handler it was given, with the button itself where a menu hangs from it.
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { ClosedCard, OlderCard } from './ClosedParts';
 import type { ClosedCardProps } from './ClosedParts';
 import { GroupActions } from './GroupParts';
 import { OverviewPanel } from './OverviewPanel';
 import type { OverviewPanelProps } from './OverviewPanel';
+import { rekeySessionContext, setSessionContext } from '../../state/session-context';
 import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar } from './OverviewParts';
 import type { OverviewCardHeaderProps, OverviewHeaderProps } from './OverviewParts';
 import { PanIcon } from './PanParts';
+import { first } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
 
 const SVG = (name: string): string => `<svg data-name="${name}"></svg>`;
 
 function headerProps(more: Partial<OverviewHeaderProps> = {}): OverviewHeaderProps {
   return {
     count: '3 sessions · 1 running', chips: [], pagerHidden: false, pageLabel: '2 / 3', prevDisabled: false, nextDisabled: false,
-    newHidden: false, titleHidden: false, onPrev: vi.fn(), onNext: vi.fn(), onNew: vi.fn(), ...more,
+    newHidden: false, popOutHidden: false, titleHidden: false, onPrev: vi.fn(), onNext: vi.fn(), onNew: vi.fn(), onPopOut: vi.fn(), ...more,
   };
 }
 
@@ -39,16 +42,20 @@ describe('the page header', () => {
     const clear = vi.fn();
     const props = headerProps({ chips: [{ label: 'Running', onClear: clear }, { label: 'Claude', onClear: vi.fn() }] });
     const { container } = render(<OverviewHeaderBar {...props} />);
-    fireEvent.click(container.querySelector('.ov-pager-prev') as Element);
-    fireEvent.click(container.querySelector('.ov-pager-next') as Element);
-    const button = container.querySelector('.ov-new-btn') as HTMLButtonElement;
+    fireEvent.click(first(container, '.ov-pager-prev'));
+    fireEvent.click(first(container, '.ov-pager-next'));
+    const button = queryOf(container, '.ov-new-btn', HTMLButtonElement);
     fireEvent.click(button);
     expect(props.onPrev).toHaveBeenCalledTimes(1);
     expect(props.onNext).toHaveBeenCalledTimes(1);
     expect(props.onNew).toHaveBeenCalledWith(button);
+    // Right after New session: every session on screen in a window of its own.
+    const popOut = queryOf(container, '.ov-new-btn + .ov-pop-out-all', HTMLButtonElement);
+    fireEvent.click(popOut);
+    expect(props.onPopOut).toHaveBeenCalledTimes(1);
     const chips = container.querySelectorAll('.ov-filter-chip');
     expect(chips).toHaveLength(2);
-    const remove = container.querySelector('.ov-filter-chip-clear') as HTMLElement;
+    const remove = first(container, '.ov-filter-chip-clear');
     expect(remove.getAttribute('aria-label')).toBe('Remove the filter Running');
     fireEvent.click(remove);
     expect(clear).toHaveBeenCalledTimes(1);
@@ -73,8 +80,18 @@ describe('a group header and a card footer', () => {
   });
 
   test('the footer is two empty spans', () => {
-    const { container } = render(<OverviewCardFooter />);
+    const { container } = render(<OverviewCardFooter sessionId={() => 's1'} />);
     expect([...container.children].map(child => child.localName)).toEqual(['span', 'span']);
+  });
+
+  test('the context of its session comes after them, and stays when the session takes a new id', () => {
+    let id = 'S9';
+    const { container } = render(<OverviewCardFooter sessionId={() => id} />);
+    act(() => setSessionContext('S9', { tokens: 2000, window: null }));
+    act(() => { rekeySessionContext('S9', 'S10'); id = 'S10'; });
+    expect(container.lastElementChild?.textContent).toBe('2k ctx');
+    act(() => setSessionContext('S10', null));
+    expect(container.children).toHaveLength(2);
   });
 });
 
@@ -96,7 +113,7 @@ describe('a live card header', () => {
       ['.ov-btn-split', 'onSplit'], ['.ov-btn-max', 'onMaximize'], ['.grid-card-stop-btn', 'onStop'], ['.ov-btn-more', 'onMore'],
     ];
     for (const [selector, handler] of buttons) {
-      const button = container.querySelector(selector) as HTMLButtonElement;
+      const button = queryOf(container, selector, HTMLButtonElement);
       fireEvent.click(button);
       expect(props[handler], selector).toHaveBeenCalledWith(button);
     }
@@ -122,7 +139,7 @@ describe('a live card header', () => {
 
 function closedProps(more: Partial<ClosedCardProps> = {}): ClosedCardProps {
   return {
-    cli: 'Claude', cliHidden: false, preview: 'Done: the tests pass.', count: '12 messages', time: 'Dec 31', earlier: '+2 earlier', earlierHidden: false,
+    sessionId: 's1', cli: 'Claude', cliHidden: false, preview: 'Done: the tests pass.', count: '12 messages', time: 'Dec 31', earlier: '+2 earlier', earlierHidden: false,
     resumeDisabled: false, playIcon: SVG('play'), moreIcon: SVG('more'), onResume: vi.fn(), onMore: vi.fn(), onEarlier: vi.fn(), ...more,
   };
 }
@@ -142,10 +159,10 @@ describe('a closed card', () => {
   test('Resume, ⋯ and "+n earlier" each do their own, with the button for the menus', () => {
     const props = closedProps();
     const { container } = render(<ClosedCard {...props} />);
-    fireEvent.click(container.querySelector('.ov-resume-btn') as Element);
-    const more = container.querySelector('.ov-btn-more') as HTMLButtonElement;
+    fireEvent.click(first(container, '.ov-resume-btn'));
+    const more = queryOf(container, '.ov-btn-more', HTMLButtonElement);
     fireEvent.click(more);
-    const earlier = container.querySelector('.ov-earlier-btn') as HTMLButtonElement;
+    const earlier = queryOf(container, '.ov-earlier-btn', HTMLButtonElement);
     fireEvent.click(earlier);
     expect(props.onResume).toHaveBeenCalledTimes(1);
     expect(props.onMore).toHaveBeenCalledWith(more);
@@ -172,8 +189,8 @@ describe('the group buttons and the hand tool', () => {
     const onMore = vi.fn();
     const header = vi.fn();
     const { container } = render(<div onClick={header}><GroupActions newIcon={SVG('plus')} moreIcon={SVG('dots')} onNew={onNew} onMore={onMore} /></div>);
-    const plus = container.querySelector('.ov-group-new') as HTMLButtonElement;
-    const dots = container.querySelector('.ov-group-more') as HTMLButtonElement;
+    const plus = queryOf(container, '.ov-group-new', HTMLButtonElement);
+    const dots = queryOf(container, '.ov-group-more', HTMLButtonElement);
     fireEvent.click(plus);
     fireEvent.click(dots);
     expect(onNew).toHaveBeenCalledWith(plus);

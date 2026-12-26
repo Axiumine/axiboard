@@ -13,7 +13,7 @@ import type { KnProject, KnResult } from './state';
 
 export type SearchPage = (SearchResults & { kind: 'symbols' }) | (CodeResults & { kind: 'code' });
 
-/** The Search view's data of a folder (state.ts's KnSearchData, with its fields typed). */
+/** The Search view's data of a folder (tab-data.ts's KnSearchData, with its fields typed). */
 export interface SearchView {
   init?: boolean;
   kind: string;
@@ -41,7 +41,8 @@ export interface SymbolState {
 }
 
 export function knSearch(s: ReturnType<typeof knState>, folder: string): SearchView {
-  return knSearchState(s, folder) as unknown as SearchView;
+  knSearchState(s, folder); // its first values
+  return knViewData<SearchView>(s, 'search', folder);
 }
 
 type Json = Record<string, unknown>;
@@ -200,6 +201,7 @@ export async function knExpandNode(project: KnProject, folder: string, d: TraceV
   if (r?.error || KnowledgeModel.ambiguity(r)) return false;
   const sides = KnowledgeModel.traceSides(r);
   const next: KnowledgeSymbol[] = (node.side === 'callers' ? sides.callers : sides.callees).filter(n => (n.hop || 1) === 1);
-  d.tree = KnowledgeModel.expandTrace(d.tree as TraceTree, node.id, next);
+  // The tree can go while CBM answers (another symbol opened in Trace): there is nothing to open then.
+  d.tree = d.tree && KnowledgeModel.expandTrace(d.tree, node.id, next);
   return true;
 }

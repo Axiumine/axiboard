@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryState } from '../../../common/factory/types';
 import { installApi, restoreApi, stateOf } from './panels.scenarios';
 import { RunBar } from './RunBar';
+import { callsOf } from '../../../../testing/must';
 
 afterEach(() => {
   // Escape closes every dialog a test left open (each one listens on the document).
@@ -29,7 +30,7 @@ describe('the buttons', () => {
     const { onPick } = setup();
     fireEvent.click(screen.getByText('Run the queue'));
     fireEvent.click(screen.getByText('Run one item...'));
-    expect(onPick.mock.calls).toEqual([['queue'], ['one']]);
+    expect(callsOf(onPick)).toEqual([['queue'], ['one']]);
   });
 
   test('Pause pauses, and a paused factory says Resume', async () => {
@@ -187,26 +188,26 @@ describe('the autonomy', () => {
   });
 
   test('on Windows and Linux a level that starts work by itself says it works only while Axiboard is open', () => {
-    const api = setup(stateOf({}, { level: 'pr', autopilot: true, autopilotConsentAt: '2026-12-18T08:00:00.000Z' })).api as unknown as { platform?: string };
+    const api = setup(stateOf({}, { level: 'pr', autopilot: true, autopilotConsentAt: '2026-12-18T08:00:00.000Z' })).api;
     for (const platform of ['win32', 'linux']) {
-      api.platform = platform;
+      Object.assign(api, { platform });
       cleanup();
       render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: true })} onPick={vi.fn()} />);
       expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();
     }
-    api.platform = 'darwin';
+    Object.assign(api, { platform: 'darwin' });
     cleanup();
     render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: true })} onPick={vi.fn()} />);
     expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
-    api.platform = 'linux';
+    Object.assign(api, { platform: 'linux' });
     cleanup();
     render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'pr', autopilot: false })} onPick={vi.fn()} />);
     expect(screen.queryByText('Works only while Axiboard is open.')).toBeNull();
   });
 
   test('on Windows a level that merges says it too', () => {
-    const api = setup(stateOf({}, { level: 'merge', autopilot: true })).api as unknown as { platform?: string };
-    api.platform = 'win32';
+    const api = setup(stateOf({}, { level: 'merge', autopilot: true })).api;
+    Object.assign(api, { platform: 'win32' });
     cleanup();
     render(<RunBar projectId="p1" projectName="Demo" state={stateOf({}, { level: 'merge', autopilot: true })} onPick={vi.fn()} />);
     expect(screen.getByText('Works only while Axiboard is open.')).toBeInTheDocument();

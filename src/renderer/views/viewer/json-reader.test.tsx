@@ -15,7 +15,7 @@ vi.mock('jsonc-parser', async (importOriginal) => {
   return {
     ...real,
     parseTree: (text: string, errors: ParseError[], options: ParseOptions) => {
-      if (forced.error) { errors.push(forced.error as ParseError); return undefined; }
+      if (forced.error) { errors.push(unchecked<ParseError>(forced.error)); return undefined; }
       if (forced.tree) return forced.tree;
       return forced.noTree ? undefined : real.parseTree(text, errors, options);
     },
@@ -28,6 +28,7 @@ import type { JsonReaderNode, JsonReaderState } from './json-reader';
 import { nth } from '../../../../testing/test-dom';
 import { createPreviewFind } from '../../editor/find';
 import { areaOf, count, type } from '../../../../testing/editor/find-kit';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   cleanup();
@@ -230,7 +231,7 @@ describe('a container with many children', () => {
     renderTree(container, parsed(JSON.stringify(Array.from({ length: 501 }, (_, i) => i))), state);
     expect(leaves(container)).toBe(500);
     expect(more(container)?.textContent).toBe('Show 1 more (1 left)');
-    fireEvent.click(more(container) as HTMLButtonElement);
+    fireEvent.click(unchecked<HTMLButtonElement>(more(container)));
     expect(leaves(container)).toBe(501);
     expect(more(container)).toBeNull();
   });
@@ -239,7 +240,7 @@ describe('a container with many children', () => {
     const container = document.createElement('div');
     renderTree(container, parsed(JSON.stringify(Array.from({ length: 1100 }, (_, i) => i))), { open: null });
     expect(more(container)?.textContent).toBe('Show 500 more (600 left)');
-    fireEvent.click(more(container) as HTMLButtonElement);
+    fireEvent.click(unchecked<HTMLButtonElement>(more(container)));
     expect([leaves(container), more(container)?.textContent]).toEqual([1000, 'Show 100 more (100 left)']);
   });
 
@@ -248,7 +249,7 @@ describe('a container with many children', () => {
     const state: JsonReaderState = { open: null };
     const text = JSON.stringify(Array.from({ length: 510 }, (_, i) => i));
     renderTree(container, parsed(text), state);
-    fireEvent.click(more(container) as HTMLButtonElement);
+    fireEvent.click(unchecked<HTMLButtonElement>(more(container)));
     renderTree(container, parsed(text), state);
     expect([leaves(container), more(container)]).toEqual([510, null]);
     const small = document.createElement('div');
@@ -261,14 +262,14 @@ describe('a container with many children', () => {
     const container = document.createElement('div');
     host.append(container);
     document.body.append(host);
-    container.scrollBy = vi.fn() as never;
+    container.scrollBy = unchecked<never>(vi.fn());
     renderTree(container, parsed(JSON.stringify(Array.from({ length: 501 }, (_, i) => `item-${i}`))), { open: null });
     const preview = createPreviewFind(host, container);
     preview.open({ seed: false, reveal: false });
     // The last item is not drawn: find cannot reach it, and does not pretend to have looked.
     type(areaOf(host, '.cm-find-input'), 'item-500');
     expect(count(host)).toBe('No results in the items shown');
-    fireEvent.click(more(container) as HTMLButtonElement);
+    fireEvent.click(unchecked<HTMLButtonElement>(more(container)));
     preview.refresh();
     expect(count(host)).toBe('1 found');
     host.remove();
@@ -281,7 +282,7 @@ describe('a container with many children', () => {
     expect(leaves(container)).toBe(500);
     const dups = (): number => container.querySelectorAll('.json-reader-dup').length;
     expect(dups()).toBe(1);
-    fireEvent.click(more(container) as HTMLButtonElement);
+    fireEvent.click(unchecked<HTMLButtonElement>(more(container)));
     expect([leaves(container), dups(), more(container)]).toEqual([522, 2, null]);
   });
 });

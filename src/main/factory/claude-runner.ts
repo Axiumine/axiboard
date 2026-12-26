@@ -13,6 +13,7 @@ import { claudeFailure } from './claude-errors';
 import type { ClaudeFailure } from './claude-errors';
 import { createLineSplitter, createLogFilter, isDict, num, stderrTail } from './stage-stream';
 import type { Dict } from './stage-stream';
+import { isList } from '../../common/unknown-values';
 
 interface ClaudeRunnerDeps {
   run: (spec: ShellRun) => Promise<ShellResult>;
@@ -67,9 +68,10 @@ function createResultReader(): { push: (chunk: string) => void; result: () => Di
   };
 }
 
+
 /** The refused tool calls of a result, as "Tool: command" or just the tool. */
 function denialsOf(result: Dict): string[] {
-  const list = Array.isArray(result.permission_denials) ? result.permission_denials as unknown[] : [];
+  const list = isList(result.permission_denials) ? result.permission_denials : [];
   return list.filter(isDict).map((denial) => {
     const tool = typeof denial.tool_name === 'string' ? denial.tool_name : 'unknown tool';
     const command = isDict(denial.tool_input) ? denial.tool_input.command : undefined;
@@ -154,6 +156,7 @@ async function runClaudeStage(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps): Pr
   const shell = await deps.run(shellRun(spec, deps, (chunk) => {
     live.push(chunk);
     log(chunk);
+    spec.onOutput?.(chunk);
   }));
   const fromStream = createResultReader();
   fromStream.push(shell.stdout);

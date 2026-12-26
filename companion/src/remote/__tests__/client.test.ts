@@ -3,7 +3,7 @@
 import { expect, jest, test } from '@jest/globals';
 import nacl from 'tweetnacl';
 
-import { connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, type ConnectionStatus, type DesktopLink } from '../client';
+import { ConnectionError, connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, TimeoutError, type ConnectionStatus, type DesktopLink } from '../client';
 import { FakeDesktop } from '../testing/fake-desktop';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
@@ -107,6 +107,8 @@ test('a slow reply times out', async () => {
     const quick = client.request('get-usage');
     jest.advanceTimersByTime(1);
     await expect(quick).rejects.toThrow('get-usage took too long');
+    // Told apart from a connection that is gone: the computer may still be at it.
+    await expect(quick).rejects.toBeInstanceOf(TimeoutError);
     // A call known to be slow (a push) can wait longer.
     const slow = client.request('get-usage', [], { timeoutMs: 50 });
     await jest.advanceTimersByTimeAsync(20);
@@ -148,6 +150,48 @@ test('a dropped connection comes back on its own, through the address that worke
   expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000, error: 'Mobile app access was turned off on the computer' });
   await until(() => client.status.state === 'online');
   expect(desktop.connections).toEqual(['192.168.1.20']);
+  client.stop();
+});
+
+test('a connection that keeps dropping soon after it opens waits longer each time; one that held waits as little as ever', async () => {
+  const desktop = new FakeDesktop();
+  const device = await pairedPhone(desktop);
+  const clock = { now: 1_000_000 };
+  const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS, now: () => clock.now });
+  await client.start();
+  // The computer ends the connection a few seconds after it opens (it was too far behind), again and again.
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000 });
+  await until(() => client.status.state === 'online');
+  clock.now += 4_000;
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 2000 });
+  await until(() => client.status.state === 'online');
+  // This time the connection held: a drop now is an outage like any other.
+  clock.now += 30_000;
+  desktop.closeAll(1006);
+  await until(() => client.status.state === 'offline');
+  expect(client.status).toMatchObject({ state: 'offline', retryInMs: 1000 });
+  client.stop();
+});
+
+const ends: [string, (desktop: FakeDesktop, client: RemoteClient) => void][] = [
+  ['dropped', (desktop) => desktop.closeAll(1006)], ['closed on this side', (_desktop, client) => client.stop()],
+];
+test.each(ends)('what was asked of a connection that is %s ends as lost, not as late', async (_name, end) => {
+  const desktop = new FakeDesktop();
+  const device = await pairedPhone(desktop);
+  const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS });
+  await client.start();
+  desktop.receive = () => {}; // the computer does not answer
+  const lost = client.request('get-usage').catch((error: unknown) => error);
+  end(desktop, client);
+  const error = await lost;
+  expect(String(error)).toContain('The connection was lost');
+  expect(error).toBeInstanceOf(ConnectionError);
+  expect(error).not.toBeInstanceOf(TimeoutError);
   client.stop();
 });
 

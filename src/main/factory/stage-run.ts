@@ -7,19 +7,22 @@
 import path from 'path';
 import type { FactoryJob, FactorySettings, FolderSettings, ProviderStage, ReviewerRole, StageProvider } from '../../common/factory/types';
 import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
+import { rulesOf } from '../../../shared/src/factory-rules';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { GRAPH_TOKEN_ENV } from './claude-args';
-import type { StageRunInfo } from './engine-types';
+import type { Shots, StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 import type { FactoryGraph, JobGraph } from './graph';
 import type { GraphServer } from './graph-server';
 import type { createGitOps } from './git-ops';
 import type { JobFiles } from './job-files';
 import type { intakePrompt } from './prompts';
-import { schemaProblem } from './stage-validate';
+import { fits, schemaProblem } from './stage-validate';
+import type { AnswerSchema } from './stage-validate';
+import { fieldsOf } from '../../common/unknown-values';
 
 type PromptContext = Parameters<typeof intakePrompt>[0];
 
@@ -39,6 +42,8 @@ interface StageDeps {
   openItems(projectId: string, jobId: string): { key: string; title: string }[];
   /** The code graph of the job's runs (graph.ts); without it no run starts an MCP server. */
   graph?: Pick<FactoryGraph, 'forJob'>;
+  /** The settings of the sandbox of a builder on Claude Code, for its worktree (claude-sandbox.ts); throws where there is none. */
+  sandboxOf?: (worktree: string) => Promise<string>;
   /** The server that confines a run to that graph (graph-server.ts): a run gets a token of its own, dead when it ends. */
   graphServer?: Pick<GraphServer, 'lease'>;
 }
@@ -48,10 +53,14 @@ interface RunHook {
   onKill?: (kill: () => void) => void;
   /** A provider that names its conversation once it starts (Codex) says it here, as soon as it does. */
   onSession?: (id: string) => void;
+  /** The provider that runs the stage in place of the settings' one, whose quota is used up. */
+  instead?: StageProvider;
+  /** What the caps of the job and of the day leave: the run may not spend more. */
+  budgetUsd?: number;
 }
 
 /** One headless run: what it is, where it runs and what it is told. */
-interface StagePlan {
+interface StagePlan<T = unknown> {
   /** For the messages and the log file: intake, build, review-code... */
   name: string;
   /** The live log, relative to the job folder. */
@@ -63,11 +72,13 @@ interface StagePlan {
   provider: StageProvider;
   model: string;
   effort: string;
-  schema: Record<string, unknown>;
+  schema: AnswerSchema<T>;
   budgetUsd: number;
   timeoutMs: number;
   /** A builder: a new conversation, or the one to resume. */
   session?: { sessionId: string } | { resume: string };
+  /** A builder on Claude Code that runs in its sandbox. */
+  sandbox?: string;
 }
 
 interface StageRun<T> {
@@ -78,9 +89,12 @@ interface StageRun<T> {
   run: StageRunInfo;
 }
 
-/** How long to wait before a run that hit a rate limit, or a passing fault of the provider, is tried again. */
-const RETRY_WAIT_MS: Partial<Record<AgentErrorKind, number>> = { rate: 60_000, transient: 20_000 };
+/** How long to wait before each new try of a run that hit a rate limit, or a passing fault of the provider. */
+const RETRY_WAITS_MS: Partial<Record<AgentErrorKind, readonly number[]>> = { rate: [60_000, 180_000], transient: [20_000, 60_000] };
+/** An answer that does not fit its schema is asked for once more, at once: the same run would not mend by waiting. */
+const INVALID_WAITS_MS: readonly number[] = [0];
 
+const MINUTE_MS = 60 * 1000;
 const JUDGE_TIMEOUT_MS = 20 * 60 * 1000;
 const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 
@@ -105,7 +119,7 @@ function failedRunOf(error: unknown): FailedRun {
 
 /** The costUsd of an error a stage threw, 0 when it did not say. */
 function costOf(error: unknown): number {
-  const cost = (error as { costUsd?: unknown } | null)?.costUsd;
+  const cost = fieldsOf(error).costUsd;
   return typeof cost === 'number' ? cost : 0;
 }
 
@@ -128,10 +142,21 @@ function numbered(names: string[], pattern: RegExp): string[] {
 /** What the prompts are told besides the job. */
 interface ContextExtras {
   feedback?: string[];
+  conflict?: string[];
+  /** In how many rounds in a row the same failure came back. */
+  repeated?: number;
+  /** What stopped the build of the spec that is written again. */
+  rework?: string[];
+  assumed?: string[];
+  precedents?: string[];
   answers?: string[];
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
   diffCut?: boolean;
+  alone?: boolean;
+  /** Every changed file of a cut diff (the reviewers are told). */
+  cutFiles?: string[];
+  shots?: Shots;
   /** Who runs the stage: only Claude Code is given the code graph, a run on another provider is told to use its own file tools. */
   provider?: StageProvider;
   /** The stage is the builder: the only one that keeps the code graph when the job's item is an issue. */
@@ -149,9 +174,9 @@ function graphWithheld(job: FactoryJob, mode: AgentStageSpec['mode']): boolean {
   return mode === 'judge' && job.item.source === 'issue';
 }
 
-/** Who runs a stage of a job, by the settings (Claude Code when the project did not agree to another provider). */
-function providerOf(deps: StageDeps, job: FactoryJob, stage: ProviderStage): StageProvider {
-  return stageProvider(deps.settings(job.projectId), stage, '').provider;
+/** Who runs a stage of a job: the one named in its place, else the settings' (Claude Code when the project did not agree to another provider). */
+function providerOf(deps: StageDeps, job: FactoryJob, stage: ProviderStage, hook: RunHook = {}): StageProvider {
+  return runnerOf(deps.settings(job.projectId), stage, '', hook.instead).provider;
 }
 
 /** The code graph the runs of a job read; null when there is none, or when the runner was given no way to look. */
@@ -165,9 +190,21 @@ async function graphOf(deps: StageDeps, job: FactoryJob): Promise<JobGraph | nul
  */
 async function graphKey(deps: StageDeps, job: FactoryJob, extras: Pick<ContextExtras, 'provider' | 'builder'>): Promise<{ graph?: JobGraph | null; graphWithheld?: true; provider?: Exclude<StageProvider, 'claude'> }> {
   const { provider } = extras;
-  if (provider !== undefined && !capabilitiesOf(provider).graph) return { provider: provider as Exclude<StageProvider, 'claude'> };
+  if (provider !== undefined && provider !== 'claude' && !capabilitiesOf(provider).graph) return { provider };
   if (graphWithheld(job, extras.builder === true ? 'builder' : 'judge')) return { graph: null, graphWithheld: true };
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
+}
+
+/** What the approver is told of its job, a cut diff and that nobody reads after it, and the files of a cut diff a reviewer is told. */
+function judgedOf({ diffCut, alone, cutFiles }: ContextExtras): Pick<PromptContext, 'diffCut' | 'alone' | 'cutFiles'> {
+  return { ...(diffCut === true ? { diffCut } : {}), ...(alone === true ? { alone } : {}), ...(cutFiles === undefined ? {} : { cutFiles }) };
+}
+
+/** What the extras tell the prompts as it is: nothing that was not given, and no list of files that is empty. */
+function toldOf({ feedback = [], rework = [], answers = [], assumed = [], precedents = [], conflict, repeated, role, shots }: ContextExtras): Partial<PromptContext> {
+  const files = Object.entries({ feedback, rework, answers, assumed, precedents }).filter(([, names]) => names.length > 0);
+  const facts = Object.entries({ conflict, repeated, role, shots }).filter(([, fact]) => fact !== undefined);
+  return Object.fromEntries([...files, ...facts]);
 }
 
 /** The context of the prompts for a job: no key with an undefined value. */
@@ -184,15 +221,13 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
     checkCommand: effectiveCheck(folder.checkCommand, job.folder).command,
     commitStyle: folder.commitStyle,
     openItems: deps.openItems(job.projectId, job.id),
-    ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),
-    ...(extras.answers?.length ? { answers: extras.answers } : {}),
-    ...(extras.role === undefined ? {} : { role: extras.role }),
-    ...(extras.diffCut === true ? { diffCut: true } : {}),
+    ...toldOf(extras),
+    ...judgedOf(extras),
   };
 }
 
 /** The structured answer of a finished run, or the reason it cannot be used. */
-function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unknown> {
+function answerOf<T>(plan: StagePlan<T>, result: AgentStageResult): T {
   const failed: FailedRun = {
     provider: result.provider,
     ...(result.errorKind === undefined ? {} : { errorKind: result.errorKind }),
@@ -201,21 +236,44 @@ function answerOf(plan: StagePlan, result: AgentStageResult): Record<string, unk
   if (!result.ok || result.structured === null) {
     throw stageError(`The ${plan.name} stage failed: ${result.error ?? 'it gave no structured answer'}`, result.costUsd, failed);
   }
-  const problem = schemaProblem(result.structured, plan.schema);
-  if (problem !== null) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${problem}.`, result.costUsd, failed);
-  return result.structured;
+  const output: unknown = result.structured;
+  if (!fits(output, plan.schema)) throw stageError(`The ${plan.name} stage gave an answer that is not valid: ${schemaProblem(output, plan.schema)}.`, result.costUsd, failed);
+  return output;
 }
 
-/** A run, and one more after a wait when it failed for a rate limit or a passing fault of the provider; both runs are paid for. */
-async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: string): Promise<AgentStageResult> {
-  const first = await deps.runAgent(spec);
-  const wait = first.ok || first.errorKind === undefined ? undefined : RETRY_WAIT_MS[first.errorKind];
-  if (wait === undefined) return first;
-  await (deps.sleep ?? ((ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); })))(wait);
-  // The consent may have been taken back during the wait: the code does not go to a provider that has none now.
-  if (spec.provider !== 'claude' && deps.settings(projectId).providerConsents?.[spec.provider] === undefined) return first;
-  const second = await deps.runAgent(spec);
-  return { ...second, costUsd: first.costUsd + second.costUsd };
+/** The waits before the new tries a result calls for: none for a good one, or for a failure that would come again. */
+function waitsFor(result: AgentStageResult, schema: AnswerSchema<unknown>): readonly number[] {
+  if (!result.ok) return result.errorKind === undefined ? [] : RETRY_WAITS_MS[result.errorKind] ?? [];
+  return result.structured !== null && !fits(result.structured, schema) ? INVALID_WAITS_MS : [];
+}
+
+/** The spec of a new try: a builder whose first run started a conversation goes on with it (its id is taken). */
+function specAgain(spec: AgentStageSpec, { sessionId }: AgentStageResult): AgentStageSpec {
+  if (spec.mode !== 'builder' || sessionId === null) return spec;
+  const again = { ...spec, resume: sessionId };
+  delete again.sessionId;
+  return again;
+}
+
+const timer = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * A run, and up to two more, after a wait that grows, when it failed for a rate limit or a passing fault of the provider, or one
+ * more when its answer is not valid; every run is paid for.
+ */
+async function runOrRetry(deps: StageDeps, first: AgentStageSpec, job: { projectId: string; schema: AnswerSchema<unknown>; stopped: () => boolean }): Promise<AgentStageResult> {
+  let spec = first;
+  let result = await deps.runAgent(spec);
+  let costUsd = result.costUsd;
+  for (let tried = 0, wait = waitsFor(result, job.schema).at(0); wait !== undefined; tried += 1, wait = waitsFor(result, job.schema).at(tried)) {
+    if (wait > 0) await (deps.sleep ?? timer)(wait);
+    // A person stopped the job during the wait, or took the consent back: the code does not go to a provider that has none now.
+    if (job.stopped() || (spec.provider !== 'claude' && deps.settings(job.projectId).providerConsents?.[spec.provider] === undefined)) break;
+    spec = specAgain(spec, result);
+    result = await deps.runAgent(spec);
+    costUsd += result.costUsd;
+  }
+  return { ...result, costUsd };
 }
 
 /** What the run record says of a run whose cost the provider does not report: that it is not measured, and the tokens when it read them. */
@@ -245,22 +303,24 @@ async function grantGraph(deps: StageDeps, job: FactoryJob, plan: StagePlan, env
 }
 
 /** Runs one stage and checks its answer against the schema it was given. */
-async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, hook: RunHook = {}): Promise<StageRun<T>> {
+async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>, hook: RunHook = {}): Promise<StageRun<T>> {
   const { launch, env } = await deps.launchFor(job.projectId, plan.cwd);
   const jobDir = deps.jobDir(job.projectId, job.id);
   const grant = await grantGraph(deps, job, plan, env);
   const { onKill } = hook;
+  let stopped = false;
   try {
     const spec: AgentStageSpec = {
       mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
-      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
-      ...plan.session, env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
+      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: Math.min(plan.budgetUsd, hook.budgetUsd ?? Infinity), addDirs: [jobDir],
+      stallMs: rulesOf(deps.settings(job.projectId)).stallMinutes * MINUTE_MS,
+      ...plan.session, ...(plan.sandbox === undefined ? {} : { sandbox: plan.sandbox }), env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
       // A run that is stopped loses its token at once, before its process is gone.
-      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { grant.revoke(); kill(); }) }),
+      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { stopped = true; grant.revoke(); kill(); }) }),
       ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
     };
-    const result = await runOrRetry(deps, spec, job.projectId);
-    const output = answerOf(plan, result) as T;
+    const result = await runOrRetry(deps, spec, { projectId: job.projectId, schema: plan.schema, stopped: () => stopped });
+    const output = answerOf(plan, result);
     const model = plan.model === '' ? 'default' : plan.model;
     const run: StageRunInfo = {
       stage: plan.name, provider: plan.provider, model, costUsd: result.costUsd, ...(result.costEstimated === true ? { costEstimated: true } : {}),
@@ -272,5 +332,5 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan, ho
   }
 }
 
-export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, worktreeOf };
+export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, folderSettings, numbered, promptContext, providerOf, runStage, worktreeOf };
 export type { FailedRun, RunHook, StageDeps, StagePlan, StageRun };

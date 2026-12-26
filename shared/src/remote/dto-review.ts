@@ -211,6 +211,13 @@ export type PullRequestCommit = { oid: string; short: string; headline: string; 
 export type CommitsAnswer = PullRequestAnswer & { commits?: PullRequestCommit[]; totalCount?: number; truncated?: boolean };
 export type CommitFilesAnswer = PullRequestAnswer & { sha?: string; files?: PullRequestFile[]; truncated?: boolean };
 
+/**
+ * get-pull-request-file-diff: the diff of a file GitHub gave no patch for, when
+ * its text can be compared (`patch` empty: the text did not change). From a
+ * newer desktop only.
+ */
+export type FileDiffAnswer = PullRequestAnswer & { patch?: string; binary?: boolean; tooLarge?: boolean };
+
 export type CheckBucket = 'pass' | 'fail' | 'pending' | 'skipped' | 'cancelled';
 export type PullRequestCheck = {
   kind: 'run' | 'status';
@@ -241,6 +248,7 @@ export type EditAnswer = PullRequestAnswer & { kind?: string; message?: string }
 
 /** One change to a pull request: the kinds pull-request-edits.js on the desktop takes. */
 export type EditParams =
+  | { kind: 'create'; base: string; head: string; title: string; body: string; draft: boolean }
   | { kind: 'title'; pullRequestId: string; title: string }
   | { kind: 'body'; pullRequestId: string; body: string }
   | { kind: 'base'; pullRequestId: string; base: string }
@@ -308,6 +316,8 @@ export type KnowledgeStatus = {
     updateAvailable: boolean;
     canDownload: boolean;
     download: { step: string; error: string | null } | null;
+    installDir: string;
+    releasePage?: string;
   };
   client: { running: boolean; error: string | null; halted: boolean };
   // How each agent gets the graph: 'global', 'session' or null. A desktop without OpenCode's graph sends no `opencode`.
@@ -326,6 +336,18 @@ export interface KnowledgeBinary {
   pinned: string;
   installDir: string;
   canDownload: boolean;
+  releasePage?: string;
+  /** The download under way, or why the last one failed. */
+  download?: { step: string; error: string | null } | null;
+}
+
+/** A codebase-memory-mcp the computer found (list-knowledge-programs). */
+export interface KnowledgeProgram {
+  path: string;
+  version: string;
+  source: string;
+  ok: boolean;
+  inUse: boolean;
 }
 
 /** How a config key is edited, as the computer lists it (knowledge.js, CONFIG_KEYS). */
@@ -390,6 +412,8 @@ export interface GlobalSettingsValues {
   agentSessionsMaxDepth: number;
   agentSessionsMaxRunning: number;
   /** Absent from a computer without it. */
+  agentSessionsQuotaPercent?: number;
+  /** Absent from a computer without it. */
   agentSessionsRead?: 'squad' | 'project' | 'all';
   agentSessionsGuard: boolean;
   /** The guard's rules, one regular expression per line; '' for the built-in list. */
@@ -400,10 +424,37 @@ export interface GlobalSettingsValues {
   /** The notification center's, absent from a computer without one. */
   notifyAttention?: boolean;
   notifyFinished?: boolean;
+  /** Absent from a computer without it. */
+  notifyQuietMinutes?: number;
   notifyAgents?: boolean;
+  agentTextComputer?: boolean;
+  agentTextPhone?: boolean;
   notificationsNumber?: boolean;
   notificationsArchiveDays?: number;
   notificationsDeleteDays?: number;
+  /** Each absent from a computer without it. */
+  showContextUsage?: boolean;
+  /** Absent from a computer without it. */
+  quietSessions?: boolean;
+  /** Absent from a computer without it. */
+  sessionPullRequests?: boolean;
+  sessionLater?: boolean;
+  /** Absent from a computer without it. */
+  skillUsage?: boolean;
+  scheduleConditions?: boolean;
+  /** Absent from a computer without it. */
+  scheduleTemplates?: boolean;
+  offerOtherCli?: boolean;
+  /** Absent from a computer without it. */
+  chatAttachments?: boolean;
+  commandSuggestions?: boolean;
+  promptNavigation?: boolean;
+  questionCards?: boolean;
+  chatSyntaxHighlighting?: boolean;
+  /** Absent from a computer without it. */
+  overlappingPulls?: boolean;
+  warnAgentSetup?: boolean;
+  showOpenQuestions?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

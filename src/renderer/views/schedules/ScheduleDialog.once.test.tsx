@@ -4,38 +4,43 @@
 // next run, and how it starts for a new task and for one that ran.
 import { cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const stubs = vi.hoisted(() => ({ refreshSchedules: vi.fn(), deleteScheduleFlow: vi.fn() }));
 vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refreshSchedules: stubs.refreshSchedules, deleteScheduleFlow: stubs.deleteScheduleFlow }));
 
 import { showScheduleDialog } from './ScheduleDialog';
+import { instance, must } from '../../../../testing/must';
 
-type Fn = ReturnType<typeof vi.fn>;
+type Fn = Mock<(...args: unknown[]) => unknown>;
 type DialogApi = Record<'getHarnesses' | 'getScheduleContext' | 'getEffectiveSettings' | 'createSchedule' | 'updateSchedule', Fn>;
-const w = window as unknown as { api?: DialogApi };
+/** The window.api of the test's page. */
+let page: DialogApi;
 
 beforeEach(() => {
   stubs.refreshSchedules.mockReset();
-  w.api = {
+  page = {
     getHarnesses: vi.fn().mockResolvedValue([{ id: 'claude', label: 'Claude', enabled: true }]),
     getScheduleContext: vi.fn().mockResolvedValue({ target: { projectPath: '/work/demo' }, runtime: 'claude' }),
     getEffectiveSettings: vi.fn().mockResolvedValue({}),
     createSchedule: vi.fn().mockResolvedValue({}),
     updateSchedule: vi.fn().mockResolvedValue({}),
   };
+  Object.assign(window, { api: page });
 });
 
 afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
 
-const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const inp = (id: string): HTMLInputElement => el(id) as HTMLInputElement;
-const preset = (every: string): HTMLElement => document.querySelector(`[data-every="${every}"]`) as HTMLElement;
-const ready = async (): Promise<void> => { await vi.waitFor(() => expect((el('sd-config-mode') as HTMLSelectElement).disabled).toBe(false)); };
+const el = (id: string): HTMLElement => must(document.getElementById(id));
+const inp = (id: string): HTMLInputElement => instance(el(id), HTMLInputElement);
+const preset = (every: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-every="${every}"]`));
+const ready = async (): Promise<void> => { await vi.waitFor(() => expect(instance(el('sd-config-mode'), HTMLSelectElement).disabled).toBe(false)); };
 
 const DAY = 24 * 60 * 60 * 1000;
 /** A local date-time field value ("2026-12-24T09:30") for an instant. */
@@ -48,7 +53,7 @@ const field = (ms: number): string => {
 test('Once is offered last, shows the date field and nothing else of the time row, and asks to catch up', async () => {
   showScheduleDialog({ cwd: '/work/demo' });
   await ready();
-  const every = [...document.querySelectorAll('#sd-presets .sd-preset')].map(b => (b as HTMLElement).dataset.every);
+  const every = [...document.querySelectorAll('#sd-presets .sd-preset')].map(b => instance(b, HTMLElement).dataset.every);
   expect(every.at(-1)).toBe('once');
   expect(el('sd-runat-wrap').hidden).toBe(true);
   expect(inp('sd-catchup').checked).toBe(false);
@@ -64,6 +69,16 @@ test('Once is offered last, shows the date field and nothing else of the time ro
   expect(el('sd-when-desc').textContent).toMatch(/^once on /);
 });
 
+test('a draft fills in a new schedule, which the user can still change', async () => {
+  showScheduleDialog({ projectId: 'p1', draft: { name: 'Review of the harness', prompt: '/review-sessions', every: 'week' } });
+  await ready();
+  expect(inp('sd-name').value).toBe('Review of the harness');
+  expect(instance(el('sd-prompt'), HTMLTextAreaElement).value).toBe('/review-sessions');
+  expect(preset('week').className).toContain('selected');
+  fireEvent.click(preset('day'));
+  expect(preset('week').className).not.toContain('selected');
+});
+
 test('a new one-shot is saved with the instant of the date in the field, and no other timing field', async () => {
   showScheduleDialog({ cwd: '/work/demo' });
   await ready();
@@ -72,9 +87,9 @@ test('a new one-shot is saved with the instant of the date in the field, and no 
   fireEvent.change(el('sd-prompt'), { target: { value: 'Write it.' } });
   fireEvent.click(preset('once'));
   fireEvent.input(inp('sd-runat'), { target: { value: field(at) } });
-  fireEvent.click(document.querySelector('.new-session-start-btn') as HTMLElement);
-  await vi.waitFor(() => expect(w.api?.createSchedule).toHaveBeenCalled());
-  const spec = w.api?.createSchedule.mock.calls[0]?.[0] as Record<string, unknown>;
+  fireEvent.click(must(document.querySelector<HTMLElement>('.new-session-start-btn')));
+  await vi.waitFor(() => expect(page.createSchedule).toHaveBeenCalled());
+  const spec = fieldsOf(page.createSchedule.mock.calls[0]?.[0]);
   expect(spec).toMatchObject({ name: 'Digest', every: 'once', atHour: null, atMinute: null, weekday: null, cron: null, catchUp: true, cwd: '/work/demo' });
   expect(spec.runAt).toBe(new Date(Math.floor(at / 60000) * 60000).toISOString());
 });
@@ -85,9 +100,9 @@ test('a field with no date saves no date, for main to refuse', async () => {
   fireEvent.click(preset('once'));
   fireEvent.input(inp('sd-runat'), { target: { value: '' } });
   fireEvent.change(inp('sd-name'), { target: { value: 'Digest' } });
-  fireEvent.click(document.querySelector('.new-session-start-btn') as HTMLElement);
-  await vi.waitFor(() => expect(w.api?.createSchedule).toHaveBeenCalled());
-  expect((w.api?.createSchedule.mock.calls[0]?.[0] as Record<string, unknown>).runAt).toBeNull();
+  fireEvent.click(must(document.querySelector<HTMLElement>('.new-session-start-btn')));
+  await vi.waitFor(() => expect(page.createSchedule).toHaveBeenCalled());
+  expect(fieldsOf(page.createSchedule.mock.calls[0]?.[0]).runAt).toBeNull();
 });
 
 test('a one-shot that is waiting opens on its date and says when it runs; one that ran says done, one that went by says missed', async () => {
@@ -121,8 +136,8 @@ test('an edited one-shot keeps its catch-up choice and is saved with its date', 
   fireEvent.click(preset('day'));
   fireEvent.click(preset('once'));
   expect(inp('sd-catchup').checked).toBe(false);
-  fireEvent.click(document.querySelector('.new-session-start-btn') as HTMLElement);
-  await vi.waitFor(() => expect(w.api?.updateSchedule).toHaveBeenCalled());
-  expect(w.api?.updateSchedule.mock.calls[0]?.[0]).toBe('s1');
-  expect(w.api?.updateSchedule.mock.calls[0]?.[1]).toMatchObject({ every: 'once', runAt: new Date(Math.floor(at / 60000) * 60000).toISOString(), catchUp: false });
+  fireEvent.click(must(document.querySelector<HTMLElement>('.new-session-start-btn')));
+  await vi.waitFor(() => expect(page.updateSchedule).toHaveBeenCalled());
+  expect(page.updateSchedule.mock.calls[0]?.[0]).toBe('s1');
+  expect(page.updateSchedule.mock.calls[0]?.[1]).toMatchObject({ every: 'once', runAt: new Date(Math.floor(at / 60000) * 60000).toISOString(), catchUp: false });
 });

@@ -8,12 +8,14 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { NoticeBar } from '@/components/actions/parts';
 import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { gitlabFile } from '@/downloads/ci';
+import { DownloadButton } from '@/downloads/DownloadButton';
 import {
   durationText, errorTitle, isActive, JOB_ACTION_COPY, jobActions, logLines, noticeOf, statusWords, type GitlabRef, type JobAction, type LogKind,
 } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, useJob, useJobLog } from '@/gitlab/queries';
 import { relativeTime } from '@/sessions/model';
-import { useConnection } from '@/store/connection';
+import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { GitlabLink, Loading, openJob, openPipeline, s, StatusIcon } from './parts';
 
@@ -27,6 +29,7 @@ const LINE_COLORS: Record<LogKind, string> = { plain: colors.text, command: '#8f
 export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: number; title?: string }) {
   const online = useConnection((c) => c.status.state === 'online');
   const job = useJob(gitlabRef, id);
+  const canDownload = useCapability('prepare-gitlab-download');
   const answer = job.data;
   const row = answer && 'job' in answer ? answer.job : null;
   const going = !!row && isActive(row.status);
@@ -95,6 +98,8 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
           {row.pipelineId ? (
             <Pressable onPress={() => openPipeline(gitlabRef, row.pipelineId ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button"><Text style={s.buttonText}>Pipeline #{row.pipelineId}</Text></Pressable>
           ) : null}
+          {canDownload && online && text ? <DownloadButton prepare={gitlabFile(gitlabRef, row.id, 'log', row.name)} accessibilityLabel="Download the job's log" label="Log" style={s.button} textStyle={s.buttonText} /> : null}
+          {canDownload && online && row.hasArchive ? <DownloadButton prepare={gitlabFile(gitlabRef, row.id, 'artifacts', `${row.name}-artifacts`)} accessibilityLabel="Download the job's artifacts" label="Artifacts" style={s.button} textStyle={s.buttonText} /> : null}
           <GitlabLink url={row.webUrl} />
         </View>
         {notice ? <NoticeBar notice={notice} onClose={() => setGitlabNotice(gitlabRef.projectId, null)} /> : null}

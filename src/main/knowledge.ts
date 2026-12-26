@@ -34,6 +34,10 @@ import fs from 'node:fs';
 import type { Dirent, Stats } from 'node:fs';
 import path from 'node:path';
 import childProcess from 'node:child_process';
+import { hgTracks, keepOutOfHg } from './local-ignore';
+import { fieldsIn, isList, isObject, isWhole, messageIn, present } from '../common/unknown-values';
+import type { GraphLaunch } from './main-types';
+import type { IngestOpts, ParsedTraces, TraceInput, TraceItem, TracesInput } from './knowledge-trace-types';
 
 const SETTINGS_PREFIX = 'knowledge:';
 const GLOBAL_KEY = 'knowledge';
@@ -49,8 +53,8 @@ const READ_TOOLS = new Set<string>([
 ]);
 // Arguments the module sets itself; anything the caller passes for them is dropped.
 const OWNED_ARGS = new Set<string>(['project', 'repo_path', 'base_project', 'target_project', 'format', 'name']);
-const INDEX_MODES = new Set<unknown>(['full', 'moderate', 'fast']);
-const TOOL_PROFILES = new Set<unknown>(['all', 'analysis', 'scout']);
+const INDEX_MODES = new Set<string>(['full', 'moderate', 'fast']);
+const TOOL_PROFILES = new Set<string>(['all', 'analysis', 'scout']);
 const ADR_MODES = new Set<unknown>(['outline', 'get', 'update', 'set_sections']);
 const PROMPTS = new Set<unknown>(['explore_codebase', 'review_change_impact']);
 const LENS_WORKSPACES = new Set<unknown>(['explore', 'galaxy', 'architecture', 'adr', 'coverage', 'system']);
@@ -182,6 +186,9 @@ interface CbmFound {
 
 /** The app's one session with CBM (cbm-client.ts). */
 interface CbmClient {
+  call(tool: 'list_projects', args?: Dict): Promise<ListPage | null | undefined>;
+  call(tool: 'index_repository', args?: Dict, opts?: { timeoutMs?: number; job?: boolean }): Promise<JobAnswer | null | undefined>;
+  call(tool: 'check_index_coverage', args?: Dict): Promise<CoverageAnswer | null | undefined>;
   call(tool: string, args?: Dict, opts?: { timeoutMs?: number; job?: boolean }): Promise<unknown>;
   prompt(name: string, args?: Dict): Promise<unknown>;
   refresh(): CbmFound | null;
@@ -278,6 +285,9 @@ interface JobAnswer {
   message?: unknown;
 }
 
+/** Why something failed: the text of what was thrown, when it has one. */
+interface Failing { error: string | null | undefined }
+
 interface Job {
   projectId: string;
   name: string | null;
@@ -286,7 +296,7 @@ interface Job {
   kind: string;
   startedAt: number;
   finishedAt: number | null;
-  error: string | null;
+  error: string | null | undefined;
   again: boolean;
   done?: Promise<Job>;
 }
@@ -297,7 +307,7 @@ interface JobView {
   kind: string;
   startedAt: number;
   finishedAt: number | null;
-  error: string | null;
+  error: string | null | undefined;
 }
 
 interface IndexOpts {
@@ -306,7 +316,7 @@ interface IndexOpts {
   wait?: boolean;
 }
 
-interface StatusFolder {
+interface StatusFolder extends Partial<Failing> {
   path: string;
   mode: string;
   sourcePath: string | null;
@@ -316,7 +326,6 @@ interface StatusFolder {
   indexed: boolean;
   index: unknown;
   job: JobView | null;
-  error: string | null;
   inner: InnerGraph[];
 }
 
@@ -411,48 +420,14 @@ interface AdrOpts {
   section_updates?: unknown;
 }
 
-/** One trace as given: a path of names, or a caller and a callee. */
-interface RawTrace {
-  count?: unknown;
-  path?: unknown[];
-  caller?: unknown;
-  callee?: unknown;
-}
-type TraceInput = RawTrace | null | undefined;
-
-interface TracesObject {
-  traces?: TraceInput[];
-  label?: unknown;
-}
-type TracesInput = TraceInput[] | TracesObject | null | undefined;
-
-interface TraceItem {
-  path?: string[];
-  caller?: string;
-  callee?: string;
-  count: number;
-}
-
-interface ParsedTraces {
-  traces: TraceItem[];
-  label: string | null;
-  skipped: number;
-}
-
-interface IngestOpts {
-  traces?: TracesInput;
-  label?: unknown;
-}
-
 interface AgentsStatus {
   claude: string | null;
   codex: string | null;
   opencode: string | null;
 }
 
-interface DownloadState {
+interface DownloadState extends Partial<Failing> {
   step: string;
-  error: string | null;
   done: boolean;
 }
 
@@ -532,7 +507,7 @@ function cleanQueries(value: unknown): SavedQuery[] {
 function cleanMap<T>(value: unknown, clean: (v: unknown) => T | null): Record<string, T> {
   const out: Record<string, T> = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
-  for (const [key, v] of Object.entries(value)) {
+  for (const [key, v] of Object.entries(fieldsIn(value))) {
     if (typeof key !== 'string' || !path.isAbsolute(key)) continue;
     const c = clean(v);
     if (c != null) out[key] = c;
@@ -540,12 +515,15 @@ function cleanMap<T>(value: unknown, clean: (v: unknown) => T | null): Record<st
   return out;
 }
 
+/** `value` when it is one of `allowed`, else `fallback`. */
+const allowedOr = (allowed: ReadonlySet<string>, value: unknown, fallback: string): string => (typeof value === 'string' && allowed.has(value) ? value : fallback);
+
 function normalizeSettings(raw: unknown): KnowledgeSettings {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Dict;
+  const s = fieldsIn(raw);
   return {
     enabled: s.enabled === true,
-    mode: INDEX_MODES.has(s.mode) ? s.mode as string : 'full',
-    toolProfile: TOOL_PROFILES.has(s.toolProfile) ? s.toolProfile as string : 'all',
+    mode: allowedOr(INDEX_MODES, s.mode, 'full'),
+    toolProfile: allowedOr(TOOL_PROFILES, s.toolProfile, 'all'),
     crossRepo: s.crossRepo !== false,
     autoRefresh: s.autoRefresh !== false,
     names: cleanMap(s.names, cleanName),
@@ -582,16 +560,16 @@ function getSettings(projectId: string) {
 function setSettings(projectId: string, patch: unknown) {
   requireProject(projectId);
   const current = settingsFor(projectId);
-  const p = (patch && typeof patch === 'object' ? patch : {}) as Dict;
+  const p = fieldsIn(patch);
   const next = { ...current };
   for (const key of ['enabled', 'mode', 'toolProfile', 'crossRepo', 'autoRefresh', 'savedQueries']) {
-    if (key in p) (next as unknown as Dict)[key] = p[key];
+    if (key in p) Object.assign(next, { [key]: p[key] });
   }
   if (p.share && typeof p.share === 'object') {
     // The project folder is not a repository to share a graph through.
     const folders = new Set(knowledgeFolders(projectId).filter(f => f.mode !== PROJECT_MODE).map(f => f.path));
     next.share = { ...current.share };
-    for (const [folder, on] of Object.entries(p.share)) {
+    for (const [folder, on] of Object.entries(fieldsIn(p.share))) {
       if (!folders.has(folder)) continue;
       if (on === true) next.share[folder] = true; else delete next.share[folder];
     }
@@ -603,7 +581,7 @@ function setSettings(projectId: string, patch: unknown) {
   // Turned off: what Axiboard added to OpenCode's service for its folders goes, where it is certainly its own,
   // and no other project with the graph on has the folder.
   if (current.enabled && !settings.enabled) {
-    try { onGraphOff(projectId, knowledgeFolders(projectId).map(f => f.path), foldersWithGraph(projectId)); } catch (err) { log.warn?.('[knowledge] could not take the graph away from OpenCode', (err as Error).message); }
+    try { onGraphOff(projectId, knowledgeFolders(projectId).map(f => f.path), foldersWithGraph(projectId)); } catch (err) { log.warn?.('[knowledge] could not take the graph away from OpenCode', messageIn(err)); }
   }
   // Turned on: the folders without a graph are read now, the project folder first.
   if (!current.enabled && settings.enabled) {
@@ -648,13 +626,12 @@ async function projectDeleted({ projectId, root }: { projectId?: string; root?: 
 }
 
 function globalSettings() {
-  const raw = db.getSetting(GLOBAL_KEY);
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Dict;
+  const s = fieldsIn(db.getSetting(GLOBAL_KEY));
   return { binaryPath: typeof s.binaryPath === 'string' && path.isAbsolute(s.binaryPath) ? s.binaryPath : null };
 }
 
 function setGlobalSettings(patch: unknown) {
-  const p = (patch && typeof patch === 'object' ? patch : {}) as Dict;
+  const p = fieldsIn(patch);
   const next = { ...globalSettings() };
   if ('binaryPath' in p) {
     if (p.binaryPath == null || p.binaryPath === '') next.binaryPath = null;
@@ -688,10 +665,11 @@ function isInsidePath(child: string, parent: string): boolean {
 
 /** The project folder as one of the tab's folders, or null for a project without one. */
 function projectFolder(projectId: string, project: ProjectRow | null | undefined = db.getProject(projectId)): FolderRow | null {
-  if (!project || typeof project.root !== 'string' || !path.isAbsolute(project.root)) return null;
-  const attached = db.listProjectFolders(projectId).find(f => path.resolve(f.path) === path.resolve(project.root as string));
+  const root = project?.root;
+  if (typeof root !== 'string' || !path.isAbsolute(root)) return null;
+  const attached = db.listProjectFolders(projectId).find(f => path.resolve(f.path) === path.resolve(root));
   // A project folder also attached keeps its row's path, under which its settings are kept.
-  return { path: attached ? attached.path : project.root, mode: PROJECT_MODE, sourcePath: null, branch: null, attached: !!attached };
+  return { path: attached ? attached.path : root, mode: PROJECT_MODE, sourcePath: null, branch: null, attached: !!attached };
 }
 
 /** The tab's folders: the project folder first, then the attached ones in their order. */
@@ -757,7 +735,7 @@ function assignedNames() {
 async function listProjects(): Promise<CbmProject[]> {
   const out: CbmProject[] = [];
   for (let offset = 0; offset < 5000; offset += 500) {
-    const page = (await client.call('list_projects', { limit: 500, offset })) as ListPage | null | undefined;
+    const page = await client.call('list_projects', { limit: 500, offset });
     const items = Array.isArray(page?.projects) ? page.projects : [];
     out.push(...items);
     if (!page?.has_more || !items.length) break;
@@ -810,13 +788,14 @@ function knownName(projectId: string, folderPath: string): string {
   return name;
 }
 
-/** Record whether CBM has a graph of the folder, in every project that has it attached. */
+/** Record whether CBM has a graph of the folder, in every project that has it attached, and say so where that is news: a graph can be made or deleted outside the app. */
 function markIndexed(folderPath: string, on: boolean) {
   for (const id of projectsWithFolder(folderPath)) {
     const s = settingsFor(id);
     if ((s.indexed[folderPath] ?? false) === on) continue;
     if (on) s.indexed[folderPath] = true; else delete s.indexed[folderPath];
     saveSettings(id, s);
+    changed(id, folderPath, 'graph');
   }
 }
 
@@ -874,16 +853,14 @@ async function status(projectId: string) {
     // Other CBM graphs of folders inside this one (see innerGraphs).
     inner: [],
   }));
-  let error: string | null = null;
+  let error: string | null | undefined = null;
   if (binary.found && binary.found.ok) {
     try {
       const listed = await listProjects();
       const inner = innerGraphs(listed);
       for (const folder of folders) folder.inner = inner.get(folder.path) || [];
       for (const folder of folders) {
-        const existing = folder.name
-          ? listed.find(p => p.name === folder.name)
-          : listed.find(p => samePath(p.root_path, folder.path));
+        const existing = listed.find(p => (folder.name ? p.name === folder.name : samePath(p.root_path, folder.path)));
         if (!existing) {
           // Deleted outside the app (CBM's own tools, a cleared cache).
           if (settings.indexed[folder.path]) markIndexed(folder.path, false);
@@ -895,11 +872,11 @@ async function status(projectId: string) {
         try {
           folder.index = await client.call('index_status', { project: folder.name });
         } catch (err) {
-          folder.error = (err as Error).message;
+          folder.error = messageIn(err);
         }
       }
     } catch (err) {
-      error = (err as Error).message;
+      error = messageIn(err);
     }
   }
   return { ok: true, binary, client: client.status(), agents: binary.found && binary.found.ok ? agentsStatus() : null, settings, folders, error };
@@ -987,10 +964,10 @@ function cleanArgs(args: unknown, tool: string | null = null): Dict {
   if (args == null) return {};
   if (typeof args !== 'object' || Array.isArray(args)) throw new Error('Arguments must be an object');
   const out: Dict = {};
-  for (const [key, value] of Object.entries(args)) {
+  for (const [key, value] of Object.entries(fieldsIn(args))) {
     if (OWNED_ARGS.has(key)) continue;
     if (PATH_ARGS.has(key) && value != null) {
-      if (Array.isArray(value)) value.forEach(checkRelPath); else checkRelPath(value);
+      if (isList(value)) value.forEach(checkRelPath); else checkRelPath(value);
     }
     out[key] = value;
   }
@@ -1014,8 +991,8 @@ async function compare(projectId: string, baseFolder: string, targetFolder: stri
   requireFolder(projectId, baseFolder);
   requireFolder(projectId, targetFolder);
   const args: Dict = {};
-  if (Number.isInteger(opts.limit)) args.limit = Math.max(1, Math.min(1000, opts.limit as number));
-  if (Number.isInteger(opts.scan_limit)) args.scan_limit = Math.max(1, Math.min(10_000_000, opts.scan_limit as number));
+  if (isWhole(opts.limit)) args.limit = Math.max(1, Math.min(1000, opts.limit));
+  if (isWhole(opts.scan_limit)) args.scan_limit = Math.max(1, Math.min(10_000_000, opts.scan_limit));
   return client.call('compare_graphs', { ...args, base_project: knownName(projectId, baseFolder), target_project: knownName(projectId, targetFolder) });
 }
 
@@ -1065,7 +1042,7 @@ async function pollJob(folderPath: string, job: Job, repoArgs: Dict): Promise<Jo
       break;
     }
     try {
-      const s = (await client.call('index_repository', { ...repoArgs, status: true }, { job: true })) as JobAnswer | null | undefined;
+      const s = await client.call('index_repository', { ...repoArgs, status: true }, { job: true });
       const state = s?.state || s?.status;
       errors = 0;
       // An answer without a state CBM uses (a job the daemon lost on a restart) is not progress.
@@ -1080,14 +1057,14 @@ async function pollJob(folderPath: string, job: Job, repoArgs: Dict): Promise<Jo
       unknown = 0;
       if (state !== job.state) {
         job.state = state;
-        if (s!.error || s!.message) job.error = JOB_DONE.has(state) && state !== 'succeeded' ? String(s!.error || s!.message) : null;
+        if (s?.error || s?.message) job.error = JOB_DONE.has(state) && state !== 'succeeded' ? String(s.error || s.message) : null;
         announceJob(folderPath);
       }
     } catch (err) {
       errors += 1;
       if (errors >= POLL_ERRORS_MAX) {
         job.state = 'failed';
-        job.error = (err as Error).message;
+        job.error = messageIn(err);
       }
     }
   }
@@ -1112,7 +1089,7 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
     return { ok: true, job: jobFor(folderPath), already: true };
   }
   const settings = settingsFor(projectId);
-  const mode = INDEX_MODES.has(opts.mode) ? opts.mode as string : settings.mode;
+  const mode = allowedOr(INDEX_MODES, opts.mode, settings.mode);
   // In the map before anything is awaited, so a second call joins this one.
   const job: Job = { projectId, name: null, state: 'queued', mode, kind: opts.kind === 'refresh' ? 'refresh' : 'index', startedAt: now(), finishedAt: null, error: null, again: false };
   // Settles when the job ends, from the start: a call that joins it while it starts can wait for it.
@@ -1123,7 +1100,7 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
   let repoArgs: Dict;
   try {
     // The folders inside with a graph of their own are left out of this one first.
-    await reconcileFolder(folderPath).catch((err) => log.warn?.('[knowledge] could not update .cbmignore', folderPath, err.message));
+    await reconcileFolder(folderPath).catch((err: unknown) => log.warn?.('[knowledge] could not update .cbmignore', folderPath, messageIn(err)));
     const name = await nameFor(projectId, folderPath);
     job.name = name;
     // A project folder without a graph yet is named by CBM (pickName); its name is read back below.
@@ -1132,12 +1109,12 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
     if (settings.share[folderPath] && folder?.mode !== PROJECT_MODE) args.persistence = true;
     // CBM set to ignore worktrees (ignore_worktrees) still takes one asked for by name.
     if (folder?.mode === 'worktree') args.index_worktree = true;
-    const started = (await client.call('index_repository', args)) as JobAnswer | null | undefined;
+    const started = await client.call('index_repository', args);
     const state = started?.state || started?.status;
     if (typeof state === 'string') job.state = state;
   } catch (err) {
     job.state = 'failed';
-    job.error = (err as Error).message;
+    job.error = messageIn(err);
     job.finishedAt = now();
     announceJob(folderPath);
     settle(job);
@@ -1167,13 +1144,13 @@ async function index(projectId: string, folderPath: string, opts: IndexOpts = {}
       // with an index asked for, and at most every few minutes with the refreshes.
       const cached = moduleCache.get(folderPath);
       if (finished.kind === 'index' || !cached || now() - cached.at > MODULES_TTL_MS) {
-        modules(projectId, folderPath).catch((err) => log.warn?.('[knowledge] modules', folderPath, err.message));
+        modules(projectId, folderPath).catch((err: unknown) => log.warn?.('[knowledge] modules', folderPath, messageIn(err)));
       }
       // Links between folders come with an index asked for, not with each refresh,
       // and not for a second checkout of a repository the project has nor for the project folder.
       const row = folderRow(projectId, folderPath);
       if (finished.kind === 'index' && settingsFor(projectId).crossRepo && row?.mode !== PROJECT_MODE && !isCopy(projectId, row)) {
-        await linkCrossRepo(projectId).catch((err) => log.warn?.('[knowledge] cross-repo link failed', err.message));
+        await linkCrossRepo(projectId).catch((err: unknown) => log.warn?.('[knowledge] cross-repo link failed', messageIn(err)));
       }
     }
     if (finished.again) scheduleRefresh(folderPath);
@@ -1206,7 +1183,7 @@ async function indexAll(projectId: string, opts: IndexOpts = {}) {
   const folders = knowledgeFolders(projectId).map(f => f.path);
   const run = async () => {
     for (const folder of folders) {
-      try { await index(projectId, folder, { ...opts, wait: true }); } catch (err) { log.warn?.('[knowledge] index failed', folder, (err as Error).message); }
+      try { await index(projectId, folder, { ...opts, wait: true }); } catch (err) { log.warn?.('[knowledge] index failed', folder, messageIn(err)); }
     }
   };
   if (opts.wait) await run(); else run().catch(() => {});
@@ -1220,7 +1197,8 @@ async function indexAll(projectId: string, opts: IndexOpts = {}) {
 function linkCrossRepo(projectId: string): Promise<LinkResult> {
   requireProject(projectId);
   // One link at a time per project: a second asks joins the first.
-  if (linking.has(projectId)) return linking.get(projectId)!;
+  const joined = linking.get(projectId);
+  if (joined) return joined;
   const run = linkNow(projectId).finally(() => linking.delete(projectId));
   linking.set(projectId, run);
   return run;
@@ -1241,7 +1219,7 @@ const LINK_ERRORS_KEY = 'knowledge-link-errors:';
 
 function linkErrors(projectId: string): Dict {
   const raw = db.getSetting(LINK_ERRORS_KEY + projectId);
-  return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Dict : {};
+  return isObject(raw) && !isList(raw) ? raw : {};
 }
 
 async function linkNow(projectId: string): Promise<LinkResult> {
@@ -1264,8 +1242,8 @@ async function linkNow(projectId: string): Promise<LinkResult> {
       await client.call('index_repository', { repo_path: folder, name, mode: 'cross-repo-intelligence', target_projects: targets }, { timeoutMs: 10 * 60 * 1000 });
       linked += 1;
     } catch (err) {
-      errors[folder] = String((err as Error).message || err).slice(0, 300);
-      log.warn?.('[knowledge] cross-repo link failed', folder, (err as Error).message);
+      errors[folder] = String(messageIn(err) || err).slice(0, 300);
+      log.warn?.('[knowledge] cross-repo link failed', folder, messageIn(err));
     }
   }
   const before = JSON.stringify(linkErrors(projectId));
@@ -1294,7 +1272,7 @@ function scheduleRefresh(folderPath: string) {
   if (pendingTimer) timers.clearTimeout(pendingTimer);
   refreshTimers.set(folderPath, timers.setTimeout(() => {
     refreshTimers.delete(folderPath);
-    index(owner, folderPath, { kind: 'refresh' }).catch((err) => log.warn?.('[knowledge] refresh failed', err.message));
+    index(owner, folderPath, { kind: 'refresh' }).catch((err: unknown) => log.warn?.('[knowledge] refresh failed', messageIn(err)));
   }, REFRESH_DEBOUNCE_MS));
   return true;
 }
@@ -1334,7 +1312,7 @@ function refreshProjectFolders() {
     if (owner) roots.push({ owner, path: root.path });
   }
   const run = roots.reduce<Promise<unknown>>((chain, r) => chain.then(() => index(r.owner, r.path, { kind: 'refresh', wait: true })
-    .catch((err) => log.warn?.('[knowledge] refresh failed', r.path, err.message))), Promise.resolve());
+    .catch((err: unknown) => log.warn?.('[knowledge] refresh failed', r.path, messageIn(err)))), Promise.resolve());
   return { count: roots.length, done: run };
 }
 
@@ -1397,7 +1375,7 @@ function folderChanged({ projectId, folder, change }: FolderChange = {}) {
     // takes its files back), loses its graph once no project has it.
     if (folder.mode === 'worktree' || insideAnotherFolder(folder.path)) {
       forgetting = forgetting.then(() => forgetFolder(projectId, folder.path))
-        .catch((err) => log.warn?.('[knowledge] could not delete a folder\'s graph', folder.path, err.message));
+        .catch((err: unknown) => log.warn?.('[knowledge] could not delete a folder\'s graph', folder.path, messageIn(err)));
     }
     reconcileSoon();
     return;
@@ -1426,13 +1404,15 @@ function autoIndex(projectId: string, folderPath: string): Promise<unknown> {
   autoIndexing = autoIndexing.then(() => deletes).then(() => {
     if (!settingsFor(projectId).enabled || !folderRow(projectId, folderPath)) return null;
     return index(projectId, folderPath, { wait: true });
-  }).catch((err) => log.warn?.('[knowledge] could not index a folder that joined', folderPath, err.message));
+  }).catch((err: unknown) => log.warn?.('[knowledge] could not index a folder that joined', folderPath, messageIn(err)));
   return autoIndexing;
 }
 
+const isNamedOrphan = (value: unknown): value is OrphanRaw & { name: string } => isObject(value) && !!cleanName(value.name);
+
 function orphans(): Orphan[] {
   const raw = db.getSetting(ORPHANS_KEY);
-  return Array.isArray(raw) ? (raw as (OrphanRaw | null | undefined)[]).filter(o => o && cleanName(o.name)).map((o): Orphan => ({ name: o!.name as string, path: typeof o!.path === 'string' ? o!.path : null })) : [];
+  return isList(raw) ? raw.filter(isNamedOrphan).map((o): Orphan => ({ name: o.name, path: typeof o.path === 'string' ? o.path : null })) : [];
 }
 
 function saveOrphans(list: Orphan[]) {
@@ -1465,7 +1445,7 @@ async function deleteGraph(name: string, folderPath: string): Promise<boolean> {
   try {
     await client.call('delete_project', { project: name });
   } catch (err) {
-    log.warn?.('[knowledge] the graph stays for now', name, (err as Error).message);
+    log.warn?.('[knowledge] the graph stays for now', name, messageIn(err));
     saveOrphans(orphans().filter(o => o.name !== name).concat({ name, path: folderPath }));
     return false;
   }
@@ -1514,9 +1494,9 @@ async function sweepOrphans() {
   const found = client.refresh();
   if (!found || !found.ok) return { ok: false, deleted: 0 };
   let deleted = 0;
-  if (appGraphs) deleted += await sweepAppGraphs().catch((err) => { log.warn?.('[knowledge] sweep of the app\'s graphs', err.message); return 0; });
+  if (appGraphs) deleted += await sweepAppGraphs().catch((err: unknown) => { log.warn?.('[knowledge] sweep of the app\'s graphs', messageIn(err)); return 0; });
   for (const { projectId, folder } of stale) {
-    const r = await forgetFolder(projectId, folder).catch((err) => { log.warn?.('[knowledge] sweep', folder, err.message); return null; });
+    const r = await forgetFolder(projectId, folder).catch((err: unknown) => { log.warn?.('[knowledge] sweep', folder, messageIn(err)); return null; });
     if (r?.deleted) deleted += 1;
   }
   for (const orphan of orphans()) {
@@ -1633,13 +1613,13 @@ async function reconcileFolder(folderPath: string, known?: Map<string, FolderEnt
   const next = block ? `${rest.trimEnd() ? `${rest.trimEnd()}\n\n` : ''}${block}\n` : rest;
   if (next === text) { exclusionIssues.delete(folderPath); return { changed: false }; }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
-  if (stat && isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) {
+  if (stat && ((isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) || (await hgTracks(folderPath, IGNORE_FILE)))) {
     if (inside.length) exclusionIssues.set(folderPath, { reason: 'tracked', inside }); else exclusionIssues.delete(folderPath);
     return { changed: false };
   }
   if (!next.trim()) fs.rmSync(file, { force: true });
   else fs.writeFileSync(file, next, 'utf8');
-  if (!stat && isRepo) await keepOutOfGit(folderPath).catch(() => {});
+  if (!stat) await Promise.all([isRepo ? keepOutOfGit(folderPath) : null, keepOutOfHg(folderPath, IGNORE_FILE)]).catch(() => {});
   exclusionIssues.delete(folderPath);
   return { changed: true };
 }
@@ -1656,16 +1636,15 @@ async function keepOutOfGit(repo: string) {
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   fs.writeFileSync(exclude, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`, 'utf8');
 }
-
 /** Two folders of the tab where one holds the other, and the graph around could not leave the inner one out. */
 function overlapping(a: string, b: string): boolean {
   const ra = realOrResolved(a);
   const rb = realOrResolved(b);
-  const [outer, innerReal, outerReal]: (string | null)[] = isInsidePath(rb, ra) ? [a, rb, ra] : isInsidePath(ra, rb) ? [b, ra, rb] : [null];
-  if (!outer) return false;
-  const issue = exclusionIssues.get(outer);
+  const held = isInsidePath(rb, ra) ? { outer: a, inner: rb, around: ra } : isInsidePath(ra, rb) ? { outer: b, inner: ra, around: rb } : null;
+  if (!held) return false;
+  const issue = exclusionIssues.get(held.outer);
   if (!issue) return false;
-  const rel = path.relative(outerReal!, innerReal!).split(path.sep).join('/');
+  const rel = path.relative(held.around, held.inner).split(path.sep).join('/');
   return issue.inside.includes(rel);
 }
 
@@ -1685,13 +1664,13 @@ function reconcileExclusions() {
       }
       let result: { changed: boolean };
       try { result = await reconcileFolder(entry.path, known); } catch (err) {
-        log.warn?.('[knowledge] could not update .cbmignore', entry.path, (err as Error).message);
+        log.warn?.('[knowledge] could not update .cbmignore', entry.path, messageIn(err));
         continue;
       }
       if (!result.changed) continue;
       refreshed.push(entry.path);
       const owner = entry.projectIds.find(id => settingsFor(id).names[entry.path]) || entry.projectIds[0];
-      index(owner, entry.path, { kind: 'refresh' }).catch((err) => log.warn?.('[knowledge] refresh failed', entry.path, err.message));
+      index(owner, entry.path, { kind: 'refresh' }).catch((err: unknown) => log.warn?.('[knowledge] refresh failed', entry.path, messageIn(err)));
     }
     for (const entry of known.values()) for (const id of entry.projectIds) if (refreshed.includes(entry.path)) changed(id, entry.path, 'exclusions');
     return { ok: true, refreshed };
@@ -1701,7 +1680,7 @@ function reconcileExclusions() {
 }
 
 function reconcileSoon() {
-  reconcileExclusions().catch((err) => log.warn?.('[knowledge] exclusions', err.message));
+  reconcileExclusions().catch((err: unknown) => log.warn?.('[knowledge] exclusions', messageIn(err)));
 }
 
 // --- Repositories inside a folder ---
@@ -1749,7 +1728,7 @@ async function findModules(folderPath: string) {
   let limited = false;
   while (queue.length) {
     if (visited >= MODULE_MAX_DIRS || found.length >= MODULE_MAX) { limited = true; break; }
-    const { dir, depth } = queue.shift()!;
+    const { dir, depth } = present(queue.shift(), 'folder to read');
     visited += 1;
     const rel = path.relative(root, dir).split(path.sep).join('/');
     if (depth > 0 && hasGitEntry(dir)) {
@@ -1805,7 +1784,7 @@ async function modules(projectId: string, folderPath: string) {
   for (let i = 0; i < asked.length; i += SCOPES_MAX) {
     const chunk = asked.slice(i, i + SCOPES_MAX);
     let r: CoverageAnswer | null | undefined;
-    try { r = (await client.call('check_index_coverage', { project: name, scopes: chunk.map(m => m.rel), scope_limit: 50 })) as CoverageAnswer | null | undefined; } catch { continue; }
+    try { r = await client.call('check_index_coverage', { project: name, scopes: chunk.map(m => m.rel), scope_limit: 50 }); } catch { continue; }
     for (const scope of Array.isArray(r?.scopes) ? r.scopes : []) {
       const m = chunk.find(x => x.rel === (scope.requested_scope || scope.scope));
       if (!m) continue;
@@ -1840,7 +1819,7 @@ function namesOf(folderPath: string): string | null {
 function cleanSections(value: unknown): Record<string, string> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Sections must map a heading to its text');
   const out: Record<string, string> = {};
-  for (const [heading, body] of Object.entries(value)) {
+  for (const [heading, body] of Object.entries(fieldsIn(value))) {
     if (typeof body !== 'string') throw new Error('A section\'s text must be a string');
     out[String(heading).slice(0, 200)] = body;
   }
@@ -1853,8 +1832,8 @@ async function adr(projectId: string, folderPath: string, opts: AdrOpts = {}) {
   const o: AdrOpts = opts && typeof opts === 'object' ? opts : {};
   const mode = ADR_MODES.has(o.mode) ? o.mode : 'outline';
   const args: Dict = { project: knownName(projectId, folderPath), mode };
-  if (Number.isInteger(o.section_limit)) args.section_limit = Math.max(1, Math.min(500, o.section_limit as number));
-  if (Number.isInteger(o.section_offset)) args.section_offset = Math.max(0, o.section_offset as number);
+  if (isWhole(o.section_limit)) args.section_limit = Math.max(1, Math.min(500, o.section_limit));
+  if (isWhole(o.section_offset)) args.section_offset = Math.max(0, o.section_offset);
   if (mode === 'update') {
     if (typeof o.content !== 'string') throw new Error('The decision record\'s text is missing');
     if (Buffer.byteLength(o.content) > ADR_MAX_BYTES) throw new Error(`A decision record holds at most ${ADR_MAX_BYTES} bytes`);
@@ -1870,7 +1849,7 @@ async function adr(projectId: string, folderPath: string, opts: AdrOpts = {}) {
 
 function cleanTrace(item: TraceInput): TraceItem | null {
   if (!item || typeof item !== 'object') return null;
-  const count = Number.isInteger(item.count) && (item.count as number) > 0 ? item.count as number : 1;
+  const count = isWhole(item.count) && item.count > 0 ? item.count : 1;
   if (Array.isArray(item.path)) {
     const hops = item.path.filter((s): s is string => typeof s === 'string' && !!s.trim()).map(s => s.trim().slice(0, 500));
     if (hops.length < 2) return null;
@@ -1884,10 +1863,10 @@ function cleanTrace(item: TraceInput): TraceItem | null {
 
 /** Traces as data: an array of them, or { traces, label }. */
 function parseTraces(data: TracesInput): ParsedTraces {
-  const asObject = data as TracesObject | null | undefined;
+  const asObject = Array.isArray(data) ? null : data;
   const list = Array.isArray(data) ? data : Array.isArray(asObject?.traces) ? asObject.traces : null;
   if (!list) throw new Error('No traces: expected an array, or an object with "traces"');
-  const traces = list.map(cleanTrace).filter(Boolean) as TraceItem[];
+  const traces = list.map(cleanTrace).filter((trace): trace is TraceItem => trace !== null);
   if (!traces.length) throw new Error('None of the traces has a path of two names or a caller and a callee');
   if (traces.length > TRACES_MAX) throw new Error(`At most ${TRACES_MAX} traces at a time`);
   return { traces, label: typeof asObject?.label === 'string' ? asObject.label : null, skipped: list.length - traces.length };
@@ -2014,7 +1993,7 @@ async function applyConfigDefaults() {
   const found = client.refresh();
   if (!found || !found.ok) return { ok: false, applied: [] };
   const current = parseConfigList(await runConfig(found.path, ['config', 'list']));
-  const applied = [];
+  const applied: string[] = [];
   for (const key of todo) {
     const { from, to } = CONFIG_DEFAULTS[key];
     if (!(key in current)) continue; // a CBM that does not list it yet: next time
@@ -2023,7 +2002,7 @@ async function applyConfigDefaults() {
         await runConfig(found.path, ['config', 'set', key, to]);
         applied.push(key);
       } catch (err) {
-        log.warn?.('[knowledge] could not set', key, (err as Error).message);
+        log.warn?.('[knowledge] could not set', key, messageIn(err));
         continue;
       }
     }
@@ -2100,12 +2079,12 @@ function briefSection(projectId: string) {
   }
   lines.push('', '| Folder | CBM project |', '|---|---|', ...table, '');
   lines.push('To reach the code a task needs without reading files at random:');
-  lines.push('1. `search_graph` (or `search_code` for literal text) in the graph of the folder you work in; for a symbol whose folder you do not know, in each code folder\'s graph of the table, one call each, before anything else;');
-  lines.push('2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another\'s code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders\' graphs;');
+  lines.push('1. `search_graph` (or `search_code` for literal text) in the graph of the folder you work in; for a symbol whose folder you do not know, in each code folder\'s graph of the table, one call each, before anything else. For a known name, pass `name_pattern` (`"^parseConfig$"`) and no `query`; for a topic, pass `query` with a `file_pattern` for one subfolder, relative to the graph\'s root (`"src/api/*"`), and a low `limit`: a free query over a whole repository returns mostly tests and namesakes;');
+  lines.push('2. `trace_path` for who calls it and what it calls, within its graph (`query_graph`, read-only Cypher, for questions over many hops). A call from one folder into another\'s code (an import across folders, into a folder inside it too) is not an edge of either graph: find its callers with `search_code` for the name in the other folders\' graphs. No callers is not proof: confirm with `search_code`, as a function can be called through an object passed in;');
   lines.push('3. `get_code_snippet` to read just that symbol;');
-  lines.push('4. `check_index_coverage` on the files the answer relies on: read only the line ranges it flags (code CBM\'s parser could not read) and the files it says are not indexed.');
+  lines.push('4. `check_index_coverage` on the files the answer relies on, a few per call (the answer can be very long): read only the line ranges it flags (code CBM\'s parser could not read) and the files it says are not indexed.');
   lines.push('', 'Grep, glob or read whole files only for what the graphs cannot answer: the rows of this table that say "not indexed", the flagged lines, and text that is not code.');
-  lines.push('', '`get_architecture` gives a graph\'s layout, `detect_changes` what a change reaches before a commit, and `manage_adr` each folder\'s architecture decisions. A symbol another folder defines is in that folder\'s graph, not missing from yours; paths in the project folder\'s plans and notes belong to the folders of this table.');
+  lines.push('', '`get_architecture` gives a graph\'s layout, `detect_changes` what a change reaches, before a commit and after you change a signature, and `manage_adr` each folder\'s architecture decisions. A symbol another folder defines is in that folder\'s graph, not missing from yours; paths in the project folder\'s plans and notes belong to the folders of this table.');
   if (rows.some(f => f.mode === 'worktree')) {
     lines.push('', 'A worktree has a graph of its own, of its branch: when you work in a worktree, pass its name, not the main checkout\'s. Axiboard deletes that graph when the worktree leaves the project.');
   }
@@ -2139,9 +2118,9 @@ function briefChanged(projectId: string) {
   const project = db.getProject(projectId);
   if (!project) return;
   if (settingsFor(projectId).enabled && project.root) {
-    try { removeKitBlock(project.root); } catch (err) { log.warn?.('[knowledge] could not tidy the brief', (err as Error).message); }
+    try { removeKitBlock(project.root); } catch (err) { log.warn?.('[knowledge] could not tidy the brief', messageIn(err)); }
   }
-  Promise.resolve(syncBrief(projectId)).catch((err) => log.warn?.('[knowledge] brief sync failed', err.message));
+  Promise.resolve(syncBrief(projectId)).catch((err: unknown) => log.warn?.('[knowledge] brief sync failed', messageIn(err)));
 }
 
 function profileArgs(profile: string) {
@@ -2177,7 +2156,7 @@ function agentsStatus(): AgentsStatus {
  * folder, opencode-graph.js). `claudeConfigFile` is the config of the Claude
  * account the session should have, when it is not the app's own.
  */
-function sessionLaunch(projectId: string | null | undefined, harnessId: string, claudeConfigFile?: string): Dict {
+function sessionLaunch(projectId: string | null | undefined, harnessId: string, claudeConfigFile?: string): GraphLaunch {
   if (!projectId) return {};
   const s = settingsFor(projectId);
   if (!s.enabled) return {};
@@ -2194,11 +2173,11 @@ function sessionLaunch(projectId: string | null | undefined, harnessId: string, 
     const text = JSON.stringify(config, null, 2) + '\n';
     try {
       fs.mkdirSync(dir, { recursive: true });
-      let current = null;
+      let current: string | null = null;
       try { current = fs.readFileSync(file, 'utf8'); } catch {}
       if (current !== text) fs.writeFileSync(file, text, { mode: 0o600 });
     } catch (err) {
-      log.warn?.('[knowledge] could not write the MCP config', (err as Error).message);
+      log.warn?.('[knowledge] could not write the MCP config', messageIn(err));
       return {};
     }
     return { mcpConfig: file, claudeServers: config.mcpServers };
@@ -2253,10 +2232,10 @@ async function downloadBinary() {
     agentsCache = null;
     client.reset();
     emit('knowledge-changed', { projectId: null, reason: 'binary' });
-    applyConfigDefaults().catch((err) => log.warn?.('[knowledge] could not apply the CBM defaults', err.message));
+    applyConfigDefaults().catch((err: unknown) => log.warn?.('[knowledge] could not apply the CBM defaults', messageIn(err)));
     return { ok: true, installed };
   } catch (err) {
-    download = { step: download?.step || 'download', error: (err as Error).message, done: true };
+    download = { step: download?.step || 'download', error: messageIn(err), done: true };
     emit('knowledge-changed', { projectId: null, reason: 'download' });
     throw err;
   }
@@ -2335,4 +2314,4 @@ const api = {
   restart,
 };
 
-module.exports = api;
+Object.assign(module, { exports: api }); // module.exports itself would be untyped (`any`)

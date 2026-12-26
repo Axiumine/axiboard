@@ -18,7 +18,7 @@ import { paintSessionMemory, sessionMemoryElement } from '../../../app/shell/sta
 import { forgetTerminalHistory } from '../../../terminal/terminal-manager';
 import { showContextMenu } from '../../../ui/context-menu';
 import type { MenuEntry } from '../../../ui/menu-model';
-import { showResumeSessionDialog } from '../../dialogs/dialogs';
+import { showContinueDialog, showResumeSessionDialog } from '../../dialogs/dialogs';
 import { showNewSessionPopover } from '../../dialogs/new-session-popover';
 import { forkSession } from '../../dialogs/session-launch';
 import { settingsMain } from '../../settings/SettingsPanel';
@@ -32,9 +32,9 @@ import { withReveal } from '../reveal';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import type { SessionListPrefs } from '../session-list';
 
-type AnyFn = (...args: never[]) => unknown;
-/** Another module's function, with this list's view of its types. */
-const as = <F extends AnyFn>(fn: unknown): F => fn as F;
+/** Another module's function or the shell's state, with this list's view of its types (the overload says so). */
+function as<T>(value: unknown): T;
+function as(value: unknown): unknown { return value; }
 
 interface MenuItem {
   label?: string;
@@ -46,24 +46,24 @@ interface MenuItem {
 export const env = {
   // ---- state ----
   get activePtyIds(): Set<string> { return app.activePtyIds; },
-  get pendingSessions(): Map<string, { exited?: boolean }> { return pendingSessions as unknown as Map<string, { exited?: boolean }>; },
+  get pendingSessions(): Map<string, { exited?: boolean }> { return as(pendingSessions); },
   get attentionSessions(): Set<string> { return attentionSessions; },
   get responseReadySessions(): Set<string> { return responseReadySessions; },
   get sessionBusyState(): Map<string, boolean> { return sessionBusyState; },
   get sessionSubagentState(): Map<string, boolean> | undefined { return sessionSubagentState; },
-  get sessionMap(): Map<string, SidebarSession> { return sessionMap() as unknown as Map<string, SidebarSession>; },
-  get openSessions(): Map<string, { closed?: boolean; terminal: { focus(): void } }> { return openSessions as unknown as Map<string, { closed?: boolean; terminal: { focus(): void } }>; },
+  get sessionMap(): Map<string, SidebarSession> { return as(sessionMap()); },
+  get openSessions(): Map<string, { closed?: boolean; terminal: { focus(): void } }> { return as(openSessions); },
   get activeSessionId(): string | null { return app.activeSessionId; },
   get searchMatchIds(): Set<string> | null { return app.searchMatchIds; },
-  get sessionListPrefs(): SessionListPrefs { return app.sessionListPrefs as unknown as SessionListPrefs; },
+  get sessionListPrefs(): SessionListPrefs { return as(app.sessionListPrefs); },
   get visibleSessionCount(): number { return app.visibleSessionCount; },
   get sessionMaxAgeDays(): number { return app.sessionMaxAgeDays; },
-  get cachedProjects(): SidebarFolder[] { return app.cachedProjects as unknown as SidebarFolder[]; },
-  get cachedAllProjects(): SidebarFolder[] { return app.cachedAllProjects as unknown as SidebarFolder[]; },
+  get cachedProjects(): SidebarFolder[] { return as(app.cachedProjects); },
+  get cachedAllProjects(): SidebarFolder[] { return as(app.cachedAllProjects); },
   get sidebarContent(): HTMLElement { return el('sidebarContent'); },
   /** The shell's `sortedOrder` (app.sortedOrder; an app.js `let`, assigned as sidebar.js did). */
-  get sortedOrder(): OrderEntry[] { return app.sortedOrder as unknown as OrderEntry[]; },
-  set sortedOrder(value: OrderEntry[]) { app.sortedOrder = value as unknown as typeof app.sortedOrder; },
+  get sortedOrder(): OrderEntry[] { return as(app.sortedOrder); },
+  set sortedOrder(value: OrderEntry[]) { app.sortedOrder = as(value); },
 
   // ---- The app shell (app/shell/): slug state, the sidebar's refresh, unread marks, polling ----
   getExpandedSlugs: (): Set<string> => getExpandedSlugs(),
@@ -80,10 +80,10 @@ export const env = {
 
   // ---- the dialogs, viewers and menus a row opens ----
   // The owner's chain: a project window wraps it to relay to the main window (wrapSelectSession).
-  selectSession: (session: SidebarSession): unknown => selectSession(session as never),
+  selectSession: (session: SidebarSession): unknown => selectSession(as(session)),
   confirmAndStopSession: (sessionId: string): unknown => confirmAndStopSession(sessionId),
-  showNewSessionPopover: (project: SidebarFolder, anchor: Element): unknown => showNewSessionPopover(project as never, anchor as never),
-  showTaskPopover: (project: SidebarFolder, anchor: Element): unknown => showTaskPopover(project as never, anchor as HTMLElement),
+  showNewSessionPopover: (project: SidebarFolder, anchor: Element): unknown => showNewSessionPopover(as(project), as(anchor)),
+  showTaskPopover: (project: SidebarFolder, anchor: Element): unknown => showTaskPopover(as(project), as(anchor)),
   showFolderScheduleMenu: (projectPath: string, anchor: Element): unknown => showFolderScheduleMenu(projectPath, anchor),
   // Made by the Settings controller (views/settings), with the sidebar's reveal; none outside the main window.
   openSettingsViewer: (kind: string, projectPath: string): unknown => {
@@ -91,15 +91,16 @@ export const env = {
     if (!settings) throw new ReferenceError('openSettingsViewer is not defined');
     return settings.openSettingsViewer(kind, projectPath);
   },
-  showResumeSessionDialog: (session: SidebarSession): unknown => showResumeSessionDialog(session as never),
+  showResumeSessionDialog: (session: SidebarSession): unknown => showResumeSessionDialog(as(session)),
   // An opener: from the detached sidebar, the main window comes forward first (as the page's global did).
   showJsonlViewer: (session: SidebarSession): unknown => withReveal('showJsonlViewer', as<(s: SidebarSession) => unknown>(showJsonlViewer))(session),
-  showMovePopover: (session: SidebarSession, anchor: Element): unknown => showMovePopover(session as never, anchor),
+  showMovePopover: (session: SidebarSession, anchor: Element): unknown => showMovePopover(as(session), anchor),
   forkSession: (session: SidebarSession, project: SidebarFolder): unknown => withReveal('forkSession', as<(s: SidebarSession, p: SidebarFolder) => unknown>(forkSession))(session, project),
+  showContinueDialog: (session: SidebarSession): unknown => withReveal('showContinueDialog', showContinueDialog)(session.sessionId),
   dismissSession: (sessionId: string): unknown => dismissSession(sessionId),
   showContextMenu: (items: MenuItem[], at: { anchor: Element }): unknown => showContextMenu(items as MenuEntry[], at),
-  createProjectTaskButton: (project: SidebarFolder, worktree?: boolean): HTMLElement | null => createProjectTaskButton(project as never, worktree),
-  decorateScheduleButton: (button: HTMLElement, schedules: unknown[]): void => decorateScheduleButton(button, schedules as never),
+  createProjectTaskButton: (project: SidebarFolder, worktree?: boolean): HTMLElement | null => createProjectTaskButton(as(project), worktree),
+  decorateScheduleButton: (button: HTMLElement, schedules: unknown[]): void => decorateScheduleButton(button, as(schedules)),
   schedulesForFolder: (projectPath: string): unknown[] => schedulesForFolder(projectPath),
   currentLaunchIndex: (): unknown => projectHelpers().currentLaunchIndex(),
 

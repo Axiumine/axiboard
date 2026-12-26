@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useNavigationState, useRoute, type NavigationProp } from 'expo-router/react-navigation';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -17,10 +17,13 @@ import { SessionActions } from '@/components/SessionActions';
 import { TerminalView } from '@/components/TerminalView';
 import { opensSplit } from '@/layout/carousel';
 import { isDuoModel, useHinge } from '@/layout/hinge';
+import { useScreenShown } from '@/layout/shown';
 import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
-import { useConnection } from '@/store/connection';
+import { useOpeningView } from '@/sessions/session-view';
+import { useViewing } from '@/sessions/viewing';
+import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
@@ -29,9 +32,9 @@ export default function SessionScreen() {
   const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string }>();
   const data = useSessionData(params.id);
   const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
-  const setViewing = useConnection((s) => s.setViewing);
   const [actions, setActions] = useState<Session | null>(null);
-  const { view, showView: setView, terminalOpened } = useSessionView(parseSessionView(params.tab));
+  const { opening, remember } = useOpeningView(params.id, parseSessionView(params.tab));
+  const { view, showView: setView, terminalOpened } = useSessionView(opening);
   // The find bar of what is shown: another view closes it.
   const [finding, setFinding] = useState(false);
   const showView = useCallback((next: typeof view) => { setFinding(false); setView(next); }, [setView]);
@@ -52,10 +55,8 @@ export default function SessionScreen() {
 
   // While this screen is in front: another screen pushed on top, or going
   // back to it, changes what is on screen without unmounting it.
-  useFocusEffect(useCallback(() => {
-    setViewing(sessionId);
-    return () => { if (useConnection.getState().viewing === sessionId) setViewing(null); };
-  }, [sessionId, setViewing]));
+  const touched = useViewing(sessionId, useIsFocused());
+  const onScreen = useScreenShown();
 
   const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
   const fork = async () => {
@@ -74,17 +75,17 @@ export default function SessionScreen() {
 
   if (split && hinge) {
     return (
-      <View style={[styles.screen, styles.row]}>
+      <View style={[styles.screen, styles.row]} {...onTouch(touched)}>
         <Stack.Screen options={{ title, headerShown: false }} />
         <AreaWidth.Provider value={hinge.x}>
           <View style={{ width: hinge.x }}>
             <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <View style={styles.body}>
-              <ChatView items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
+              <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
             </View>
             {running ? (
-              <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} />
+              <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
             ) : <View style={styles.chatColumn}><NotRunning data={data} onResume={resume} onFork={fork} /></View>}
             <KeyboardSpacer />
           </View>
@@ -104,7 +105,7 @@ export default function SessionScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
       <SessionHeader
         title={title}
@@ -114,11 +115,11 @@ export default function SessionScreen() {
         onFind={canFind ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={isTerminal ? 'terminal' : view}
-        onTab={showView}
+        onTab={(next) => { remember(next); showView(next); }}
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} />
       <SessionActions session={actions} onClose={() => setActions(null)} extra={splitOption} />
     </View>
   );

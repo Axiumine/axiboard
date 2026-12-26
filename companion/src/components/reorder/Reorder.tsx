@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, BackHandler, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import { moveId } from '@axiboard/shared/pinned-order';
 import { colors } from '@/theme';
@@ -34,11 +34,11 @@ const DragContext = createContext<Drag | null>(null);
 
 /**
  * Where rows can be dragged into a new order. `onOrder` gets a group's ids in
- * their new order; `onDragChange` says when a drag starts and ends, so the
- * list can stop scrolling meanwhile.
+ * their new order, and which one was moved; `onDragChange` says when a drag
+ * starts and ends, so the list can stop scrolling meanwhile.
  */
 export function ReorderProvider({ onOrder, onDragChange, children }: {
-  onOrder: (group: string, ids: string[]) => void;
+  onOrder: (group: string, ids: string[], moved: string) => void;
   onDragChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
@@ -90,13 +90,24 @@ export function ReorderProvider({ onOrder, onDragChange, children }: {
       const d = current.current;
       update(null);
       latest.current.onDragChange?.(false);
-      if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to));
+      if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to), d.id);
     },
     step: (group, id, ids, by) => {
       const next = moveId(ids, id, ids.indexOf(id) + by);
-      if (next !== ids) latest.current.onOrder(group, next);
+      if (next !== ids) latest.current.onOrder(group, next, id);
     },
   }), [dy, update]);
+
+  const isDragged = drag !== null;
+  // Android's back button, or Escape, puts the row back where it was, and nothing else.
+  useEffect(() => {
+    if (!isDragged) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      controller.end(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [controller, isDragged]);
 
   return (
     <ControllerContext.Provider value={controller}>
@@ -170,14 +181,14 @@ export function ReorderItem({ group, id, ids, rowKey, style, children }: {
   );
 }
 
-/** The handle that drags the row it is in (a ReorderItem); nothing outside one. */
-export function ReorderHandle({ label }: { label: string }) {
+/** The handle that drags the row it is in (a ReorderItem); nothing outside one. `style` is for a bigger one. */
+export function ReorderHandle({ label, style }: { label: string; style?: StyleProp<ViewStyle> }) {
   const handle = useContext(ItemContext);
   if (!handle) return null;
   return (
     <View
       {...handle.handlers}
-      style={styles.handle}
+      style={[styles.handle, style]}
       hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
       accessible
       accessibilityRole="adjustable"

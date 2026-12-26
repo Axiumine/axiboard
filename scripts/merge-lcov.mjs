@@ -19,12 +19,24 @@ import { pathToFileURL } from 'node:url';
 export const OUTPUT = join('coverage', 'lcov.info');
 export const REPORTS = [join('coverage', 'node', 'lcov.info'), join('coverage', 'vitest', 'lcov.info')];
 
+/**
+ * A file of a report, by lcov's items: line, function name or "line,block,branch" to a hit count (null: a branch never reached).
+ * @typedef {{ da: Map<string, number | null>, fn: Map<string, string>, fnda: Map<string, number | null>, brda: Map<string, number | null>, unloaded: boolean }} LcovRecord
+ */
+/** @typedef {Map<string, LcovRecord>} LcovFiles */
+
+/** @returns {LcovRecord} */
 const emptyRecord = () => ({ da: new Map(), fn: new Map(), fnda: new Map(), brda: new Map(), unloaded: false });
 
 /** `count` of an lcov field: a number, or null for the branch that was never reached ("-"). */
-const hits = (text) => (text === '-' ? null : Number(text));
+const hits = (/** @type {string} */ text) => (text === '-' ? null : Number(text));
 
-/** Adds two hit counts; `a` is undefined for the first report that has the item, and a branch no report reached is null. */
+/**
+ * Adds two hit counts; `a` is undefined for the first report that has the item, and a branch no report reached is null.
+ * @param {number | null | undefined} a
+ * @param {number | null} b
+ * @returns {number | null}
+ */
 function add(a, b) {
   if (a === undefined) return b;
   if (b === null) return a;
@@ -37,6 +49,7 @@ const NOT_CODE = '1';
 /** c8 (`all: true`) writes a file no test loaded as one function with this name, and EVERY line of the file as unhit. */
 const UNLOADED = '(empty-report)';
 
+/** @type {Record<string, (record: LcovRecord, parts: string[]) => void>} */
 const FIELDS = {
   DA: (record, [line, count]) => {
     if (line !== NOT_CODE) record.da.set(line, add(record.da.get(line), hits(count)));
@@ -54,19 +67,25 @@ const FIELDS = {
   },
 };
 
-/** The file of a `SF:` line, relative to `root` with forward slashes. */
+/**
+ * The file of a `SF:` line, relative to `root` with forward slashes.
+ * @param {string} file
+ * @param {string} root
+ */
 export function normalize(file, root) {
   const inside = isAbsolute(file) ? relative(root, file) : file;
   return inside.split(sep).join('/');
 }
 
-const isEmptyReport = (record) => record.unloaded;
+const isEmptyReport = (/** @type {LcovRecord} */ record) => record.unloaded;
 
 /**
  * Two records of one file: the later one decides which lines, functions and branches exist, the earlier one only adds its
  * hits to those. Two readers list a file differently: vitest lists the executable lines of the source it ran, c8 the lines
  * of the code it ran, which for a renderer file is the CommonJS wrapper esbuild made of it (a `DA:1`, `get`, `__name`
  * that are no line of the source). The vitest report comes last, so the figure is the one of the source.
+ * @param {LcovRecord} base
+ * @param {LcovRecord} top
  */
 function overlay(base, top) {
   const merged = emptyRecord();
@@ -82,6 +101,9 @@ function overlay(base, top) {
 /**
  * Keeps `record` among `files`. An empty report counts comments, imports and blank lines as unhit, which the other
  * reader never lists: it gives way to a report with data, in either order.
+ * @param {LcovFiles} files
+ * @param {string} file
+ * @param {LcovRecord} record
  */
 function store(files, file, record) {
   const kept = files.get(file);
@@ -89,15 +111,24 @@ function store(files, file, record) {
   else if (!isEmptyReport(record)) files.set(file, overlay(kept, record));
 }
 
-/** The field and the value of a line of a report: `SF:src/a.ts` is `['SF', 'src/a.ts']`, `end_of_record` has no value. */
+/**
+ * The field and the value of a line of a report: `SF:src/a.ts` is `['SF', 'src/a.ts']`, `end_of_record` has no value.
+ * @param {string} line
+ */
 function splitLine(line) {
   const colon = line.indexOf(':');
   return colon < 0 ? [line.trim(), ''] : [line.slice(0, colon), line.slice(colon + 1).trim()];
 }
 
-/** Reads the text of an lcov report into `files` (a Map of file to record), adding to what is there. */
+/**
+ * Reads the text of an lcov report into `files` (a Map of file to record), adding to what is there.
+ * @param {string} text
+ * @param {string} root
+ * @param {LcovFiles} [files]
+ */
 export function parseLcov(text, root, files = new Map()) {
-  let file;
+  let file = '';
+  /** @type {LcovRecord | undefined} */
   let record;
   for (const line of text.split('\n')) {
     const [name, value] = splitLine(line);
@@ -115,18 +146,26 @@ export function parseLcov(text, root, files = new Map()) {
   return files;
 }
 
-const count = (counts) => [...counts.values()].filter((taken) => taken !== null && taken > 0).length;
-const shown = (taken) => (taken === null ? '-' : String(taken));
-const numeric = (a, b) => Number(a) - Number(b);
+const count = (/** @type {Map<string, number | null>} */ counts) => [...counts.values()].filter((taken) => taken !== null && taken > 0).length;
+const shown = (/** @type {number | null} */ taken) => (taken === null ? '-' : String(taken));
+const numeric = (/** @type {string} */ a, /** @type {string} */ b) => Number(a) - Number(b);
 
-/** Orders the keys "line,block,branch" by their numbers, one after the other. */
+/**
+ * Orders the keys "line,block,branch" by their numbers, one after the other.
+ * @param {string} a
+ * @param {string} b
+ */
 function byNumbers(a, b) {
   const left = a.split(',').map(Number);
   const right = b.split(',').map(Number);
   return left.reduce((order, part, index) => (order === 0 ? part - right[index] : order), 0);
 }
 
-/** The lines of one file's record, sorted so that equal input gives equal output. */
+/**
+ * The lines of one file's record, sorted so that equal input gives equal output.
+ * @param {string} file
+ * @param {LcovRecord} record
+ */
 function recordLines(file, record) {
   const functions = [...record.fn.entries()].sort(([, a], [, b]) => numeric(a, b));
   const lines = [...record.da.entries()].sort(([a], [b]) => numeric(a, b));
@@ -149,15 +188,22 @@ function recordLines(file, record) {
   ];
 }
 
-/** The text of the merged report, files in order of path. */
+/**
+ * The text of the merged report, files in order of path.
+ * @param {LcovFiles} files
+ */
 export function formatLcov(files) {
-  const names = [...files.keys()].sort();
-  return names.flatMap((file) => recordLines(file, files.get(file))).join('\n') + '\n';
+  const records = [...files].sort(([a], [b]) => Number(a > b) - Number(a < b));
+  return records.flatMap(([file, record]) => recordLines(file, record)).join('\n') + '\n';
 }
 
-/** Merges the reports that exist among `reports` (paths from `root`) into `output`. Answers how many it read. */
+/**
+ * Merges the reports that exist among `reports` (paths from `root`) into `output`. Answers how many it read.
+ * @param {{ root: string, reports: string[], output: string }} options
+ */
 export function mergeReports({ root, reports, output }) {
   const present = reports.filter((report) => existsSync(resolve(root, report)));
+  /** @type {LcovFiles} */
   const files = new Map();
   for (const report of present) parseLcov(readFileSync(resolve(root, report), 'utf8'), root, files);
   if (present.length === 0) return 0;
@@ -167,7 +213,11 @@ export function mergeReports({ root, reports, output }) {
   return present.length;
 }
 
-/** Answers the exit status. `given` is for tests: `root`, `log`. */
+/**
+ * Answers the exit status. `given` is for tests: `root`, `log`.
+ * @param {string[]} argv
+ * @param {{ root?: string, log?: (line: string) => void }} [given]
+ */
 export function main(argv, given = {}) {
   const { root = process.cwd(), log = console.error } = given;
   const reports = argv.length > 0 ? argv : REPORTS;

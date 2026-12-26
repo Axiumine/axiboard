@@ -368,6 +368,7 @@ const EXPECTED = {
       "codexRegistered",
       "opencodeRegistered",
       "locateCbm",
+      "listCbm",
       "assetFor",
       "checksumFor",
       "latestCbm",

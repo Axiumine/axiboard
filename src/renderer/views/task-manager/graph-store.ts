@@ -4,6 +4,7 @@
 // groups that are open, and the deletes and re-indexes under way. The
 // controller asks for the graphs with its refreshes and draws what snapshot()
 // gives.
+import { saidBy } from '../../../common/unknown-values';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { deleteQuestion, notDeleted } from '../../../../shared/src/graph-groups';
 import type { Graph, GraphState, GraphUsage, GraphsDeleted } from '../../../../shared/src/graph-groups';
@@ -23,11 +24,11 @@ interface GraphsApi {
   reindexGraph(name: string): Promise<{ ok: boolean; error?: string }>;
 }
 
-const api = (): GraphsApi => (window as unknown as { api: GraphsApi }).api;
+const api = (): GraphsApi => window.api;
 
 /** An api call's answer, or its failure as one. */
 const orError = <T>(call: Promise<T>): Promise<T | { ok: false; error: string }> =>
-  call.catch((err: unknown) => ({ ok: false as const, error: (err as Error).message }));
+  call.catch((err: unknown) => ({ ok: false as const, error: saidBy(err) }));
 
 export class GraphStore {
   private usage: GraphUsage | null = null;

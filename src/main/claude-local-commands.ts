@@ -28,6 +28,7 @@ import path from 'path';
 import * as yaml from 'js-yaml';
 import { firstSentences, slug } from './harnesses/commands/markdown';
 import { safeName } from '../../shared/src/command-catalog-model';
+import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 
 /** The parts of `fs` this module reads with (a fake can stand in for it). */
 export type FsImpl = Pick<typeof fs, 'openSync' | 'readSync' | 'closeSync' | 'readFileSync' | 'readdirSync' | 'statSync' | 'existsSync'>;
@@ -48,6 +49,8 @@ export interface LocalEntry {
   outputBehavior?: string;
   source: string;
   origin?: string;
+  /** The file on this computer: never part of the catalog, which a phone reads too. */
+  file?: string;
   _addedPrefix?: string;
 }
 
@@ -124,7 +127,7 @@ export function readFrontmatter(text: unknown, { lenient = false }: { lenient?: 
   let data: FrontmatterData | null = null;
   try {
     const parsed = yaml.load(m[1], { json: true });
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) data = parsed as FrontmatterData;
+    if (isRecord(parsed)) data = parsed;
   } catch {}
   if (!data) return { data: lenient ? plain : {}, body: String(text).slice(m[0].length) };
   data = { ...data };
@@ -202,10 +205,10 @@ function skillEntry({ dir, name: folder, source, origin, prefix = '', fsImpl }: 
   const { data, body } = readFrontmatter(text);
   if (boolField(data['user-invocable']) === false) return null;
   const own = typeof data.name === 'string' && safeName(data.name.trim()) ? data.name.trim() : folder;
-  return makeEntry({ kind: 'skill', name: prefix + own, data, body, source, origin });
+  return makeEntry({ kind: 'skill', name: prefix + own, data, body, source, origin, file });
 }
 
-function makeEntry({ kind, name, data, body, source, origin }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin: string }): LocalEntry | null {
+function makeEntry({ kind, name, data, body, source, origin, file }: { kind: string; name: string; data: FrontmatterData; body: string; source: string; origin: string; file: string }): LocalEntry | null {
   const safe = safeName(name);
   if (!safe) return null;
   const hint = oneLine(data['argument-hint']);
@@ -219,6 +222,7 @@ function makeEntry({ kind, name, data, body, source, origin }: { kind: string; n
     description: describe(data, body),
     source,
     origin,
+    file,
   };
 }
 
@@ -250,7 +254,7 @@ function scanCommands(dir: string, { source, origin, prefix = '', fsImpl }: Scan
       const { data, body } = readFrontmatter(text);
       if (boolField(data['user-invocable']) === false) continue;
       const name = prefix + [...parts, base].join(':');
-      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin([...parts, d.name].join('/')) });
+      const entry = makeEntry({ kind: 'custom', name, data, body, source, origin: origin([...parts, d.name].join('/')), file: full });
       if (entry) out.push(entry);
     }
   };
@@ -305,7 +309,7 @@ function activePlugins({ configDir, projectDir, fsImpl }: { configDir: string; p
   return out;
 }
 
-const asList = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === 'string' ? [v] : []).filter((p): p is string => typeof p === 'string');
+const asList = (v: unknown): string[] => (isList(v) ? v : [v]).filter((p): p is string => typeof p === 'string');
 
 function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
   const { name, dir, manifest } = plugin;
@@ -324,11 +328,12 @@ function scanPlugin(plugin: ActivePlugin, fsImpl: FsImpl): LocalEntry[] {
     }
   }
   // A single skill at the plugin's root.
-  const root = readHead(path.join(dir, 'SKILL.md'), fsImpl);
+  const rootFile = path.join(dir, 'SKILL.md');
+  const root = readHead(rootFile, fsImpl);
   if (root !== null) {
     const { data, body } = readFrontmatter(root);
     const own = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : path.basename(dir);
-    const entry = makeEntry({ kind: 'skill', name: own.startsWith(prefix) ? own : prefix + own, data, body, source, origin: name });
+    const entry = makeEntry({ kind: 'skill', name: own.startsWith(prefix) ? own : prefix + own, data, body, source, origin: name, file: rootFile });
     if (entry) out.push(entry);
   }
   const commandDirs = [path.join(dir, 'commands'), ...asList(manifest.commands).map((p) => path.resolve(dir, p))];
@@ -341,8 +346,7 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
   const out: LocalEntry[] = [];
   const seen = new Set<string>();
   const add = (servers: unknown, scope: string, origin: string): void => {
-    if (!servers || typeof servers !== 'object') return;
-    for (const [name, spec] of Object.entries(servers as Record<string, unknown>)) {
+    for (const [name, spec] of Object.entries(isList(servers) ? servers : fieldsOf(servers))) {
       const safe = safeName(name);
       if (!safe || seen.has(safe)) continue;
       seen.add(safe);
@@ -375,6 +379,11 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
   return out;
 }
 
+/** Claude Code's own file of settings and state: in CLAUDE_CONFIG_DIR, or in the home folder. */
+export function claudeConfigFile(env: NodeJS.ProcessEnv, home: string): string {
+  return path.join(env.CLAUDE_CONFIG_DIR || home, '.claude.json');
+}
+
 /**
  * Every command of the user's own for a Claude session, most specific first
  * where Claude Code says one replaces another. `cwd` is the session's folder,
@@ -382,21 +391,20 @@ function mcpServers({ configFile, shownFile, projectDirs: dirs, fsImpl }: { conf
  */
 export function scanClaudeLocal({ cwd, addDirs = [], home = os.homedir(), env = process.env, fsImpl = fs }: { cwd?: string | null; addDirs?: string[]; home?: string; env?: NodeJS.ProcessEnv; fsImpl?: FsImpl } = {}): LocalEntry[] {
   const configDir = env.CLAUDE_CONFIG_DIR ? path.resolve(env.CLAUDE_CONFIG_DIR) : path.join(home, '.claude');
-  const configFile = env.CLAUDE_CONFIG_DIR ? path.join(env.CLAUDE_CONFIG_DIR, '.claude.json') : path.join(home, '.claude.json');
+  const configFile = claudeConfigFile(env, home);
   // Where they come from, for the screen: ~/.claude, or another account's folder.
   const homeRel = path.relative(home, configDir);
   const shown = homeRel && !homeRel.startsWith('..') && !path.isAbsolute(homeRel) ? `~/${homeRel.split(path.sep).join('/')}` : configDir;
   const shownFile = env.CLAUDE_CONFIG_DIR ? `${shown}/.claude.json` : '~/.claude.json';
   const dirs = projectDirs(cwd, fsImpl);
   const projectDir = dirs[0] || null;
-  const rel = (from: string | null) => (p: string): string => path.relative(from as string, p) || '.';
 
   const skills: LocalEntry[] = [];
   const commands: LocalEntry[] = [];
   // Personal over project (an enterprise folder is not read: it belongs to the organisation's setup).
   skills.push(...scanSkills(path.join(configDir, 'skills'), { source: 'user', origin: (n) => `${shown}/skills/${n}`, fsImpl }));
   for (const dir of dirs) {
-    skills.push(...scanSkills(path.join(dir, '.claude', 'skills'), { source: 'project', origin: (n) => `${rel(projectDir)(path.join(dir, '.claude', 'skills', n))}`, fsImpl }));
+    skills.push(...scanSkills(path.join(dir, '.claude', 'skills'), { source: 'project', origin: (n) => path.relative(String(projectDir), path.join(dir, '.claude', 'skills', n)) || '.', fsImpl }));
   }
   // An added folder's skill gets the folder's name as a prefix when its name is taken.
   for (const added of addDirs) {

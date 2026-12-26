@@ -3,11 +3,14 @@
 // Format Document and Format Selection: JSON formatted here with its comments kept, other files by the main process
 // or the language server, the smallest change, and the keys.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { undo, history } from '@codemirror/commands';
 import * as JsoncParser from 'jsonc-parser';
+import type { WindowApi } from '../../common/ipc/types';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
 
 type Format = typeof import('./format');
 type Hook = typeof import('./lsp-hook');
@@ -15,7 +18,8 @@ type Prefs = typeof import('./prefs');
 type Languages = typeof import('./languages');
 type Indentation = typeof import('./indentation');
 
-const win = window as unknown as { api?: Record<string, unknown> };
+/** What the main process answers to editorFormat. */
+type FormatAnswer = Awaited<ReturnType<WindowApi['editorFormat']>>;
 
 let format: Format;
 let hook: Hook;
@@ -57,15 +61,15 @@ beforeEach(async () => {
   indentation = await import('./indentation');
   hook = await import('./lsp-hook');
   format = await import('./format');
-  win.api = {};
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  setApi({});
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
   document.body.innerHTML = '';
-  delete win.api;
+  clearApi();
   vi.doUnmock('jsonc-parser');
   vi.restoreAllMocks();
 });
@@ -168,8 +172,8 @@ describe('Format Document on JSON', () => {
   });
 
   test('a text that changed meanwhile is not overwritten', async () => {
-    let answer: (result: unknown) => void = () => {};
-    win.api = { editorFormat: vi.fn(() => new Promise((resolve) => { answer = resolve; })) };
+    let answer: (result: FormatAnswer) => void = () => {};
+    setApi({ editorFormat: vi.fn(() => new Promise<FormatAnswer>((resolve) => { answer = resolve; })) });
     const view = open('let a=1', { file: '/p/a.js' });
     format.formatDocument(view);
     await settle();
@@ -183,7 +187,7 @@ describe('Format Document on JSON', () => {
 describe('Format Document by the main process', () => {
   test('sends the file, the text, the range, the indentation and the line break; applies what comes back', async () => {
     const editorFormat = vi.fn(() => Promise.resolve({ formatted: 'let a = 1;\r\nlet b = 2;\r\n' }));
-    win.api = { editorFormat };
+    setApi({ editorFormat });
     const view = open('let a=1;\nlet b=2;\n', { file: '/p/a.js', indent: { insertSpaces: false, size: 8 } });
     view.dispatch({ effects: indentation.setEol.of('\r\n') });
     format.formatDocument(view);
@@ -195,23 +199,23 @@ describe('Format Document by the main process', () => {
   });
 
   test('Format Selection sends the selection, or the cursor\'s line', async () => {
-    const editorFormat = vi.fn(() => Promise.resolve({ formatted: 'x' }));
-    win.api = { editorFormat };
+    const editorFormat = vi.fn<(request: { range: unknown }) => Promise<{ formatted: string }>>(() => Promise.resolve({ formatted: 'x' }));
+    setApi({ editorFormat });
     const view = open('one\ntwo\nthree', { file: '/p/a.js' });
     view.dispatch({ selection: { anchor: 5, head: 9 } });
     format.formatSelection(view);
     view.dispatch({ selection: { anchor: 5 } });
     format.formatSelection(view);
     await settle();
-    expect(editorFormat.mock.calls.map(call => (call as unknown as [{ range: unknown }])[0].range)).toEqual([{ from: 5, to: 9 }, { from: 4, to: 7 }]);
+    expect(editorFormat.mock.calls.map(([request]) => request.range)).toEqual([{ from: 5, to: 9 }, { from: 4, to: 7 }]);
   });
 
-  test.each([
+  test.each<[string, FormatAnswer, string]>([
     ['a file that is ignored', { ignored: true, message: 'Ignored by .prettierignore' }, 'Ignored by .prettierignore'],
-    ['an error with its message', { error: true, message: 'Syntax error at 1:1' }, 'Syntax error at 1:1'],
+    ['an error with its message', { error: 'Syntax error', message: 'Syntax error at 1:1' }, 'Syntax error at 1:1'],
     ['an error without one', { error: 'x' }, 'Could not format'],
   ])('%s is said in a message', async (_name, answer, message) => {
-    win.api = { editorFormat: vi.fn(() => Promise.resolve(answer)) };
+    setApi({ editorFormat: vi.fn(() => Promise.resolve(answer)) });
     const view = open('let a=', { file: '/p/a.js' });
     format.formatDocument(view);
     await settle();
@@ -219,11 +223,11 @@ describe('Format Document by the main process', () => {
     expect(view.state.doc.toString()).toBe('let a=');
   });
 
-  test.each([
+  test.each<[string, FormatAnswer]>([
     ['no answer', null],
     ['a language it does not know', { unsupported: true }],
   ])('%s, with no server: "No formatter for <language>"', async (_name, answer) => {
-    win.api = { editorFormat: vi.fn(() => Promise.resolve(answer)) };
+    setApi({ editorFormat: vi.fn(() => Promise.resolve(answer)) });
     const view = open('x = 1', { file: '/p/a.py', language: 'Python' });
     format.formatDocument(view);
     await settle();
@@ -240,17 +244,17 @@ describe('Format Document by the main process', () => {
 
   test('without a file on disk, or without the API, the editor goes straight to the server', async () => {
     const editorFormat = vi.fn();
-    win.api = { editorFormat };
+    setApi({ editorFormat });
     const view = open('x = 1', { language: 'Python' });
     format.formatDocument(view);
     await settle();
     expect(editorFormat).not.toHaveBeenCalled();
-    win.api = {};
+    setApi({});
     const withFile = open('x = 1', { file: '/p/a.py', language: 'Python' });
     format.formatDocument(withFile);
     await settle();
     expect(flashed(withFile)).toContain('No formatter for Python');
-    delete win.api;
+    clearApi();
     const noApi = open('x = 1', { file: '/p/a.py', language: 'Python' });
     format.formatDocument(noApi);
     await settle();
@@ -263,7 +267,7 @@ describe('Format Document by the language server', () => {
     const addons = await import('./addons');
     const connection = { extension: [], release: vi.fn(), definitionAt: vi.fn(), rename: vi.fn(), setOpener: vi.fn(), format: vi.fn(() => Promise.resolve(formatAnswer)) };
     addons.registerLoadedAddon('lsp', { connect: () => connection });
-    win.api = { lspOpen: vi.fn(() => Promise.resolve({ sessionId: 's', rootUri: 'file:///p', languageId: 'ruby' })), editorFormat: vi.fn(() => Promise.resolve({ unsupported: true })) };
+    setApi({ lspOpen: vi.fn(() => Promise.resolve({ sessionId: 's', rootUri: 'file:///p', languageId: 'ruby' })), editorFormat: vi.fn(() => Promise.resolve({ unsupported: true })) });
     const view = open('puts 1', { file: '/p/a.rb', language: 'Ruby' });
     await settle();
     return { view, connection };

@@ -45,6 +45,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",
@@ -191,7 +192,8 @@
           "wholeWord": false,
           "preserveCase": false,
           "include": "",
-          "exclude": ""
+          "exclude": "",
+          "includeIgnored": false
         }
       ],
       [
@@ -250,6 +252,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",
@@ -455,6 +458,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",
@@ -647,6 +651,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",
@@ -839,6 +844,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",
@@ -1038,6 +1044,7 @@
       "      </button>",
       "    </div>",
       "    <div class=\"ws-search-details-row\">",
+      "      <button aria-pressed=\"false\" class=\"ws-search-ignored ws-search-opt\" data-opt=\"includeIgnored\" title=\"Also search the files Git ignores, such as .env (not node_modules, nor build folders)\" type=\"button\">Include ignored files</button>",
       "      <button aria-expanded=\"false\" aria-label=\"Toggle Search Details\" class=\"ws-search-details-toggle\" title=\"Toggle Search Details\" type=\"button\">",
       "        <i class=\"fic fic-more\" data-size=\"13\"></i>",
       "      </button>",

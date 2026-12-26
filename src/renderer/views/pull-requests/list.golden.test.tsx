@@ -14,6 +14,7 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { test } from 'vitest';
 import path from 'node:path';
@@ -36,23 +37,19 @@ import {
   prPageStates, prRelative, prRowMenuItems, prStatus, prToggleFilter, prVisible, prWebTitle, prWebUrl, prWhenText, prWordList,
   type MultiEntry, type PrRepo, type PullRequest, type RepoData, type RepoTag, type RowMenuActions,
 } from './list-helpers';
+import { must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const require = createRequire(import.meta.url);
 // git-graph-render.js's functions (render.ts since R12a), run against the page's globals.
-const { installGitGraphRender } = require('../../../../testing/git-graph-render-vm.js') as { installGitGraphRender(context: unknown, render: unknown): unknown };
-interface Golden {
-  missingDeps(): string;
-  normalizeHtml(html: string): string;
-  expectGolden(name: string, value: unknown, opts: { dir: string }): void;
-  matchGolden(name: string, value: unknown, opts: { dir: string }): void;
-}
-const golden = require('../../../../testing/golden/index.js') as Golden;
-const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
+const { installGitGraphRender } = unchecked<{ installGitGraphRender(context: unknown, render: unknown): unknown }>(require('../../../../testing/git-graph-render-vm.js'));
+const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const LEGACY = path.join(import.meta.dirname, '../../legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic } = unchecked<{ legacyOrClassic(dir: string, ...parts: string[]): string }>(createRequire(import.meta.url)('../../../../testing/classic/pages.js'));
 const skip = !!golden.missingDeps();
 const NOW = new Date('2026-04-01T00:00:00Z');
 
@@ -65,22 +62,22 @@ const iconFn = (name: string) => (size: number) => `<svg data-icon="${name}" dat
 const ICONS: Icons = new Proxy({}, { get: (_t, name: string) => iconFn(name) });
 
 function loadPage(): Legacy {
-  const win = window as unknown as Record<string, unknown> & { eval(code: string): unknown };
+  const win = unchecked<Record<string, unknown> & { eval(code: string): unknown }>(window);
   win.RepoSelection = require(legacyOrClassic(LEGACY, 'repo-selection.js'));
   win.RepoColors = require(legacyOrClassic(LEGACY, 'repo-colors.js'));
   win.pathBasename = (p: string) => String(p).split(/[\\/]/).filter(Boolean).pop() || '';
-  (globalThis as Record<string, unknown>).PICONS = ICONS;
+  (fieldsOf(globalThis)).PICONS = ICONS;
   // project-git-view.js's helpers (gitDiffLines, gitTreeRows…) are workspace.ts's, put on the test page here.
   Object.assign(win, { gitDiffLines: Workspace.gitDiffLines, buildGitChangeTree: Workspace.buildGitChangeTree, gitTreeRows: Workspace.gitTreeRows });
   // The repository tabs' helpers (repo-tabs.ts), as the page globals the view calls.
   installRepoTabs(win, repoTabsModule);
   installGitGraphRender(win, gitGraphRender);
   // The *Html builders of the legacy view are the testing helper's: the production components drawn as markup.
-  return { ...(Search as unknown as Legacy), ...(Tab as unknown as Legacy), ...(ListHtml as unknown as Legacy) };
+  return { ...(unchecked<Legacy>(Search)), ...(unchecked<Legacy>(Tab)), ...(unchecked<Legacy>(ListHtml)) };
 }
 
 const L = loadPage();
-const call = (name: string, ...args: unknown[]): unknown => (L[name] as Fn)(...args);
+const call = (name: string, ...args: unknown[]): unknown => (unchecked<Fn>(L[name]))(...args);
 const DEPS: ListDeps = {
   icons: ICONS,
   markHtml: (text, search) => String(call('prMarkHtml', text, search)),
@@ -158,7 +155,7 @@ const LISTS: Record<string, [(PullRequest | null)[] | null | undefined, (PullReq
   'missing dates': [[pr(2, { createdAt: null }), pr(8, { createdAt: undefined }), pr(5)], [], ['open']],
 };
 for (const [name, [open, page, f]] of Object.entries(LISTS)) {
-  json(`merge lists ${name}`, () => (call('prMergeLists', open, page, f) as PullRequest[]).map(p => [p.number, p.title ?? null]), () => prMergeLists(open, page, f).map(p => [p.number, p.title ?? null]));
+  json(`merge lists ${name}`, () => (unchecked<PullRequest[]>(call('prMergeLists', open, page, f))).map(p => [p.number, p.title ?? null]), () => prMergeLists(open, page, f).map(p => [p.number, p.title ?? null]));
 }
 
 const ISOS: (string | null | undefined)[] = [
@@ -190,7 +187,7 @@ for (const [name, [p, repo]] of Object.entries(BLOCKS)) json(`merge block ${name
 /** What a menu is: its items as plain values, and what each click calls. */
 function menuShape(items: unknown): unknown {
   const calls: string[] = [];
-  const list = items as { sep?: boolean; label?: string; icon?: string; disabled?: boolean; danger?: boolean; onClick?: () => void }[];
+  const list = unchecked<{ sep?: boolean; label?: string; icon?: string; disabled?: boolean; danger?: boolean; onClick?: () => void }[]>(items);
   return {
     items: list.map(i => (i.sep ? { sep: true } : { label: i.label, icon: i.icon, disabled: i.disabled, danger: !!i.danger })),
     clicks: list.filter(i => !i.sep).map(i => { i.onClick?.(); return calls.length; }),
@@ -213,7 +210,7 @@ for (const [name, [p, repo]] of Object.entries(MENUS)) {
   const run = (build: (a: RowMenuActions) => unknown) => {
     const { actions, seen } = recorded();
     const items = build(actions);
-    const shape = menuShape(items) as { calls: string[] };
+    const shape = unchecked<{ calls: string[] }>(menuShape(items));
     shape.calls.push(...seen);
     return shape;
   };
@@ -224,11 +221,11 @@ for (const [name, [p, repo]] of Object.entries(MENUS)) {
 const WEBS: unknown[] = [
   { url: URL4 }, { url: 'http://git.example/a' }, { url: 'HTTPS://UP.example/x' }, { url: 'javascript:alert(1)' }, { url: 'ftp://x' }, { url: '' }, { url: null }, {}, null, undefined, { url: 4 },
 ];
-WEBS.forEach((p, i) => json(`web url ${i}`, () => call('prWebUrl', p), () => prWebUrl(p as PullRequest)));
+WEBS.forEach((p, i) => json(`web url ${i}`, () => call('prWebUrl', p), () => prWebUrl(unchecked<PullRequest>(p))));
 const TITLES: PullRequest[] = [pr(4), pr(4, { title: '' }), pr(4, { title: undefined }), pr(4, { title: '  padded  ' }), pr(12, { title: 'A <b>&"' })];
 TITLES.forEach((p, i) => json(`web title ${i}`, () => call('prWebTitle', p), () => prWebTitle(p)));
 
-json('state icons', () => ['open', 'draft', 'closed', 'merged', 'filter', 'people', 'prompt'].map(k => Tab.PR_ICONS[k as 'open'](13)),
+json('state icons', () => ['open', 'draft', 'closed', 'merged', 'filter', 'people', 'prompt'].map(k => Tab.PR_ICONS[unchecked<'open'>(k)](13)),
   () => (['open', 'draft', 'closed', 'merged', 'filter', 'people', 'prompt'] as const).map(k => PR_ICONS[k](13)));
 json('state icon default size', () => Tab.PR_ICONS.open(), () => PR_ICONS.open());
 
@@ -267,14 +264,14 @@ for (const [name, tag] of Object.entries(TAGS)) html(`repo tag ${name}`, () => c
 
 // -- Rows --
 
-const SEARCH = call('prParseSearch', 'change #3 login') as SearchLike;
-const SEARCH_EMPTY = call('prParseSearch', '') as SearchLike;
+const SEARCH = unchecked<SearchLike>(call('prParseSearch', 'change #3 login'));
+const SEARCH_EMPTY = unchecked<SearchLike>(call('prParseSearch', ''));
 const WHERE: Record<string, WhereLike> = {
-  full: { title: true, body: true, comments: 2, files: ['a.sql', 'b.sql'] } as unknown as WhereLike,
-  'one comment': { title: false, body: false, comments: 1, files: [] } as unknown as WhereLike,
-  'title only': { title: true, body: false, comments: 0, files: [] } as unknown as WhereLike,
-  'many files': { title: false, body: false, comments: 0, files: Array.from({ length: 14 }, (_, i) => `src/f${i}.sql`) } as unknown as WhereLike,
-  'twelve files': { title: false, body: true, comments: 0, files: Array.from({ length: 12 }, (_, i) => `f${i}"<>&.sql`) } as unknown as WhereLike,
+  full: partly<WhereLike>({ title: true, body: true, comments: 2, files: ['a.sql', 'b.sql'] }),
+  'one comment': partly<WhereLike>({ title: false, body: false, comments: 1, files: [] }),
+  'title only': partly<WhereLike>({ title: true, body: false, comments: 0, files: [] }),
+  'many files': partly<WhereLike>({ title: false, body: false, comments: 0, files: Array.from({ length: 14 }, (_, i) => `src/f${i}.sql`) }),
+  'twelve files': partly<WhereLike>({ title: false, body: true, comments: 0, files: Array.from({ length: 12 }, (_, i) => `f${i}"<>&.sql`) }),
 };
 interface RowOpts { expanded?: boolean; repo?: PrRepo | null; now?: Date; titleEdit?: TitleEdit | null; search?: SearchLike | null; where?: WhereLike | null; repoTag?: RepoTag; repoIndex?: number | null }
 const ROWS: Record<string, [PullRequest, RowOpts]> = {
@@ -327,7 +324,7 @@ for (const [name, [p, o]] of Object.entries(ROWS)) {
 
 type Data = ListData & Record<string, unknown>;
 function repoData(patch: Record<string, unknown> = {}, page: Record<string, unknown> = {}): Data {
-  const data = call('prRepoData') as Data;
+  const data = unchecked<Data>(call('prRepoData'));
   Object.assign(data, patch);
   Object.assign(data.page, page);
   return data;
@@ -337,11 +334,11 @@ const TEXTS = (map: Record<number, unknown>, failed: number[] = [], error: strin
   ({ map: new Map(Object.entries(map).map(([k, v]) => [Number(k), v])), pending: new Set<number>(), failed: new Set(failed), running: 0, error });
 
 interface ListCase { data: () => Data; filter: string[]; view?: (data: Data) => ShownView | null }
-const viewOf = (state: Record<string, unknown>) => (data: Data) => call('prShownView', data, state) as ShownView;
+const viewOf = (state: Record<string, unknown>) => (data: Data) => unchecked<ShownView>(call('prShownView', data, state));
 
 const LIST_CASES: Record<string, ListCase> = {
   'open and draft': { data: () => repoData({ open: open([pr(2), pr(1, { isDraft: true })]) }), filter: ['open', 'draft'] },
-  'open expanded': { data: () => { const d = repoData({ open: open([pr(2), pr(1)]) }); (d.expanded as Set<number>).add(1); return d; }, filter: ['open'] },
+  'open expanded': { data: () => { const d = repoData({ open: open([pr(2), pr(1)]) }); (unchecked<Set<number>>(d.expanded)).add(1); return d; }, filter: ['open'] },
   'draft only filter': { data: () => repoData({ open: open([pr(2), pr(1, { isDraft: true })]) }), filter: ['draft'] },
   'merged reading': { data: () => repoData({ open: open([pr(2), pr(1)]) }), filter: ['merged'] },
   'open and merged page more': { data: () => repoData({ open: open([pr(2)]) }, { key: 'MERGED', loaded: true, items: [pr(5, { state: 'MERGED' })], totalCount: 23, hasNextPage: true, endCursor: 'c1' }), filter: ['open', 'merged'] },
@@ -402,22 +399,22 @@ let multiSeq = 0;
 function multi(specs: Spec[], opts: { filter?: string[]; people?: string[]; search?: string; project?: string[] } = {}) {
   const id = `m${++multiSeq}`;
   const filter = opts.filter || ['open', 'draft'];
-  const state = call('prTabState', id) as Record<string, unknown> & { repos: Map<string, Data> };
-  Object.assign(state, { filter, people: opts.people || [], search: opts.search || '', repositories: specs.map(s => ({ path: s.path })), selectedRepo: specs[0]!.path, selectedRepos: specs.map(s => s.path) });
+  const state = unchecked<Record<string, unknown> & { repos: Map<string, Data> }>(call('prTabState', id));
+  Object.assign(state, { filter, people: opts.people || [], search: opts.search || '', repositories: specs.map(s => ({ path: s.path })), selectedRepo: must(specs[0]).path, selectedRepos: specs.map(s => s.path) });
   for (const spec of specs) {
-    const data = call('prRepoState', id, state, spec.path) as Data;
-    data.open = spec.open === null ? null : (open(spec.open || [], { repo: REPO_OF(spec.path.split('/').pop()!) }) as Data['open']);
+    const data = unchecked<Data>(call('prRepoState', id, state, spec.path));
+    data.open = spec.open === null ? null : (unchecked<Data['open']>(open(spec.open || [], { repo: REPO_OF(must(spec.path.split('/').pop())) })));
     if (spec.page) {
-      data.page = { ...(call('prEmptyPage', filter.includes('merged') ? 'MERGED' : 'CLOSED') as Data['page']), loaded: true, items: spec.page, totalCount: spec.total ?? spec.page.length, hasNextPage: !!spec.more, endCursor: spec.more ? 'c1' : null };
+      data.page = { ...(unchecked<Data['page']>(call('prEmptyPage', filter.includes('merged') ? 'MERGED' : 'CLOSED'))), loaded: true, items: spec.page, totalCount: spec.total ?? spec.page.length, hasNextPage: !!spec.more, endCursor: spec.more ? 'c1' : null };
     }
     Object.assign(data, spec.patch || {});
     Object.assign(data.page, spec.pagePatch || {});
-    for (const n of spec.expanded || []) (data.expanded as Set<number>).add(n);
+    for (const n of spec.expanded || []) (unchecked<Set<number>>(data.expanded)).add(n);
   }
   const project = { id, folders: (opts.project || specs.map(s => s.path)).map(p => ({ path: p })) };
-  const entries = call('prMultiEntries', project, state) as unknown as MultiEntry[];
-  const views = call('prMergeRepoViews', entries, state) as unknown as MergedViews;
-  return { entries, views, state: state as unknown as { filter: string[] } };
+  const entries = unchecked<MultiEntry[]>(call('prMultiEntries', project, state));
+  const views = unchecked<MergedViews>(call('prMergeRepoViews', entries, state));
+  return { entries, views, state: unchecked<{ filter: string[] }>(state) };
 }
 
 const renderErrorLike = (data: RepoData, entry: MultiEntry): ReactNode => {
@@ -453,18 +450,18 @@ const MULTI: Record<string, () => ReturnType<typeof multi>> = {
   'merged zero total': () => multi([{ path: API, open: [], page: [], more: false, total: 0 }, { path: WEB, open: [], page: [], more: false, total: 0 }], { filter: ['merged'] }),
   'page error': () => multi([
     { path: API, open: [], page: [merged(10, '2026-03-10T00:00:00Z')], more: false },
-    { path: WEB, open: [], patch: { page: { ...(L.prEmptyPage as Fn)('MERGED') as object, error: 'HTTP 502 <x> & "y"' } } },
+    { path: WEB, open: [], patch: { page: { ...unchecked<object>((unchecked<Fn>(L.prEmptyPage))('MERGED')), error: 'HTTP 502 <x> & "y"' } } },
   ], { filter: ['merged'] }),
   'page error only': () => multi([
-    { path: API, open: [], patch: { page: { ...(L.prEmptyPage as Fn)('MERGED') as object, error: 'HTTP 502' } } },
-    { path: WEB, open: [], patch: { page: { ...(L.prEmptyPage as Fn)('MERGED') as object, error: 'HTTP 503' } } },
+    { path: API, open: [], patch: { page: { ...unchecked<object>((unchecked<Fn>(L.prEmptyPage))('MERGED')), error: 'HTTP 502' } } },
+    { path: WEB, open: [], patch: { page: { ...unchecked<object>((unchecked<Fn>(L.prEmptyPage))('MERGED')), error: 'HTTP 503' } } },
   ], { filter: ['merged'] }),
   'page reading': () => multi([
     { path: API, open: [open3(4, '2026-03-04T09:00:00Z')] },
     { path: WEB, open: [] },
   ], { filter: ['open', 'merged'] }),
   'page reading and error': () => multi([
-    { path: API, open: [], patch: { page: { ...(L.prEmptyPage as Fn)('MERGED') as object, error: 'late' } } },
+    { path: API, open: [], patch: { page: { ...unchecked<object>((unchecked<Fn>(L.prEmptyPage))('MERGED')), error: 'late' } } },
     { path: WEB, open: [] },
   ], { filter: ['merged'] }),
   'narrowed people': () => multi([
@@ -525,8 +522,8 @@ for (const [name, make] of Object.entries(MULTI)) {
     html(`multi error line ${name} ${i}`, () => call('prMultiErrorLineHtml', entry), () => <PrMultiErrorLine entry={entry} />);
   });
 }
-html('multi footer open filter only', () => { const m = MULTI['two open']!(); return call('prMultiFooterHtml', m.entries, m.views, ['open']); },
-  () => { const m = MULTI['two open']!(); return <PrMultiFooter entries={m.entries} merged={m.views} filter={['open']} />; });
+html('multi footer open filter only', () => { const m = must(MULTI['two open'])(); return call('prMultiFooterHtml', m.entries, m.views, ['open']); },
+  () => { const m = must(MULTI['two open'])(); return <PrMultiFooter entries={m.entries} merged={m.views} filter={['open']} />; });
 
 // ---- What is compared ----
 

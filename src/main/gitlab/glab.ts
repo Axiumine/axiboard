@@ -23,6 +23,8 @@ import { findBinary, pathWithHomebrew } from '../find-binary';
 import { locateCli } from '../locate-cli';
 import type { CliLocation } from '../locate-cli';
 import { buildPtyEnv } from '../pty-env';
+import { fieldOf, fieldsIn, isObject } from '../../common/unknown-values';
+import { narrowed } from '../../common/narrow';
 
 
 /** Which glab ran: its path and where it came from (locateGlab). */
@@ -137,15 +139,14 @@ export function locateGlab(options: LocateGlabOptions = {}): GlabLocation | null
 }
 
 function missingError(): Error & { code: string } {
-  const err = new Error(GLAB_MISSING) as Error & { code: string };
-  err.code = 'glab-missing';
-  return err;
+  return Object.assign(new Error(GLAB_MISSING), { code: 'glab-missing' });
 }
 
 /** Why glab could not be started: not found (glab-missing), or the error as it came. */
+const isFailure = (err: unknown): err is Error => isObject(err) && typeof err.message === 'string';
+
 function startFailure(err: unknown): Error {
-  const failed = err as NodeJS.ErrnoException;
-  return failed.code === 'ENOENT' ? missingError() : failed;
+  return fieldOf(err, 'code') === 'ENOENT' ? missingError() : narrowed(err, isFailure, 'an error of a start');
 }
 
 /** What the child's pipes collected, and the first thing that went wrong with it. */
@@ -222,6 +223,9 @@ export function cleanGlabText(text?: string | null): string {
 
 const NETWORK = /no such host|dial tcp|connection refused|connection reset|timed out|x509|certificate|tls:|network is unreachable|EAI_AGAIN/i;
 
+/** Whether what glab said is that the site could not be reached, and nothing of the login. */
+export const isNetworkFailure = (text: string): boolean => NETWORK.test(text);
+
 /** The sentence that tells how to sign in, naming a bundled glab by its full path. */
 function signIn(result: { glab?: GlabLocation | null }, host: string | undefined): string {
   const flag = host && host !== 'gitlab.com' ? ` --hostname ${host}` : '';
@@ -257,13 +261,13 @@ export function glabFailure(result: GlabResult, host?: string): GlabError {
   if (/\(HTTP 429\)|Too Many Requests|Retry later|rate limit/i.test(text)) {
     return { error: 'GitLab asked the app to slow down (too many requests). Try again in a minute.', code: 'rate-limited' };
   }
-  if (NETWORK.test(text)) return { error: `GitLab could not be reached: ${text.split('\n').filter(line => NETWORK.test(line)).join(' ')}`, code: 'network' };
+  if (isNetworkFailure(text)) return { error: `GitLab could not be reached: ${text.split('\n').filter(line => NETWORK.test(line)).join(' ')}`, code: 'network' };
   return { error: text.split('\n')[0] || `glab stopped with exit code ${result.code}`, code: 'glab-failed' };
 }
 
 /** A thrown error (glab missing, timed out, could not start) as a result. */
 export function thrownFailure(err: unknown): GlabError {
-  const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  if (e && e.code === 'glab-missing') return { error: GLAB_MISSING, code: 'glab-missing' };
-  return { error: ((e && e.message) as string) || String(err), code: 'glab-failed' };
+  const e = fieldsIn(err);
+  if (e.code === 'glab-missing') return { error: GLAB_MISSING, code: 'glab-missing' };
+  return { error: String(e.message || err), code: 'glab-failed' };
 }

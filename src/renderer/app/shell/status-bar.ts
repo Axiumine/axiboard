@@ -21,13 +21,15 @@ import {
   StatusBar, updateStatusBar,
   type QuotaGroupView, type QuotaRow,
 } from './StatusBar';
+import { claudeLimitReached, codexLimitReached, limitsReached } from './limit-offer';
 import { RESOURCE_STATUS_MS, app, el, projectWindow, sessionWindow } from './state';
 import { loadProjects } from './projects';
 import { followUpdates } from './update-notice';
 import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
-import type { ClaudeAccountsAnswer } from '../../state/claude-accounts';
+import type { UsageAnswer } from '../../../common/ipc/types';
 import { ramShare } from '../../../../shared/src/icon-figure';
+import { sessionCounts } from '../../../../shared/src/status-counts';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import { processViewerMain } from '../../views/task-manager/island';
 import { commandsMain } from '../../views/commands/CommandPalette';
@@ -41,31 +43,16 @@ function openProcessViewer(): void {
   viewer.open();
 }
 
-/** What the usage API gives for one CLI (the fields the gauge reads). */
-interface QuotaUsage {
-  limits?: QuotaRow[];
-  session?: number;
-  sessionReset?: string;
-  _error?: boolean;
-  _rateLimited?: boolean;
-  message?: string;
-}
-
 
 // Status bar
 let activityTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function renderDefaultStatus(): void {
-  const totalSessions = app.cachedAllProjects.reduce((n, p) => n + p.sessions.length, 0);
-  const totalProjects = app.cachedAllProjects.length;
-  const running = app.activePtyIds.size;
-  const parts: string[] = [];
-  if (running > 0) parts.push(`${running} running`);
-  parts.push(`${totalSessions} sessions`);
-  parts.push(`${totalProjects} folders`);
+  const sessions = sessionCounts(app.activePtyIds.size, app.cachedAllProjects.flatMap(p => p.sessions));
+  const parts = [sessions.text, `${app.cachedAllProjects.length} folders`];
   const projectCount = (app.cachedProjectTreeAll?.projects || []).filter(p => p.status === 'active').length;
   if (projectCount > 0) parts.push(`${projectCount} project${projectCount === 1 ? '' : 's'}`);
-  updateStatusBar({ info: parts.join(' \u00b7 ') });
+  updateStatusBar({ info: parts.join(' \u00b7 '), infoTip: sessions.title });
   setTabFigure('projects', projectCount);
 }
 
@@ -94,8 +81,8 @@ export function sessionMemoryElement(sessionId: string): HTMLSpanElement {
 
 /** Show the last measurement in `el`; its parent knows whether to make room for it (has-ram). */
 export function paintSessionMemory(el: HTMLElement): void {
-  const bytes = app.sessionMemoryById.get(el.dataset.sessionId as string) as unknown as number;
-  const shown = Number.isFinite(bytes) && bytes > 0;
+  const bytes = app.sessionMemoryById.get(String(el.dataset.sessionId));
+  const shown = bytes !== undefined && Number.isFinite(bytes) && bytes > 0;
   el.hidden = !shown;
   el.parentElement?.classList.toggle('has-ram', shown);
   if (!shown) {
@@ -117,11 +104,11 @@ export async function refreshResourceStatus(): Promise<void> {
   if (showStatus) void refreshSidebarCounts();
   try {
     const usage = await window.api.getProcessUsage();
-    app.sessionMemoryById = UsageChart.sessionMemory(usage as Parameters<typeof UsageChart.sessionMemory>[0]) as unknown as typeof app.sessionMemoryById;
-    queryAllInPage('.session-ram[data-session-id]').forEach((el) => paintSessionMemory(el as HTMLElement));
+    app.sessionMemoryById = UsageChart.sessionMemory(usage);
+    queryAllInPage<HTMLElement>('.session-ram[data-session-id]').forEach(paintSessionMemory);
     if (!showStatus) return;
-    const status = UsageChart.resourceStatus(usage as Parameters<typeof UsageChart.resourceStatus>[0]);
-    setTabFigure('tasks', ramShare(usage as Parameters<typeof ramShare>[0]));
+    const status = UsageChart.resourceStatus(usage);
+    setTabFigure('tasks', ramShare(usage));
     // Each part in amber or red when it gets close to its limit.
     const parts = [[status.ram, status.ramLevel], [status.disk, status.diskLevel]].filter(([text]) => text);
     updateStatusBar({
@@ -144,10 +131,11 @@ export async function refreshResourceStatus(): Promise<void> {
 
 // shortQuotaLabel and the bars themselves: StatusBar.tsx.
 
-export function quotaRowsFor(usage: QuotaUsage | null | undefined, runtime: string): QuotaRow[] {
+export function quotaRowsFor(usage: UsageAnswer | null | undefined, runtime: string): QuotaRow[] {
   // Prefer the API's self-describing rows; fall back to the flat 5-hour keys.
-  const rows: QuotaRow[] = Array.isArray(usage?.limits) && usage!.limits!.length
-    ? usage!.limits!
+  const limits = usage?.limits;
+  const rows: QuotaRow[] = Array.isArray(limits) && limits.length
+    ? limits
     : (usage?.session !== undefined
       ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }]
       : []);
@@ -161,12 +149,12 @@ export function quotaRowsFor(usage: QuotaUsage | null | undefined, runtime: stri
  */
 async function claudeQuota(): Promise<QuotaGroupView | null> {
   if (!severalAccounts()) {
-    const rows = quotaRowsFor(await (window.api.getUsage() as Promise<QuotaUsage>).catch(() => ({})), 'claude');
+    const rows = quotaRowsFor(await window.api.getUsage().catch(() => ({})), 'claude');
     return rows.length ? { runtime: 'claude', rows } : null;
   }
-  const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId) as ClaudeAccountsAnswer;
+  const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId);
   if (pending) return null;
-  const usage = await (window.api.getUsage(current) as Promise<QuotaUsage>).catch((err: Error) => ({ _error: true, message: err.message }) as QuotaUsage);
+  const usage = await window.api.getUsage(current).catch((err: Error): UsageAnswer => ({ _error: true, message: err.message }));
   const rows = quotaRowsFor(usage, 'claude');
   const failed = usage?._rateLimited ? 'The usage was asked for too often. It is read again in a few minutes.'
     : usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
@@ -175,9 +163,14 @@ async function claudeQuota(): Promise<QuotaGroupView | null> {
   return { runtime: 'claude', rows, account: { label: account?.label || current, dir: account?.dir || current, note: rows.length ? undefined : failed } };
 }
 
+/** Codex's usage as the preload is asked for it; one that answers with nothing counts as no figures. */
+const askCodexUsage = (): Promise<UsageAnswer> | undefined => window.api.getCodexUsage?.();
+const NO_USAGE: UsageAnswer = {};
+
 // The last turn wins: the user may change session while an answer is on its way.
 let quotaTurn = 0;
 let codexQuota: QuotaGroupView | null = null;
+let codexReached = false;
 
 /** `sessionOnly`: another session is in front, so only Claude's bars may change. */
 export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?: boolean } = {}): Promise<void> {
@@ -187,13 +180,16 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
     // switched off must not cost the other its bars.
     const [claude, codexUsage] = await Promise.all([
       claudeQuota().catch(() => null),
-      sessionOnly ? null : (window.api.getCodexUsage?.() as Promise<QuotaUsage> | undefined)?.catch(() => ({})) ?? {},
+      sessionOnly ? null : askCodexUsage()?.catch((): UsageAnswer => ({})) ?? NO_USAGE,
     ]);
     if (codexUsage) {
       const rows = quotaRowsFor(codexUsage, 'codex');
       codexQuota = rows.length ? { runtime: 'codex', rows } : null;
+      codexReached = codexLimitReached(codexUsage.limitReached, rows);
     }
     if (turn !== quotaTurn) return;
+    // Before the gauge hides: "no limit reached" must get through too.
+    limitsReached.set({ claude: claudeLimitReached(claude?.rows ?? []), codex: codexReached });
     const groups = [claude, codexQuota].filter((group): group is QuotaGroupView => !!group);
     // Nothing to show: hidden, with the bars it had.
     if (!groups.length) { updateStatusBar({ quotaShown: false }); return; }
@@ -229,7 +225,7 @@ export function startStatusBar(): void {
 
   window.api.onStatusUpdate((text, type) => {
     if (activityTimer) clearTimeout(activityTimer);
-    updateStatusBar({ activity: { text: text as string, className: type === 'done' ? 'status-done' : '' } });
+    updateStatusBar({ activity: { text, className: type === 'done' ? 'status-done' : '' } });
     if (!text || type === 'done') {
       activityTimer = setTimeout(() => {
         updateStatusBar({ activity: { text: '', className: '' } });
@@ -269,5 +265,5 @@ export function startStatusBar(): void {
   // --- Initialize file panel (MCP bridge UI) ---
   initFilePanel();
   // The Commands button goes before the project files button initFilePanel adds.
-  commandsMain()?.initCommandCatalog().then(() => { improverMain()?.initPromptImprover(); });
+  void commandsMain()?.initCommandCatalog().then(() => { void improverMain()?.initPromptImprover(); });
 }

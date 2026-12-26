@@ -5,10 +5,10 @@
 // project" and "Session lists"). A drawer's content is a React element (ProjectList.tsx) its refresh
 // puts in the list's model, rendered in the list's tree: React keeps the rows that did not change.
 // Also the rows the keyboard shortcut walks, the grouping combo, and selecting a project.
+import { present } from '../../../common/present';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { projectWokeAt } from '../../../../shared/src/snooze';
-import type { Snoozable } from '../../../../shared/src/snooze';
 import { GROUP_MODES, groupSessions, otherSessionsOpen, paneGroupMode, projectDrawerOpen } from './drawers-model';
 import { E, standIn } from './list-env';
 import { commitListModel, listModel, renderDetached, renderProjectList } from './list-render';
@@ -16,6 +16,7 @@ import { applyProjectSubline } from './list-rows';
 import { resetOrderRowMarks } from './order-row';
 import { OtherSessionsList, SessionPaneList } from './ProjectList';
 import type { PProject } from './types';
+import { afterOverview } from '../overview/edit/leave';
 import { byIdInPage, queryAllInPage } from '../sidebar/owner-document';
 
 
@@ -120,7 +121,7 @@ export function refreshProjectDrawers(): void {
   // One render for all of them.
   let changed = false;
   projectsContent.querySelectorAll<HTMLElement>('.proj-drawer[data-project-id]').forEach(el => {
-    const project = E.findTreeProject(el.dataset.projectId as string);
+    const project = E.findTreeProject(String(el.dataset.projectId));
     if (!project) return;
     loadProjectCounts(project);
     if (setDrawerContent(el, project.id, () => projectDrawerContent(project))) changed = true;
@@ -155,11 +156,12 @@ export function buildOtherSessionsDrawer({ rawColors = false }: { rawColors?: bo
 export function projectsTabNavRows(): Array<Element | { dataset: { sessionId: string } }> {
   if (E.projectsUi.working) return standIn('workingSessionNavRows', workingSessionNavRows)();
   const active = E.activeSessionId ? E.sessionMap.get(E.activeSessionId) : null;
-  if (active && !E.projectForSession(active) && E.projectViewer.style.display === 'none') {
+  const viewer = present(E.projectViewer, '#project-viewer');
+  if (active && !E.projectForSession(active) && viewer.style.display === 'none') {
     const other = byIdInPage('proj-drawer-other');
     return other ? [...other.querySelectorAll('.pane-session[data-session-id]')] : [];
   }
-  return [...E.projectViewer.querySelectorAll('.pane-session[data-session-id], .tcard-session[data-session-id]')];
+  return [...viewer.querySelectorAll('.pane-session[data-session-id], .tcard-session[data-session-id]')];
 }
 
 export function workingSessionNavRows(): Array<Element | { dataset: { sessionId: string } }> {
@@ -173,6 +175,10 @@ export function workingSessionNavRows(): Array<Element | { dataset: { sessionId:
 }
 
 export function selectProject(id: string, { tab }: { tab?: string } = {}): void {
+  afterOverview(() => { selectProjectNow(id, tab); }, { projectId: id, tab });
+}
+
+function selectProjectNow(id: string, tab: string | undefined): void {
   // Moving to another project drops the session that was open: it belongs to
   // the project you left, so it must not stay focused in the one you opened.
   const active = E.activeSessionId ? E.sessionMap.get(E.activeSessionId) : null;
@@ -186,7 +192,7 @@ export function selectProject(id: string, { tab }: { tab?: string } = {}): void 
   // Opening a project that woke ends the snooze for good: the "woke" note
   // goes and the columns clear. Until then the note marks what came back.
   const opened = E.findTreeProject(id);
-  if (opened && projectWokeAt(opened as unknown as Snoozable, Date.now())) {
+  if (opened && projectWokeAt(opened, Date.now())) {
     opened.snoozedUntil = null;
     opened.snoozedAt = null;
     Promise.resolve(window.api.updateProject(id, { snoozedUntil: null })).catch(() => {});

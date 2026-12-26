@@ -39,12 +39,14 @@ export interface FilesHeadProps {
   /** 'search' puts the "•••" button last, the explorer right after Collapse Folders. */
   search: boolean;
   moreIcon: string;
+  /** The Go to File button, beside the views. */
+  find: { label: string; icon: string };
   onView?: (view: string) => void;
   /** A header button pressed: its data-act, with the click. */
   onAct?: (act: string, event: MouseEvent<HTMLElement>) => void;
 }
 
-export function FilesHead({ viewButtons, title, root, actions, search, moreIcon, onView, onAct }: FilesHeadProps) {
+export function FilesHead({ viewButtons, title, root, actions, search, moreIcon, find, onView, onAct }: FilesHeadProps) {
   const more = (
     <button type="button" className="ws-ghost ws-files-action ws-files-more" data-act="more" title="More Actions…" aria-label="More Actions" onClick={event => onAct?.('more', event)}>
       <Html html={moreIcon} />
@@ -62,6 +64,7 @@ export function FilesHead({ viewButtons, title, root, actions, search, moreIcon,
           </button>
         ))}
       </span>
+      <button type="button" className="ws-files-view" data-act="go-to-file" title={find.label} aria-label={find.label} onClick={event => onAct?.('go-to-file', event)}><Html html={find.icon} /></button>
       <span className="ws-card-title ws-files-title" title={root}>{title}</span>
       <span className="ws-files-count" aria-live="polite" hidden />
       <span className="ws-files-actions">

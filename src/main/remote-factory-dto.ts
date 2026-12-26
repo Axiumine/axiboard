@@ -22,6 +22,8 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   folder: ['folder'],
   stage: ['stage'],
   resumeStage: ['resumeStage'],
+  waitsFor: ['waitsFor'],
+  recovery: [],
   level: ['level'],
   round: ['round'],
   roundLimit: ['roundLimit'],
@@ -41,6 +43,7 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   stages: ['stages'],
   pr: ['prNumber', 'prUrl'],
   builderSessionId: ['builderSessionId'],
+  builderBaseline: [],
   question: ['question'],
   humanReason: ['humanReason'],
   error: ['error'],
@@ -58,9 +61,13 @@ const everyFieldMade: [keyof FactoryJobDto] extends [Made] ? true : false = true
 // eslint-disable-next-line sonarjs/void-use, @typescript-eslint/no-meaningless-void-operator -- read, so that noUnusedLocals stays quiet
 void everyFieldMade;
 
+/** A DTO as it is put together: an optional field may still hold undefined. */
+type Built<T> = { [K in keyof T]: object extends Pick<T, K> ? T[K] | undefined : T[K] };
+
 /** The object without its undefined values (what an optional field of the DTO means). */
-function compact(value: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined));
+function compact<T>(value: Built<T>): T;
+function compact(value: object): object {
+  return Object.fromEntries(Object.entries(value).filter(([, v]: [string, unknown]) => v !== undefined));
 }
 
 /** A folder as git prints it on any system: with the slashes it was given, with forward slashes and with backslashes. */
@@ -84,7 +91,9 @@ function pauseOf(pause: FactoryState['providerPause']): FactoryState['providerPa
 
 /** The report with no path in the why of a stopped job (it is the job's question). */
 function reportOf(report: FactoryState['report']): FactoryState['report'] {
-  return report === undefined ? undefined : { ...report, stopped: report.stopped.map((entry) => ({ ...entry, why: withoutPaths(entry.why) })) };
+  if (report === undefined) return undefined;
+  const plain = <T extends { why: string }>(entries: T[]): T[] => entries.map((entry) => ({ ...entry, why: withoutPaths(entry.why) }));
+  return { ...report, stopped: plain(report.stopped), ...(report.recovered === undefined ? {} : { recovered: plain(report.recovered) }) };
 }
 
 /** The settings with no path in the sentence the engine wrote for the pause (it can name the provider's own error). */
@@ -93,7 +102,7 @@ function settingsOf(settings: FactorySettings): FactorySettings {
 }
 
 function toJobDto(job: FactoryJobView): FactoryJobDto {
-  return compact({
+  return compact<FactoryJobDto>({
     id: job.id,
     seq: job.seq,
     title: job.item.title,
@@ -111,6 +120,7 @@ function toJobDto(job: FactoryJobView): FactoryJobDto {
     hasWorktree: job.worktree !== undefined,
     stage: job.stage,
     resumeStage: job.resumeStage,
+    waitsFor: job.waitsFor,
     level: job.level,
     round: job.round,
     roundLimit: job.roundLimit,
@@ -128,19 +138,20 @@ function toJobDto(job: FactoryJobView): FactoryJobDto {
     active: job.active,
     updatedAt: job.updatedAt,
     endedAt: job.endedAt,
-  }) as FactoryJobDto;
+  });
 }
 
 /** The state a phone reads, with `rev`: a short hash of everything in it. */
 function toStateDto(state: FactoryState): FactoryStateDto {
   const { settings } = state;
-  const body = compact({
+  const body = compact<Omit<FactoryStateDto, 'rev'>>({
     projectId: state.projectId,
     enabled: settings.enabled,
     level: settings.level,
     autonomy: settings.autonomy,
     paused: state.paused,
     waitingFor: state.waitingFor,
+    spentToday: state.spentToday,
     autopilot: settings.autopilot,
     running: state.running,
     concurrency: settings.concurrency,
@@ -159,7 +170,7 @@ function toStateDto(state: FactoryState): FactoryStateDto {
     providerQuota: state.providerQuota,
     resources: state.resources,
     platform: process.platform,
-  }) as Omit<FactoryStateDto, 'rev'>;
+  });
   // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- tells one state from the next, not a security use
   const rev = createHash('sha1').update(JSON.stringify(body)).digest('hex').slice(0, 12);
   return { ...body, rev };

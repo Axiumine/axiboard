@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The header of a project window: what it is for (a tab, a comparison, a file, the note), the window's title, the tabs to move
 // between in place, the state dot and the pin.
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -19,16 +19,18 @@ const h = vi.hoisted(() => ({
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./project-window', () => ({
-  PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' },
-  PROJECT_WINDOW_TAB_ORDER: ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings'],
+  PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' },
+  PROJECT_WINDOW_TAB_ORDER: ['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings'],
   projectWindow: () => h.win,
 }));
 
 import { ProjectWindowHeader, windowHeaderModel } from './ProjectWindowHeader';
 import type { ShellProject } from './shell-state';
 import { must, pick } from '../../../../testing/dom-query';
+import { installApi } from '../activity/activity.scenarios';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha' });
 
 beforeEach(() => {
   h.win = { tab: 'plan' };
@@ -80,12 +82,29 @@ describe('ProjectWindowHeader', () => {
     expect(pick(view.container, '.ws-title-status').innerHTML).toBe('');
     expect(view.container.querySelector('nav')?.getAttribute('aria-label')).toBe('Tabs of Alpha');
     const buttons = [...view.container.querySelectorAll<HTMLElement>('.ws-window-tab-btn')];
-    expect(buttons.map(button => button.dataset.windowTab)).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+    expect(buttons.map(button => button.dataset.windowTab)).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings']);
     expect(view.container.querySelector('.ws-window-tab-btn.active')?.getAttribute('aria-current')).toBe('page');
     expect(must(buttons.at(0)).hasAttribute('aria-current')).toBe(false);
     fireEvent.click(must(buttons.at(2)));
     expect(h.own.switchProjectWindowTab).toHaveBeenCalledWith(project, 'todos');
     expect(view.container.querySelector('#tool-window-pin')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('the Activity tab is not there in a project that turned it off, or its index', async () => {
+    const settings = { index: true, cost: true, view: true, review: true };
+    const getActivitySettings = vi.fn().mockResolvedValue(settings);
+    const restore = installApi({ getActivitySettings });
+    const tabs = (view: ReturnType<typeof render>) => [...view.container.querySelectorAll<HTMLElement>('.ws-window-tab-btn')].map(button => button.dataset.windowTab);
+    const shown = render(<ProjectWindowHeader model={windowHeaderModel(project, 'plan')} />);
+    await waitFor(() => expect(getActivitySettings).toHaveBeenCalledWith('p1'));
+    expect(tabs(shown)).toContain('activity');
+    for (const off of ['view', 'index']) {
+      getActivitySettings.mockResolvedValue({ ...settings, [off]: false });
+      const view = render(<ProjectWindowHeader model={windowHeaderModel(project, 'plan')} />);
+      await waitFor(() => expect(tabs(view)).not.toContain('activity'));
+      expect(tabs(view)).toHaveLength(10);
+    }
+    restore();
   });
 
   test('a window for one thing: its label in place of the tabs, the state dot shown', () => {

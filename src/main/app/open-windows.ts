@@ -8,6 +8,8 @@
 // read through `get` when these run.
 
 import type { BrowserWindow } from 'electron';
+import { saidBy } from '../../common/unknown-values';
+import type { OpenSessionWindow } from '../window-restore';
 
 interface Log {
   info(...args: unknown[]): void;
@@ -18,22 +20,51 @@ interface RestoreEntry {
   kind: string;
   projectId?: string;
   tab?: string;
+  scope?: string;
+  sessionIds?: string[];
   bounds?: object;
 }
 
 export interface OpenWindowsDeps {
-  getSetting(key: string): unknown;
+  getSetting(key: 'global'): { openWindows?: unknown } | null | undefined;
   setSetting(key: string, value: unknown): void;
-  describeOpenWindows(toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, unknown>): unknown;
-  windowsToRestore(list: unknown, options: { toolKinds: Set<string>; projectTabs: Set<string>; projectExists(id: string): boolean }): RestoreEntry[];
+  describeOpenWindows(toolWindows: Map<string, BrowserWindow>, projectWindows: Map<string, BrowserWindow>, sessionWindows: OpenSessionWindow[]): unknown;
+  windowsToRestore(list: unknown, options: { toolKinds: Set<string>; projectTabs: Set<string>; projectExists(id: string): boolean; sessionRuns(id: string): boolean }): RestoreEntry[];
   toolWindows: Map<string, BrowserWindow>;
-  projectWindows: Map<string, unknown>;
+  projectWindows: Map<string, BrowserWindow>;
   log: Log;
   TOOL_WINDOWS: Record<string, unknown>;
   PROJECT_WINDOW_TABS: Set<string>;
   dbModule: { getProject(id: string): unknown };
   openProjectWindow(projectId: unknown, tab: string, options: { bounds?: object; inactive: boolean }): unknown;
   openToolWindow(kind: string, options: { bounds?: object; inactive: boolean }): unknown;
+  sessionWindows: { describe(): OpenSessionWindow[]; runs(id: string): boolean; openAgain(entry: RestoreEntry): unknown };
+}
+
+/** The saved windows that can be opened again; none when the list cannot be read. */
+function savedWindows({ getSetting, windowsToRestore, log, TOOL_WINDOWS, PROJECT_WINDOW_TABS, dbModule, sessionWindows }: OpenWindowsDeps): RestoreEntry[] {
+  try {
+    return windowsToRestore((getSetting('global') || {}).openWindows, {
+      toolKinds: new Set(Object.keys(TOOL_WINDOWS)),
+      projectTabs: PROJECT_WINDOW_TABS,
+      projectExists: id => !!dbModule.getProject(id),
+      sessionRuns: id => sessionWindows.runs(id),
+    });
+  } catch (err) {
+    log.warn(`[windows] could not read the windows to open again: ${saidBy(err)}`);
+    return [];
+  }
+}
+
+/** Opens a saved window where it was; one that fails is logged, and the others still open. */
+function openAgain({ openProjectWindow, openToolWindow, sessionWindows, log }: OpenWindowsDeps, entry: RestoreEntry): void {
+  try {
+    if (entry.kind === 'project') openProjectWindow(entry.projectId, String(entry.tab), { bounds: entry.bounds, inactive: true });
+    else if (entry.kind === 'session') sessionWindows.openAgain(entry);
+    else openToolWindow(entry.kind, { bounds: entry.bounds, inactive: true });
+  } catch (err) {
+    log.warn(`[windows] could not open ${entry.kind} again: ${saidBy(err)}`);
+  }
 }
 
 export function createOpenWindows(get: () => OpenWindowsDeps) {
@@ -45,14 +76,14 @@ export function createOpenWindows(get: () => OpenWindowsDeps) {
   let openWindowsFrozen = true; // until the start has opened the saved ones
 
   function rememberOpenWindows(): void {
-    const { getSetting, setSetting, describeOpenWindows, toolWindows, projectWindows, log } = get();
+    const { getSetting, setSetting, describeOpenWindows, toolWindows, projectWindows, sessionWindows, log } = get();
     if (openWindowsFrozen) return;
     try {
-      const global = (getSetting('global') || {}) as { openWindows?: unknown };
-      global.openWindows = describeOpenWindows(toolWindows, projectWindows);
+      const global = getSetting('global') || {};
+      global.openWindows = describeOpenWindows(toolWindows, projectWindows, sessionWindows.describe());
       setSetting('global', global);
     } catch (err) {
-      log.warn(`[windows] could not remember the open windows: ${(err as Error).message}`);
+      log.warn(`[windows] could not remember the open windows: ${saidBy(err)}`);
     }
   }
 
@@ -63,27 +94,11 @@ export function createOpenWindows(get: () => OpenWindowsDeps) {
   }
 
   function restoreOpenWindows(): void {
-    const { getSetting, windowsToRestore, log, TOOL_WINDOWS, PROJECT_WINDOW_TABS, dbModule, openProjectWindow, openToolWindow } = get();
+    const deps = get();
     if (!openWindowsFrozen) return;
-    let list: RestoreEntry[] = [];
-    try {
-      list = windowsToRestore(((getSetting('global') || {}) as { openWindows?: unknown }).openWindows, {
-        toolKinds: new Set(Object.keys(TOOL_WINDOWS)),
-        projectTabs: PROJECT_WINDOW_TABS,
-        projectExists: id => !!dbModule.getProject(id),
-      });
-    } catch (err) {
-      log.warn(`[windows] could not read the windows to open again: ${(err as Error).message}`);
-    }
-    for (const entry of list) {
-      try {
-        if (entry.kind === 'project') openProjectWindow(entry.projectId, entry.tab as string, { bounds: entry.bounds, inactive: true });
-        else openToolWindow(entry.kind, { bounds: entry.bounds, inactive: true });
-      } catch (err) {
-        log.warn(`[windows] could not open ${entry.kind} again: ${(err as Error).message}`);
-      }
-    }
-    if (list.length) log.info(`[windows] opened again ${list.length} window(s) of their own`);
+    const list = savedWindows(deps);
+    for (const entry of list) openAgain(deps, entry);
+    if (list.length) deps.log.info(`[windows] opened again ${list.length} window(s) of their own`);
     openWindowsFrozen = false;
     rememberOpenWindows();
   }

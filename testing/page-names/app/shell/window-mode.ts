@@ -4,16 +4,17 @@
 // left on the page), for the tests that drive a page by them (testing/page-names/README.md): accessors over the page's
 // window mode (a read gives it, an assignment sets it; a value the page already had is kept).
 import { projectWindow, sessionWindow, setProjectWindowInfo, setSessionWindowInfo } from '../../../../src/renderer/app/shell/window-mode';
+import { unchecked } from '../../../stand-in';
 
 export function publishWindowMode(target: object = window): void {
   const prior = (name: string): unknown => {
     const found = Object.getOwnPropertyDescriptor(target, name);
-    return found && 'value' in found ? found.value : undefined;
+    return found && 'value' in found ? Reflect.get(found, 'value') : undefined;
   };
   const project = prior('PROJECT_WINDOW');
   const session = prior('SESSION_WINDOW');
-  if (project) setProjectWindowInfo(project as Record<string, unknown>);
-  if (session) setSessionWindowInfo(session as { sessionId: string });
+  if (project) setProjectWindowInfo(unchecked(project));
+  if (session) setSessionWindowInfo(unchecked(session));
   Object.defineProperty(target, 'PROJECT_WINDOW', {
     get: () => projectWindow(),
     set: (value: Record<string, unknown> | null) => { setProjectWindowInfo(value); },

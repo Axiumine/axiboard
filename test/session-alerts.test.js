@@ -176,6 +176,19 @@ test('a question that is answered or dropped is taken back, and a change to revi
   assert.deepEqual([...h.shown.keys()], ['c', 'e'], 'a finished turn is no question');
 });
 
+test('a turn that goes on after its question was answered still tells of its end', () => {
+  for (const delay of [0, ATTENTION_DELAY_MS]) {
+    const h = harness();
+    h.send('cli-busy-state', 'a', true);
+    h.send('terminal-notification', 'a', 'Red or blue?', 'attention');
+    h.advance(delay);
+    h.send('terminal-notification', 'a', '', 'answered');
+    h.send('cli-busy-state', 'a', false);
+    h.advance(FINISHED_DELAY_MS);
+    assert.equal(h.said().at(-1).kind, 'finished');
+  }
+});
+
 test('a change to review is announced and goes when it is answered', () => {
   const h = harness();
   h.send('mcp-open-diff', 'a', 'd1', { oldFilePath: '/work/app/index.js' });
@@ -307,4 +320,76 @@ test('what is in front reads its notifications, also those whose alert is long o
   const h = harness({ looking: new Set(['a']), unread: new Set(['a', 'b']) });
   h.alerts.refresh();
   assert.deepEqual(h.seen, ['a']);
+});
+
+const QUIET = { body: 'Still running after 30m: npm test', plain: 'A command is still running after 30m' };
+
+test('a session at work that is quiet is told of, and that goes when it moves again', () => {
+  const h = harness({ off: new Set(['attention']) });
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  assert.deepEqual(h.said(), [{ sessionId: 'a', kind: 'attention', body: QUIET.body, quiet: QUIET.plain, title: 'Session a', at: 0 }]);
+  h.alerts.stirred('a');
+  assert.deepEqual(h.events.at(-1), ['session-alert-cleared', 'a']);
+  h.alerts.stirred('a');
+  h.alerts.stirred('nobody');
+  assert.equal(h.events.length, 2);
+});
+
+const BACK = { body: 'Back from Later: after the release', plain: 'Back from Later' };
+
+test('a session that is back from Later is told of, over a turn that ended meanwhile and not over a question', () => {
+  const h = harness({ off: new Set(['attention']) });
+  h.alerts.returned('closed', BACK);
+  assert.deepEqual(h.said(), [{ sessionId: 'closed', kind: 'attention', body: BACK.body, quiet: BACK.plain, title: 'Session closed', at: 0 }]);
+  h.send('cli-busy-state', 'a', true);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  h.alerts.returned('a', BACK);
+  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished', 'attention']);
+  const asking = harness();
+  asking.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
+  asking.advance(ATTENTION_DELAY_MS);
+  asking.alerts.returned('a', BACK);
+  assert.equal(asking.shown.get('a').body, 'Allow Bash?');
+});
+
+test('a turn that ends while it was quiet is still told of', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  h.send('cli-busy-state', 'a', false);
+  h.alerts.stirred('a'); // the same event, heard by the watch right after
+  assert.equal(h.shown.size, 0);
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(h.said().map(alert => alert.kind), ['attention', 'finished']);
+});
+
+test('that a session is quiet hides neither its question nor the end of its turn', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.alerts.quiet('a', QUIET);
+  h.send('terminal-notification', 'a', 'Allow Bash?', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(h.said().map(alert => alert.body), [QUIET.body, 'Allow Bash?']);
+  // A question that stands says more.
+  h.alerts.quiet('a', QUIET);
+  h.alerts.stirred('a');
+  assert.equal(h.shown.get('a').body, 'Allow Bash?');
+  h.send('cli-busy-state', 'b', true);
+  h.alerts.quiet('b', QUIET);
+  h.send('terminal-notification', 'b', '', 'answered');
+  assert.equal(h.shown.get('b').body, QUIET.body, 'an answer is to a question');
+  h.send('cli-busy-state', 'b', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().at(-1).kind, 'finished');
+});
+
+test('the question of an app outside Axiboard is told of, and taken back with its answer', () => {
+  const h = harness();
+  h.send('client-question', 'client:c1', 'Waits for your answer: Start a Claude session');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual([h.shown.get('client:c1').kind, h.shown.get('client:c1').body], ['attention', 'Waits for your answer: Start a Claude session']);
+  h.send('client-question-over', 'client:c1');
+  assert.equal(h.shown.has('client:c1'), false);
 });

@@ -1,6 +1,6 @@
 # Quality gates
 
-Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the hooks run what takes **about a minute** on a laptop, a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
+Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the pre-commit hook takes seconds, the pre-push hook runs the static checks and then both test suites with coverage, side by side (minutes), a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
 So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
@@ -22,26 +22,27 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
-| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-commit | lint of the staged files of `companion/` | its own ESLint (`companion/eslint.config.js`), when its packages are installed | zero findings |
 | pre-push | typecheck and lint of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts` | zero errors, zero findings |
-| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage` (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/` | all pass |
+| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage:node` and `npm run test:coverage:vitest`, side by side (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/` | all pass |
 | release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
 | the same | `companion/`: typecheck, lint, tests, known vulnerabilities, registry signatures | `.github/actions/companion-checks` | all pass; high and above; every signature valid |
 | the same | one version in the seven files that carry it | `scripts/version.mjs --check` | all the same |
-| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | new file 100%, no file with more uncovered lines, branches or functions than before, `.coverage-baseline.json` (when it lists no file, every file at 100%) |
-| release tag | coverage per file, strict | `scripts/check-coverage.ts --strict` (`npm run coverage:strict`) | every file at 100% lines, branches and functions, whatever `.coverage-baseline.json` still lists |
-| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | no project below its floor, `.type-coverage-baseline.json` |
+| the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | every file at 100% lines, branches and functions |
+| the same | type coverage per tsconfig | type-coverage `--strict`, `scripts/check-type-coverage.ts` (each project in a process with a 4 GB heap: the renderer's takes more than the 2 GB default of a computer with 8 GB) | every project at 100% |
 | release tag; a pull request from outside | CodeQL (also weekly on `main`), dependency review (a release: since the previous one) | `codeql.yml`, `dependency-review.yml` | the analysis runs; no new dependency of high severity or with a denied licence |
 | release tag | known vulnerabilities, registry signatures | `npm audit --omit=dev`, `npm audit signatures` | high and above; every signature valid |
 | release tag | security patterns | Semgrep (`npm run semgrep`, `.semgrepignore`) | no finding new since the previous release tag |
-| release tag | JetBrains inspections | Qodana (`npm run qodana`, `qodana.yaml`) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
+| release tag | JetBrains inspections | Qodana (`qodana.yaml`, release job only) | `failureConditions` of `qodana.yaml`: zero problems of any severity and 100% total coverage; no baseline (`.qodana-baseline.sarif.json` is empty on purpose); left out, with a warning, while there is no `QODANA_TOKEN` |
 | release tag | mutation score of the renderer | StrykerJS (`npm run test:mutation`, `stryker.config.mjs`) | `thresholds.break` (76) |
 | release tag | the packed Linux app, end to end: smoke, memory leaks, visual snapshots | Playwright (`npm run test:e2e`, `playwright.config.ts`) | all pass |
+| release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
+| release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
 
 A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
 
@@ -49,29 +50,30 @@ A pull request from outside is a fork's or Dependabot's: it runs the suites of t
 
 ## The order of a release
 
-`release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
+`nightly-release.yml` starts `release.yml` on the latest tag at 03:00 Europe/Rome; pushing a tag starts nothing. `release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
 
 | Step | Job | Time |
 |---|---|---|
 | 1 | `tag`: the tag is on `main` and is the version the files carry | seconds |
-| 2 | `qodana` | 16 min |
-| 3 | `dependency-review` | seconds |
-| 4 | `semgrep` | seconds |
-| 5 | `codeql` | 3 min |
-| 6 | `companion` | 2 min |
-| 7 | `check` | 10 min |
-| 8 | `mutation` | 2 h 6 min |
-| 9 | the builds, side by side, with the end-to-end tests of the Linux app | 18 min |
-| 10 | the draft release | |
+| 2 | `signing`: the Apple secrets of the Mac builds are all there | seconds |
+| 3 | `qodana` | 16 min |
+| 4 | `dependency-review` | seconds |
+| 5 | `semgrep` | seconds |
+| 6 | `codeql` | 3 min |
+| 7 | `companion` | 2 min |
+| 8 | `check` | 10 min |
+| 9 | `mutation` | 2 h 6 min |
+| 10 | the builds, side by side, with the end-to-end tests of the Linux app; the Mac's are signed, sent to Apple and checked, and wait for its answer | 18 min, plus the notarization |
+| 11 | the draft release | |
 
-Qodana is first because it is the strictest gate, mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
+Qodana is the first of the gates because it is the strictest one (the two quick checks before it only read secrets and the tag), mutation testing last because it is the longest. Side by side, the gates would go on for hours after one had failed. A new gate goes in the chain, before `mutation`. When a job failed for a reason that is not in the code (a runner, the network), **Re-run failed jobs** starts again from it and keeps the ones that passed.
 
 ## Ratchets: 100% as the target, never less than today
 
 The code was not written against these gates, so most of them start from a baseline of what was there the day they came, and only ever tighten:
 
-- **New code meets the target.** A new file must be at 100% coverage, have no cap violation, no strict-option error, no Knip finding, no lint finding.
-- **Old code may not get worse.** A file in a baseline may not grow its count or drop below its floor.
+- **New code meets the target.** A new file has no cap violation, no strict-option error, no Knip finding, no lint finding.
+- **Old code may not get worse.** A file in a baseline may not grow its count.
 - **Improvements are locked in.** When a number gets better, the gate says so; run the update and commit the smaller baseline with the change:
 
 | Baseline | Update |
@@ -81,14 +83,18 @@ The code was not written against these gates, so most of them start from a basel
 | `.knip-baseline.json` | `npm run knip -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |
 | `.dependency-cruiser-known-violations.json` | `npm run deps:baseline`, only after fixing a cycle: it also records new ones |
-| `.coverage-baseline.json` | `npm run coverage:check -- --update-baseline`, after two runs of the coverage with an empty home (below) that agree, on Linux |
-| `.type-coverage-baseline.json` | `npm run type-coverage -- --update-baseline` |
 
 No update ever adds a finding: the count gates refuse to update while something is new or grown. A baseline is never raised by hand to make a change pass.
 
-The target is 100% of every file, and the baseline is the debt that is left: `.coverage-baseline.json` lists each file below 100% with what it leaves uncovered, may only shrink, and when it lists no file the hook and the pull request CI are strict by themselves. The release is strict now: its check job runs `npm run coverage:strict`, which reads no baseline, so a tag fails while any file is below 100%. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
+`scripts/check-strict-types.ts` counts an error once, by file, line, column and code, however many projects compile its file: a type import that brings a file into one project more adds no error to the code.
 
-The node suite is measured in three steps (`npm run test:coverage`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
+When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+
+## Coverage and type coverage
+
+Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in the pre-push hook, in CI and at the release. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
+
+The hooks run the two suites side by side; `npm run test:coverage`, which the release runs, one after the other, as the runner's memory is smaller. The node suite is measured in three steps (`npm run test:coverage:node`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
 
 1. `scripts/run-v8-coverage.mjs` runs the suite with `NODE_V8_COVERAGE` set to `coverage/node/tmp`, as `c8 <command>` would, but makes no report. c8's own report after the run was written over by the next step's and loaded every raw file at once: it ran the v1.18.0 release out of memory (Node's 4 GB heap, exit 134) after all 9,858 tests had passed.
 2. `scripts/dedupe-v8-coverage.mjs` works on one raw file at a time. It takes out the scripts of Node itself (`node:...`) and of `node_modules`, about three quarters of the data and none of it a file of this repository, and then the other forms of a file (see its header). The raw files go from 3.1 GB to 0.9 GB.
@@ -100,9 +106,7 @@ Coverage counts what is uncovered (lines, branches, functions of each file), not
 
 The gate runs in CI, on a runner whose home folder is empty, so a test must reach the same code on every computer: it never relies on what is in the real home folder (`~/.claude`, `~/.codex`, `~/.local/share/opencode`) or on two writes landing in the same clock tick. It sets `HOME`, `CODEX_HOME` or `XDG_DATA_HOME` to a folder of its own, or replaces what the clock or `fs.statSync` reports. To see what CI sees, run the coverage with an empty home: `env -i PATH="$PATH" HOME="$(mktemp -d)" CI=true npm run test:coverage`, then `npm run coverage:check`. When the gate fails in CI, the run keeps the summaries and the uncovered lines of each file (`coverage-final.json`) as the `coverage-reports` artifact.
 
-A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time, and lower the baseline when the coverage agrees. Never raise the count of that file.
-
-When `.strict-types-baseline.json` is empty, its two options move into `tsconfig.base.json` and `scripts/check-strict-types.ts` goes.
+A failure on a file the change did not touch is a test that reaches some code only by timing or because of the computer it runs on. Find the line in `coverage-final.json`, make the test that should reach it do so every time.
 
 ## What was considered and left out
 
@@ -116,19 +120,19 @@ When `.strict-types-baseline.json` is empty, its two options move into `tsconfig
 | eslint-plugin-security's `detect-object-injection`, `detect-non-literal-fs-filename` | A desktop app reads the paths and keys its user picks: these flag nearly every such line. The rest of the plugin is on. |
 | trivy | Its three scanners repeat what is there: vulnerabilities (Dependabot, dependency review, `npm audit`), secrets (secretlint, GitHub secret scanning), misconfiguration (no Dockerfile or infrastructure code here). |
 | memlab as a dependency | Every memlab package pulls the whole of puppeteer, which downloads a Chrome at each `npm ci`. The leak gate counts DOM nodes, listeners and heap through the DevTools protocol instead (`e2e/leaks.spec.ts`), and saves the heap snapshots memlab reads when it fails: `npx memlab find-leaks` runs it when needed. `vitest --logHeapUsage`, `--heap-prof` and `--cpu-prof` are for investigating, not gates. |
-| `c8 report --merge-async` | It reads the raw coverage one file at a time, but merges the ranges of each step into the sum so far and finds 52 branches more than the merge of all at once (59,459 against 59,407 on the same raw files): `.coverage-baseline.json` and the strict gate count branches. Pruning the raw files (above) brings the plain merge to 1.9 GB. |
-| Vitest `coverage.thresholds: { 100: true }` | It holds every file at 100% today, and the code is at about 65%. `scripts/check-coverage.ts` holds new files at 100% and the rest at their uncovered counts. |
+| `c8 report --merge-async` | It reads the raw coverage one file at a time, but merges the ranges of each step into the sum so far and finds 52 branches more than the merge of all at once (59,459 against 59,407 on the same raw files): the coverage gate counts branches. Pruning the raw files (above) brings the plain merge to 1.9 GB. |
+| Vitest `coverage.thresholds: { 100: true }` | It holds each file to what the vitest suite alone covers, and a file is covered by the better of the node:test and vitest suites: `scripts/check-coverage.ts` checks the two together. |
 | A Stryker run of the node:test suite | Stryker has no node:test runner: its command runner would run the whole suite for every mutant. Mutation testing covers the vitest part. |
 
 Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlineSnapshot` and the golden harness (`testing/golden/`) are there.
 
 ## Qodana
 
-- **The token.** `npm run qodana` reads `QODANA_TOKEN` from Infisical first, then from the repository's `.env`, then from the environment. Infisical is used when its settings are present (in the shell or in `.env`), and the token is read in the folder `/main` of the Axiboard project there (`INFISICAL_SECRET_PATH` names another): when they are present but the token cannot be had, the scan stops with the cause rather than falling back. `scripts/qodana-token.mjs` has the details. The release workflow reads it from Infisical too, from the root folder `/` of the environment `INFISICAL_ENVIRONMENT` names, never from a GitHub secret: the Qodana job logs in with GitHub's OIDC token as an Infisical machine identity (OIDC Auth, issuer `https://token.actions.githubusercontent.com`, subject `repo:Axiumine@286713559/axiboard@1491868530:ref:refs/tags/v*`, GitHub's immutable form with the ids of the owner and of the repository, audience `https://github.com/Axiumine`, read access to the Axiboard project), named by the secret `INFISICAL_URL` and the variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_ID` and `INFISICAL_ENVIRONMENT` (and the secret `INFISICAL_CA_CERTS`, the CA certificate itself in PEM, when Infisical's certificate is from an own CA), of the organisation or of the repository. Every self-hosted runner the job can land on must reach Infisical. While they are not all set, the scan is left out with a warning (in the run and in its summary) and the release goes on, held by the other gates.
-- **The CLI.** A local run needs Docker and the Qodana CLI of the same release as the image in `qodana.yaml` (2026.3); an older CLI refuses the image.
+- **Where it runs.** Only in the release workflow, on a version tag. There is no local run.
+- **The token.** The release workflow reads `QODANA_TOKEN` from Infisical, from the root folder `/` of the environment `INFISICAL_ENVIRONMENT` names, never from a GitHub secret: the Qodana job logs in with GitHub's OIDC token as an Infisical machine identity (OIDC Auth, issuer `https://token.actions.githubusercontent.com`, subject `repo:Axiumine@286713559/axiboard@1491868530:ref:refs/tags/v*`, GitHub's immutable form with the ids of the owner and of the repository, audience `https://github.com/Axiumine`, read access to the Axiboard project), named by the secret `INFISICAL_URL` and the variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_ID` and `INFISICAL_ENVIRONMENT` (and the secret `INFISICAL_CA_CERTS`, the CA certificate itself in PEM, when Infisical's certificate is from an own CA), of the organisation or of the repository. Every self-hosted runner the job can land on must reach Infisical. While they are not all set, the scan is left out with a warning (in the run and in its summary) and the release goes on, held by the other gates.
 - **Zero and 100%.** `failureConditions` holds every severity at 0 (`any`, `critical`, `high`, `moderate`, `low`, `info`) and `testCoverageThresholds` at 100 (`total`, and `fresh` where Qodana runs in pull-request mode). Nothing is tolerated: the first scan (2026-12-15) found 1,474 problems, and they were fixed or left out in `qodana.yaml` with a reason each.
-- **The empty baseline.** `.qodana-baseline.sarif.json` is a report with no results, and the release job and `npm run qodana` both pass it as `--baseline`. That is what keeps every finding NEW: without a baseline of its own, Qodana uses the one of the project in Qodana Cloud, which tolerates whatever that report held. Never put findings in it.
-- **Coverage for Qodana.** Qodana reads `coverage/lcov.info`. `npm run test:coverage` writes one lcov report per suite (`coverage/node`, `coverage/vitest`) and `npm run coverage:lcov` (`scripts/merge-lcov.mjs`) merges them: a file in both is covered where either covers it. The release job measures before it reads the token (the install and the tests must not see `QODANA_TOKEN`); `npm run qodana` copies the report into its scan copy, since git ignores `coverage/`, and warns when there is none.
+- **The empty baseline.** `.qodana-baseline.sarif.json` is a report with no results, and the release job passes it as `--baseline`. That is what keeps every finding NEW: without a baseline of its own, Qodana uses the one of the project in Qodana Cloud, which tolerates whatever that report held. Never put findings in it.
+- **Coverage for Qodana.** Qodana reads `coverage/lcov.info`. `npm run test:coverage` writes one lcov report per suite (`coverage/node`, `coverage/vitest`) and `npm run coverage:lcov` (`scripts/merge-lcov.mjs`) merges them: a file in both is covered where either covers it. The release job measures before it reads the token (the install and the tests must not see `QODANA_TOKEN`).
 - **ESLint.** Qodana's own ESLint inspection is off (`qodana.yaml`): it runs our ESLint config without `eslint-suppressions.json`, so it reported all 12,806 findings that the ESLint gate tolerates.
 
 ## End-to-end tests
@@ -141,7 +145,7 @@ Snapshot testing needs no new tool: vitest's `toMatchSnapshot` and `toMatchInlin
 
 `e2e/leaks.spec.ts` opens and closes the Task Manager, the global settings and the sidebar tabs 12 times after 3 rounds of warm-up. After a forced garbage collection the window may keep at most 150 DOM nodes, 20 event listeners and 3 MB of heap more than before the 12 rounds; a screen that keeps what it drew grows by its whole size each round. When it fails, the test's output folder (`reports/e2e/results`, kept by the release as the `e2e-report` artifact) has three heap snapshots, and `npx memlab find-leaks --baseline baseline.heapsnapshot --target target.heapsnapshot --final final.heapsnapshot` tells what holds the leaked objects. Its first run found the global settings keeping every earlier settings page: the update-status listener, the Prompt Improver listener and the donation box's React root were never let go.
 
-`e2e/visual.spec.ts` compares the sessions screen, the projects tab and two panes of the global settings with their pictures in `e2e/visual.spec.ts-snapshots/` (the status bar masked: its clock moves). Text is drawn with the computer's fonts, so the pictures hold on one machine only: the tests run where `AXIBOARD_VISUAL=1`, which the release sets on its Linux runner (GitHub's `ubuntu-24.04`). The pictures are made on that same runner by the **Visual baselines** workflow (Actions tab, `workflow_dispatch`): put the files of its `visual-baselines` artifact in `e2e/visual.spec.ts-snapshots/` and commit them. Run it again when a screen changes on purpose. A screen with no picture is skipped, with the reason.
+`e2e/visual.spec.ts` compares the sessions screen, the projects tab and two panes of the global settings with their pictures in `e2e/visual.spec.ts-snapshots/` (masked: the status bar, whose clock moves, and the sidebar's row with the memory in use and the version). Text is drawn with the computer's fonts, so the pictures hold on one machine only: the tests run where `AXIBOARD_VISUAL=1`, which the release sets on its Linux runner (GitHub's `ubuntu-24.04`). The pictures are made on that same runner by the **Visual baselines** workflow (Actions tab, `workflow_dispatch`): put the files of its `visual-baselines` artifact in `e2e/visual.spec.ts-snapshots/` and commit them. Run it again when a screen changes on purpose. The screens are listed in `e2e/visual-pictures.ts`: one with no picture fails, in the release and before it in `test/visual-pictures.test.js`.
 
 ## Mutation testing
 

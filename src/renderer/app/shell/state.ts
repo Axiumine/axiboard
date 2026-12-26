@@ -21,17 +21,31 @@
 // views/sidebar/session-list.ts) or from the window's mode (window-mode.ts).
 import { installBridge, stateValue } from '../../state/bridge';
 import { byIdInPage } from '../../views/sidebar/page-lookups';
-import { loadSessionListPrefs } from '../../views/sidebar/session-list';
+import { loadSessionListPrefs, type SessionListPrefs } from '../../views/sidebar/session-list';
+import type { Plan } from '../../views/plans/plans-list';
 import type { ObservableValue } from '../../state/observable';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
+import type { PProject } from '../../views/projects/types';
 
 type Rec = Record<string, unknown>;
 
-/** A session as the shell keeps it in sessionMap and the caches (shape not typed yet). */
-export type AppSession = Rec & { sessionId: string };
-/** A project as getProjects gives it (shape not typed yet). */
+/**
+ * A session as the shell keeps it in sessionMap and the caches: the fields read as text or numbers, the rest pass
+ * through (its folder is `inFolder`'s to read). Every view's own row is one.
+ */
+export interface AppSession {
+  sessionId: string;
+  name?: string | null;
+  aiTitle?: string | null;
+  summary?: string | null;
+  type?: string;
+  modified?: string;
+  messageCount?: number;
+  [key: string]: unknown;
+}
+/** A project folder as getProjects gives it (only the fields read are named). */
 export type AppProject = Rec & { projectPath: string; sessions: AppSession[] };
-export interface AppProjectTree { projects: Rec[] }
+export type AppProjectTree = { projects: PProject[] };
 export interface SortedGroup { projectPath: string; itemIds: string[] }
 /** An open terminal: an openSessions entry (terminal-manager's createTerminalEntry). */
 export type OpenSessionEntry = TerminalEntry;
@@ -42,7 +56,16 @@ export interface PendingLaunch { options: Rec | null; started?: true }
  * row has no transcript: a session that never got going (the start failed, or it ended before it wrote anything)
  * is started again as that same launch.
  */
-export interface PendingSession { session: AppSession; projectPath: string; folder?: string; launch?: PendingLaunch }
+export interface PendingSession {
+  session: AppSession;
+  projectPath: string;
+  folder?: string;
+  launch?: PendingLaunch;
+  /** A raw terminal brought back from localStorage: coming alive again is no news. */
+  restored?: boolean;
+  /** Its process died with no transcript written. */
+  exited?: boolean;
+}
 export interface SearchExcluded { query: string | null; sessions: Set<string>; projects: Set<string> }
 
 /** The shell's reassigned values (the old app.js's lets), with their types. */
@@ -50,7 +73,7 @@ export interface AppLets {
   gridViewActive: boolean;
   activeSessionId: string | null;
   showArchived: boolean;
-  sessionListPrefs: Rec;
+  sessionListPrefs: SessionListPrefs;
   cachedProjects: AppProject[];
   cachedAllProjects: AppProject[];
   cachedProjectTree: AppProjectTree;
@@ -58,7 +81,7 @@ export interface AppLets {
   activePtyIds: Set<string>;
   sortedOrder: SortedGroup[];
   activeTab: string;
-  cachedPlans: Rec[];
+  cachedPlans: Plan[];
   visibleSessionCount: number;
   sessionMaxAgeDays: number;
   searchMatchIds: Set<string> | null;
@@ -68,7 +91,7 @@ export interface AppLets {
   searchTitlesOnly: boolean;
   projectsChangedWhileAway: boolean;
   projectsChangedReason: string;
-  sessionMemoryById: Map<string, Rec>;
+  sessionMemoryById: Map<string, number>;
 }
 
 // ---- Keys and constants (same values as the old app.js) ----
@@ -86,6 +109,7 @@ export const RESOURCE_STATUS_MS = 15000;
 
 export { projectWindow, sessionWindow, setProjectWindowInfo, setSessionWindowInfo } from './window-mode';
 import { projectWindow, sessionWindow } from './window-mode';
+import { keysOf } from '../../../common/unknown-values';
 
 // ---- Lets ----
 
@@ -94,8 +118,8 @@ function initialActiveSession(): string | null {
   return sessionStorage.getItem(ACTIVE_SESSION_KEY) || localStorage.getItem(ACTIVE_SESSION_KEY) || null;
 }
 
-function initialSessionListPrefs(): Rec {
-  return loadSessionListPrefs(localStorage) as unknown as Rec;
+function initialSessionListPrefs(): SessionListPrefs {
+  return loadSessionListPrefs(localStorage);
 }
 
 const INITIAL: { [K in keyof AppLets]: () => AppLets[K] } = {
@@ -123,14 +147,15 @@ const INITIAL: { [K in keyof AppLets]: () => AppLets[K] } = {
   sessionMemoryById: () => new Map(),
 };
 
-const boxes = new Map<string, ObservableValue<unknown>>();
+type Boxes = { [K in keyof AppLets]: ObservableValue<AppLets[K]> };
+const boxes: Partial<Boxes> = {};
 
 function box<K extends keyof AppLets>(name: K, first?: { value: AppLets[K] }): ObservableValue<AppLets[K]> {
-  let value = boxes.get(name) as ObservableValue<AppLets[K]> | undefined;
-  if (!value) {
-    value = stateValue<AppLets[K]>(name, first ? first.value : INITIAL[name]());
-    boxes.set(name, value as ObservableValue<unknown>);
-  }
+  const made = boxes[name];
+  if (made) return made;
+  const value = stateValue<AppLets[K]>(name, first ? first.value : INITIAL[name]());
+  // (A write through a generic key: the compiler cannot tell which entry's type it is.)
+  Reflect.set(boxes, name, value);
   return value;
 }
 
@@ -139,12 +164,18 @@ export function appValue<K extends keyof AppLets>(name: K): ObservableValue<AppL
   return box(name);
 }
 
+/** The object `app` is: every member of AppLets is defined on it right after. */
+function blankApp(): AppLets;
+function blankApp(): object {
+  return {};
+}
+
 /** The shell's values (the old app.js's lets), read and written as properties: `app.activeTab = 'plans'`. */
-export const app = {} as AppLets;
-for (const name of Object.keys(INITIAL) as (keyof AppLets)[]) {
+export const app = blankApp();
+for (const name of keysOf(INITIAL)) {
   Object.defineProperty(app, name, {
     get: () => box(name).get(),
-    set: (v: never) => { if (boxes.has(name)) box(name).set(v); else box(name, { value: v }); },
+    set: (v: never) => { if (boxes[name]) box(name).set(v); else box(name, { value: v }); },
     enumerable: true,
   });
 }
@@ -161,9 +192,21 @@ export const sessionSubagentState = new Map<string, boolean>();
 export const sessionEventTimes = new Map<string, number>();
 export const ideLostSessions = new Set<string>();
 
+/** The bridge keeps records; every row the app sets there is a session. */
+function sessionRows(map: object): Map<string, AppSession>;
+function sessionRows(map: object): object {
+  return map;
+}
+
 /** The bridge's sessionMap (shared session objects for every cache, as in the old app.js). */
 export function sessionMap(): Map<string, AppSession> {
-  return installBridge().state.sessionMap as unknown as Map<string, AppSession>;
+  return sessionRows(installBridge().state.sessionMap);
+}
+
+/** `session`, as the row of a folder it is: main's rows and the launches here all carry their `projectPath`. */
+export function inFolder(session: AppSession): AppSession & { projectPath: string };
+export function inFolder(session: AppSession): AppSession {
+  return session;
 }
 
 // ---- Elements the old app.js held as constants (name → id) ----
@@ -222,7 +265,14 @@ export const ELEMENT_IDS = {
 
 export type ElementName = keyof typeof ELEMENT_IDS;
 
+/** An element the page's containers hold from the start (Containers.tsx), by id. */
+export function pageElement(id: string): HTMLElement;
+export function pageElement(id: string): HTMLElement | null {
+  return byIdInPage(id);
+}
+
 /** One of the shell's elements (the old app.js's constants), looked up now. */
-export function el<T extends HTMLElement = HTMLElement>(name: ElementName): T {
-  return byIdInPage(ELEMENT_IDS[name]) as T;
+export function el<T extends HTMLElement = HTMLElement>(name: ElementName): T;
+export function el(name: ElementName): HTMLElement | null {
+  return byIdInPage(ELEMENT_IDS[name]);
 }

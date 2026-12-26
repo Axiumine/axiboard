@@ -53,6 +53,9 @@ export interface WtUnpushed {
 }
 
 export interface WtChangesInfo {
+  /** A Mercurial share: its commits stay in the repository when it goes. */
+  hg?: boolean;
+  shelved?: number;
   branch?: string | null;
   head?: string | null;
   detached?: boolean;
@@ -84,9 +87,9 @@ export function wtChangeState(change: WtChange): string {
 }
 
 /** Where the commits were compared, in words: "origin/feat", "any remote branch", "main". */
-export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string {
+export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string | undefined {
   if (!unpushed) return '';
-  if (unpushed.kind === 'upstream' || unpushed.kind === 'local') return unpushed.base as string;
+  if (unpushed.kind === 'upstream' || unpushed.kind === 'local') return unpushed.base;
   if (unpushed.kind === 'remotes') return 'any remote branch';
   return '';
 }
@@ -96,6 +99,7 @@ export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string 
  * is uncommitted, what is not pushed, and what removing it does to each.
  */
 export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
+  if (info.hg) return hgVerdict(info);
   const lines: string[] = [];
   const files = info.changesTotal ?? (info.changes || []).length;
   const unpushed: WtUnpushed = info.unpushed || { kind: 'none', total: 0 };
@@ -121,6 +125,30 @@ export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: s
   }
   if (info.behind) lines.push(`${wtPlural(info.behind, 'commit')} behind ${unpushed.base || 'its upstream'}.`);
   return { safe, lines };
+}
+
+const lostWithShare = (count: number, word: string): string =>
+  `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
+
+/** A share's commits are the repository's: they stay when it goes. */
+function commitsThatStay({ unpushed }: WtChangesInfo): string {
+  const count = unpushed?.total || 0;
+  if (!count) return '';
+  const where = unpushed?.kind === 'local' ? ['in', unpushed.base].join(' ') : 'pushed';
+  const stay = count === 1 ? 'It stays' : 'They stay';
+  return `${wtPlural(count, 'commit')} not ${where}. ${stay} in the repository after the worktree is removed.`;
+}
+
+/** A share's verdict: only what its own folder holds goes with it. */
+function hgVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
+  const files = info.changesTotal ?? (info.changes || []).length;
+  const risks = [
+    info.operation ? `A ${info.operation} is in progress here.` : '',
+    files ? lostWithShare(files, 'uncommitted file') : '',
+    info.shelved ? lostWithShare(info.shelved, 'shelved change') : '',
+  ].filter(Boolean);
+  const safe = !risks.length;
+  return { safe, lines: [...risks, safe ? 'Nothing uncommitted: removing it loses no work.' : '', commitsThatStay(info)].filter(Boolean) };
 }
 
 export function wtStatsText(stats: WtStats | null | undefined): string {
@@ -264,11 +292,23 @@ export interface WtMergedItem {
   eligible?: boolean;
   fresh?: boolean;
   reason?: string;
+  /** How a branch that git's history does not show as merged is known to be, and the commit it was on. */
+  mergedBy?: 'content' | 'pull-request';
+  pullRequest?: number;
+  head?: string;
 }
 
 export interface WtMergedResult {
   base: string;
   worktrees: WtMergedItem[];
+  /** Why some proof is missing: GitHub was asked and did not answer. */
+  note?: string;
+}
+
+/** Why a branch that git does not see as merged is in the list; '' for one that git sees. */
+export function wtMergedHow(item: WtMergedItem, base: string): string {
+  if (item.mergedBy === 'pull-request') return `merged by pull request #${item.pullRequest}`;
+  return item.mergedBy ? `its changes are in ${base} already` : '';
 }
 
 /**
@@ -277,17 +317,18 @@ export interface WtMergedResult {
  * nothing done in it yet), can go but is not ticked for you.
  */
 export function wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live: ReadonlyMap<string, readonly LiveSession[]> = new Map(), homeDir = ''): string {
-  if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>`;
+  const note = result.note ? `<div class="add-project-hint">${escapeHtml(result.note)}</div>` : '';
+  if (!result.worktrees.length) return `<div class="add-project-hint">No worktree has a branch merged into <span class="mono">${escapeHtml(result.base)}</span>.</div>${note}`;
   return `<div class="wt-merged-list">${result.worktrees.map((item, i) => {
     const running = (live.get(item.path) || []).length;
-    const notes = [wtRowPath(item as Worktree, repo, homeDir), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
+    const notes = [wtRowPath(item as Worktree, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
     const ticked = item.eligible && !running && !item.fresh;
     return `
     <label class="wt-check${item.eligible ? '' : ' disabled'}" title="${wtAttr(item.path)}">
       <input type="checkbox" data-merged="${i}" ${ticked ? 'checked' : ''} ${item.eligible ? '' : 'disabled'}>
       <span><span class="mono">${escapeHtml(item.branch)}</span><span class="wt-check-help">${escapeHtml(notes.join(' · '))}</span></span>
     </label>`;
-  }).join('')}</div>`;
+  }).join('')}</div>${note}`;
 }
 
 export function wtPatternsText(list: readonly string[] | null | undefined): string {

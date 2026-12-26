@@ -13,11 +13,13 @@ vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')
 
 import { SettingsController, setupSettings, settingsMain } from './SettingsPanel';
 import { openSessions } from '../../app/shell/state';
+import { byId, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => { resetPage(); });
 afterEach(() => { dropPage(); vi.restoreAllMocks(); });
 
-const display = (id: string): string => (document.getElementById(id) as HTMLElement).style.display;
+const display = (id: string): string => byId(id).style.display;
 
 test('opening the global settings hides the other pages, shows the viewer and names it', async () => {
   const controller = new SettingsController(body());
@@ -26,7 +28,7 @@ test('opening the global settings hides the other pages, shows the viewer and na
   expect(document.getElementById('settings-viewer-title')?.textContent).toBe('Global Settings — Global');
   for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'process-viewer']) expect(display(id)).toBe('none');
   expect(stubs.hideProjectChrome).toHaveBeenCalledTimes(1);
-  const viewer = document.getElementById('settings-viewer') as HTMLElement;
+  const viewer = byId('settings-viewer');
   expect(viewer.dataset.scope).toBe('global');
   expect(viewer.dataset.projectPath).toBe('');
   expect(body().querySelector('.settings-form')).not.toBeNull();
@@ -34,20 +36,20 @@ test('opening the global settings hides the other pages, shows the viewer and na
 });
 
 test('a folder\'s settings are named by its path and read with the global ones', async () => {
-  const api = w.api as NonNullable<typeof w.api>;
+  const api = must(w.api);
   const controller = new SettingsController(body());
   await act(() => controller.openSettingsViewer('project', '/home/u/demo'));
   expect(document.getElementById('settings-viewer-title')?.textContent).toBe('Folder Settings — u/demo');
   expect(api.getSetting).toHaveBeenCalledWith('project:/home/u/demo');
   expect(api.getSetting).toHaveBeenCalledWith('global');
   expect(api.getHarnesses).not.toHaveBeenCalled();
-  expect((document.getElementById('settings-viewer') as HTMLElement).dataset.projectPath).toBe('/home/u/demo');
+  expect(byId('settings-viewer').dataset.projectPath).toBe('/home/u/demo');
   expect(body().querySelector('.settings-tabs')).toBeNull();
   controller.dispose();
 });
 
 test('settings that cannot be read are an empty page: the app\'s defaults, harnesses and shell profiles are left out', async () => {
-  const api = w.api as NonNullable<typeof w.api>;
+  const api = must(w.api);
   api.getSetting?.mockResolvedValue(null);
   api.getEffectiveSettings?.mockRejectedValue(new Error('no'));
   api.getHarnesses?.mockRejectedValue(new Error('no'));
@@ -64,7 +66,7 @@ test('settings that cannot be read are an empty page: the app\'s defaults, harne
 
 test('a page whose open was overtaken is not drawn: by another open, or by closing', async () => {
   const controller = new SettingsController(body());
-  const api = w.api as NonNullable<typeof w.api>;
+  const api = must(w.api);
   let release: (value: unknown) => void = () => {};
   api.getEffectiveSettings?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
   const slow = controller.openSettingsViewer('global');
@@ -95,20 +97,20 @@ test('closing gives the page back: the covered overview, the session shown, the 
   stubs.reopenCoveredOverview.mockReturnValue(false);
 
   sessionStorage.setItem('activeSessionId', 's1');
-  openSessions.set('s1', {} as never);
+  openSessions.set('s1', unchecked({}));
   controller.closeSettingsViewer();
   expect(display('terminal-area')).toBe('');
   expect(display('terminal-header')).toBe('');
 
-  (document.getElementById('terminal-area') as HTMLElement).style.display = 'none';
-  (document.getElementById('terminal-header') as HTMLElement).style.display = 'none';
+  byId('terminal-area').style.display = 'none';
+  byId('terminal-header').style.display = 'none';
   sessionStorage.setItem('activeSessionId', 'gone');
   localStorage.setItem('gridViewActive', '1');
   controller.closeSettingsViewer();
   expect(display('terminal-area')).toBe('');
   expect(display('terminal-header')).toBe('none');
 
-  (document.getElementById('terminal-area') as HTMLElement).style.display = 'none';
+  byId('terminal-area').style.display = 'none';
   localStorage.removeItem('gridViewActive');
   sessionStorage.removeItem('activeSessionId');
   controller.closeSettingsViewer();
@@ -118,14 +120,14 @@ test('closing gives the page back: the covered overview, the session shown, the 
 });
 
 test('the controller follows the settings and the knowledge changes through the api, or nothing without them', async () => {
-  const api = w.api as NonNullable<typeof w.api>;
+  const api = must(w.api);
   const offSettings = vi.fn();
   const offKnowledge = vi.fn();
   api.onGlobalSettingsChanged = vi.fn(() => offSettings);
   api.onKnowledgeChanged = vi.fn(() => offKnowledge);
   const controller = new SettingsController(body());
   await act(() => controller.openSettingsViewer('global'));
-  expect(api.onGlobalSettingsChanged).toHaveBeenCalledTimes(1);
+  expect(api.onGlobalSettingsChanged).toHaveBeenCalledTimes(3); // the page's, and those of Who does the work and of Voice, which go with the form
   expect(api.onKnowledgeChanged).toHaveBeenCalledTimes(1);
   controller.closeSettingsViewer();
   expect(offSettings).toHaveBeenCalledTimes(1);
@@ -147,7 +149,7 @@ test('disposing a controller that never opened does nothing', () => {
 });
 
 test('set up on the page, the settings open through the published functions, and Licenses… of the app menu opens the dialog', async () => {
-  const api = w.api as NonNullable<typeof w.api>;
+  const api = must(w.api);
   expect(settingsMain()).toBeNull();
   api.licenseDocuments = { list: vi.fn().mockResolvedValue([]), read: vi.fn(), open: vi.fn(), onShow: vi.fn() };
   api.getAppVersion = vi.fn().mockResolvedValue('1.2.3');
@@ -155,11 +157,11 @@ test('set up on the page, the settings open through the published functions, and
   const main = settingsMain();
   expect(main).not.toBeNull();
   expect(api.licenseDocuments.onShow).toHaveBeenCalledWith(controller.licenses.open);
-  await act(() => main?.openSettingsViewer('global') as Promise<void>);
+  await act(() => must(main).openSettingsViewer('global'));
   expect(display('settings-viewer')).toBe('flex');
   main?.closeSettingsViewer();
   expect(display('settings-viewer')).toBe('none');
-  await act(() => main?.openLicensesDialog() as Promise<void>);
+  await act(() => must(main).openLicensesDialog());
   expect(controller.licenses.snap.open).toBe(true);
   controller.licenses.close();
   controller.dispose();

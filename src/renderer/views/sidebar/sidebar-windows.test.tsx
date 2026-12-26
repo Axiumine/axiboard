@@ -17,8 +17,10 @@ import type { SidebarBridge } from './two-windows';
 import * as lookups from './page-lookups';
 import { OwnerDocumentContext, useGlobalEvent, useOwnerDocument, useSidebarWindow } from './owner-document';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
+import { byId, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-const g = globalThis as unknown as { sidebarBridge?: unknown };
+const g = unchecked<{ sidebarBridge?: unknown }>(globalThis);
 let frame: HTMLIFrameElement;
 let child: Window;
 let bridge: SidebarBridge;
@@ -26,8 +28,8 @@ let bridge: SidebarBridge;
 beforeEach(() => {
   frame = document.createElement('iframe');
   document.body.appendChild(frame);
-  child = frame.contentWindow as Window;
-  bridge = installTwoWindows(window) as SidebarBridge;
+  child = unchecked<Window>(frame.contentWindow);
+  bridge = unchecked<SidebarBridge>(installTwoWindows(window));
 });
 
 afterEach(() => {
@@ -41,7 +43,7 @@ afterEach(() => {
 
 /** An event of `win`'s own kind, dispatched on `target` (a node of that window's document). */
 function fire(win: Window, target: EventTarget, type: string): void {
-  target.dispatchEvent(new (win as unknown as typeof globalThis).Event(type, { bubbles: true }));
+  target.dispatchEvent(new (unchecked<typeof globalThis>(win)).Event(type, { bubbles: true }));
 }
 
 test('the page publishes its bridge; a project\'s window and a session\'s window have none', () => {
@@ -55,18 +57,18 @@ test('the page publishes its bridge; a project\'s window and a session\'s window
   setSessionWindowInfo(null);
   g.sidebarBridge = 'not a bridge';
   expect(currentSidebarBridge()).toBeNull();
-  const noDocument = { document: undefined } as unknown as Window;
+  const noDocument = unchecked<Window>({ document: undefined });
   expect(installTwoWindows(noDocument)).toBeNull();
 });
 
 test('the bridge opens the sidebar\'s window by name through the window\'s own open, if it has one', () => {
   const open = vi.fn().mockReturnValue(child);
-  const fake = { document, addEventListener: vi.fn(), open } as unknown as Window;
+  const fake = unchecked<Window>({ document, addEventListener: vi.fn(), open });
   expect(createSidebarBridge(fake).openWindow('side')).toBe(child);
   expect(open).toHaveBeenCalledWith('about:blank', 'side');
   open.mockReturnValue(null);
   expect(createSidebarBridge(fake).openWindow('side')).toBeNull();
-  const none = { document, addEventListener: vi.fn() } as unknown as Window;
+  const none = unchecked<Window>({ document, addEventListener: vi.fn() });
   expect(createSidebarBridge(none).openWindow('side')).toBeNull();
 });
 
@@ -113,7 +115,7 @@ test('an element kept for reuse moves to the window of what it points at', () =>
   expect(tip.ownerDocument).toBe(child.document);
   bridge.bringTo(tip, anchor);
   bridge.bringTo(tip, null);
-  bridge.bringTo(tip, { ownerDocument: { body: null } } as unknown as Element);
+  bridge.bringTo(tip, unchecked<Element>({ ownerDocument: { body: null } }));
   expect(tip.ownerDocument).toBe(child.document);
 });
 
@@ -126,8 +128,8 @@ test('lookups find in this page, then in the sidebar window, once each', () => {
   expect(lookups.queryAllInPage('.x')).toHaveLength(1);
   expect(lookups.containsInPage(null)).toBe(false);
 
-  const frame2 = document.querySelector('iframe') as HTMLIFrameElement;
-  const other = frame2.contentWindow as Window;
+  const frame2 = must(document.querySelector<HTMLIFrameElement>('iframe'));
+  const other = unchecked<Window>(frame2.contentWindow);
   other.document.body.innerHTML = '<div id="there" class="y x"></div><button id="focus"></button>';
   bridge.attach(other);
   expect(lookups.sidebarWindow()).toBe(other);
@@ -153,15 +155,15 @@ test('a sidebar whose window is this page\'s own adds nothing to the lookups', (
 
 test('the focused element is the one of the window the user is working in', () => {
   document.body.innerHTML = '<input id="mine">';
-  (document.getElementById('mine') as HTMLElement).focus();
+  byId('mine').focus();
   expect(lookups.activeElementInPage()?.id).toBe('mine');
   const otherFrame = document.body.appendChild(document.createElement('iframe'));
-  const other = otherFrame.contentWindow as Window;
+  const other = unchecked<Window>(otherFrame.contentWindow);
   other.document.body.innerHTML = '<input id="theirs">';
   bridge.attach(other);
   expect(lookups.activeElementInPage()?.id).toBe('mine');
   fire(other, other.document.body, 'pointerdown');
-  (other.document.getElementById('theirs') as HTMLElement).focus();
+  must(other.document.getElementById('theirs')).focus();
   expect(lookups.activeElementInPage()?.id).toBe('theirs');
   // Focus inside the other window makes its frame this page's active element.
   delete g.sidebarBridge;
@@ -226,7 +228,7 @@ test('without a bridge a listener is on this window only', () => {
 
 test('a fake window without a document of its own falls back on the page\'s document', () => {
   const seen = vi.fn();
-  g.sidebarBridge = { window: () => ({ addEventListener: () => {}, removeEventListener: () => {} } as unknown as Window), subscribe: () => () => {} };
+  g.sidebarBridge = { window: () => (unchecked<Window>({ addEventListener: () => {}, removeEventListener: () => {} })), subscribe: () => () => {} };
   const stop = lookups.listenOnBothWindows('document', 'ping', seen);
   document.dispatchEvent(new Event('ping'));
   expect(seen).toHaveBeenCalledTimes(1);

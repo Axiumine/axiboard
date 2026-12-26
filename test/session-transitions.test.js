@@ -792,7 +792,7 @@ function startApp(root, db = null) {
     claudeHarness: getHarness(DEFAULT_HARNESS),
     harnessEnabled: () => true, refreshFolder() {}, notifyRendererProjectsChanged() {},
     ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
-    mainWindow: {}, sessionsReady: null, appIsQuitting: false, hcEngine: null, cleanPtyEnv: {},
+    mainWindow: {}, sessionsReady: null, appIsQuitting: false, hcEngine: null, sessionBegan: () => {}, cleanPtyEnv: {},
     pty: { spawn() { if (spawnFails) throw new Error('no such shell'); return newPty(); } },
     effectiveShellProfileId: () => 'test', resolveShell: () => ({ id: 'test', path: '/bin/zsh' }),
     isWslShell: () => false, shellArgs: (_shell, command) => ['-c', command],
@@ -814,7 +814,7 @@ function startApp(root, db = null) {
     copySessionAssignment: () => false, moveSessionAssignment() {}, rekeyPlanLinks() {},
     rekeySessionLaunch, dbModule: { rekeyScheduleSession() {}, rekeySessionLaunch },
   });
-  vm.runInContext(code, context);
+  vm.runInContext(code, Object.assign(context, { activity: { get scheduling() { return context.projects; } } }));
   // What main.js takes from its app/ modules is a const, not a property of the context.
   for (const name of ['resolvePendingLaunches', 'pendingLaunchTags', 'adoptHcSessions']) context[name] = vm.runInContext(name, context);
   context.startProjectsWatcher();

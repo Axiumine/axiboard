@@ -58,6 +58,7 @@ vi.mock('./file-panel', () => ({ fileTabsKey: mocks.fileTabsKey, getFilePanelSta
 
 import { ICONS } from '../../ui/icons';
 import { page } from './page';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   mocks.app.cachedProjectTreeAll = undefined;
@@ -103,7 +104,7 @@ test('the actions of the page reach the viewer, the menu and the shell', async (
   expect(mocks.showContextMenu).toHaveBeenCalledWith(items, { x: 1, y: 2 });
   expect(await page.openUnsupportedFile({ code: 'BIG' }, '/a')).toBe(false);
   expect(mocks.openUnsupportedFile).toHaveBeenCalledWith({ code: 'BIG' }, '/a');
-  expect(page.remapFileActionPath('/a', { moved: true })).toBe('/moved');
+  expect(page.remapFileActionPath('/a', unchecked({ moved: true }))).toBe('/moved');
   page.hideProjectChrome();
   expect(mocks.hideProjectChrome).toHaveBeenCalledTimes(1);
   expect(page.el('x')).toEqual({ id: 'found' });
@@ -112,7 +113,7 @@ test('the actions of the page reach the viewer, the menu and the shell', async (
 
 test('the editor tabs and the viewer panel are made with the host and the options they are given', () => {
   const host = document.createElement('div');
-  const tabs = page.newEditorTabs(host, { a: 1 } as never);
+  const tabs = page.newEditorTabs(host, unchecked({ a: 1 }));
   expect(tabs).toBeInstanceOf(mocks.FakeTabs);
   expect(tabs).toMatchObject({ host, options: { a: 1 } });
   const panel = page.newViewerPanel(host, { b: 2 });

@@ -3,7 +3,8 @@
 // The run page of the Actions tab: how it reads the run (answers, errors, quiet readings, the stores that stay small),
 // what each of its actions asks of the tab, and the dialogs it opens.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-a.test.tsx
-import { must } from '../../../../../testing/must';
+import { callsOf, first, must } from '../../../../../testing/must';
+import { partly } from '../../../../../testing/stand-in';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { SHA, installApi, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
@@ -12,10 +13,10 @@ import type { Api } from '../../../../../testing/run-view-harness';
 let api: Api;
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
-const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const q = (selector: string): HTMLElement => first(document, selector);
 const results = (extra: Record<string, unknown> = {}) => ({
   getActionsRun: runAnswer(), getActionsJob: { ok: true, job: jobInfo(7), annotations: [] }, saveActionsLog: { ok: true, message: 'Log saved.' },
   saveActionsArtifact: { ok: true, message: 'Artifact saved.' }, editActions: { ok: true, message: 'Done it.' }, openFileWindow: false,
@@ -41,7 +42,7 @@ describe('reading the run', () => {
     const { rate, loaded, changed, ...bare } = host;
     expect([rate, loaded, changed]).toHaveLength(3);
     api = installApi(results({ getActionsRun: runAnswer({ rate: { remaining: 3 } }) }));
-    const m = await mountRunView({}, bare as unknown as typeof host);
+    const m = await mountRunView({}, partly<typeof host>(bare));
     expect(q('.act-page-title h2')).not.toBeNull();
     await m.press('retry');
   });
@@ -63,7 +64,7 @@ describe('reading the run', () => {
     const { retry, ...noRetry } = host;
     expect(retry).toBeDefined();
     api = installApi(results({ getActionsRun: { ok: false, error: 'Nope' } }));
-    await mountRunView({}, noRetry as unknown as typeof host);
+    await mountRunView({}, partly<typeof host>(noRetry));
     expect(document.body.textContent).toContain('The workflow run could not be read');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await settle();
@@ -99,7 +100,7 @@ describe('reading the run', () => {
     await mountRunView();
     expect(document.body.textContent).toContain('This version of Axiboard cannot do that.');
     cleanup();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     await mountRunView();
     expect(document.body.textContent).toContain('This version of Axiboard cannot do that.');
   });
@@ -164,7 +165,7 @@ describe('reading the run', () => {
     const without = await open();
     without.rerender({ projectId: 'p2' });
     await settle();
-    expect(api.getActionsRun.mock.calls.at(-1)?.[0]).toBe('p2');
+    expect(callsOf(api.getActionsRun).at(-1)?.[0]).toBe('p2');
   });
 });
 
@@ -191,7 +192,7 @@ describe('the actions of the run page', () => {
     await m.press('open-job', { id: '8' });
     expect(m.host.go).toHaveBeenLastCalledWith({ kind: 'job', runId: 901, jobId: 8, attempt: 3 }, { replace: false });
     await m.press('open-job', { id: '404' });
-    expect(m.host.go).toHaveBeenLastCalledWith({ kind: 'job', runId: undefined, jobId: 404, attempt: 3 }, { replace: false });
+    expect(m.host.go).toHaveBeenLastCalledWith({ kind: 'job', runId: NaN, jobId: 404, attempt: 3 }, { replace: false });
   });
 
   test('the nodes of the graph open and close, and the zoom goes in steps between 40% and 160%', async () => {
@@ -272,15 +273,15 @@ describe('the actions of the run page', () => {
     expect(m.host.openWeb).toHaveBeenNthCalledWith(4, 'https://example.com/b', 'GitHub');
     const openWebWindow = vi.fn();
     const openExternal = vi.fn();
-    Object.assign((window as unknown as { api: object }).api, { openWebWindow, openExternal });
+    Object.assign(window.api, { openWebWindow, openExternal });
     await m.press('link-window', { url: 'https://example.com/c', title: 'C' });
     await m.press('link-window', { url: 'https://example.com/d' });
     await m.press('link-browser', { url: 'https://example.com/e' });
     expect(openWebWindow).toHaveBeenNthCalledWith(1, 'https://example.com/c', 'C');
     expect(openWebWindow).toHaveBeenNthCalledWith(2, 'https://example.com/d', 'GitHub');
     expect(openExternal).toHaveBeenCalledWith('https://example.com/e');
-    delete (window as unknown as { api: Record<string, unknown> }).api.openWebWindow;
-    delete (window as unknown as { api: Record<string, unknown> }).api.openExternal;
+    Reflect.deleteProperty(window.api, 'openWebWindow');
+    Reflect.deleteProperty(window.api, 'openExternal');
     await m.press('link-window', { url: 'https://example.com/c' });
     await m.press('link-browser', { url: 'https://example.com/e' });
   });
@@ -302,7 +303,7 @@ describe('the actions of the run page', () => {
     expect(m.host.openWeb).toHaveBeenLastCalledWith(`https://github.com/acme/widgets/blob/${SHA}/src/a%20b.js#L12`, 'src/a b.js');
     await m.press('open-annotation', { path: 'src/a.js' });
     expect(m.host.openWeb).toHaveBeenLastCalledWith('https://github.com/acme/widgets/blob/HEAD/src/a.js', 'src/a.js');
-    const calls = api.openFileWindow.mock.calls.length;
+    const calls = callsOf(api.openFileWindow).length;
     await m.press('open-annotation', { path: '/etc/passwd' });
     await m.press('open-annotation', { path: '../up/a.js' });
     expect(api.openFileWindow).toHaveBeenCalledTimes(calls);

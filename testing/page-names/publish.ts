@@ -3,12 +3,13 @@
 // The helpers the mirrors of testing/page-names use to define a module's page globals on a world's window (R23g):
 // a value, a variable bound to the module's state (read and set by its bare name, as a classic script's `let`),
 // and the module's own functions as accessors, so a stub a test assigns to a name reaches the module's calls.
+import { byName } from '../must';
 
 /** The object the names are defined on: the page's window, or the global object of a test's world. */
 export type Target = Record<string, unknown>;
 
 /** The page's window as a target. */
-export const pageWindow = (): Target => window as unknown as Target;
+export const pageWindow = (): Target => byName(window);
 
 /** Publishes `value` as the page global `name`. */
 export function publishValue(target: Target, name: string, value: unknown): void {
@@ -22,7 +23,7 @@ export function publishValues(target: Target, values: Record<string, unknown>): 
 
 /** Defines `name` as a page variable bound to the module's state (`get` and `set`). */
 export function publishAccessor(target: Target, name: string, get: () => unknown, set?: (value: never) => void): void {
-  Object.defineProperty(target, name, { configurable: true, enumerable: true, get, set: set as ((value: unknown) => void) | undefined });
+  Reflect.defineProperty(target, name, { configurable: true, enumerable: true, get, set });
 }
 
 /**
@@ -43,7 +44,7 @@ export function publishVariable<T>(target: Target, name: string, initial: () => 
  * global name replaces the function the module calls, as the page global it was.
  */
 export function defineOwnFunctions(target: object, own: object): void {
-  const calls = own as Record<string, unknown>;
+  const calls = byName(own);
   for (const name of Object.keys(calls)) {
     Object.defineProperty(target, name, {
       configurable: true,

@@ -13,22 +13,15 @@
 process.env.TZ = 'UTC';
 
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import * as twin from './worktrees-changes-dialog';
 import { pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { WtChangesProject } from './worktrees-changes-dialog';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
+import { GOLDENS, hasLegacy, loadLegacyWorktrees, readLegacy } from '../../../../testing/worktrees-legacy';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
 
 interface LegacyDialog {
   wtChangesDialog(project: WtChangesProject, repo: WorktreeRepo, wt: Worktree): Promise<unknown>;
@@ -36,33 +29,9 @@ interface LegacyDialog {
   setHome(dir: string): void;
 }
 
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
-
 let legacy: LegacyDialog | null = null;
 
-function loadLegacy(): LegacyDialog {
-  for (const file of ['session-config.js', 'repo-colors.js', 'repo-selection.js']) window.eval(read(file));
-  const view = read('project-worktrees-view.js');
-  const projects = read('projects-view.js');
-  const program = [
-    read('utils.js'),
-    block(projects, 'const PICONS = {', '\n};\n'),
-    block(projects, 'function pathBasename(', '\n}\n'),
-    block(projects, 'function isPathInside(', '\n}\n'),
-    read('git-repo-tabs.js'),
-    view.slice(0, view.indexOf('// A worktree made outside the app')),
-    ';window.__legacyDialog = { wtChangesDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } };',
-  ].join('\n');
-  window.eval(program);
-  return (window as unknown as { __legacyDialog: LegacyDialog }).__legacyDialog;
-}
+const loadLegacy = (): LegacyDialog => unchecked<LegacyDialog>(loadLegacyWorktrees('{ wtChangesDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } }', ['git-repo-tabs.js']));
 
 // --- Fixtures: made-up demo data ---
 
@@ -109,23 +78,23 @@ let recorded: unknown[][] = [];
 const held: { release: (() => void) | null } = { release: null };
 
 const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true }) as string;
+const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 function installApi(spec: Spec) {
   const queue = [...spec.changes];
   const api: Record<string, unknown> = {
-    getWorktreeChanges: (...args: unknown[]) => {
+    getWorktreeChanges: (...args: unknown[]): unknown => {
       recorded.push(['getWorktreeChanges', ...args]);
       const answer = queue.length > 1 ? queue.shift() : queue[0];
-      if (typeof answer === 'function') return (answer as (...a: unknown[]) => unknown)(...args);
+      if (typeof answer === 'function') return Reflect.apply(answer, undefined, args);
       return Promise.resolve(clone(answer));
     },
   };
   if (!spec.noDiffApi) {
     api.getWorktreeFileDiff = (...args: unknown[]) => {
       recorded.push(['getWorktreeFileDiff', ...args]);
-      const answer = spec.diffs?.[args[2] as string] ?? { ok: true, diff: `diff of ${String(args[2])} <b>` };
+      const answer = spec.diffs?.[String(args[2])] ?? { ok: true, diff: `diff of ${String(args[2])} <b>` };
       if (spec.holdDiff) return new Promise((resolve) => { held.release = () => resolve(clone(answer)); });
       return Promise.resolve(clone(answer));
     };
@@ -146,9 +115,9 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   installStubs();
   const proj = spec.project ?? project;
   const twinState = { dialogOpen: false };
-  const dialogOpen = () => (use === 'legacy' ? (legacy as LegacyDialog).wtTabState(proj.id).dialogOpen : twinState.dialogOpen);
+  const dialogOpen = () => (use === 'legacy' ? must(legacy, 'the legacy dialog').wtTabState(proj.id).dialogOpen : twinState.dialogOpen);
   let done: Promise<unknown>;
-  if (use === 'legacy') done = (legacy as LegacyDialog).wtChangesDialog(proj, repo, clone(spec.wt));
+  if (use === 'legacy') done = must(legacy, 'the legacy dialog').wtChangesDialog(proj, repo, clone(spec.wt));
   else {
     done = twin.wtChangesDialog(proj, repo, clone(spec.wt), {
       tabState: () => twinState,
@@ -162,7 +131,7 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
   const take = (label: string) => {
     frames.push({
       label, html: norm(document.body), calls: recorded, dialogOpen: dialogOpen(),
-      focus: (document.activeElement as HTMLElement | null)?.getAttribute('data-act') ?? null,
+      focus: document.activeElement?.getAttribute('data-act') ?? null,
     });
     recorded = [];
   };
@@ -173,12 +142,12 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
     if (step === 'escape') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     else if (step === 'other-key') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
     else if (step === 'release') (held as { release: (() => void) | null }).release?.();
-    else (document.querySelector(step) as HTMLElement).click();
+    else first(document, step).click();
     await flush();
     take(step);
   }
   if (document.querySelector('.add-project-overlay')) {
-    (document.querySelector('[data-act="close"]') as HTMLElement).click();
+    first(document, '[data-act="close"]').click();
     await flush();
     take('closed');
   }
@@ -189,8 +158,8 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.UTC(2026, 0, 1, 15, 30));
-  window.eval(read('action-icons.js'));
-  window.eval(read('icons.js'));
+  window.eval(readLegacy('action-icons.js'));
+  window.eval(readLegacy('icons.js'));
   Reflect.set(window, 'fileIconHtml', (name: string) => `<i data-file-icon="${name}"></i>`);
   Reflect.set(window, 'gitDiffLines', (diff: string) => `<span data-lines="${diff.split('\n').length}"></span>`);
   // The twin reads them through the view's page seams.

@@ -7,6 +7,7 @@
 import { createProjectFlows } from './flows';
 import type { ProjectFlows } from './flows';
 import type { FlowsEnv } from './flows-env';
+import { lateBound } from '../../state/late-bound';
 
 let pageEnv: FlowsEnv | null = null;
 
@@ -16,11 +17,9 @@ let pageEnv: FlowsEnv | null = null;
  */
 export function setPageFlowsEnv(env: FlowsEnv): void { pageEnv = env; }
 
-const lazyEnv: FlowsEnv = new Proxy({} as FlowsEnv, {
-  get(_target, name) {
-    if (!pageEnv) throw new ReferenceError('the project flows environment is not installed');
-    return (pageEnv as unknown as Record<string | symbol, unknown>)[name];
-  },
+const lazyEnv: FlowsEnv = lateBound<FlowsEnv>(() => {
+  if (!pageEnv) throw new ReferenceError('the project flows environment is not installed');
+  return pageEnv;
 });
 
 let installed: ProjectFlows | null = null;

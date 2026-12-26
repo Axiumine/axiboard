@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",
@@ -56,18 +56,24 @@
         "      </button>",
         "      <div id=\"sidebar-header\">",
         "        <div id=\"sidebar-tabs\">",
-        "          <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
-        "          <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
-        "          <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "          <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
-        "          <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "          <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "          <button aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "          <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
-        "          <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
-        "            <span class=\"none-connected remote-access-count\"></span>",
-        "          </button>",
-        "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "          <div class=\"sidebar-pages\">",
+        "            <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "            <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "            <button aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "            <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\">",
+        "              <span aria-hidden=\"true\" class=\"tab-number\">1.11.0</span>",
+        "            </button>",
+        "            <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "              <span class=\"none-connected remote-access-count\"></span>",
+        "            </button>",
+        "          </div>",
+        "          <div class=\"sidebar-lists\">",
+        "            <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "            <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "            <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "            <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "            <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "          </div>",
         "        </div>",
         "        <div id=\"session-filters\">",
         "          <div class=\"session-filter-row\">",
@@ -106,6 +112,7 @@
         "          <option value=\"time\">Time</option>",
         "          <option value=\"track\">Track</option>",
         "          <option value=\"state\">State</option>",
+        "          <option value=\"next\">Next step</option>",
         "          <option value=\"launcher\">Launched by</option>",
         "        </select>",
         "      </div>",
@@ -143,7 +150,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Fix the login bug</div>",
-        "                <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "                <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -172,7 +179,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Codex session</div>",
-        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -201,7 +208,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Add search to the list</div>",
-        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -249,7 +256,7 @@
         "                <div class=\"session-row\">",
         "                  <div class=\"session-header\">",
         "                    <div class=\"session-summary\">Refactor the parser</div>",
-        "                    <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                    <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "                  </div>",
         "                  <div class=\"session-middle\">",
         "                    <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -278,7 +285,7 @@
         "                <div class=\"session-row\">",
         "                  <div class=\"session-header\">",
         "                    <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "                    <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                    <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "                  </div>",
         "                  <div class=\"session-middle\">",
         "                    <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -309,7 +316,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Only session of gamma</div>",
-        "                <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -338,7 +345,7 @@
         "            <div class=\"session-row\">",
         "              <div class=\"session-header\">",
         "                <div class=\"session-summary\">Starred and old</div>",
-        "                <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "                <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "              </div>",
         "              <div class=\"session-middle\">",
         "                <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -372,7 +379,7 @@
         "              <div class=\"session-row\">",
         "                <div class=\"session-header\">",
         "                  <div class=\"session-summary\">Written a month ago</div>",
-        "                  <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "                  <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "                </div>",
         "                <div class=\"session-middle\">",
         "                  <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -523,7 +530,9 @@
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"todos\" type=\"button\">Todos</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>",
+        "              <button class=\"ws-window-tab-btn\" data-window-tab=\"queue\" type=\"button\">Queue</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"factory\" type=\"button\">Factory</button>",
+        "              <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",
@@ -533,90 +542,26 @@
         "          </div>",
         "        </div>",
         "        <div class=\"ws-body\" id=\"ws-body\">",
-        "          <div class=\"ws-grid\">",
-        "            <div class=\"ws-main\">",
-        "              <div class=\"ws-section-head\">",
-        "                <span class=\"ws-section-title\">Tracks</span>",
-        "                <span class=\"ws-flex\"></span>",
-        "                <button class=\"ws-ghost\" id=\"ws-new-track\" type=\"button\">",
-        "                  <span>New track</span>",
-        "                </button>",
-        "              </div>",
-        "              <div class=\"ws-cards\" id=\"ws-cards\">",
-        "                <div class=\"tcard tcard--general\" data-project-id=\"p1\" data-session-key=\"\" data-track-key=\"general\">",
-        "                  <div class=\"tcard-h\">",
-        "                    <span class=\"proj-dot\"></span>",
-        "                    <span class=\"tcard-name\" style=\"color: rgb(144, 144, 168)\">General</span>",
-        "                    <span class=\"mono tcard-meta\">sessions not in a track</span>",
-        "                    <span class=\"ws-flex\"></span>",
-        "                    <button class=\"tcard-new ws-ghost ws-ghost--sm\" type=\"button\">",
-        "                      <span>New session</span>",
-        "                    </button>",
-        "                  </div>",
-        "                  <div class=\"tcard-empty\">Nothing here. Sessions started from the header land here.</div>",
-        "                </div>",
-        "                <div class=\"ws-hint\">Start a session from the header, or add tracks for the lines of work in this project.</div>",
-        "              </div>",
+        "          <div>",
+        "            <div class=\"ov-e-open\">",
+        "              <button class=\"ws-btn ws-btn--sm\" title=\"Add, move and resize the widgets\" type=\"button\">Edit overview</button>",
         "            </div>",
-        "            <div class=\"ws-side\" id=\"ws-side\">",
-        "              <div class=\"ws-card\">",
-        "                <div class=\"ws-card-h\">",
-        "                  <span class=\"ws-card-title\">Plan</span>",
-        "                  <span class=\"ws-card-meta\"></span>",
-        "                  <span class=\"ws-flex\"></span>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-plan-open\" title=\"The Plan tab: the phases of the plan\" type=\"button\">Open</button>",
+        "            <div class=\"is-grid ov-w-grid\">",
+        "              <section aria-labelledby=\"_r_0_\" class=\"ov-w-card\" data-widget=\"tracks\" style=\"grid-column: 1 / span 12; grid-row: 1 / span 10\">",
+        "                <header class=\"ov-w-head\">",
+        "                  <h3 class=\"ov-w-title\" id=\"_r_0_\" title=\"Tracks\">Tracks</h3>",
+        "                  <span class=\"ov-w-count\"></span>",
+        "                  <button aria-label=\"Open Tracks\" class=\"ov-w-link\" type=\"button\">Open</button>",
+        "                </header>",
+        "                <div class=\"ov-w-content\">",
+        "                  <div class=\"ov-w-message\">",
+        "                    <div class=\"ov-w-words\">",
+        "                      <p class=\"ov-w-said\" title=\"No sessions yet\">No sessions yet</p>",
+        "                    </div>",
+        "                    <button class=\"ov-w-button\" type=\"button\">New session</button>",
+        "                  </div>",
         "                </div>",
-        "                <div class=\"muted ws-card-text\">No plan yet. Ask a session for one: it adds the phases and their items into Axiboard.</div>",
-        "              </div>",
-        "              <div class=\"ws-card\">",
-        "                <div class=\"ws-card-h\">",
-        "                  <span class=\"ws-card-title\">Todos</span>",
-        "                  <span class=\"ws-card-meta\"></span>",
-        "                  <span class=\"ws-flex\"></span>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-todo-add\" type=\"button\">",
-        "                    <span>Add</span>",
-        "                  </button>",
-        "                </div>",
-        "                <div id=\"ws-todos\">",
-        "                  <div class=\"muted ws-card-text\">Nothing open. Any session can add a todo.</div>",
-        "                </div>",
-        "                <div class=\"ws-card-hint\">Any session can add here. Try \"add a todo: …\" in a session of this project.</div>",
-        "              </div>",
-        "              <div class=\"ws-card ws-recent-files-card\">",
-        "                <div class=\"ws-card-h\">",
-        "                  <span class=\"ws-card-title\">Recent Files</span>",
-        "                  <span class=\"ws-flex\"></span>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-recent-files-all\" title=\"Every file in the project folder\" type=\"button\">All files</button>",
-        "                </div>",
-        "                <div class=\"ws-recent-list\" id=\"ws-recent-files\">",
-        "                  <div class=\"muted ws-card-text\">Could not list the files.</div>",
-        "                </div>",
-        "              </div>",
-        "              <div class=\"ws-card\">",
-        "                <div class=\"ws-card-h\">",
-        "                  <span class=\"ws-card-title\">Attached Folders</span>",
-        "                  <span class=\"ws-flex\"></span>",
-        "                  <button class=\"ws-ghost ws-ghost--sm\" id=\"ws-folders-add\" type=\"button\">",
-        "                    <span>Attach</span>",
-        "                  </button>",
-        "                </div>",
-        "                <div class=\"muted ws-card-text\">No folders attached. Sessions run in the project folder.</div>",
-        "              </div>",
-        "              <div class=\"kn-side-card ws-card\" hidden=\"\" id=\"ws-kn-card\"></div>",
-        "              <div class=\"ws-added-files-card ws-card\">",
-        "                <div class=\"ws-card-h\">",
-        "                  <span class=\"ws-card-title\">Added Files</span>",
-        "                  <span class=\"ws-card-meta\"></span>",
-        "                  <span class=\"ws-flex\"></span>",
-        "                </div>",
-        "                <div class=\"ws-added-drop\" id=\"ws-added-files-drop\">",
-        "                  <span class=\"ws-added-drop-icon\"></span>",
-        "                  <span>",
-        "                    <span class=\"ws-added-drop-label\">Drop files here</span>",
-        "                    <span class=\"ws-added-drop-hint\">Copied into added-files/ in the project folder</span>",
-        "                  </span>",
-        "                </div>",
-        "              </div>",
+        "              </section>",
         "            </div>",
         "          </div>",
         "        </div>",
@@ -667,8 +612,9 @@
         "          <div id=\"terminal-header-controls\">",
         "            <span id=\"terminal-header-status\"></span>",
         "            <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "            <span id=\"dictate-control\"></span>",
         "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "            <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "            <button id=\"terminal-stop-btn\" title=\"Stop process\"></button>",
@@ -680,9 +626,9 @@
         "            <span id=\"grid-viewer-count\"></span>",
         "          </div>",
         "        </div>",
-        "        <div id=\"chat-view\"></div>",
         "        <div id=\"terminal-split\">",
         "          <div id=\"terminals\"></div>",
+        "          <div id=\"chat-view\"></div>",
         "          <div id=\"file-panel-resize-handle\"></div>",
         "          <div id=\"file-panel\">",
         "            <div id=\"file-panel-content\">",
@@ -719,9 +665,9 @@
         "  </div>",
         "  <div class=\"hidden\" id=\"update-toast\"></div>",
         "  <div id=\"status-bar\">",
-        "    <span id=\"status-bar-info\">10 sessions · 3 folders · 1 project</span>",
-        "    <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "    <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span data-tip=\"0 running out of 10 sessions: 8 active, 2 archived\" id=\"status-bar-info\">0/10 sessions · 3 folders · 1 project</span>",
+        "    <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "    <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "      <span class=\"quota-track\">",
         "        <span class=\"quota-fill\"></span>",
         "      </span>",
@@ -735,6 +681,10 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div>",
+        "    <div aria-live=\"polite\" class=\"confirm-stack\"></div>",
+        "  </div>",
+        "  <div></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],
@@ -747,6 +697,12 @@
         },
         {
           "method": "onCommandCatalogUpdated",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onChatInsertRequest",
           "args": [
             "[fn]"
           ]
@@ -780,6 +736,12 @@
           "args": []
         },
         {
+          "method": "onChosenRemoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -793,6 +755,12 @@
         },
         {
           "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]
@@ -846,10 +814,42 @@
           ]
         },
         {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTerminalReplayed",
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
         },
         {
           "method": "onFileChanged",
@@ -901,6 +901,18 @@
         },
         {
           "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionContext",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionQuiet",
           "args": [
             "[fn]"
           ]
@@ -1056,6 +1068,46 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
+          "args": []
+        },
+        {
+          "method": "onSessionPullRequestsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionPullRequests",
+          "args": []
+        },
+        {
+          "method": "onSessionsLaterChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionsLater",
+          "args": []
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"
@@ -1067,6 +1119,12 @@
         },
         {
           "method": "onPlaceFolderAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onAppCommandAsked",
           "args": [
             "[fn]"
           ]
@@ -1085,6 +1143,10 @@
         },
         {
           "method": "getShortcuts",
+          "args": []
+        },
+        {
+          "method": "getChosenRemotes",
           "args": []
         },
         {
@@ -1119,24 +1181,33 @@
           ]
         },
         {
-          "method": "getKnowledgeSettings",
+          "method": "getActivitySettings",
           "args": [
             "p1"
           ]
         },
         {
-          "method": "readMemory",
+          "method": "onActivityChanged",
           "args": [
-            "/work/alpha/CLAUDE.md"
+            "[fn]"
           ]
         },
         {
-          "method": "getProjectPlan",
+          "method": "getOverviewLayout",
           "args": [
-            "p1",
-            {
-              "archive": false
-            }
+            "p1"
+          ]
+        },
+        {
+          "method": "onOverviewLayoutChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
           ]
         },
         {
@@ -1168,15 +1239,24 @@
           ]
         },
         {
-          "method": "listRecentProjectFiles",
+          "method": "tabWindowReady",
+          "args": []
+        },
+        {
+          "method": "seeProject",
           "args": [
-            "p1"
+            "p1",
+            true
           ]
         },
         {
-          "method": "getKnowledgeSettings",
+          "method": "readOverviewSource",
           "args": [
-            "p1"
+            "p1",
+            "tree",
+            {
+              "force": false
+            }
           ]
         }
       ],
@@ -1265,7 +1345,7 @@
       },
       "title": "Alpha · Overview",
       "bodyClass": "project-window",
-      "pendingTimers": 5
+      "pendingTimers": 8
     },
     {
       "step": "listeners of this window",
@@ -1288,7 +1368,7 @@
       "storage": "= the step before",
       "title": "Alpha · Overview",
       "bodyClass": "project-window",
-      "pendingTimers": 5
+      "pendingTimers": 8
     }
   ]
 }

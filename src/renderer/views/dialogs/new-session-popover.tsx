@@ -19,6 +19,8 @@ import { showNewSessionDialog } from './dialogs';
 import type { LaunchProject } from './session-launch';
 import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
 import { withReveal } from '../sidebar/reveal';
+import { nodeOf } from '../../ui/event-target';
+import { maybe } from '../../../common/maybe';
 
 /** One CLI of window.api.getHarnesses(). */
 interface Harness {
@@ -75,7 +77,7 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
         const options = await resolveDefaultSessionOptions(project);
         options.runtime = h.id;
         if (claudeConfigDir) options.claudeConfigDir = claudeConfigDir;
-        void launchNewSession(project as never, options);
+        void launchNewSession(project, options);
       };
       options.push({
         key: `${h.id}-launch`, html: `${icon} ${escapeHtml(h.label)}`, className: 'popover-option-' + h.id,
@@ -130,7 +132,7 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
       // installed is not something the main process can tell — sessions run
       // through a login shell with a different PATH — so launching is what
       // finds out, and the shell's own error lands in the terminal.
-      const usable = ((list as Harness[] | null) || []).filter(h => h.enabled);
+      const usable = (maybe(list) || []).filter(h => h.enabled);
       if (openRoot === root && usable.length) render(usable);
     })
     .catch(() => {});
@@ -138,10 +140,10 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
   // Close on click outside (in either window)
   let stopOutside: (() => void) | null = null;
   function onClickOutside(e: MouseEvent): void {
-    if (!popover?.contains(e.target as Node | null) && e.target !== anchorEl) {
+    if (!popover?.contains(nodeOf(e.target)) && e.target !== anchorEl) {
       close();
       stopOutside?.();
     }
   }
-  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', (event) => onClickOutside(event as MouseEvent)); }, 0);
+  setTimeout(() => { stopOutside = listenOnBothWindows('document', 'mousedown', onClickOutside); }, 0);
 }

@@ -3,10 +3,10 @@
 // The Claude accounts of the computer (src/main/claude-accounts.ts), kept in
 // the page so that a menu can be built without waiting. With one account,
 // nothing in the page speaks of accounts but the way to add another.
-import type { ClaudeAccount, ClaudeAccountsAnswer } from '../../../shared/src/remote/dto';
+import type { ClaudeAccount } from '../../../shared/src/remote/dto';
 import { ObservableValue } from './observable';
 
-export type { ClaudeAccount, ClaudeAccountsAnswer };
+export type { ClaudeAccount };
 
 /** The known accounts, the default one first. */
 export const claudeAccounts = new ObservableValue<ClaudeAccount[]>([]);
@@ -22,7 +22,7 @@ export const accountLabel = (id: string): string => claudeAccounts.get().find(ac
 /** Read the list again. A failure keeps the one there is. */
 export async function loadClaudeAccounts(): Promise<void> {
   try {
-    const answer = await window.api.getClaudeAccounts(null) as ClaudeAccountsAnswer | null | undefined;
-    if (Array.isArray(answer?.accounts)) claudeAccounts.set(answer.accounts);
+    const answer = await window.api.getClaudeAccounts(null); // no answer at all throws below, and the list stays
+    if (Array.isArray(answer.accounts)) claudeAccounts.set(answer.accounts);
   } catch { /* the list stays */ }
 }

@@ -105,6 +105,12 @@ test('the shortcut opens an empty file, whatever page has the keys', (t) => {
   assert.equal(world.files.viewerFileWindows.size, 2);
 });
 
+test('the command palette opens one too, from the window it was run in', (t) => {
+  const world = setup(t);
+  world.call('open-untitled-file', world.session.webContents);
+  assert.deepEqual(world.windows.map(win => [win.kind, win.spec.title]), [['file', 'Untitled-1']]);
+});
+
 test('another key, the key let go, and one held down open nothing', (t) => {
   const world = setup(t);
   assert.equal(world.press(world.main.webContents, { key: 'M' }), false);

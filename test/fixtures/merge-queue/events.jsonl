@@ -1,0 +1,20 @@
+{"ts":1797967193,"kind":"submitted","item_id":"work-one-d4632ef3","sha":"d4632ef3b008b6fc53c380274ecf740ea22dd04e","detail":"priority=normal"}
+{"ts":1797967194,"kind":"submitted","item_id":"work-one-7d555a0a","sha":"7d555a0a755690d1ae50e2b24e2e6ee8ac55281f","detail":"priority=normal"}
+{"ts":1797967197,"kind":"landed","item_id":"work-one-d4632ef3","batch_number":1,"sha":"b3700c1c8872d48efc6719ae0c96a3076e593777","duration_secs":0.092625458}
+{"ts":1797967197,"kind":"landed","item_id":"work-one-7d555a0a","batch_number":1,"sha":"b3700c1c8872d48efc6719ae0c96a3076e593777","duration_secs":0.092625458}
+{"ts":1797967197,"kind":"submitted","item_id":"work-one-7d555a0a","sha":"7d555a0a755690d1ae50e2b24e2e6ee8ac55281f","detail":"priority=normal"}
+{"ts":1797967199,"kind":"landed","item_id":"work-one-7d555a0a","batch_number":2,"sha":"b3700c1c8872d48efc6719ae0c96a3076e593777","duration_secs":0.037748084}
+{"ts":1797967200,"kind":"submitted","item_id":"work-slow-8e411505","sha":"8e411505532c70d359cb19a916e7a41e43a8108e","detail":"priority=normal"}
+{"ts":1797967207,"kind":"landed","item_id":"work-slow-8e411505","batch_number":3,"sha":"eb38d3e0c9151cb3778182c848905f228cad9ebe","duration_secs":6.051633541}
+{"ts":1797967208,"kind":"submitted","item_id":"work-bad-afd4f5d2","sha":"afd4f5d2a107eb068a0d32ebe84b1041c0d2424e","detail":"priority=normal"}
+{"ts":1797967215,"kind":"quarantined","item_id":"work-bad-afd4f5d2","batch_number":4,"sha":"afd4f5d2a107eb068a0d32ebe84b1041c0d2424e","detail":"gate_failed: gate 'verify' failed with exit code 1"}
+{"ts":1797967216,"kind":"claimed","item_id":"work-bad-afd4f5d2","sha":"afd4f5d2a107eb068a0d32ebe84b1041c0d2424e","detail":"owner=fixer ttl=1800s kind=quarantined"}
+{"ts":1797967216,"kind":"retried","item_id":"work-bad-afd4f5d2","sha":"afd4f5d2a107eb068a0d32ebe84b1041c0d2424e"}
+{"ts":1797967216,"kind":"cancelled","item_id":"work-bad-afd4f5d2","sha":"afd4f5d2a107eb068a0d32ebe84b1041c0d2424e","detail":"cancelled by user"}
+{"ts":1797967217,"kind":"submitted","item_id":"work-x-908db6ab","sha":"908db6ab210b7370420fdf788c7e515698196551","detail":"priority=normal"}
+{"ts":1797967218,"kind":"submitted","item_id":"work-y-cfde8b51","sha":"cfde8b51b83d1751d2fdb37eb385826f23ced439","detail":"priority=normal"}
+{"ts":1797967225,"kind":"landed","item_id":"work-x-908db6ab","batch_number":5,"sha":"34f2c3a4377775dac75444b264b15e1c66c5aa34","duration_secs":6.054304167}
+{"ts":1797967225,"kind":"quarantined","item_id":"work-y-cfde8b51","batch_number":5,"sha":"cfde8b51b83d1751d2fdb37eb385826f23ced439","detail":"rebase_conflict: rebase conflict in a.txt"}
+{"ts":1797967226,"kind":"submitted","item_id":"work-y-54f50211","sha":"54f502112cd2ea02dae14917740e7656cf486027","detail":"priority=normal"}
+{"ts":1797967233,"kind":"landed","item_id":"work-y-54f50211","batch_number":6,"sha":"4ddbaefe66333dc370cad16c8d0a42f45be6b58e","duration_secs":6.05922075}
+{"ts":1797967234,"kind":"submitted","item_id":"work-q-ddb2997f","sha":"ddb2997fdb57f89ca56a91a678d883a7f0bce105","detail":"priority=normal"}

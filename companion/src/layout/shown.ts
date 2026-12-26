@@ -17,3 +17,16 @@ export function useShown(): boolean {
   const focused = useIsFocused();
   return shown ?? focused;
 }
+
+/**
+ * Whether a screen of the stack is on screen, where focus does not say it: on a Surface Duo open across both screens the
+ * one before the last stays in sight on the left (AppStack). Null where one screen shows at a time.
+ */
+export const ScreenShown = createContext<boolean | null>(null);
+
+/** The screen this is in can be seen now. */
+export function useScreenShown(): boolean {
+  const shown = useContext(ScreenShown);
+  const focused = useIsFocused();
+  return shown ?? focused;
+}

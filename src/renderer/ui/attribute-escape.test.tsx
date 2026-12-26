@@ -5,6 +5,7 @@
 import { describe, expect, test } from 'vitest';
 import { promptDialogHtml } from './prompt-dialog';
 import { NewProjectController } from '../views/new-project/new-project-controller';
+import { first, must } from '../../../testing/must';
 
 const HOSTILE = 'a" autofocus onfocus="alert(1)\' x=\'y';
 
@@ -20,7 +21,7 @@ describe('a quote in a value stays in its attribute', () => {
     const html = promptDialogHtml({ title: 'Rename', value: HOSTILE, placeholder: HOSTILE, min: HOSTILE, type: 'text' });
     const box = document.createElement('div');
     box.innerHTML = html;
-    const input = box.querySelector<HTMLInputElement>('#ws-prompt-input')!;
+    const input = must(box.querySelector<HTMLInputElement>('#ws-prompt-input'));
     expect(input.getAttribute('value')).toBe(HOSTILE);
     expect(input.getAttribute('placeholder')).toBe(HOSTILE);
     expect(input.getAttribute('min')).toBe(HOSTILE);
@@ -31,7 +32,7 @@ describe('a quote in a value stays in its attribute', () => {
   test('the prompt dialog of a plain value is the markup it was', () => {
     const box = document.createElement('div');
     box.innerHTML = promptDialogHtml({ title: 'Rename', value: 'notes & <draft>.md', placeholder: 'Name' });
-    const input = box.querySelector('#ws-prompt-input')!;
+    const input = first(box, '#ws-prompt-input');
     const expected = document.createElement('input');
     for (const [name, value] of [['type', 'text'], ['id', 'ws-prompt-input'], ['autocomplete', 'off'], ['spellcheck', 'false'], ['placeholder', 'Name'], ['value', 'notes & <draft>.md']]) {
       expected.setAttribute(name, value);

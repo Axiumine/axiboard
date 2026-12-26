@@ -6,6 +6,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { Popover } from '../../ui/Popover';
 import { AUTONOMY_LEVELS, autonomyInfo, autonomyLabel } from '../../../../shared/src/factory-labels';
+import { present } from '../../../common/present';
 
 interface SelectProps {
   value: FactoryAutonomy;
@@ -79,7 +80,7 @@ export function AutonomySelect({ value, onPick }: Readonly<SelectProps>): ReactE
         {autonomyLabel(value)}
       </button>
       {open ? (
-        <Popover className="fx-autonomy-popover" anchor={anchor as HTMLButtonElement} closeOnEscape onClose={() => setOpen(false)}>
+        <Popover className="fx-autonomy-popover" anchor={present(anchor, 'autonomy button')} closeOnEscape onClose={() => setOpen(false)}>
           <Options id={id} value={value} active={active} onActive={setActive} onChoose={choose} />
         </Popover>
       ) : null}

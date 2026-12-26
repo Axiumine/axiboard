@@ -7,6 +7,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PrDetail, prdMessageMenuItems } from './detail';
 import { COMMITS_ENTRY, REPO, all, comment, conversationEntry, openDetail } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -31,7 +33,7 @@ describe('a reaction menu', () => {
     const button = all('[data-act="react-add"]').at(0);
     expect(button).toBeDefined();
     button?.click();
-    const items = open.seams.showContextMenu.mock.calls.at(0)?.at(0) as Array<{ hint: string }>;
+    const items = unchecked<Array<{ hint: string }>>(callsOf(open.seams.showContextMenu).at(0)?.at(0));
     expect(items).toHaveLength(8);
     expect(items.every(item => item.hint === '')).toBe(true);
   });
@@ -50,7 +52,7 @@ describe('Quote reply on a review comment of a conversation with no threads', ()
   test('it goes to the composer', () => {
     open = openDetail({ render: false, conversation: conversationEntry({ threads: undefined }) });
     const items = prdMessageMenuItems(open.ctx, comment({ kind: 'review-comment', id: 'PRRC_9', body: 'rename' }));
-    (items.find(item => item.label === 'Quote reply') as { onClick: () => void }).onClick();
+    (unchecked<{ onClick: () => void }>(items.find(item => item.label === 'Quote reply'))).onClick();
     expect(open.data.drafts.get('composer:7')).toBe('> rename\n\n');
   });
 });

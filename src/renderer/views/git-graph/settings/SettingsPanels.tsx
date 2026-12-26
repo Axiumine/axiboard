@@ -7,11 +7,13 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { useGgDraw } from '../root';
+import { present } from '../../../../common/present';
 import { AdvancedError } from './DrawerNotes';
 import {
   gitGraphGlobalActions, gitGraphRepositoryActions, gitGraphSelectedRepo, gitGraphSettingsActionContext, gitGraphSettingsClose, gitGraphSettingsTab,
 } from './settings';
 import type { GlobalActions, RepositoryActions } from './settings';
+import type { GlobalPrefsView, RepositoryConfigView } from '../types';
 
 export interface SelectOption { value: string; label: string }
 
@@ -28,11 +30,11 @@ function useControl<T extends Control>(sync: (el: T) => void, onChange?: (el: T)
   const latest = useRef(onChange);
   useLayoutEffect(() => {
     latest.current = onChange;
-    sync(ref.current as T);
+    sync(present(ref.current, 'control'));
   });
   useLayoutEffect(() => {
     // The control is drawn by the component that holds this ref: it is there once the layout effects run.
-    const el = ref.current as T;
+    const el = present(ref.current, 'control');
     const listener = () => { if (latest.current) latest.current(el); };
     el.addEventListener('change', listener);
     return () => { el.removeEventListener('change', listener); };
@@ -40,6 +42,7 @@ function useControl<T extends Control>(sync: (el: T) => void, onChange?: (el: T)
   return ref;
 }
 
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 const putValue = (value: string) => (el: HTMLInputElement | HTMLTextAreaElement) => { if (el.value !== value) el.value = value; };
 
 /** A control's label, help text and the control itself. */
@@ -71,7 +74,7 @@ export function TextControl({ id, value, placeholder, onChange }: { id: string; 
 }
 
 export function NumberControl({ id, value, min, onChange }: { id: string; value?: unknown; min?: number; onChange?: (value: string) => void }) {
-  const shown = Number.isFinite(value) ? (value as number) : '';
+  const shown = isFiniteNumber(value) ? value : '';
   const ref = useControl<HTMLInputElement>(putValue(String(shown)), onChange && (el => onChange(el.value)));
   return <input ref={ref} type="number" id={id} className="gg-field-input gg-field-input-number" defaultValue={shown} min={min || 0} />;
 }
@@ -152,17 +155,6 @@ export const GG_REF_ALIGNMENT_OPTIONS: SelectOption[] = [
 export const GG_FETCH_AVATARS_OPTIONS: SelectOption[] = [
   { value: '', label: 'Inherit Global Preference' }, { value: 'on', label: 'On' }, { value: 'off', label: 'Off' },
 ];
-
-export interface RepositoryConfigView {
-  customDisplayName?: string | null;
-  perRemoteVisibility?: Record<string, boolean>;
-  issueLinking?: { regex?: string; url?: string } | null;
-  pullRequestProvider?: { name?: string; kind?: string } | null;
-  onLoadShowSpecificBranches?: string[];
-  commitsOrder?: string;
-  fetchAvatars?: boolean | null;
-  [key: string]: unknown;
-}
 
 export interface RepositorySettingsProps {
   config: RepositoryConfigView;
@@ -262,22 +254,6 @@ export function RepositorySettings({ config, remotes, placeholder, icon }: Repos
   );
 }
 
-export interface GlobalPrefsView {
-  dateFormat?: string;
-  dateType?: string;
-  graphStyle?: string;
-  graphUncommittedChangesStyle?: string;
-  graphColours?: string[];
-  columnVisibility?: { date?: boolean; author?: boolean; commit?: boolean };
-  referenceLabelAlignment?: string;
-  commitDetailsView?: { location?: string; autoCenter?: boolean };
-  fileViewType?: string;
-  initialLoad?: number;
-  loadMore?: number;
-  repositoryDropdownOrder?: string;
-  [key: string]: unknown;
-}
-
 /** host: the drawer's element, where the parse error of the Advanced textarea is kept (none in a static rendering). */
 export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: GlobalPrefsView; advancedJson: string; host?: Element }) {
   const colours = (prefs.graphColours || []).join('\n');
@@ -334,7 +310,7 @@ export function GlobalPreferences({ prefs, advancedJson, host }: { prefs: Global
         <div className="gg-field-hint">Dialog defaults, per-action context-menu visibility, custom branch globs, custom Pull Request providers, and custom emoji shortcodes, as one JSON object.</div>
         <TextareaControl id="gg-pref-advanced" value={advancedJson} textareaRef={advanced} />
         <AdvancedError host={host} />
-        <button type="button" className="ws-btn gg-settings-btn" id="gg-pref-advanced-save" onClick={act && host ? () => act.saveAdvanced(host, (advanced.current as HTMLTextAreaElement).value) : undefined}>Save Advanced Settings</button>
+        <button type="button" className="ws-btn gg-settings-btn" id="gg-pref-advanced-save" onClick={act && host ? () => act.saveAdvanced(host, present(advanced.current, 'textarea').value) : undefined}>Save Advanced Settings</button>
       </Section>
     </>
   );

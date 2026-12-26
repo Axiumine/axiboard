@@ -13,13 +13,15 @@ import { openStopWorkDialog } from '../project-flows/flows-dialogs';
 import { installViewerToolbarKeys } from '../viewer/viewer-toolbar';
 import { gitCommitToast } from '../git-changes/commit-dialog';
 import { gitGraphDrawComparePopup, gitGraphUndrawComparePopup } from '../git-graph/compare/ComparePopup';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 function pressIn(win: Window): void {
-  win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
+  win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
 }
 
 function key(win: Window, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
-  const event = new (win as unknown as typeof globalThis).KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
+  const event = new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init });
   win.document.dispatchEvent(event);
   return event;
 }
@@ -31,9 +33,9 @@ function whichWindow(child: Window, selector: string): 'child' | 'main' | null {
 }
 
 export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-  const page = window as unknown as Record<string, unknown>;
+  const page = unchecked<Record<string, unknown>>(window);
   let bridge: SidebarBridge;
   let child: Window;
   const reveals: unknown[] = [];
@@ -41,7 +43,7 @@ export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void 
   beforeAll(() => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
-    child = frame.contentWindow as Window;
+    child = unchecked<Window>(frame.contentWindow);
     bridge = makeBridge(window);
     page.sidebarBridge = bridge;
     page.api = { revealMainFromSidebar: (...args: unknown[]) => { reveals.push(args); return Promise.resolve(); } };
@@ -102,7 +104,7 @@ export function overlayCasesA(makeBridge: (win: Window) => SidebarBridge): void 
       act(() => gitCommitToast('Committed abc'));
       expect(whereIs('.git-commit-toast')).toBe('main');
       expect(reveals).toHaveLength(0);
-      act(() => { (document.body.querySelector('.git-commit-toast') as HTMLElement).click(); });
+      act(() => { (first(document.body, '.git-commit-toast')).click(); });
       expect(whereIs('.git-commit-toast')).toBeNull();
     });
   });

@@ -41,6 +41,8 @@ const PAGE_TAGS = {
     'file-selection.js',
     'session-config.js',
     'settings-choices.js',
+    'settings-work.js',
+    'settings-voice.js',
     'settings-model.js',
     'utils.js',
     'squad-presets.js',
@@ -143,7 +145,7 @@ const vendor = (src) => src.startsWith('../node_modules/') || /^(codemirror-bund
  */
 const classicIslandsTag = (html) => html.replace(
   /<script\b[^>]*\btype="module"[^>]*\bsrc="\.\/islands\/([\w-]+)\.tsx?"[^>]*>\s*<\/script\s*>/g,
-  (_all, page) => `<script src="islands-${page}.js"></script>`,
+  (/** @type {string} */ _all, /** @type {string} */ page) => `<script src="islands-${page}.js"></script>`,
 );
 
 /** @param {string} page */

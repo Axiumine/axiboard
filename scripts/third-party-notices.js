@@ -33,13 +33,13 @@ const path = require('path');
 
 /**
  * A package or copied work in the notices. `used` is set by describePackages.
- * @typedef {{ name: string, version?: string, license?: string, path?: string, url?: string, note?: string, texts: TextFile[], used?: string }} Component
+ * @typedef {{ name: string, version?: string, license?: string | undefined, path?: string, purl?: string | undefined, url?: string | undefined, note?: string | undefined, texts: TextFile[], used?: string }} Component
  */
 
 /**
  * What third-party-extra.js holds: the licence chosen where a package offers
  * several, the text of packages that ship none, and the work copied by hand.
- * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, license: string, url?: string, note?: string, text: string }[] }} Extra
+ * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, version?: string, license: string, url?: string, note?: string, purl?: string, text: string }[] }} Extra
  */
 
 /**
@@ -51,6 +51,9 @@ const path = require('path');
  * An esbuild metafile, as far as this file reads it.
  * @typedef {{ outputs: Record<string, { inputs: Record<string, unknown> }> }} Metafile
  */
+
+/** What `err.message` reads, of anything that was thrown. @type {(err: unknown) => unknown} */
+const messageOf = err => Reflect.get(Object(err), 'message');
 
 const APP_DIR = path.join(__dirname, '..');
 const OUT_DIR = path.join(APP_DIR, 'build', 'licenses');
@@ -125,13 +128,14 @@ function licenseTexts(dir) {
  * @returns {Set<string>}
  */
 function bundledPackages(metafiles) {
+  /** @type {Set<string>} */
   const places = new Set();
   for (const meta of metafiles) {
     for (const output of Object.values(meta.outputs)) {
       for (const input of Object.keys(output.inputs)) {
         // A linked node_modules shows as ../…/node_modules: the place starts at the first one.
         const m = /(?:^|\/)(node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+)\//.exec(input);
-        if (m) places.add(m[1]);
+        if (m) places.add(String(m[1]));
       }
     }
   }
@@ -144,6 +148,7 @@ function bundledPackages(metafiles) {
  * @returns {Component[]}
  */
 function collectComponents({ appDir, metafiles, extra }) {
+  /** @type {{ packages: Record<string, { dev?: boolean }> }} */
   const { packages } = JSON.parse(fs.readFileSync(path.join(appDir, 'package-lock.json'), 'utf8'));
   const places = bundledPackages(metafiles);
   for (const [place, entry] of Object.entries(packages)) {
@@ -157,7 +162,7 @@ function collectComponents({ appDir, metafiles, extra }) {
  * The packages in `places` and the copied work, sorted by name, with their
  * licences and texts; one error with all the problems when there are any. The
  * phone app's list is made with it too (scripts/build-licenses.cjs of the phone app).
- * @param {{ appDir: string, places: Iterable<string>, extra: Extra }} options
+ * @param {{ appDir: string, places: Iterable<string, unknown, unknown>, extra: Extra }} options
  * @returns {Component[]}
  */
 function describePackages({ appDir, places, extra }) {
@@ -170,7 +175,7 @@ function describePackages({ appDir, places, extra }) {
     try {
       component.used = decideLicense(component.name, component.license, extra.choices);
     } catch (err) {
-      problems.push(/** @type {Error} */ (err).message);
+      problems.push(String(messageOf(err)));
     }
     if (!component.texts.some(f => f.text && f.text.trim())) problems.push(`${component.name}${component.version ? `@${component.version}` : ''}: no licence text (add it to third-party-extra.js, or to build-licenses.cjs for the phone app)`);
     components.push(component);
@@ -178,6 +183,7 @@ function describePackages({ appDir, places, extra }) {
 
   for (const place of places) {
     const dir = path.join(appDir, place);
+    /** @type {{ name: string, version: string, license?: string | { type?: string } }} */
     const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
     const { name, version } = manifest;
     const license = typeof manifest.license === 'string' ? manifest.license : manifest.license && manifest.license.type;
@@ -189,8 +195,8 @@ function describePackages({ appDir, places, extra }) {
       texts: own.length || !written ? own : [{ file: 'LICENSE', text: written }],
     });
   }
-  for (const { name, license, url, note, text } of extra.copied) {
-    add({ name, license, url, note, texts: [{ file: 'LICENSE', text }] });
+  for (const { name, version, license, url, note, purl, text } of extra.copied) {
+    add({ name, ...(version ? { version } : {}), license, url, note, purl, texts: [{ file: 'LICENSE', text }] });
   }
 
   if (problems.length) throw new Error(`The licences of what the app ships have problems:\n  ${problems.join('\n  ')}`);
@@ -213,7 +219,8 @@ function renderNotices(components, { productName }) {
     '',
     `${productName} includes the software below, each part under its own licence.`,
     'The programs it carries have theirs in files of their own: Electron and',
-    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core.',
+    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core and',
+    'git-mq, whose Rust crates and libraries are listed below.',
     '',
   ];
   for (const c of components) {
@@ -242,11 +249,12 @@ const sbomLicense = license => (/ (AND|OR) /.test(license) ? { expression: licen
 function renderSbom(components, { productName, version, programs }) {
   const entries = components.map(c => ({
     type: 'library',
-    'bom-ref': c.path || `copied:${c.name}`,
+    'bom-ref': c.path || c.purl || `copied:${c.name}`,
     name: c.name,
     ...(c.version ? { version: c.version } : {}),
-    licenses: [sbomLicense(/** @type {string} */ (c.used))],
+    licenses: [sbomLicense(String(c.used))],
     ...(c.path ? { purl: `pkg:npm/${c.name.replace(/^@/, '%40')}@${c.version}` } : {}),
+    ...(c.purl ? { purl: c.purl } : {}),
   }));
   for (const p of programs) {
     entries.push({ type: 'application', 'bom-ref': p.purl, name: p.name, version: p.version, licenses: [sbomLicense(p.license)], purl: p.purl });
@@ -267,15 +275,23 @@ function renderSbom(components, { productName, version, programs }) {
  */
 function shippedPrograms(platform = process.platform) {
   // The after-pack files add their exports with Object.assign, which TypeScript does not follow: say what they are.
-  const { HC_VERSION } = /** @type {{ HC_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-herdr')));
-  const { GH_VERSION } = /** @type {{ GH_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-gh')));
-  const { GLAB_VERSION } = /** @type {{ GLAB_VERSION: string }} */ (/** @type {unknown} */ (require('./after-pack-glab')));
+  /** @type {{ HC_VERSION: string }} */
+  const { HC_VERSION } = require(path.join(__dirname, 'after-pack-herdr'));
+  /** @type {{ GH_VERSION: string }} */
+  const { GH_VERSION } = require(path.join(__dirname, 'after-pack-gh'));
+  /** @type {{ GLAB_VERSION: string }} */
+  const { GLAB_VERSION } = require(path.join(__dirname, 'after-pack-glab'));
+  /** @type {{ GIT_MQ_REV: string }} */
+  const { GIT_MQ_REV } = require(path.join(__dirname, 'after-pack-git-mq'));
   const electron = require('electron/package.json').version;
   return [
     { name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` },
     { name: 'GitHub CLI', version: GH_VERSION, license: 'MIT', purl: `pkg:github/cli/cli@v${GH_VERSION}` },
     { name: 'GitLab CLI', version: GLAB_VERSION, license: 'MIT', purl: `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}` },
-    ...(platform === 'win32' ? [] : [{ name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` }]),
+    ...(platform === 'win32' ? [] : [
+      { name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` },
+      { name: 'git-mq', version: GIT_MQ_REV, license: 'MIT', purl: `pkg:github/stefanpenner/git-mq@${GIT_MQ_REV}` },
+    ]),
   ];
 }
 
@@ -306,6 +322,7 @@ function scriptsUnder(dir, base) {
 function readMetafiles(appDir, outDir) {
   const metaDir = path.join(outDir, 'meta');
   const files = fs.existsSync(metaDir) ? fs.readdirSync(metaDir).filter(f => f.endsWith('.json')) : [];
+  /** @type {Metafile[]} */
   const metafiles = files.map(f => JSON.parse(fs.readFileSync(path.join(metaDir, f), 'utf8')));
   const described = new Set(metafiles.flatMap(m => Object.keys(m.outputs)).map(f => f.split(path.sep).join('/').replace(/^\.\//, '')));
   const missing = scriptsUnder(path.join(appDir, 'out'), appDir).filter(f => !described.has(f));
@@ -321,6 +338,7 @@ function readMetafiles(appDir, outDir) {
 function buildNotices({ appDir = APP_DIR, outDir = OUT_DIR, extra = require('./third-party-extra'), programs = shippedPrograms() } = {}) {
   // Older ones must not pass for this build's when it stops below.
   for (const file of Object.values(OUTPUTS)) fs.rmSync(path.join(outDir, file), { force: true });
+  /** @type {{ productName: string, version: string }} */
   const { productName, version } = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
   const components = collectComponents({ appDir, metafiles: readMetafiles(appDir, outDir), extra });
   const packages = [...new Set(components.filter(c => c.path).map(c => `${c.name}@${c.version}`))].sort();
@@ -341,7 +359,7 @@ function main({ build = buildNotices, log = console.log, error = console.error }
     log(`third-party notices: ${build().length} components`);
     return 0;
   } catch (err) {
-    error(/** @type {Error} */ (err).message);
+    error(String(messageOf(err)));
     return 1;
   }
 }

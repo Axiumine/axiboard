@@ -12,23 +12,31 @@
 declare const window: Record<string, unknown> | undefined;
 declare const module: { exports: unknown } | undefined;
 
-/** A file picked on the computer, or made from a phone's bytes. */
-interface IconFile { name: string; size: number; text(): Promise<string> }
+/** The canvas's drawing context, which a new canvas gives. */
+function drawingContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Could not read this image.');
+  return context;
+}
+
+/** The words of what was thrown. */
+function thrownMessage(thrown: unknown): string {
+  return typeof thrown === 'object' && thrown !== null && 'message' in thrown ? String(thrown.message) : String(thrown);
+}
 
 (function (root: Record<string, unknown>) {
   const PROJECT_ICON_SIZE = 256;
   const PROJECT_ICON_ACCEPT = '.png,.jpg,.jpeg,.svg';
   // Far above any picture meant for an icon; larger ones only cost memory to open.
   const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-  const EXTENSIONS: Record<string, string> = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', svg: 'svg' };
+  const EXTENSIONS = new Map([['png', 'png'], ['jpg', 'jpeg'], ['jpeg', 'jpeg'], ['svg', 'svg']]);
   // CSS absolute units in pixels. A relative one (%, em) says nothing about the picture.
-  const SVG_UNITS: Record<string, number> = { '': 1, px: 1, pt: 96 / 72, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6 };
+  const SVG_UNITS = new Map([['', 1], ['px', 1], ['pt', 96 / 72], ['pc', 16], ['in', 96], ['cm', 96 / 2.54], ['mm', 96 / 25.4], ['q', 96 / 101.6]]);
 
   /** 'png', 'jpeg' or 'svg' by the file's extension, else null. */
   function iconSourceKind(name: unknown): string | null {
-    const match = /\.([a-z]+)$/i.exec(String(name || ''));
-    const ext = match ? match[1]!.toLowerCase() : '';
-    return Object.hasOwn(EXTENSIONS, ext) ? EXTENSIONS[ext]! : null;
+    const [, extension = ''] = /\.([a-z]+)$/i.exec(String(name || '')) ?? [];
+    return EXTENSIONS.get(extension.toLowerCase()) ?? null;
   }
 
   /** The largest square in the middle of a width × height picture. */
@@ -40,8 +48,8 @@ interface IconFile { name: string; size: number; text(): Promise<string> }
   function svgLength(value: unknown): number | null {
     const match = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(String(value ?? ''));
     if (!match) return null;
-    const unit = match[2]!.toLowerCase();
-    const length = Object.hasOwn(SVG_UNITS, unit) ? Number(match[1]) * SVG_UNITS[unit]! : 0;
+    const [, digits, unit = ''] = match;
+    const length = Number(digits) * (SVG_UNITS.get(unit.toLowerCase()) ?? 0);
     return length > 0 && Number.isFinite(length) ? length : null;
   }
 
@@ -51,7 +59,8 @@ interface IconFile { name: string; size: number; text(): Promise<string> }
    */
   function svgViewBox({ viewBox, width, height }: { viewBox?: unknown; width?: unknown; height?: unknown }): string {
     const box = String(viewBox ?? '').trim().split(/[\s,]+/).map(Number);
-    if (box.length === 4 && box.every(Number.isFinite) && box[2]! > 0 && box[3]! > 0) return box.join(' ');
+    const [, , across = 0, down = 0] = box;
+    if (box.length === 4 && box.every(Number.isFinite) && across > 0 && down > 0) return box.join(' ');
     return `0 0 ${svgLength(width) || 300} ${svgLength(height) || 150}`;
   }
 
@@ -87,23 +96,23 @@ interface IconFile { name: string; size: number; text(): Promise<string> }
   }
 
   /** The picked file as the base64 of a 256 × 256 PNG. Throws with a message to show. */
-  async function makeProjectIcon(file: IconFile | null | undefined): Promise<string> {
+  async function makeProjectIcon(file: File | null | undefined): Promise<string> {
     const kind = iconSourceKind(file?.name);
-    if (!kind) throw new Error('Choose a PNG, JPG or SVG image.');
-    if (file!.size > MAX_SOURCE_BYTES) throw new Error('The image is larger than 20 MB.');
+    if (!file || !kind) throw new Error('Choose a PNG, JPG or SVG image.');
+    if (file.size > MAX_SOURCE_BYTES) throw new Error('The image is larger than 20 MB.');
     const size = PROJECT_ICON_SIZE;
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
-    const context = canvas.getContext('2d')!;
+    const context = drawingContext(canvas);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
     if (kind === 'svg') {
       // A data: URL, which leaves the canvas readable; an SVG shown as an image runs no script.
-      const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(squareSvg(await file!.text())));
+      const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(squareSvg(await file.text())));
       context.drawImage(img, 0, 0, size, size);
     } else {
-      const url = URL.createObjectURL(file as unknown as Blob);
+      const url = URL.createObjectURL(file);
       try {
         const img = await loadImage(url);
         const { x, y, side } = centerSquare(img.naturalWidth, img.naturalHeight);
@@ -126,7 +135,7 @@ interface IconFile { name: string; size: number; text(): Promise<string> }
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
       return { png: await makeProjectIcon(new File([bytes], name)) };
     } catch (err) {
-      return { error: (err as Error).message };
+      return { error: thrownMessage(err) };
     }
   }
 

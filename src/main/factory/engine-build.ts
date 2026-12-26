@@ -4,36 +4,43 @@
 // messages in the folder's format, no push outside the job branch); the gate runs the folder's checks and, when they
 // pass on GitHub, the engine pushes the branch and opens the draft pull request. The builder never pushes. Every step can
 // run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
+import type { BuildOutput } from '../../common/factory/outputs';
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
+import { isSecretPath } from '../../common/factory/escalation';
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob, StageProvider } from '../../common/factory/types';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
+import { branchOf, brokenBy, checkedBuild, leftBroken, reportBroken, watchBuild } from './builder-watch';
+import { heldByRedBase } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
   baseRefFor,
   commit,
+  currentJob,
   folderOf,
+  guard,
   killOpts,
-  needsHuman,
   outcomeMove,
   outdated,
   stackedParent,
   treeOf,
 } from './engine-core';
+import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
-import { cleanTitle, publicList } from './engine-text';
+import { recovered } from './engine-rounds';
+import { cleanTitle, publicList, publicText } from './engine-text';
 import type { EngineDeps } from './engine-types';
 import { dependencyGone, mergeParent } from './engine-wait';
+import { failureSignature, sameAgain } from './failure-signature';
+import { costOf } from './stage-run';
+import { rulesOf } from '../../../shared/src/factory-rules';
 
 /** What the engine found wrong with a build that said READY: where the job goes instead of the gate. */
 interface Verdict {
   t: Moved;
   patch?: Partial<FactoryJob>;
 }
-
-const SAFETY_QUESTION =
-  'A branch or a tag on the remote changed while the builder ran, and it holds a commit of the job branch. Check what was pushed before anything else runs.';
 
 /** The first line of a commit message. */
 function subject(message: string): string {
@@ -49,13 +56,27 @@ async function buildProblems(ctx: EngineCtx, job: FactoryJob): Promise<string[]>
   const problems = messages.flatMap((message) =>
     commitProblems(message, style).map((problem) => `${subject(message)}: ${problem}`),
   );
+  // A merge whose result is no change at all leaves a clean tree: it is asked for by itself.
+  if ((await gitOps.openMerge(worktree)) !== null) return ['The merge that is open in the worktree is not finished: resolve what is left and commit it.', ...problems];
   return (await gitOps.isClean(worktree))
     ? problems
     : ['The working tree has changes that are not committed.', ...problems];
 }
 
+/** The acceptance criteria the builder itself says are not met: the work is not READY. */
+function unmetByBuilder(output: BuildOutput): string[] {
+  return output.acceptance.filter(({ met }) => !met).map(({ criterion, evidence }) => `An acceptance criterion is not met: ${criterion} (${evidence})`);
+}
+
+const UNMET = 'The builder says that acceptance criteria are still not met after the last round. Its answer is in build.md.';
+
+/** The failure of this round on the job, counted when the round before failed for the same reason. */
+function failedFor(ctx: EngineCtx, job: FactoryJob, text: string): Partial<FactoryJob> {
+  return recovered(ctx, job, { failure: sameAgain(currentJob(ctx, job).recovery?.failure, failureSignature(text)) });
+}
+
 /** The problems as a failed round of the gate, so the builder reads them as it reads the checks. */
-async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[]): Promise<Verdict> {
+async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[], why?: string): Promise<Verdict> {
   const { deps } = ctx;
   const text = problems.join('\n');
   const report = {
@@ -69,28 +90,7 @@ async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[]):
   };
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, `${text}\n`);
-  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false }), patch: { gate: 'FAIL' } };
-}
-
-/** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
-function movedRefs(before: Record<string, string>, after: Record<string, string>, own: string): [string, string][] {
-  return Object.entries(after).filter(([ref, oid]) => ref !== own && before[ref] !== oid);
-}
-
-/** A branch or a tag of the remote (the job branch apart) moved while the builder ran, to a commit the job branch holds: the builder pushed. */
-async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<string, string>): Promise<boolean> {
-  const { gitOps } = ctx.deps;
-  const after = await gitOps.remoteRefs(job.folder);
-  const moved = movedRefs(before, after, `refs/heads/${branchOf(job)}`);
-  if (moved.length === 0) return false;
-  await gitOps.fetch(job.folder, moved.map(([ref]) => ref));
-  const held = await Promise.all(moved.map(([, oid]) => gitOps.isAncestor(treeOf(job), oid, 'HEAD')));
-  return held.some(Boolean);
-}
-
-/** The branch of the job: the one it names, or the one its id gives. */
-function branchOf(job: FactoryJob): string {
-  return job.branch ?? `job/${job.id}`;
+  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false, ...(why === undefined ? {} : { why }) }), patch: { gate: 'FAIL', ...failedFor(ctx, job, text) } };
 }
 
 const OFF_BRANCH = 'The builder moved HEAD off the job branch, so the commit that was checked is not the branch.';
@@ -106,16 +106,27 @@ async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null
   return head === tip ? null : OFF_BRANCH;
 }
 
-/** Looks at the work of a build that said READY; null when it can go to the gate. */
-async function inspect(ctx: EngineCtx, job: FactoryJob): Promise<Verdict | null> {
-  const problems = await buildProblems(ctx, job);
-  return problems.length === 0 ? null : failedRound(ctx, job, problems);
+/**
+ * The files a commit of the branch added whose name says they may hold a secret. The branch goes to the remote right after the checks,
+ * before anybody reads it, and what a commit holds stays in the history: so such a branch never leaves the computer.
+ */
+async function secretsAdded(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
+  const added = await ctx.deps.gitOps.addedPaths(treeOf(job), await baseRefFor(ctx.deps, job));
+  return added.filter(isSecretPath).map((file) => `${file}: a file with this name may hold a secret, so the branch was not sent. Take it out of every commit that has it, not only in a new one (those commits are only on this computer: amend them, or reset to the one before and commit the rest again), and keep it out of git. If the work cannot be done without it, answer BLOCKED and say why.`);
 }
 
-/** What a failed stage run says it cost. */
-function costOf(err: unknown): number {
-  const cost = (err as { costUsd?: unknown } | null)?.costUsd;
-  return typeof cost === 'number' ? cost : 0;
+/** What keeps the branch from its checks, and so from the remote: HEAD off the branch, or a file that may hold a secret. */
+async function heldFromGate(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
+  const off = await offBranch(ctx, job);
+  return off === null ? secretsAdded(ctx, job) : [off];
+}
+
+/** Looks at the work of a build that said READY; null when it can go to the gate. */
+async function inspect(ctx: EngineCtx, job: FactoryJob, output: BuildOutput): Promise<Verdict | null> {
+  const problems = await buildProblems(ctx, job);
+  const unmet = unmetByBuilder(output);
+  if (problems.length + unmet.length === 0) return null;
+  return failedRound(ctx, job, [...problems, ...unmet], problems.length === 0 ? UNMET : undefined);
 }
 
 type Built = Awaited<ReturnType<EngineDeps['stages']['build']>>;
@@ -129,6 +140,21 @@ interface BuilderSession {
   agent: { provider: StageProvider; model: string };
 }
 
+/** The model a builder of Claude Code gets when its own did not make it. */
+const STRONGER: Partial<Record<string, string>> = { haiku: 'sonnet', sonnet: 'opus' };
+
+/** In how many rounds in a row the same failure came back. */
+const repeatsOf = (ctx: EngineCtx, job: FactoryJob): number => currentJob(ctx, job).recovery?.failure?.times ?? 0;
+
+/** Who builds this round: the settings' provider or the one in its place, with a stronger model on the last round, or when the same failure came back. */
+function builderOf(run: Run, job: FactoryJob): BuilderSession['agent'] {
+  const settings = run.ctx.deps.store.settings(job.projectId);
+  const agent = runnerOf(settings, 'build', settings.models.build, stageOpts(run, job, 'build').instead);
+  const stuck = job.round > 1 && (job.round >= job.roundLimit || repeatsOf(run.ctx, job) > 1);
+  if (!stuck || agent.provider !== 'claude' || !rulesOf(settings).recover) return agent;
+  return { ...agent, model: STRONGER[agent.model] ?? agent.model };
+}
+
 /**
  * The builder's session. Claude Code's id is chosen and saved before the run, and resumed only when it has run; Codex names its
  * thread once it starts (it is saved then, see saveThread), and a thread that exists is resumed. A job whose builder is now
@@ -136,8 +162,7 @@ interface BuilderSession {
  */
 async function beginSession(run: Run, job: FactoryJob): Promise<BuilderSession> {
   const { deps } = run.ctx;
-  const settings = deps.store.settings(job.projectId);
-  const agent = stageProvider(settings, 'build', settings.models.build);
+  const agent = builderOf(run, job);
   if (job.builderSessionId !== undefined && (job.builderProvider ?? 'claude') === agent.provider) {
     const ran = agent.provider !== 'claude' || job.round > 1 || deps.files.read(job.projectId, job.id, 'build.log') !== null;
     return { job, sessionId: job.builderSessionId, resume: ran, agent };
@@ -162,18 +187,16 @@ function saveThread(run: Run, session: BuilderSession): (id: string) => void {
 /** The builder's run, or what made it fail: the engine looks at the remote after either. */
 async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Built } | { failure: unknown }> {
   try {
-    const input = { ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent };
-    return { res: await run.ctx.deps.stages.build(session.job, input, { ...killOpts(run), onSession: saveThread(run, session) }) };
+    const conflict = await run.ctx.deps.gitOps.openMerge(treeOf(session.job));
+    const repeated = repeatsOf(run.ctx, session.job);
+    const input = {
+      ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent, ...(conflict === null ? {} : { conflict }),
+      ...(repeated > 1 ? { repeated } : {}),
+    };
+    return { res: await run.ctx.deps.stages.build(session.job, input, { ...stageOpts(run, session.job), onSession: saveThread(run, session) }) };
   } catch (failure) {
     return { failure };
   }
-}
-
-/** The builder pushed outside the job branch (whatever its answer was): the job waits for a person. */
-async function reportPush(run: Run, job: FactoryJob, built: { res: Built } | { failure: unknown }): Promise<void> {
-  const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
-  run.ctx.deps.log(`factory: ${job.id}: the remote received a commit of the job branch outside its branch`);
-  await commit(run, job, { kind: 'build', t: needsHuman(job, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } });
 }
 
 /** A stacked job whose parent ended, or whose parent's branch conflicts, waits for a person instead of building. */
@@ -192,16 +215,20 @@ function builtPatch(session: BuilderSession, res: Built, verdict: Verdict | null
 
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
-  const { deps } = ctx;
-  if (await heldBeforeBuild(run, job)) return;
+  // First: what an unchecked build left behind must be seen before this step runs any git command.
+  if (await leftBroken(run, job) || await heldBeforeBuild(run, job) || await heldByRedBase(run, job, killOpts(run))) return;
   const session = await beginSession(run, job);
-  const onRemote = (await deps.repoOf(job.folder)) !== null;
-  const before = onRemote ? await deps.gitOps.remoteRefs(job.folder) : undefined;
+  const before = await watchBuild(run, session.job, session.agent.provider);
   const built = await runBuilder(run, session);
-  if (before !== undefined && (await pushedOffBranch(ctx, job, before))) return reportPush(run, session.job, built);
+  const broken = await brokenBy(ctx, session.job, before);
+  if (broken !== null) {
+    const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
+    return reportBroken(run, session.job, broken, cost);
+  }
+  checkedBuild(run, session.job);
   if ('failure' in built) throw built.failure;
   const { res } = built;
-  const verdict = res.output.status === 'READY' ? await inspect(ctx, job) : null;
+  const verdict = res.output.status === 'READY' ? await inspect(ctx, job, res.output) : null;
   await commit(run, session.job, {
     kind: 'build',
     t: verdict?.t ?? outcomeMove(ctx, job, res.outcome),
@@ -246,10 +273,12 @@ function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body
   const spec = specText(ctx.deps.files.read(job.projectId, job.id, 'spec.md'));
   const parentPr = stackedParent(ctx, job)?.pr?.number;
   const excerpt = publicList(spec.bullets);
+  const assumed = publicText(job.recovery?.assumed?.text ?? '');
   const lines = [
     excerpt === '' ? '' : `What changes:\n${excerpt}`,
     ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),
     ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]),
+    assumed === '' ? '' : `Assumed, because nobody answered the question: ${assumed}`,
   ];
   return { title: pullRequestTitle(job, spec.title), body: lines.filter(Boolean).join('\n\n') };
 }
@@ -275,25 +304,57 @@ async function publish(run: Run, job: FactoryJob): Promise<FactoryJob> {
   return apply(ctx, job, { kind: 'pr', patch: { pr: { number: pr.number, url: pr.url } }, data: { number: pr.number }, silent: true });
 }
 
+type Checked = Awaited<ReturnType<EngineDeps['runGate']>> & { flaky: boolean };
+
+/** Whether checks that failed run once more on the same commit: the command itself failed, and not for the reason of the round before. */
+function worthAgain(ctx: EngineCtx, job: FactoryJob, { report, log }: Omit<Checked, 'flaky'>): boolean {
+  if (report.pass || report.exitCode === 0 || report.protected.length > 0 || report.scriptsChanged) return false;
+  return rulesOf(ctx.deps.store.settings(job.projectId)).recover && currentJob(ctx, job).recovery?.failure?.signature !== failureSignature(log);
+}
+
+/** The checks of the round. A test that fails now and then is no round of the builder: when they fail they run once more, and the first log is kept. */
+async function checked(run: Run, job: FactoryJob): Promise<Checked> {
+  const { ctx } = run;
+  const first = await ctx.deps.runGate(job, 'round', killOpts(run));
+  if (!worthAgain(ctx, job, first)) return { ...first, flaky: false };
+  alive(run);
+  ctx.deps.files.write(job.projectId, job.id, `round-${job.round}/checks-first.log`, first.log);
+  const second = await ctx.deps.runGate(job, 'round', killOpts(run));
+  return { ...second, flaky: second.report.pass };
+}
+
+const FLAKY_NOTE = 'The checks failed once on this commit and passed when they ran again: a test may be unstable.';
+
+/** Says on the pull request that the checks passed only the second time. */
+async function noteFlaky(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { pr } = job;
+  if (pr === undefined) return;
+  await guard(ctx, `pull request ${pr.number}`, async () => {
+    const repo = await ctx.deps.repoOf(job.folder);
+    if (repo !== null) await ctx.deps.github.commentIssue(repo, pr.number, FLAKY_NOTE);
+  });
+}
+
 async function gateStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
   if (await dependencyGone(run, job)) return;
-  const off = await offBranch(ctx, job);
-  if (off !== null) {
-    const verdict = await failedRound(ctx, job, [off]);
+  const held = await heldFromGate(ctx, job);
+  if (held.length > 0) {
+    const verdict = await failedRound(ctx, job, held);
     await commit(run, job, { kind: 'gate', ...verdict, data: { pass: false, exitCode: 1 } });
     return;
   }
-  const { report, log } = await deps.runGate(job, 'round', killOpts(run));
+  const { report, log, flaky } = await checked(run, job);
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, log);
   const published = report.pass ? await publish(run, job) : job;
+  if (flaky) await noteFlaky(ctx, published);
   await commit(run, published, {
     kind: 'gate',
     t: outcomeMove(ctx, job, { stage: 'gate', pass: report.pass }),
-    patch: { gate: report.pass ? 'PASS' : 'FAIL' },
-    data: { pass: report.pass, exitCode: report.exitCode },
+    patch: report.pass ? { gate: 'PASS', ...recovered(ctx, job, { failure: { signature: '', times: 0 } }) } : { gate: 'FAIL', ...failedFor(ctx, job, log) },
+    data: { pass: report.pass, exitCode: report.exitCode, ...(flaky ? { flaky } : {}) },
   });
 }
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The menu behind a Start button of the Plan, Todos and side cards: one row per CLI that launches
+// The menu behind a Start button of the Plan and Todos tabs: one row per CLI that launches
 // with the item as its first prompt, filed under the item (and a chosen track).
 import { ICONS, PICONS } from '../../ui/icons';
-import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
+import { cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { call } from './shell-page';
 import { more } from './tabs-page';
 import type { PTrack } from './tabs-page';
@@ -23,7 +23,7 @@ export function startItemRows(project: ShellProject, track: PTrack | null, promp
     options.planItem = planItem;
     more.launchNewSession(target, options);
   };
-  return LAUNCH_CLIS.map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => launch(cli) }));
+  return menuClis().map(cli => ({ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => launch(cli) }));
 }
 
 /** The kinds of item the factory takes: its plan, its todos and its GitHub issues. */

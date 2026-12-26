@@ -17,9 +17,11 @@ import {
   type ListDeps, type MergedViews, type RowProps, type SearchPart, type ShownView, type TitleEdit,
 } from '../src/renderer/views/pull-requests/list';
 import type { MultiEntry } from '../src/renderer/views/pull-requests/list-helpers';
-import { prMarkHtml, prSearchWhereText, type Search, type SearchWhere } from '../src/renderer/views/pull-requests/search';
+import { prMarkHtml, prSearchWhereText } from '../src/renderer/views/pull-requests/search';
 import { PrConfirmBody, PrDialogHead, PrMergeBody, PrNotice, PrRemoteSelect, PrRemotesButton, type MergeRepo, type PrAction } from '../src/renderer/views/pull-requests/tab-parts';
 import type { Pr, PrEntry, PrMerged, PrRepoData, PrTabState, PrView } from '../src/renderer/views/pull-requests/tab';
+import { must } from './must';
+import { unchecked } from './stand-in';
 
 const legacyBooleans = (html: string): string => html
   .replace(/ (checked|hidden|selected|readonly)=""/g, ' $1')
@@ -32,13 +34,13 @@ const icons = (): Icons => (pageGlobal('PICONS') ?? {}) as Icons;
 function listDeps(): ListDeps {
   return {
     icons: icons(),
-    markHtml: (text, search) => prMarkHtml(text, search as Search),
-    whereText: where => prSearchWhereText(where as Partial<SearchWhere>),
+    markHtml: (text, search) => prMarkHtml(text, search),
+    whereText: where => prSearchWhereText(where),
   };
 }
 
-const asMulti = (entries: PrEntry[]): MultiEntry[] => entries as unknown as MultiEntry[];
-const asMerged = (merged: PrMerged): MergedViews => merged as unknown as MergedViews;
+const asMulti = (entries: PrEntry[]): MultiEntry[] => unchecked<MultiEntry[]>(entries);
+const asMerged = (merged: PrMerged): MergedViews => unchecked<MergedViews>(merged);
 
 export const prBadgesHtml = (pr: Pr): string => markup(<PrBadges pr={pr} />);
 
@@ -56,18 +58,18 @@ export const prFooterHtml = (data: Pick<PrRepoData, 'page'>, filter: readonly st
   markup(<PrFooter data={data} filter={filter} narrowed={narrowed} />);
 
 export const prListHtml = (data: PrRepoData, filter: readonly string[], now: Date = new Date(), view: PrView | null = null): string =>
-  markup(<PrList data={data} filter={filter} now={now} view={view as ShownView | null} deps={listDeps()} />);
+  markup(<PrList data={data} filter={filter} now={now} view={unchecked<ShownView | null>(view)} deps={listDeps()} />);
 
 export const prSearchStatusFor = (view: (Pick<PrView, 'search' | 'read' | 'unread'> & { items: readonly unknown[] }) | null | undefined, parts: SearchPart[]): string =>
-  markup(<PrSearchStatusFor view={view as unknown as ShownView} parts={parts} />);
+  markup(<PrSearchStatusFor view={unchecked<ShownView>(must(view))} parts={parts} />);
 
 export const prSearchStatusHtml = (data: Pick<PrRepoData, 'texts'>, view: PrView | null | undefined): string =>
-  markup(<PrSearchStatus data={data} view={view as ShownView | null | undefined} />);
+  markup(<PrSearchStatus data={data} view={unchecked<ShownView | null | undefined>(view)} />);
 
 export const prMultiFooterHtml = (entries: PrEntry[], merged: Pick<PrMerged, 'rows'>, filter: readonly string[], { narrowed = false }: { narrowed?: boolean } = {}): string =>
-  markup(<PrMultiFooter entries={asMulti(entries)} merged={merged as unknown as MergedViews} filter={filter} narrowed={narrowed} />);
+  markup(<PrMultiFooter entries={asMulti(entries)} merged={unchecked<MergedViews>(merged)} filter={filter} narrowed={narrowed} />);
 
-export const prMultiErrorLineHtml = (entry: PrEntry): string => markup(<PrMultiErrorLine entry={entry as unknown as MultiEntry} />);
+export const prMultiErrorLineHtml = (entry: PrEntry): string => markup(<PrMultiErrorLine entry={unchecked<MultiEntry>(entry)} />);
 
 export const prMultiListHtml = (entries: PrEntry[], merged: PrMerged, state: PrTabState, now: Date = new Date()): string =>
   markup(<PrMultiList entries={asMulti(entries)} merged={asMerged(merged)} state={state} now={now} deps={listDeps()} />);
@@ -78,7 +80,7 @@ export const prRemotesButtonHtml = (entries: PrEntry[]): string => markup(<PrRem
 export const prRemoteSelectHtml = (data: Pick<PrRepoData, 'remotes' | 'remote'>): string => markup(<PrRemoteSelect data={data} />);
 
 export const prErrorHtml = (data: Pick<PrRepoData, 'error' | 'errorCode'>, entry: PrEntry | null = null): string =>
-  markup(<PrError data={data} entry={entry as unknown as MultiEntry | null} />);
+  markup(<PrError data={data} entry={unchecked<MultiEntry | null>(entry)} />);
 
 export const prNoticeHtml = (notice: { kind: string; text: string } | null | undefined): string => markup(<PrNotice notice={notice} icons={icons()} />);
 

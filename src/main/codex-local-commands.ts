@@ -56,11 +56,11 @@ function tomlValue(raw: string): TomlValue {
 export function readCodexConfig(text: unknown): CodexConfig {
   const skills: SkillRule[] = [];
   const servers: Record<string, TomlTable> = {};
-  let at: TomlTable | null = null;
+  let at: Record<string, TomlValue | undefined> | null = null;
   for (const line of String(text || '').split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
-    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) { const rule: SkillRule = {}; skills.push(rule); at = rule as TomlTable; continue; }
+    if (/^\[\[\s*skills\.config\s*]]/.test(trimmed)) { const rule: SkillRule = {}; skills.push(rule); at = rule; continue; }
     const table = /^\[\s*([^\]]+?)\s*]/.exec(trimmed);
     if (table) {
       const m = /^mcp_servers\.(?:"([^"]+)"|'([^']+)'|([\w-]+))$/.exec(table[1]);
@@ -103,6 +103,7 @@ function skillsIn(dir: string, { source, origin, rules, fsImpl }: { source: stri
       description: describe(data, body),
       source,
       origin: origin(d.name),
+      file,
     });
   }
   return out;
@@ -114,7 +115,8 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
     if (!d.isFile() || !/\.md$/i.test(d.name)) continue;
     const base = safeName(d.name.replace(/\.md$/i, ''));
     if (!base) continue;
-    const text = readHead(path.join(dir, d.name), fsImpl);
+    const file = path.join(dir, d.name);
+    const text = readHead(file, fsImpl);
     if (text === null) continue;
     const { data, body } = readFrontmatter(text, { lenient: true });
     const hint = typeof data['argument-hint'] === 'string' ? data['argument-hint'].trim() : '';
@@ -128,6 +130,7 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
       description: describe(data, body),
       source: 'user',
       origin: `~/.codex/prompts/${d.name}`,
+      file,
     });
   }
   return out;
@@ -145,7 +148,7 @@ export function scanCodexLocal({ cwd, home = os.homedir(), env = process.env, fs
   const found: LocalEntry[] = [];
   for (const dir of dirs) {
     const skills = path.join(dir, '.agents', 'skills');
-    found.push(...skillsIn(skills, { source: 'project', origin: (n) => path.relative(projectDir as string, path.join(skills, n)) || '.', rules, fsImpl }));
+    found.push(...skillsIn(skills, { source: 'project', origin: (n) => path.relative(String(projectDir), path.join(skills, n)) || '.', rules, fsImpl }));
   }
   found.push(...skillsIn(path.join(home, '.agents', 'skills'), { source: 'user', origin: (n) => `~/.agents/skills/${n}`, rules, fsImpl }));
   found.push(...skillsIn(path.join(codexHome, 'skills'), { source: 'user', origin: (n) => `~/.codex/skills/${n}`, rules, fsImpl }));

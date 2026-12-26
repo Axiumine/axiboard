@@ -32,16 +32,19 @@ import {
   gitGraphToggleUncommittedMaximized, gitGraphViewFileAtRevision,
 } from './details';
 import type { GgProject, GgState } from './types';
+import { first } from '../../../../testing/must';
+import { callLoosely, rectWith } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
-const project = { id: 'p1' } as unknown as GgProject;
+const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true };
 const API = { path: '/work/api', git: true };
 
-const stateOf = (extra: Record<string, unknown> = {}): GgState => ({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], slices: new Map(), detailsRequest: 0, columnWidths: {}, ...extra,
-}) as unknown as GgState;
+const stateOf = (extra: object = {}): GgState => stateWith({
+  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], rows: [], detailsRequest: 0, columnWidths: {}, ...extra,
+});
 const body = (): HTMLElement => document.body.appendChild(document.createElement('div'));
 const commit = { hash: 'h1', subject: 'S', authorEmail: 'a@x.org', parents: [] };
 
@@ -100,7 +103,7 @@ test('a commit that cannot be read says why, or says it could not be loaded, and
     mocks.api.mockResolvedValue(answer);
     gitGraphOpenDetails(project, state, body(), { hash: 'h1' });
     await flush();
-    expect((state.detailsData as { error: string }).error).toBe(message);
+    expect(state.detailsData?.error).toBe(message);
   }
   const gates: ((value: unknown) => void)[] = [];
   mocks.api.mockImplementation(() => new Promise((resolve) => { gates.push(resolve); }));
@@ -108,7 +111,7 @@ test('a commit that cannot be read says why, or says it could not be loaded, and
   gitGraphOpenDetails(project, state, body(), { hash: 'second' });
   for (const release of gates) release({ ok: true, commit, files: [] });
   await flush();
-  expect((state.detailsData as { hash: string }).hash).toBe('second');
+  expect(state.detailsData?.hash).toBe('second');
 });
 
 test('a row of one of several repositories is read in its own repository, with the plain hash, and remembers it', async () => {
@@ -144,7 +147,7 @@ test('a comparison that cannot be read says why, one that is stale is dropped, a
     mocks.api.mockResolvedValue(answer);
     gitGraphOpenComparison(project, state, body(), 'aaa', 'bbb');
     await flush();
-    expect((state.detailsData as { error: string }).error).toBe(message);
+    expect(state.detailsData?.error).toBe(message);
   }
   const gates: ((value: unknown) => void)[] = [];
   mocks.api.mockImplementation(() => new Promise((resolve) => { gates.push(resolve); }));
@@ -164,7 +167,7 @@ test('a docked panel is drawn in its host; with no host, or inline, the table is
   host.innerHTML = '<div id="gg-details-docked"></div>';
   gitGraphPaintDetailsOnly(project, docked, host);
   expect(mocks.paint).not.toHaveBeenCalled();
-  expect((host.querySelector('#gg-details-docked') as HTMLElement).style.display).toBe('block');
+  expect(first(host, '#gg-details-docked').style.display).toBe('block');
   gitGraphRenderDetailsPanel(project, stateOf({ detailsLocation: 'inline' }), host);
   expect(mocks.paint).toHaveBeenCalledTimes(1);
   gitGraphRenderDetailsPanel(project, docked, document.createElement('div'));
@@ -178,7 +181,7 @@ function scrollable(top: { row?: number; panel: number; bottom: number; origin?:
   const row = wrap.appendChild(document.createElement('div'));
   if (opts.rowClass !== false) row.className = 'gg-row';
   const panel = wrap.appendChild(document.createElement('div'));
-  const rect = (t: number, b: number) => () => ({ top: t, bottom: b }) as DOMRect;
+  const rect = (t: number, b: number) => () => rectWith({ top: t, bottom: b });
   wrap.getBoundingClientRect = rect(top.origin ?? 0, 0);
   row.getBoundingClientRect = rect(top.row ?? top.panel, 0);
   panel.getBoundingClientRect = rect(top.panel, top.bottom);
@@ -319,7 +322,7 @@ test('a subject is linked at the matches of the Issue Regex only when it is set 
   expect(gitGraphLinkifySubject('a', { regex: '', url: 'u' })).toBe('a');
   expect(gitGraphLinkifySubject('a', { regex: '(', url: 'u' })).toBe('a');
   expect(gitGraphLinkifySubject('abc', { regex: 'x*', url: 'u' })).toBe('abc');
-  expect(gitGraphLinkifySubject(undefined as never, issue)).toBe('');
+  expect(callLoosely(gitGraphLinkifySubject, undefined, issue)).toBe('');
   expect(gitGraphLinkifyBody('see https://example.com/x?a=1&b="2" ok\nnext **bold**')).toContain('<br>next **bold**');
   expect(gitGraphLinkifyBody('see https://example.com/x', false)).toContain('<a class="gg-link" data-gg-kind="link" href="https://example.com/x"');
   expect(gitGraphLinkifyBody('**bold**', true)).toContain('<strong>bold</strong>');

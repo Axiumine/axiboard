@@ -44,7 +44,7 @@ const set = (ctl: IssuesController, change: Partial<GitlabIssueFilter>): void =>
 async function openPeople(ctl: IssuesController, key: 'author' | 'assignee', anchor: Element): Promise<void> {
   const result = await candidates(ctl, 'users', null);
   if (!result.ok) { ctl.notice({ kind: 'error', text: result.error || 'The people could not be read.' }); return; }
-  const logins = (result.items ?? []).map(item => item.login as string);
+  const logins = (result.items ?? []).map(item => String(item.login));
   const people = logins.map(login => ({ value: login, label: login }));
   const entries = key === 'author'
     ? [{ value: '', label: 'Any author' }, ...people]
@@ -54,9 +54,9 @@ async function openPeople(ctl: IssuesController, key: 'author' | 'assignee', anc
 }
 
 async function openMilestones(ctl: IssuesController, anchor: Element): Promise<void> {
-  const result = await candidates(ctl, 'milestones', null);
+  const result = await candidates<Milestone>(ctl, 'milestones', null);
   if (!result.ok) { ctl.notice({ kind: 'error', text: result.error || 'The milestones could not be read.' }); return; }
-  const titles = (result.items as unknown as Milestone[] | undefined ?? []).map(item => ({ value: item.title, label: item.title }));
+  const titles = (result.items ?? []).map(item => ({ value: item.title, label: item.title }));
   const entries = [{ value: '', label: 'Any milestone' }, { value: NONE, label: 'Issues with no milestone' }, { value: ANY, label: 'Issues with a milestone' }, ...titles];
   const current = ctl.data.filter.milestone;
   choose(anchor, withCurrent(entries, current), current, value => set(ctl, { milestone: value }));
@@ -65,12 +65,16 @@ async function openMilestones(ctl: IssuesController, anchor: Element): Promise<v
 /** The labels in the Pull Requests' popover, the ones the filter names ticked. */
 function openLabels(ctl: IssuesController, anchor: HTMLElement): void {
   const current: PickItem[] = ctl.data.filter.labels.map(name => ({ id: name, name, color: '' }));
-  pickItems({ ctl, side: 'labels', anchor, current, scopes: true, done: (chosen) => { set(ctl, { labels: chosen.map(item => item.name as string) }); } });
+  pickItems({ ctl, side: 'labels', anchor, current, scopes: true, done: (chosen) => { set(ctl, { labels: chosen.map(item => String(item.name)) }); } });
 }
+
+/** The filter's confidential setting a menu value stands for. */
+function confidentialOf(value: string): GitlabIssueFilter['confidential'];
+function confidentialOf(value: string): string { return value; }
 
 function openConfidential(ctl: IssuesController, anchor: Element): void {
   const entries = [{ value: 'any', label: 'Any issue' }, { value: 'only', label: 'Confidential issues' }, { value: 'not', label: 'Issues that are not confidential' }];
-  choose(anchor, entries, ctl.data.filter.confidential, value => set(ctl, { confidential: value as GitlabIssueFilter['confidential'] }));
+  choose(anchor, entries, ctl.data.filter.confidential, value => set(ctl, { confidential: confidentialOf(value) }));
 }
 
 function openSort(ctl: IssuesController, anchor: Element): void {

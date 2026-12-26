@@ -10,6 +10,7 @@
 // not on the main one.
 
 import fs from 'fs';
+import { narrowed } from '../common/narrow';
 
 const MAX_IDE_FILE_BYTES = 32 * 1024 * 1024;
 
@@ -32,12 +33,12 @@ async function readRegular(filePath: string): Promise<{ content: string } | { re
  * permission) is taken as empty, as a new file is, and `unreadable` hears why. One that is not a regular file, or is
  * too big, is refused: `refuse` hears why, to tell the CLI, and the answer is null.
  */
-export async function readForIde(filePath: string, unreadable: (err: Error) => void, refuse: (message: string) => void): Promise<string | null> {
+export async function readForIde(filePath: string | undefined, unreadable: (err: unknown) => void, refuse: (message: string) => void): Promise<string | null> {
   let read: Awaited<ReturnType<typeof readRegular>> = { content: '' };
   try {
-    read = await readRegular(filePath);
+    read = await readRegular(narrowed(filePath, (value): value is string => typeof value === 'string', 'the path of a file'));
   } catch (err) {
-    unreadable(err as Error);
+    unreadable(err);
   }
   if ('refused' in read) {
     refuse(read.refused);

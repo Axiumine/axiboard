@@ -4,7 +4,7 @@
 // menu and its summary, the controls before the page is parsed or without their elements, adopting a plan and opening
 // one of another Claude account. Run: npx vitest run src/renderer/views/plans/controller.coverage.test.tsx
 import { query, setHtml } from '../../../../testing/test-dom';
-import { must } from '../../../../testing/must';
+import { must, instance, callsOf } from '../../../../testing/must';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 interface ShellApp { cachedPlans: unknown[] | undefined; cachedProjectTreeAll: unknown; activeTab: string | undefined }
@@ -29,7 +29,10 @@ const h = vi.hoisted(() => {
 vi.mock('../../app/shell/state', async (actual) => ({ ...(await actual()), app: h.app }));
 vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: () => h.panel }));
 vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: () => h.jsonl.search }));
-vi.mock('../../ui/icons', async (actual) => ({ ...(await actual()), PICONS: { check: (size: number) => `<i class="check-${size}"></i>` } }));
+vi.mock('../../ui/icons', async (actual) => {
+  const icons = await actual<typeof import('../../ui/icons')>();
+  return { ...icons, PICONS: { ...icons.PICONS, check: (size: number) => `<i class="check-${size}"></i>` } };
+});
 vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), showContextMenu: h.showContextMenu }));
 vi.mock('../project-page/routing', async (actual) => ({ ...(await actual()), hideProjectChrome: h.hideProjectChrome }));
 vi.mock('../projects/drawers-render', async (actual) => ({ ...(await actual()), selectProject: h.selectProject }));
@@ -50,6 +53,8 @@ import { loadPlanListPrefs, PLAN_LIST_DEFAULTS } from './plans-list';
 import type { Plan } from './plans-list';
 import { planKey } from './plan-key';
 import { replaceCachedPlans } from './page';
+import { unchecked } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const VIEWERS = ['placeholder', 'terminal-area', 'stats-viewer', 'memory-viewer', 'settings-viewer', 'process-viewer', 'jsonl-viewer', 'plan-viewer'];
 const PAGE = [
@@ -66,8 +71,8 @@ const PAGE = [
 const NOW = Date.now();
 const plan = (filename: string, extra: Partial<Plan> = {}): Plan => ({ filename, title: `Title ${filename}`, modified: new Date(NOW - 3600_000).toISOString(), ...extra });
 const api = { getPlans: vi.fn(), adoptPlan: vi.fn(), readPlan: vi.fn() };
-const setApi = (): void => { (window as unknown as { api: unknown }).api = api; };
-const shown = (id: string): string => (document.getElementById(id) as HTMLElement).style.display;
+const setApi = (): void => { Object.assign(window, { api: api }); };
+const shown = (id: string): string => must(document.getElementById(id)).style.display;
 const text = (): string => must(document.getElementById('plans-content')).textContent;
 
 beforeEach(() => {
@@ -92,7 +97,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('plan-key and the page lookups', () => {
@@ -102,10 +107,10 @@ describe('plan-key and the page lookups', () => {
   });
 
   test('replaceCachedPlans fills the shell array in place and ignores a missing one', () => {
-    const list = h.app.cachedPlans as Plan[];
+    const list = must(h.app.cachedPlans);
     replaceCachedPlans([plan('x.md'), plan('y.md')]);
     expect(h.app.cachedPlans).toBe(list);
-    expect(list.map(p => p.filename)).toEqual(['x.md', 'y.md']);
+    expect(list.map(p => fieldsOf(p).filename)).toEqual(['x.md', 'y.md']);
     h.app.cachedPlans = undefined;
     expect(() => replaceCachedPlans([plan('z.md')])).not.toThrow();
     expect(h.app.cachedPlans).toBeUndefined();
@@ -238,7 +243,7 @@ describe('the Filter menu', () => {
     button.click();
     expect(h.showContextMenu).toHaveBeenCalledTimes(1);
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    const handle = must(h.showContextMenu.mock.results.at(0)).value as { remove: () => void };
+    const handle = unchecked<{ remove: () => void }>(Reflect.get(must(h.showContextMenu.mock.results.at(0)), 'value'));
     handle.remove();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(removed).toHaveBeenCalledTimes(1);
@@ -258,8 +263,8 @@ describe('the Filter menu', () => {
 
 describe('the controls', () => {
   test('the Group and Sort selects save their choice', () => {
-    const group = document.getElementById('plans-group-select') as HTMLSelectElement;
-    const sort = document.getElementById('plans-sort-select') as HTMLSelectElement;
+    const group = instance(document.getElementById('plans-group-select'), HTMLSelectElement);
+    const sort = instance(document.getElementById('plans-sort-select'), HTMLSelectElement);
     expect(group.options).toHaveLength(4);
     group.value = 'date';
     group.dispatchEvent(new Event('change'));
@@ -286,7 +291,7 @@ describe('the controls', () => {
       document.dispatchEvent(new Event('DOMContentLoaded'));
       expect(button.getAttribute('aria-expanded')).toBe('false');
     } finally {
-      delete (document as unknown as { readyState?: string }).readyState;
+      Reflect.deleteProperty(document, 'readyState');
     }
   });
 });
@@ -339,7 +344,7 @@ describe('adopting and opening plans', () => {
     h.app.cachedProjectTreeAll = { projects: [{ id: 'p1', name: 'Alpha', status: 'active' }] };
     renderPlans();
     query(document, '.session-move-btn').click();
-    const items = must(h.showContextMenu.mock.calls.at(0))[0] as { head?: string; label?: string; onClick?: () => void }[];
+    const items = unchecked<{ head?: string; label?: string; onClick?: () => void }[]>(callsOf(h.showContextMenu)[0]?.[0]);
     expect(items.map(i => i.head ?? i.label)).toEqual(['Adopt into project', 'Alpha']);
     must(must(items.at(1)).onClick)();
     expect(api.adoptPlan).toHaveBeenCalledWith('p1', 'a.md');

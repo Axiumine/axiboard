@@ -9,12 +9,20 @@
 // just before the module is compiled; nothing else changes.
 'use strict';
 const Module = require('node:module');
+/**
+ * Module's prototype, with the compile step Node keeps to itself.
+ * @returns {value is { _compile(this: unknown, content: string, filename: string): unknown }}
+ */
+const compiles = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && '_compile' in value && typeof value._compile === 'function';
+/** @type {unknown} */
+const loader = Module.prototype;
+if (!compiles(loader)) throw new TypeError('Node no longer has Module#_compile');
 
 const ANNOTATION = /0\s*&&\s*\(module\.exports\s*=\s*\{[^}]*}\);?/;
-const compile = Module.prototype._compile;
+const compile = loader._compile;
 
-Module.prototype._compile = function blanked(content, filename) {
+loader._compile = /** @this {unknown} */ function blanked(/** @type {string} */ content, /** @type {string} */ filename) {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the pattern runs once over the test loader’s own input, with no nested quantifier that can backtrack
-  const code = /0\s*&&\s*\(module\.exports/.test(content) ? content.replace(ANNOTATION, (text) => text.replace(/[^\n]/g, ' ')) : content;
+  const code = /0\s*&&\s*\(module\.exports/.test(content) ? content.replace(ANNOTATION, (/** @type {string} */ text) => text.replace(/[^\n]/g, ' ')) : content;
   return compile.call(this, code, filename);
 };

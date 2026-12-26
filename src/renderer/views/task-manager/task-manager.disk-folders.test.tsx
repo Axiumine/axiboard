@@ -22,7 +22,7 @@ type View = {
 };
 type Golden = {
   missingDeps(): string;
-  loadLegacy(opts: object): Promise<{ eval(code: string): unknown; window: Record<string, unknown> }>;
+  loadLegacy(opts: object): Promise<{ eval(code: string): unknown; window: Record<string, unknown> & { document: Document } }>;
   renderReact(element: React.ReactElement, opts: object): Promise<View>;
 };
 

@@ -90,3 +90,17 @@ test('a name outside the pattern is refused', () => {
   }
   assert.equal(fs.readdirSync(root).length, 0);
 });
+
+test('the files of a job are deleted, or those of every job of a project', () => {
+  files.write(PROJECT, JOB, 'item.md', 'x');
+  files.write(PROJECT, 'job-2', 'round-1/checks.md', 'x');
+  files.write('other', JOB, 'item.md', 'x');
+  files.remove(PROJECT, JOB);
+  files.remove(PROJECT, JOB);
+  assert.deepEqual([files.list(PROJECT, JOB), files.list(PROJECT, 'job-2')], [[], ['round-1/checks.md']]);
+  files.remove(PROJECT);
+  assert.deepEqual(fs.readdirSync(root), ['other']);
+  assert.throws(() => files.remove('..'), /Not a project id/);
+  assert.throws(() => files.remove(PROJECT, '..'), /Not a job id/);
+  assert.deepEqual(files.list('other', JOB), ['item.md']);
+});

@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 
 const sessionConfig = require(srcPaths.file('public/session-config'));
 const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
+const { postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 /** A launcher over a recorded openTerminal and a small session cache. */
 function setup({ active = new Map(), openResult = { ok: true } } = {}) {
@@ -44,6 +45,17 @@ test('a new session gets a fresh id, the folder defaults and its project', async
   assert.deepEqual(launched, [result.sessionId]);
 });
 
+test('where the user starts a session from is said by the main process alone, and only of a new one', async () => {
+  const { launcher, opened } = setup();
+  const spec = { mode: 'new', projectPath: '/p/app', options: { model: 'opus', origin: 'voice' } };
+  await launcher.launch(spec, { origin: 'phone' });
+  await launcher.launch(spec);
+  await launcher.launch({ mode: 'fork', sessionId: 'claude-1' }, { origin: 'phone' });
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1' }, { origin: 'phone' });
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' }, { origin: 'phone' });
+  assert.deepEqual(opened.map(call => call[3].origin), ['phone', undefined, 'phone', undefined, undefined]);
+});
+
 test('a plain terminal can be started too', async () => {
   const { launcher, opened } = setup();
   await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' });
@@ -55,6 +67,15 @@ test('resume keeps the id and the CLI that wrote the session', async () => {
   assert.deepEqual(await launcher.launch({ mode: 'resume', sessionId: 'codex-1' }), { sessionId: 'codex-1' });
   const [id, path, isNew, options] = opened[0];
   assert.deepEqual([id, path, isNew, options.runtime], ['codex-1', '/p/api', false, 'codex']);
+});
+
+test('a resume and a fork take the prompt to the CLI', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1', initialPrompt: 'Go on' });
+  await launcher.launch({ mode: 'fork', sessionId: 'codex-1', initialPrompt: 'Try it' });
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1' });
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal', initialPrompt: 'ls' });
+  assert.deepEqual(opened.map(call => call[3].initialPrompt), ['Go on', 'Try it', undefined, undefined]);
 });
 
 test('resuming a session that is already running only says so', async () => {
@@ -122,6 +143,12 @@ test('a trusted caller sets the launch, a phone cannot', async () => {
   assert.equal(opened[1][3].launch.launchedBy, 'p1');
 });
 
+test('the session a new one continues is said by the computer alone', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'new', projectPath: '/p/app' }, { continueFrom: 'claude-1' });
+  assert.equal(opened[0][3].continueFrom, 'claude-1');
+});
+
 test('a launch in the options of a spec is dropped in every mode, without changing the caller\'s object', async () => {
   const { launcher, opened } = setup();
   for (const spec of [
@@ -139,6 +166,17 @@ test('a launch in the options of a spec is dropped in every mode, without changi
     assert.equal(Object.hasOwn(call[3], 'launch'), false);
     assert.equal(call[3].model, 'opus', 'the other options stay');
   }
+});
+
+test('a spec cannot name a session to continue, which would give the new one that session to read', async () => {
+  const { launcher, opened } = setup();
+  for (const spec of [
+    { mode: 'new', projectPath: '/p/app', options: { model: 'opus', continueFrom: 'claude-1' } },
+    { mode: 'resume', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
+    { mode: 'fork', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
+  ]) await launcher.launch(spec);
+  assert.equal(opened.length, 3);
+  for (const [, , , options] of opened) assert.deepEqual([options.model, 'continueFrom' in options], ['opus', false]);
 });
 
 test('a trusted launch wins over one smuggled in the options, and reaches a fork', async () => {
@@ -198,4 +236,25 @@ test('a launch that another one was faster than says which session is open, unde
     [['older', { launchedAs: 'one', realSessionId: 'older' }]]), answer('two'));
   // It has ended since: there is only the id that was asked for.
   assert.deepEqual(await launchWhile([['two', { launchedAs: 'one', exited: true }]]), answer('one'));
+});
+
+test('the command of a worktree is held for this launch only, never among the options, which are saved and may come from a client', async () => {
+  const prefixes = [];
+  const opened = [];
+  const launcher = createSessionLauncher({
+    openTerminal: async (sessionId, _path, _isNew, options) => {
+      opened.push(options);
+      prefixes.push(postCreatePrefix(sessionId, '/bin/sh', undefined, 'linux'));
+      return { ok: true };
+    },
+    effectiveSettings: () => ({}), sessionConfig, getCachedSession: () => ({ projectPath: '/p/tree', runtime: 'claude' }), activeSessions: new Map(),
+  });
+  const setup = { command: 'npm ci', mainPath: '/p/app', worktreePath: '/p/tree', branch: 'x' };
+  const { sessionId } = await launcher.launch({ mode: 'new', projectPath: '/p/tree' }, { setup });
+  assert.match(prefixes[0], /'npm ci'/);
+  assert.equal(JSON.stringify(opened[0]).includes('npm ci'), false);
+  // The session died during the command and is started again, then a client writes a setup of its own.
+  await launcher.launch({ mode: 'resume', sessionId });
+  await launcher.launch({ mode: 'new', projectPath: '/p/tree', options: { setup } });
+  assert.deepEqual(prefixes.slice(1), ['', '']);
 });

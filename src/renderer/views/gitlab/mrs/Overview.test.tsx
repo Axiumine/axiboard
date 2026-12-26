@@ -9,6 +9,8 @@ vi.mock('../../../ui/context-menu', () => ({ showContextMenu: vi.fn() }));
 import { comment, ctxOf, flush, head, makeCtl, renderLive, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-mrs-kit';
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { Overview } from './Overview';
+import { callsOf, first, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,9 +19,9 @@ afterEach(tearDownWorld);
 function draw(extra: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <Overview ctx={ctx} />);
-  const box = (): HTMLTextAreaElement => view.container.querySelector('textarea') as HTMLTextAreaElement;
+  const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
   const buttons = (): string[] => [...view.container.querySelectorAll('[data-editor-act]')].map(button => button.textContent);
-  const press = (act: string): void => { fireEvent.click(view.container.querySelector(`[data-editor-act="${act}"]`) as HTMLElement); };
+  const press = (act: string): void => { fireEvent.click(first(view.container, `[data-editor-act="${act}"]`)); };
   return { ...view, ctx, box, buttons, press };
 }
 
@@ -74,10 +76,10 @@ describe('the box to comment in', () => {
     fireEvent.change(box(), { target: { value: 'Not needed' } });
     press('close');
     await flush();
-    expect(world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind)).toEqual(['comment', 'close']);
+    expect(callsOf(world.api.editGitlabMergeRequest).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['comment', 'close']);
     press('close');
     await flush();
-    expect(world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind)).toEqual(['comment', 'close', 'close']);
+    expect(callsOf(world.api.editGitlabMergeRequest).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['comment', 'close', 'close']);
   });
 
   test('Reopen reopens a closed one; a refusal is shown and the text stays', async () => {
@@ -96,4 +98,12 @@ describe('the box to comment in', () => {
     await flush();
     expect(screen.getAllByRole('alert').some(alert => alert.textContent === 'GitLab did not take the change.')).toBe(true);
   });
+});
+
+test.each([['opened', 1], ['merged', 0]] as const)('a merge request that is %s asks for the others changing its files %i time(s)', async (state, times) => {
+  world.api.getOverlappingPulls.mockResolvedValue({ ok: true, incomplete: false, items: [{ number: 7, title: 'Other', url: 'https://gitlab.com/m/7', files: ['a.go'] }] });
+  const { container } = draw({ head: { state } });
+  await flush();
+  expect(world.api.getOverlappingPulls).toHaveBeenCalledTimes(times);
+  expect(container.querySelectorAll('.pr-overlap')).toHaveLength(times);
 });

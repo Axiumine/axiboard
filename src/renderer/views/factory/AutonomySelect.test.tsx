@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { FactoryAutonomy } from '../../../common/factory/types';
 import { AutonomySelect } from './AutonomySelect';
 import { AUTONOMY_LEVELS } from '../../../../shared/src/factory-labels';
+import { must } from '../../../../testing/must';
 
 afterEach(cleanup);
 
@@ -17,7 +18,7 @@ function setup(value: FactoryAutonomy = 'assisted') {
 
 const combo = (): HTMLElement => screen.getByRole('combobox', { name: 'Autonomy' });
 const options = (): HTMLElement[] => screen.getAllByRole('option');
-const option = (index: number): HTMLElement => options().at(index) as HTMLElement;
+const option = (index: number): HTMLElement => must(options().at(index));
 const key = (name: string): void => { fireEvent.keyDown(combo(), { key: name }); };
 
 describe('the closed combobox', () => {

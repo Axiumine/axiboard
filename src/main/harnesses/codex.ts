@@ -18,7 +18,8 @@ import { basename, join, resolve } from 'node:path';
 import { scanLines } from '../jsonl-scan';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { SERVER_NAME } from '../session-mcp-config';
-import type { Harness, LaunchOptions, PendingLaunch, SessionRow } from './types';
+import { promptArgument } from './prompt-argument';
+import type { Harness, LaunchOptions, PendingLaunch, SessionRow } from './types'; import { fieldsIn, isList, isObject } from '../../common/unknown-values'; import { partText } from '../activity/events';
 
 // --- Shapes of what codex writes and what this file returns (local, not exported) ---
 
@@ -110,6 +111,7 @@ interface CodexCacheModel {
   default_reasoning_level?: unknown;
   visibility?: unknown;
 }
+const isCacheModel = (value: unknown): value is CodexCacheModel => isObject(value);
 
 interface ModelCatalogEntry {
   slug: string;
@@ -193,7 +195,7 @@ function readSessionTitles(): Map<string, string | null> | null {
   } catch (err) {
     // A missing index is a valid empty state (for example before Codex has
     // named its first thread). Other read errors must not erase cached titles.
-    if ((err as NodeJS.ErrnoException | null)?.code === 'ENOENT') return new Map();
+    if (isObject(err) && err.code === 'ENOENT') return new Map();
     return null;
   }
 
@@ -346,7 +348,7 @@ const USER_KIND = 'user.text';
  */
 function contentKinds(payload: RolloutPayload): string[] | null {
   const kinds = payload.internal_chat_message_metadata_passthrough?.content_item_kinds;
-  return Array.isArray(kinds) && kinds.every(kind => typeof kind === 'string') ? kinds : null;
+  return isList(kinds) && kinds.every((kind): kind is string => typeof kind === 'string') ? kinds : null;
 }
 
 /**
@@ -364,7 +366,7 @@ function userText(payload: RolloutPayload, textOf: (content: unknown) => string)
     return isInjectedText(text) ? null : text;
   }
   if (!kinds.includes(USER_KIND)) return null;
-  const isMatch = Array.isArray(content) && content.length === kinds.length;
+  const isMatch = isList(content) && content.length === kinds.length;
   return textOf(isMatch ? content.filter((_part, i) => kinds[i] === USER_KIND) : content);
 }
 
@@ -381,12 +383,11 @@ function isSubagentMeta(payload: RolloutPayload): boolean {
     || !!payload.agent_nickname;
 }
 
+const isTextPart = (part: unknown): part is { text: string } => isObject(part) && ['text', 'input_text', 'output_text'].some(type => type === part.type) && typeof part.text === 'string';
 function messageText(content: unknown): string {
   if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  return content
-    .filter((c: { type?: unknown; text?: unknown } | null) => c && ['text', 'input_text', 'output_text'].includes(c.type as string) && typeof c.text === 'string')
-    .map((c: { text?: unknown }) => c.text).join('\n');
+  if (!isList(content)) return '';
+  return content.filter(isTextPart).map(c => c.text).join('\n');
 }
 
 /**
@@ -482,11 +483,11 @@ function readSessionFile(filePath: string, folder: string) {
   }
 }
 
-/** Text out of codex's {type, text} content arrays, which vary by record. */
+/** Text out of codex's {type, text} content arrays, which vary by record. A part of a type nobody knows yet is left out. */
 function partsText(parts: unknown): string {
   if (typeof parts === 'string') return parts;
-  if (!Array.isArray(parts)) return '';
-  return parts.map((p: { text?: unknown } | null) => (p && typeof p.text === 'string' ? p.text : '')).join('');
+  if (!isList(parts)) return '';
+  return parts.map(partText).join('');
 }
 
 /** Is this answer the summary of a compaction? Codex writes it as one, and then at the end of the compaction's message. */
@@ -513,13 +514,13 @@ function isSummary(text: string, compacted: RolloutPayload): boolean {
 function toViewerEntries(entries: unknown[]): ViewerEntry[] {
   const out: ViewerEntry[] = [];
   let lastAnswer: ViewerEntry | null = null; // when it is the last item of its turn so far
-  for (const entry of (entries || []) as RolloutEntry[]) {
-    const p = entry?.payload;
+  for (const entry of (entries || []).filter((item): item is RolloutEntry => isObject(item))) {
+    const p = entry.payload;
     if (!p) continue;
     const timestamp = entry.timestamp;
 
     if (entry.type === 'compacted') {
-      if (lastAnswer && isSummary(lastAnswer.message.content[0].text as string, p)) lastAnswer.isCompactSummary = true;
+      if (lastAnswer && isSummary(String(lastAnswer.message.content[0].text), p)) lastAnswer.isCompactSummary = true;
       continue;
     }
     if (entry.type === 'event_msg') {
@@ -678,13 +679,13 @@ function matchesLaunch(signals: LaunchSignals | null, { tag, forkFrom, projectPa
   if (!signals || signals.isSubagent || !signals.sessionId) return false;
 
   if (forkFrom) {
-    return signals.forkedFrom === forkFrom && startedAfterSpawn(signals, spawnedAt as number);
+    return signals.forkedFrom === forkFrom && startedAfterSpawn(signals, Number(spawnedAt));
   }
 
   if (tag && signals.originator === tag) return true;
   if (signals.originator && /^axiboard_/.test(signals.originator)) return false;
   if (!projectPath || signals.cwd !== projectPath) return false;
-  return startedAfterSpawn(signals, spawnedAt as number);
+  return startedAfterSpawn(signals, Number(spawnedAt));
 }
 
 // --- Activity signalling ---
@@ -705,7 +706,7 @@ const ACTION_REQUIRED_RE = /action required/i;
 
 function hasSpinnerFrame(text: string): boolean {
   for (const ch of text) {
-    const code = ch.codePointAt(0) as number;
+    const code = Number(ch.codePointAt(0));
     if (code >= SPINNER_MIN && code <= SPINNER_MAX) return true;
   }
   return false;
@@ -764,13 +765,13 @@ function readModelCatalog(): ModelCatalogEntry[] {
     return [];
   }
   const out: ModelCatalogEntry[] = [];
-  for (const m of (Array.isArray(data?.models) ? data.models : []) as (CodexCacheModel | null)[]) {
-    if (!m || typeof m.slug !== 'string' || !m.slug) continue;
-    const levels: (string | { effort?: unknown } | null)[] = Array.isArray(m.supported_reasoning_levels) ? m.supported_reasoning_levels : [];
+  for (const m of isList(data?.models) ? data.models : []) {
+    if (!isCacheModel(m) || typeof m.slug !== 'string' || !m.slug) continue;
+    const levels = isList(m.supported_reasoning_levels) ? m.supported_reasoning_levels : [];
     out.push({
       slug: m.slug,
       label: typeof m.display_name === 'string' && m.display_name ? m.display_name : m.slug,
-      efforts: levels.map(l => (typeof l === 'string' ? l : l?.effort)).filter((e): e is string => typeof e === 'string' && !!e),
+      efforts: levels.map(l => (typeof l === 'string' ? l : fieldsIn(l).effort)).filter((e): e is string => typeof e === 'string' && !!e),
       defaultEffort: typeof m.default_reasoning_level === 'string' ? m.default_reasoning_level : null,
       visible: m.visibility !== 'hide',
     });
@@ -795,7 +796,7 @@ function mcpServerSettings({ name, url, command, args, bearerTokenEnvVar, toolTi
     ];
   }
   if (typeof command !== 'string' || !command) return [];
-  return [['command', command], ['args', Array.isArray(args) ? args.map(String) : []]];
+  return [['command', command], ['args', isList(args) ? args.map(String) : []]];
 }
 
 /**
@@ -839,10 +840,10 @@ function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput): strin
       args.push('--dangerously-bypass-approvals-and-sandbox');
     } else {
       if (SANDBOX_MODES.has(options.codexSandbox)) {
-        args.push('--sandbox', options.codexSandbox as string);
+        args.push('--sandbox', String(options.codexSandbox));
       }
       if (APPROVAL_POLICIES.has(options.codexApproval)) {
-        args.push('--ask-for-approval', options.codexApproval as string);
+        args.push('--ask-for-approval', String(options.codexApproval));
       }
     }
     if (options.codexModel) {
@@ -854,8 +855,8 @@ function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput): strin
     // MCP servers for this session only: the project's code graph, when codex
     // has none of its own (knowledge.js sessionLaunch), and Axiboard's tools
     // (session-mcp-config.js).
-    for (const server of (Array.isArray(options.mcpServers) ? options.mcpServers : []) as (McpServerOption | null)[]) {
-      if (!server || !/^[A-Za-z0-9_-]{1,64}$/.test(String(server.name))) continue;
+    for (const server of isList(options.mcpServers) ? options.mcpServers : []) {
+      if (!isObject(server) || !/^[A-Za-z0-9_-]{1,64}$/.test(String(server.name))) continue;
       for (const [key, value] of mcpServerSettings(server)) {
         args.push('-c', `mcp_servers.${server.name}.${key}=${JSON.stringify(value)}`);
       }
@@ -875,10 +876,9 @@ function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput): strin
     }
   }
 
-  // A first prompt, as codex's positional argument. Fresh sessions only; a
-  // resume or fork already has a conversation.
-  if (isNew && !options?.forkFrom && options?.initialPrompt) {
-    args.push(String(options.initialPrompt));
+  // A prompt, last: the first of a new session, or the next of a resumed or forked one.
+  if (options?.initialPrompt) {
+    args.push(promptArgument(options.initialPrompt));
   }
 
   return args;
@@ -898,4 +898,4 @@ const harness = {
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-module.exports = harness satisfies Harness;
+Object.assign(module, { exports: harness satisfies Harness }); // module.exports itself would be untyped (`any`)

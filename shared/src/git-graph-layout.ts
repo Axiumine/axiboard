@@ -85,13 +85,20 @@ function makeAwaitedIndex() {
   };
 }
 
+/** An awaited lane is an active one: a `priorState` that says otherwise is refused. */
+function laneOf(activeLanes: Map<number, LaneInfo>, lane: number): LaneInfo {
+  const info = activeLanes.get(lane);
+  if (!info) throw new Error(`Lane ${lane} is not active`);
+  return info;
+}
+
 // Prefer a first-parent-descending lane among those awaiting the same hash
 // (mainline colour continuity through a convergence); only when none of
 // them are first-parent does the lowest lane index win. A tie within
 // either pool also falls back to the lowest index, so the result never
 // depends on Set/array insertion order.
 function chooseConvergenceWinner(lanes: number[], activeLanes: Map<number, LaneInfo>): number {
-  let pool = lanes.filter(lane => activeLanes.get(lane)!.kind === 'first-parent');
+  let pool = lanes.filter(lane => laneOf(activeLanes, lane).kind === 'first-parent');
   if (!pool.length) pool = lanes;
   let winner = pool[0];
   for (let i = 1; i < pool.length; i++) if (pool[i] < winner) winner = pool[i];
@@ -141,7 +148,7 @@ function computeGitGraphLayout(
 ): LayoutRow[] {
   const opts: LayoutOptions = options || {};
   const firstParentOnly = !!opts.firstParentOnly;
-  const paletteSize = opts.paletteSize! > 0 ? opts.paletteSize! : DEFAULT_PALETTE_SIZE;
+  const paletteSize = Number(opts.paletteSize) > 0 ? Number(opts.paletteSize) : DEFAULT_PALETTE_SIZE;
   const prior = opts.priorState || null;
 
   const activeLanes = new Map<number, LaneInfo>(); // lane -> { kind: 'first-parent'|'branch-out', color, pendingEdges: Edge[] }
@@ -166,9 +173,9 @@ function computeGitGraphLayout(
 
   function allocateLane(): number {
     if (freeLanes.length) {
-      let best = 0;
-      for (let i = 1; i < freeLanes.length; i++) if (freeLanes[i] < freeLanes[best]) best = i;
-      return freeLanes.splice(best, 1)[0]!;
+      const lowest = lowestOf(freeLanes);
+      freeLanes.splice(freeLanes.indexOf(lowest), 1);
+      return lowest;
     }
     const lane = nextNewLane;
     nextNewLane += 1;
@@ -203,10 +210,10 @@ function computeGitGraphLayout(
       colorIndex = nextColorIndex();
     } else {
       lane = chooseConvergenceWinner(awaiting, activeLanes);
-      colorIndex = activeLanes.get(lane)!.color;
+      colorIndex = laneOf(activeLanes, lane).color;
       for (const loser of awaiting) {
         if (loser === lane) continue;
-        const info = activeLanes.get(loser)!;
+        const info = laneOf(activeLanes, loser);
         for (const edge of info.pendingEdges) {
           edge.toLane = lane;
           edge.style = 'merge-in';
@@ -241,7 +248,7 @@ function computeGitGraphLayout(
             const reuseLane = lowestOf(already);
             const edge: LayoutEdge = { parentHash, toLane: reuseLane, viaLane: reuseLane, style: 'branch-out' };
             edges.push(edge);
-            activeLanes.get(reuseLane)!.pendingEdges.push(edge);
+            laneOf(activeLanes, reuseLane).pendingEdges.push(edge);
           } else {
             const newLane = allocateLane();
             const edge: LayoutEdge = { parentHash, toLane: newLane, viaLane: newLane, style: 'branch-out' };

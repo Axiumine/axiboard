@@ -8,11 +8,11 @@
 // Was legacy app.js lines 1011-1161 (R22a). app.js's state (the caches,
 // pendingSessions, openSessions, the shared session map, loadingStatus) is
 // state.ts's; the other modules' functions are imported (R23c).
-// injectPendingIntoTree, dedupTree and treeTaskPaths are the project helpers'
-// (projectHelpers()); openRawTerminalSession is the launch dialogs' (its chain,
-// which a session window wraps).
-import type { AppProject, AppProjectTree, AppSession, PendingSession } from './state';
-import { app, el, openSessions, pendingSessions, sessionMap } from './state';
+// injectPendingIntoTree, dedupTree and treeTaskPaths are the project trees'
+// (views/projects/project-trees.ts); openRawTerminalSession is the launch
+// dialogs' (its chain, which a session window wraps).
+import type { AppProject, AppProjectTree, AppSession } from './state';
+import { app, el, inFolder, openSessions, pendingSessions, sessionMap } from './state';
 import { persistTerminalSession, persistedTerminalSessions } from '../../terminal/terminal-manager';
 import { encodeProjectPath } from '../../ui/utils';
 import { hydrateProjectTasks } from '../../views/task-runner/task-runner';
@@ -21,25 +21,23 @@ import { pollActiveSessions } from './running';
 import { refreshSidebar } from './sidebar-controls';
 import { renderDefaultStatus } from './status-bar';
 import { openRawTerminalSession } from '../../views/dialogs/session-launch';
-import { projectHelpers } from '../../views/projects/helpers-island';
+import * as trees from '../../views/projects/project-trees';
 import { stepAsync } from '../step';
 
 
-/** A saved raw terminal row (the fields this module reads). */
-type SavedTerminal = AppSession & { projectPath: string };
-
-const injectPendingIntoTree = (session: AppSession): void => projectHelpers().injectPendingIntoTree(session);
-const dedupTree = (tree: AppProjectTree): void => projectHelpers().dedupTree(tree as never);
-const treeTaskPaths = (tree: AppProjectTree): unknown => projectHelpers().treeTaskPaths(tree as never);
+const injectPendingIntoTree = (session: AppSession): void => trees.injectPendingIntoTree(session, [app.cachedProjectTree, app.cachedProjectTreeAll]);
+const dedupTree = (tree: AppProjectTree): void => trees.dedupTree(tree, sessionMap());
+const treeTaskPaths = (tree: AppProjectTree): string[] => trees.treeTaskPaths(tree);
 
 export function dedup(projects: AppProject[]): void {
   const map = sessionMap();
   for (const p of projects) {
     for (let i = 0; i < p.sessions.length; i++) {
       const s = p.sessions[i];
-      if (map.has(s.sessionId)) {
-        Object.assign(map.get(s.sessionId)!, s);
-        p.sessions[i] = map.get(s.sessionId)!;
+      const known = map.get(s.sessionId);
+      if (known) {
+        Object.assign(known, s);
+        p.sessions[i] = known;
       } else {
         map.set(s.sessionId, s);
       }
@@ -54,20 +52,21 @@ export function dedup(projects: AppProject[]): void {
 export function injectPersistedTerminalRows(): void {
   for (const saved of persistedTerminalSessions()) {
     if (pendingSessions.has(saved.sessionId)) continue;
-    const session = (sessionMap().get(saved.sessionId) || saved) as SavedTerminal;
+    const session: AppSession = sessionMap().get(saved.sessionId) || saved;
     Object.assign(session, saved);
     sessionMap().set(session.sessionId, session);
-    const folder = encodeProjectPath(session.projectPath);
+    const { projectPath } = inFolder(session);
+    const folder = encodeProjectPath(projectPath);
     pendingSessions.set(session.sessionId, {
       session,
-      projectPath: session.projectPath,
+      projectPath,
       folder,
       restored: true,
-    } as PendingSession);
+    });
     for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-      let proj = projList.find(p => p.projectPath === session.projectPath);
+      let proj = projList.find(p => p.projectPath === projectPath);
       if (!proj) {
-        proj = { folder, projectPath: session.projectPath, sessions: [] };
+        proj = { folder, projectPath, sessions: [] };
         projList.unshift(proj);
       }
       if (!proj.sessions.some(item => item.sessionId === session.sessionId)) proj.sessions.unshift(session);
@@ -81,8 +80,8 @@ export async function restorePersistedTerminalProcesses(): Promise<void> {
   const jobs: Promise<unknown>[] = [];
   for (const saved of persistedTerminalSessions()) {
     if (openSessions.has(saved.sessionId)) continue;
-    const session = (sessionMap().get(saved.sessionId) || saved) as AppSession;
-    jobs.push(stepAsync(`restore terminal ${saved.sessionId}`, () => openRawTerminalSession(session as never, { show: false })));
+    const session: AppSession = sessionMap().get(saved.sessionId) || saved;
+    jobs.push(stepAsync(`restore terminal ${saved.sessionId}`, () => openRawTerminalSession(inFolder(session), { show: false })));
   }
   if (jobs.length) {
     await Promise.all(jobs);
@@ -97,14 +96,14 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
     el('loadingStatus').className = 'active';
     el('loadingStatus').style.display = '';
   }
-  const [defaultProjects, allProjects, tree, treeAll] = (await Promise.all([
+  const [defaultProjects, allProjects, tree, treeAll] = await Promise.all([
     window.api.getProjects(false),
     window.api.getProjects(true),
     window.api.getProjectTree(false).catch(() => ({ projects: [] })),
     window.api.getProjectTree(true).catch(() => ({ projects: [] })),
     // Scheduled tasks ride along: the folder clocks and session chips read them.
     loadSchedules(),
-  ])) as [AppProject[], AppProject[], AppProjectTree | null, AppProjectTree | null, unknown];
+  ]);
   app.cachedProjects = defaultProjects;
   app.cachedAllProjects = allProjects;
   app.cachedProjectTree = tree || { projects: [] };
@@ -140,12 +139,7 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
 
   // Track active plain terminals in pendingSessions/sessionMap (data now comes from backend)
   try {
-    const activeTerminals = (await window.api.getActiveTerminals()) as {
-      sessionId: string;
-      projectPath: string;
-      projectId?: unknown;
-      trackId?: unknown;
-    }[];
+    const activeTerminals = await window.api.getActiveTerminals();
     for (const { sessionId, projectPath, projectId, trackId } of activeTerminals) {
       if (pendingSessions.has(sessionId)) continue; // already tracked
       const folder = encodeProjectPath(projectPath);
@@ -175,7 +169,7 @@ export async function loadProjects({ resort = false, reason = 'project' }: { res
 
   // Project roots and attached folders get their tasks too, even with no
   // sessions of their own, so a project's task menu is complete.
-  await hydrateProjectTasks([app.cachedProjects, app.cachedAllProjects], treeTaskPaths(app.cachedProjectTreeAll) as string[] | undefined);
+  await hydrateProjectTasks([app.cachedProjects, app.cachedAllProjects], treeTaskPaths(app.cachedProjectTreeAll));
   await pollActiveSessions();
   refreshSidebar({ resort, reason });
   renderDefaultStatus();

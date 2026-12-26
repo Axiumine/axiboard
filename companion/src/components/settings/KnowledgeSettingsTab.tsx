@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SwitchRow } from '@/components/form';
+import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import {
   binaryText,
   commitKnowledgeField,
+  currentKnowledgeConfig,
   knowledgeControl,
   knowledgeFields,
   knowledgeTextAfterSave,
@@ -25,21 +27,22 @@ import { colors, spacing } from '@/theme';
 
 const SAVED_MS = 1600;
 const CONFIG_NOTE = 'codebase-memory-mcp\'s own settings: every CBM process reads them, your agents\' sessions too. Each one saves as it changes; the watcher ones apply when CBM\'s daemon next starts.';
-const CLOSING = 'Choosing or downloading the program, setting it up for your agents and the Lens are in the computer\'s Settings.';
+const CLOSING = 'The Lens is in the computer\'s Settings.';
+const OLD_CLOSING = 'Choosing or downloading the program, setting it up for your agents and the Lens are in the computer\'s Settings.';
 
 type Note = { saved: true } | { error: string };
 
 /**
- * Settings' Node Knowledge tab: which codebase-memory-mcp the computer runs
- * (read only) and CBM's own settings, in the desktop's order, each saved as it
+ * Settings' Node Knowledge tab: which codebase-memory-mcp the computer runs,
+ * managed with ProgramActions, and CBM's own settings, in the desktop's order, each saved as it
  * changes. A refused value says why under its field, which shows the saved
- * value again. Choosing the program, setting it up for the agents and the Lens
- * stay on the computer.
+ * value again. The Lens stays on the computer.
  */
 export function KnowledgeSettingsTab() {
   const online = useConnection((s) => s.status.state === 'online');
   const binary = useKnowledgeBinary();
   const usable = !!binary.data?.found?.ok;
+  const managed = useProgramManaged();
   const config = useKnowledgeConfig(usable);
   const saves = useSaves();
 
@@ -66,6 +69,7 @@ export function KnowledgeSettingsTab() {
             {text.newer ? ` · ${text.newer}` : null}
           </Text>
           {text.path ? <Text style={styles.path} selectable>{text.path}</Text> : null}
+          {managed ? <ProgramActions bin={binary.data} /> : null}
         </SettingRow>
         {usable && config.isError ? <ErrorText>{(config.error as Error)?.message || 'The computer did not answer.'}</ErrorText> : null}
         {usable && !data && !config.isError ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : null}
@@ -79,7 +83,7 @@ export function KnowledgeSettingsTab() {
             ))}
           </>
         ) : null}
-        <Text style={styles.closing}>{CLOSING}</Text>
+        <Text style={styles.closing}>{managed ? CLOSING : OLD_CLOSING}</Text>
       </Section>
     </SettingsScroll>
   );
@@ -89,7 +93,8 @@ type Saves = ReturnType<typeof useSaves>;
 type ControlProps = Saves & { field: KnowledgeConfigField; kind: KnowledgeKeyKind | undefined; value: string | undefined };
 
 /**
- * The saves of the tab. A switch or a choice shows its new state (`pending`)
+ * The saves of the tab: one at a time per setting, so a quick second change is
+ * compared with what the first saved. A switch or a choice shows its new state (`pending`)
  * until its save is done and the settings are read again, which is also how a
  * refused one goes back; a note says "Saved" for a moment, or why not.
  */
@@ -99,6 +104,7 @@ function useSaves() {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const counts = useRef<Record<string, number>>({});
   const mounted = useRef(true);
+  const queues = useRef<Record<string, Promise<unknown>>>({});
   useEffect(() => {
     mounted.current = true;
     const live = timers.current;
@@ -120,13 +126,19 @@ function useSaves() {
     if (value && 'saved' in value) timers.current[key] = setTimeout(() => note(key, null), SAVED_MS);
   };
 
+  const inTurn = <T,>(key: string, job: () => Promise<T>): Promise<T> => {
+    const run = (queues.current[key] || Promise.resolve()).then(job);
+    queues.current[key] = run.catch(() => {});
+    return run;
+  };
+
   /** Save `value` for `key`; true when it was saved. `shown` keeps it on screen until the save is done. */
   const change = async (key: string, value: string, shown: boolean): Promise<boolean> => {
     const count = (counts.current[key] = (counts.current[key] || 0) + 1);
     if (shown) setPending((p) => ({ ...p, [key]: value }));
     let saved = false;
     try {
-      await saveKnowledgeConfig(key, value);
+      await inTurn(key, () => saveKnowledgeConfig(key, value));
       saved = true;
       note(key, { saved: true });
     } catch (err) {
@@ -144,7 +156,11 @@ function useSaves() {
 
   /** End the edit of a count or limit field; `saved` is the value in force. */
   const commit = async (key: string, kind: KnowledgeKeyKind | undefined, raw: string, saved: string | undefined): Promise<KnowledgeCommit> => {
-    const result = await commitKnowledgeField(key, kind, raw, saved, saveKnowledgeConfig);
+    // In force once the earlier edits are saved: a limit that is not listed there is off.
+    const result = await inTurn(key, () => {
+      const now = currentKnowledgeConfig();
+      return commitKnowledgeField(key, kind, raw, now ? now.values[key] : saved, saveKnowledgeConfig);
+    });
     if (result.error) note(key, { error: result.error });
     else if (result.saved) note(key, { saved: true });
     return result;

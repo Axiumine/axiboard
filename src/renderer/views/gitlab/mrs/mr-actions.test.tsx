@@ -12,6 +12,9 @@ import {
   approve, canApprove, close, comment, deleteNote, merge, rebase, reopen, reply, saveDescription, saveNote, saveTitle, setLabels, setMilestone, setPeople, setResolved, toggleDraft, unapprove,
 } from './mr-actions';
 import type { MrCtx } from './mr-actions';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
+import { must } from '../../../../../testing/must';
 
 let world: World;
 let ctx: MrCtx;
@@ -22,7 +25,7 @@ beforeEach(() => {
 });
 afterEach(tearDownWorld);
 
-const edited = (): Record<string, unknown> => (world.api.editGitlabMergeRequest.mock.lastCall as unknown[])[2] as Record<string, unknown>;
+const edited = (): Record<string, unknown> => unchecked<Record<string, unknown>>(must(world.api.editGitlabMergeRequest.mock.lastCall)[2]);
 
 describe('texts', () => {
   test('the title, the description and a note are saved, and the edit is over', async () => {
@@ -64,7 +67,7 @@ describe('comments and threads', () => {
     await comment(ctx, 'Looks good');
     expect(edited()).toMatchObject({ kind: 'comment', body: 'Looks good' });
     await comment(ctx, 'Done', 'close');
-    expect(world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind)).toEqual(['comment', 'comment', 'close']);
+    expect(callsOf(world.api.editGitlabMergeRequest).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['comment', 'comment', 'close']);
     await comment(ctx, '  ', 'reopen');
     expect(edited()).toMatchObject({ kind: 'reopen' });
   });
@@ -101,7 +104,7 @@ describe('the state', () => {
     await reopen(ctx);
     await rebase(ctx);
     await unapprove(ctx);
-    expect(world.api.editGitlabMergeRequest.mock.calls.map(call => (call[2] as { kind: string }).kind)).toEqual(['close', 'reopen', 'rebase', 'unapprove']);
+    expect(callsOf(world.api.editGitlabMergeRequest).map(call => (unchecked<{ kind: string }>(call[2])).kind)).toEqual(['close', 'reopen', 'rebase', 'unapprove']);
   });
 
   test('approving and merging are for the commit the page was read at, when it knows it', async () => {

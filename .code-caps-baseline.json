@@ -528,8 +528,6 @@
     "src/renderer/views/viewer/viewer-panel.ts::function::ViewerPanel.constructor": 110,
     "src/renderer/views/viewer/viewer-panel.ts::function::ViewerPanel.open": 111,
     "src/renderer/views/viewer/viewer-toolbar.tsx::function::createViewerToolbar": 93,
-    "src/renderer/views/web/WebPage.tsx::function::WebPage": 102,
-    "src/renderer/views/web/WebPage.tsx::params::WebPage.btn": 5,
     "src/renderer/views/worktrees/RepoTabs.tsx::function::RepoTabs": 68,
     "src/renderer/views/worktrees/WtCreateParts.tsx::function::CreateDialogBody": 58,
     "src/renderer/views/worktrees/WtFormDialog.tsx::function::WtFormDialog": 108,

@@ -10360,17 +10360,8 @@
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 3
+      "count": 2
     }
   },
   "src/renderer/views/web/web.golden.test.tsx": {

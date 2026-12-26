@@ -12286,25 +12286,9 @@
       "count": 1
     }
   },
-  "testing/golden/r19/session-window-host-scenarios.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    }
-  },
   "testing/golden/r19/session-window-page.js": {
     "sonarjs/no-nested-conditional": {
       "count": 2
-    }
-  },
-  "testing/golden/r19/session-window-scenarios.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
     }
   },
   "testing/golden/r20a/drawers.capture.test.ts": {
@@ -12471,11 +12455,6 @@
       "count": 1
     }
   },
-  "testing/golden/r21/sessions-scenarios.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "testing/golden/r21/window-page.js": {
     "max-params": {
       "count": 1
@@ -12488,17 +12467,11 @@
     }
   },
   "testing/golden/r21/window-scenarios.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 2
     }
   },
   "testing/golden/r22a/app-page.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -12507,16 +12480,7 @@
     }
   },
   "testing/golden/r22b/keyboard-scenarios.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    },
-    "sonarjs/no-nested-template-literals": {
       "count": 1
     }
   },

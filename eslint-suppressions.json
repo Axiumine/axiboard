@@ -8780,10 +8780,7 @@
       "count": 3
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -8853,9 +8850,6 @@
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 3
     }
@@ -8868,9 +8862,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     }
   },
@@ -8919,12 +8910,6 @@
     "complexity": {
       "count": 3
     },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 4
     }
@@ -8961,9 +8946,6 @@
   },
   "src/renderer/views/pull-requests/list.golden.test.tsx": {
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     },
     "sonarjs/no-redundant-optional": {
@@ -9031,10 +9013,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 2
     },
     "sonarjs/prefer-read-only-props": {
       "count": 1
@@ -9088,9 +9067,6 @@
     "complexity": {
       "count": 6
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 2
     },
@@ -9118,12 +9094,6 @@
       "count": 2
     },
     "@typescript-eslint/unbound-method": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },

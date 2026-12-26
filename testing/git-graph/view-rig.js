@@ -4,6 +4,14 @@
 // style used by test/git.test.js / test/projects.test.js: the modules are dedicated, side-effect-free-at-require-time
 // files, so they are `require()`d directly (no jsdom/Electron) with the handful of browser globals they read
 // (`escapeHtml`, `escapeAttr`, `PICONS`, `window.api`, `showContextMenu`, …) provided as plain stubs.
+//
+// Deliberately does NOT load git-graph-layout.js / git-graph-menus.js /
+// git-graph-dialogs.js (files owned elsewhere): every call into them is
+// behind a `typeof x === 'function'` guard, and this suite exists partly to
+// prove that guard holds — the tab's own logic must not depend on those
+// files being present. git-graph-settings.js is different: it's this same
+// tab's own secondary-UI code, just split into its own file for size, so it
+// loads here unguarded exactly like git-graph-render.js does.
 const srcPaths = require('../paths');
 const { installRepoTabs } = require('../repo-tabs-vm');
 const path = require('node:path');
@@ -107,7 +115,6 @@ function bindGitGraphDeps() {
 }
 bindGitGraphDeps();
 Object.assign(global, view);
-Object.assign(global, require('./markup.tsx'));
 
 // --- Small fake-DOM element, enough for the paint/wire functions under test
 // to run to completion without throwing — mirrors project-messages-view.test.js's

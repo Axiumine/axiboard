@@ -4,7 +4,7 @@
 // read-only query surface, ADR and traces, CBM's settings and the Lens. A fake
 // CBM client answers like the real one (shapes from a 0.12.1 session).
 const srcPaths = require('../testing/paths');
-const { flush, setup } = require('../testing/knowledge-rig');
+const { flush, setup } = require('../testing/knowledge-index-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

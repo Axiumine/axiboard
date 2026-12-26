@@ -7,8 +7,6 @@ const golden = require('./golden');
 const { installGitWorkspace } = require('./git-workspace-vm');
 const { bindPageDeps } = require('./page-deps');
 
-// R23g: the editor, marked and DOMPurify are the names on the test's window: the registry the modules ask reads them there.
-require('./page-names/app/page-vendors-window.ts');
 
 const skip = golden.missingDeps() || false;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);

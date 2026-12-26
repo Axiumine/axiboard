@@ -6,6 +6,8 @@
 // which these tests render in jsdom through the golden harness (testing/golden). The page's own
 // globals (fileIconHtml, gitChangesConfirm, createUnifiedMergeViewer...) are stubs set on the window.
 const srcPaths = require('../testing/paths');
+// R23g: the editor, marked and DOMPurify are the names on the test's window: the registry the modules ask reads them there.
+require('../testing/page-names/app/page-vendors-window.ts');
 const {
   skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls,
 } = require('../testing/project-git-view-rig');

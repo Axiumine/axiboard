@@ -3,19 +3,8 @@
 // The Git Graph tab: loading the graph, avatars, signatures, inline Markdown and comparing commits.
 const srcPaths = require('../testing/paths');
 const { fakeElement } = require('../testing/git-graph/view-rig');
+Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody } = require('../testing/git-graph/dom');
-// side-effect-free-at-require-time files, so they are `require()`d directly
-// (no jsdom/Electron) with the handful of browser globals they read
-// (`escapeHtml`, `escapeAttr`, `PICONS`, `window.api`, `showContextMenu`, …)
-// provided as plain stubs.
-//
-// Deliberately does NOT load git-graph-layout.js / git-graph-menus.js /
-// git-graph-dialogs.js (files owned elsewhere): every call into them is
-// behind a `typeof x === 'function'` guard, and this suite exists partly to
-// prove that guard holds — the tab's own logic must not depend on those
-// files being present. git-graph-settings.js is different: it's this same
-// tab's own secondary-UI code, just split into its own file for size, so it
-// loads here unguarded exactly like git-graph-render.js does.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

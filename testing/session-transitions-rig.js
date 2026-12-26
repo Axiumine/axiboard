@@ -98,8 +98,8 @@ function startApp(root, db = null) {
   const code = [
     cut("// Follow a session's PTY (app/wire-session-pty.ts)", '// The startup files through which a terminal sources'),
     // The launch's helpers, through the close of open-terminal's register call (app/open-terminal.ts).
-    cut("// The helpers open-terminal uses for a session's launch", "require('../test/app/open-terminal').register(ipcMain")
-      + cut("require('../test/app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
+    cut("// The helpers open-terminal uses for a session's launch", "require('./app/open-terminal').register(ipcMain")
+      + cut("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
     cut('// Session transitions → session-transitions.js', "// --- fs.watch on each non-Claude harness's sessions directory ---"),
   ].join('\n');
 

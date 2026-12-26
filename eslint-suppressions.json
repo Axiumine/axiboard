@@ -4081,42 +4081,21 @@
   },
   "src/main/worktrees.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 3
-    },
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
     "complexity": {
-      "count": 3
-    },
-    "max-depth": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
     },
     "no-empty": {
-      "count": 3
+      "count": 1
     },
     "no-useless-assignment": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 1
     },
     "sonarjs/no-nested-template-literals": {
@@ -4126,7 +4105,7 @@
       "count": 1
     },
     "sonarjs/super-linear-regex": {
-      "count": 4
+      "count": 1
     }
   },
   "src/preload/index.ts": {

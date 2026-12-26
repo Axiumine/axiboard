@@ -86,6 +86,69 @@ const newFolder = (folderPath: string, mode: string | null = null): NpFolder => 
   path: folderPath, mode, branch: '', git: null, envFiles: [], copyEnv: new Set(), scanning: false, found: [], foundSelected: new Set(), foundNote: '',
 });
 
+/** The preview's markup: the project folder and its files, each worktree on its branch, the folders used in place. */
+function previewMarkup(c: NewProjectController): string {
+  const model = newProjectModel();
+  const s = c.slug();
+  const chosen = model.projectFolders(c.folders);
+  const worktrees = chosen.filter(f => f.mode === 'worktree');
+  // A repository still being asked about is left out until it is decided.
+  const inPlace = chosen.filter(f => f.mode === 'in-place'
+    || (f.mode === null && !f.nested && c.folders.find(row => row.path === f.path)?.git?.git !== true));
+  const dirs = c.worktreeDirs();
+  const tree = [
+    `<span class="np-tree-root">${escapeHtml(c.shortPath(c.root))}/${escapeHtml(s)}/</span>`,
+    `<span class="np-tree-item">CLAUDE.md <em>· the brief, read by every session</em></span>`,
+    `<span class="np-tree-item">AGENTS.md <em>· the same brief, for Codex</em></span>`,
+  ];
+  if (worktrees.length) {
+    tree.push(`<span class="np-tree-item np-tree-dir">repos/</span>`);
+    for (const f of worktrees) {
+      tree.push(`<span class="np-tree-sub">${PICONS.branch(11)}${escapeHtml(dirs.get(f.path))} <em>· branch ${escapeHtml(c.branchFor(f))}</em></span>`);
+      if (f.copyEnv.length) tree.push(`<span class="np-tree-sub np-tree-env"><em>copied in: ${escapeHtml(f.copyEnv.join(', '))}</em></span>`);
+    }
+  }
+  return `
+      <div class="np-preview-title">What you get</div>
+      <div class="np-tree mono">${tree.join('')}</div>
+      ${inPlace.length ? `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${inPlace.map(f => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(c.shortPath(f.path))}</span></span>`).join('')}</div>` : ''}
+      <div class="np-preview-foot">Sessions start in the project folder and can read every folder listed here.</div>`;
+}
+
+/** Ask for the project: its name and how it works in each folder. A failure comes back as an answer too. */
+async function requestProject(name: string, c: Pick<NewProjectController, 'folders' | 'shared' | 'branchValue'>): Promise<CreateProjectAnswer | null | undefined> {
+  try {
+    return await window.api.createProject({
+      name,
+      folders: newProjectModel().projectFolders(c.folders).map(f => ({
+        path: f.path,
+        mode: f.mode || 'in-place',
+        branch: f.mode === 'worktree' && !c.shared ? f.branch.trim() : '',
+        copyEnv: f.mode === 'worktree' ? f.copyEnv : [],
+      })),
+      sharedBranch: c.shared,
+      branchName: c.branchValue.trim(),
+    });
+  } catch (err) {
+    return { error: messageIn(Object(err)) };
+  }
+}
+
+/** What the page does once the project is made: shows its overview, and says which worktrees could not be made. */
+async function showCreated(result: CreateProjectAnswer): Promise<void> {
+  const selected = result.project?.id || null;
+  projectsUi().selectedProjectId = selected;
+  projectHelpers().setProjectTab(selected, 'overview');
+  projectHelpers().saveProjectsUi();
+  await loadProjects();
+  const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
+  if (tab && app.activeTab !== 'projects') tab.click();
+  else showProjectOverview();
+  if (result.errors?.length) {
+    alertOnTarget(`Project created, but some worktrees could not be made:\n\n${result.errors.join('\n')}\n\nAttach them again from the project settings.`);
+  }
+}
+
 export class NewProjectController {
   readonly initialName: string;
   folders: NpFolder[];
@@ -191,33 +254,7 @@ export class NewProjectController {
   }
 
   /** What Create will make: the preview is drawn from the folders as they are. */
-  previewHtml(): string {
-    const model = newProjectModel();
-    const s = this.slug();
-    const chosen = model.projectFolders(this.folders);
-    const worktrees = chosen.filter(f => f.mode === 'worktree');
-    // A repository still being asked about is left out until it is decided.
-    const inPlace = chosen.filter(f => f.mode === 'in-place'
-      || (f.mode === null && !f.nested && this.folders.find(row => row.path === f.path)?.git?.git !== true));
-    const dirs = this.worktreeDirs();
-    const tree = [
-      `<span class="np-tree-root">${escapeHtml(this.shortPath(this.root))}/${escapeHtml(s)}/</span>`,
-      `<span class="np-tree-item">CLAUDE.md <em>· the brief, read by every session</em></span>`,
-      `<span class="np-tree-item">AGENTS.md <em>· the same brief, for Codex</em></span>`,
-    ];
-    if (worktrees.length) {
-      tree.push(`<span class="np-tree-item np-tree-dir">repos/</span>`);
-      for (const f of worktrees) {
-        tree.push(`<span class="np-tree-sub">${PICONS.branch(11)}${escapeHtml(dirs.get(f.path))} <em>· branch ${escapeHtml(this.branchFor(f))}</em></span>`);
-        if (f.copyEnv.length) tree.push(`<span class="np-tree-sub np-tree-env"><em>copied in: ${escapeHtml(f.copyEnv.join(', '))}</em></span>`);
-      }
-    }
-    return `
-      <div class="np-preview-title">What you get</div>
-      <div class="np-tree mono">${tree.join('')}</div>
-      ${inPlace.length ? `<div class="np-preview-sec"><span class="np-preview-label">Also works in place</span>${inPlace.map(f => `<span class="np-preview-row mono" title="${escapeAttr(f.path)}">${PICONS.folder(11)}<span>${escapeHtml(this.shortPath(f.path))}</span></span>`).join('')}</div>` : ''}
-      <div class="np-preview-foot">Sessions start in the project folder and can read every folder listed here.</div>`;
-  }
+  previewHtml(): string { return previewMarkup(this); }
 
   showError(text: string): void {
     this.error = text;
@@ -357,22 +394,7 @@ export class NewProjectController {
     this.createDisabled = true;
     this.createLabel = this.hasWorktree() ? 'Creating worktrees…' : 'Creating…';
     this.changed();
-    let result: CreateProjectAnswer | null | undefined;
-    try {
-      result = await window.api.createProject({
-        name,
-        folders: newProjectModel().projectFolders(this.folders).map(f => ({
-          path: f.path,
-          mode: f.mode || 'in-place',
-          branch: f.mode === 'worktree' && !this.shared ? f.branch.trim() : '',
-          copyEnv: f.mode === 'worktree' ? f.copyEnv : [],
-        })),
-        sharedBranch: this.shared,
-        branchName: this.branchValue.trim(),
-      });
-    } catch (err) {
-      result = { error: messageIn(Object(err)) };
-    }
+    const result = await requestProject(name, this);
     this.createDisabled = false;
     this.createLabel = 'Create project';
     if (!result || result.error) {
@@ -382,16 +404,6 @@ export class NewProjectController {
     }
     this.changed();
     this.close();
-    const selected = result.project?.id || null;
-    projectsUi().selectedProjectId = selected;
-    projectHelpers().setProjectTab(selected, 'overview');
-    projectHelpers().saveProjectsUi();
-    await loadProjects();
-    const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');
-    if (tab && app.activeTab !== 'projects') tab.click();
-    else showProjectOverview();
-    if (result.errors?.length) {
-      alertOnTarget(`Project created, but some worktrees could not be made:\n\n${result.errors.join('\n')}\n\nAttach them again from the project settings.`);
-    }
+    await showCreated(result);
   }
 }

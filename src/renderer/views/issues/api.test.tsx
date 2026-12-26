@@ -9,7 +9,7 @@ const api = { getIssues: vi.fn(), editIssue: vi.fn(), renderPullRequestMarkdown:
 
 beforeEach(() => {
   vi.resetAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 
 describe('ask', () => {

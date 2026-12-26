@@ -15,13 +15,10 @@ process.env.TZ = 'UTC';
 import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import { mainWindowCalls } from './legacy';
-import type { MainWindowCalls } from './legacy';
-
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
+import { must } from '../../../../testing/must';
+import { golden } from '../../../../testing/golden-api';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();
@@ -166,7 +163,7 @@ export function shot(view: View) {
   return {
     html: view.html('#process-viewer-body'),
     status: view.html('#process-viewer-status'),
-    spinning: view.document.getElementById('process-viewer-refresh')!.classList.contains('spinning'),
+    spinning: must(view.document.getElementById('process-viewer-refresh')).classList.contains('spinning'),
     dialogs: view.dialogs.splice(0),
     calls: view.fake.take().filter(call => !TOOL_WINDOW.has(call.method)),
   };
@@ -288,9 +285,7 @@ export function mainGlobals(log: unknown[][]) {
  */
 function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
   const calls = { ...mainWindowCalls };
-  for (const name of Object.keys(calls) as (keyof MainWindowCalls)[]) {
-    (mainWindowCalls as unknown as Record<string, unknown>)[name] = globals[name];
-  }
+  for (const name of Object.keys(calls)) Reflect.set(mainWindowCalls, name, Reflect.get(globals, name));
   const lets = { activePtyIds: app.activePtyIds, activeSessionId: app.activeSessionId, gridViewActive: app.gridViewActive };
   app.activePtyIds = globals.activePtyIds;
   app.activeSessionId = globals.activeSessionId;
@@ -309,8 +304,8 @@ function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
 }
 
 interface MainView extends View {
-  window: Record<string, unknown>;
-  run(fn: (win: Record<string, unknown>) => unknown): Promise<unknown>;
+  window: Window & typeof globalThis;
+  run(fn: (win: Window & typeof globalThis) => unknown): Promise<unknown>;
   emit(method: string, ...args: unknown[]): Promise<number>;
 }
 
@@ -324,9 +319,16 @@ function mainShot(view: MainView, log: unknown[][]) {
   };
 }
 
+/** openProcessViewer of the page, which the island publishes on its window by name. */
+function openViewer(win: object): void {
+  const open: unknown = Reflect.get(win, 'openProcessViewer');
+  if (typeof open !== 'function') throw new TypeError('openProcessViewer is not a function');
+  Reflect.apply(open, undefined, []);
+}
+
 export async function mainScenario(view: MainView, log: unknown[][]) {
   const out: Record<string, unknown> = { loaded: mainShot(view, log) };
-  await view.run(win => (win.openProcessViewer as () => void)());
+  await view.run(openViewer);
   out.opened = mainShot(view, log);
   await view.click('[data-action="stop"][data-key="session:s2"]');
   out.stopped = mainShot(view, log);
@@ -346,13 +348,13 @@ export async function mainScenario(view: MainView, log: unknown[][]) {
   out.closedTimer = mainShot(view, log);
   app.gridViewActive = true;
   app.activeSessionId = null;
-  await view.run(win => (win.openProcessViewer as () => void)());
+  await view.run(openViewer);
   await view.click('#process-viewer-close');
   out.closedOnGrid = mainShot(view, log);
   return out;
 }
 
-const mainResults = { ...SCENARIOS.typical!.results, stopOwner: ok({ ok: true }) };
+const mainResults = { ...must(SCENARIOS.typical).results, stopOwner: ok({ ok: true }) };
 
 test('task manager React equals legacy: main window', { skip: skip || !fs.existsSync(path.join(import.meta.dirname, 'ProcessViewer.tsx')), timeout: TIMEOUT }, async () => {
   const log: unknown[][] = [];

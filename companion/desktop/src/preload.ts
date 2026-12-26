@@ -94,6 +94,7 @@ const shell: AxiboardShell = {
   keepRunning: (text) => ipcRenderer.send(CHANNEL.keepRunning, text),
   ask: (box) => ipcRenderer.invoke(CHANNEL.ask, box),
   openExternal: (url) => ipcRenderer.invoke(CHANNEL.openExternal, url),
+  openMicrophoneSettings: () => ipcRenderer.invoke(CHANNEL.microphoneSettings),
   windows: {
     open: (spec, title) => ipcRenderer.send(CHANNEL.windowOpen, spec, title),
     setTitle: (title) => ipcRenderer.send(CHANNEL.windowTitle, title),

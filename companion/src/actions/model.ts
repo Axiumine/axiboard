@@ -41,6 +41,8 @@ export type {
   RunnersAnswer,
   Deployment,
   DeploymentsAnswer,
+  PendingJob,
+  PendingJobsAnswer,
   EditParams,
   EditAnswer,
 } from '@axiboard/shared/remote/dto-actions';

@@ -7,6 +7,8 @@ export type UntitledSaved = { ok: true; filePath: string } | { ok: false; error:
 /** The part of window.api for a new untitled file (src/main/app/untitled-window.ts; types.ts has the rest). */
 export interface UntitledApi {
   /** The system's Save dialog, then the file written: the window is that file's. */
+  /** A new untitled file, as its keys open one, from the window that asks (the command palette). */
+  openUntitledFile(): void;
   saveUntitledFile(text: string): Promise<UntitledSaved>;
   /** Whether the window has text that would be lost. */
   setUntitledDirty(dirty: boolean): void;

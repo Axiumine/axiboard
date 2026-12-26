@@ -18,6 +18,9 @@ import { computeGitGraphLayout } from '../../../../shared/src/git-graph-layout';
 import * as R from './render';
 import { pageDeps } from './page-deps';
 import { equivGolden } from './equiv-golden';
+import { invoke } from '../../../../testing/git-graph/kit';
+import { narrowed } from '../../../common/narrow';
+import { isList } from '../../../common/unknown-values';
 
 const require = createRequire(import.meta.url);
 const eq = equivGolden('render.equiv', ['git-graph-render.js']);
@@ -26,7 +29,7 @@ const LEGACY = path.join(eq.legacyDir, 'git-graph-render.js');
 const skip = false;
 type Mod = Record<string, (...args: unknown[]) => unknown>;
 let L: Mod = {};
-const G = globalThis as unknown as Record<string, unknown>;
+const G: Record<string, unknown> = globalThis;
 
 beforeAll(() => {
   // The page's globals, which both read.
@@ -49,8 +52,8 @@ afterAll(() => {
   for (const name of ['escapeAttr', 'escapeHtml', 'RepoSelection', 'computeGitGraphLayout', 'PICONS']) delete G[name];
 });
 
-const T = R as unknown as Mod;
-const same = (name: string, ...args: unknown[]) => eq.check(T[name](...args), () => L[name](...args));
+const T: Record<string, unknown> = R;
+const same = (name: string, ...args: unknown[]) => eq.check(invoke(T, name, ...args), () => invoke(L, name, ...args));
 
 const NOW = new Date(Date.UTC(2026, 0, 1, 15, 30));
 const commit = (hash: string, parents: string[], date: string, extra: Record<string, unknown> = {}) =>
@@ -118,7 +121,7 @@ test('layout resolution: fallback without the page global, the global with it', 
 
 test('graph SVG: styles, palettes, measured rows, stash/uncommitted/head/merge nodes, unloaded parents', { skip }, () => {
   const rows = [{ hash: '#uncommitted', kind: 'uncommitted', parents: ['m1'] }, ...COMMITS.slice(0, 3), { hash: 's1', kind: 'stash', parents: ['c2'] }];
-  const layout = computeGitGraphLayout(rows as never, 'date');
+  const layout = computeGitGraphLayout(rows, 'date');
   for (const opts of [
     {}, { style: 'angular' }, { palette: ['#111', 'red"<x>'] }, { uncommittedChangesStyle: 'closed' },
     { rowHeight: 30, laneWidth: 20 }, { rowY: [10, 40, 90, 120, 150], height: 200, bendHeight: 30 }, { rowY: [1, 2] },
@@ -175,8 +178,8 @@ test('without escapeAttr on the page, pills/avatars/badges keep the text as it i
 
 test('the constants', { skip }, () => {
   for (const name of ['GG_DEFAULT_PALETTE', 'GG_ROW_HEIGHT', 'GG_LANE_WIDTH', 'GG_UNCOMMITTED_COLOR']) {
-    eq.check((R as unknown as Record<string, unknown>)[name], () => (L as unknown as Record<string, unknown>)[name]);
+    eq.check(T[name], () => Reflect.get(L, name));
   }
-  const legacyNames = eq.next(() => Object.keys(L)) as string[];
+  const legacyNames = narrowed(eq.next(() => Object.keys(L)), isList, 'the names the legacy file had').map(String);
   expect(legacyNames.filter(name => !(name in R))).toEqual([]);
 });

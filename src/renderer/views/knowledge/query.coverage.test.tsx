@@ -5,19 +5,21 @@
 // does while the view is on screen or gone.
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { KnowledgeQuery, knQueryState, knRunQuery } from './query';
 import type { QueryView } from './query';
 import { knState, knViewData } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle, status } from './knowledge.scenarios';
 import { KnowledgeModel } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const h = knowledgeHarness();
 const P = project();
-const w = window as unknown as Record<string, unknown>;
 const table = (rows: unknown[][], extra: Record<string, unknown> = {}) => ({ columns: ['name', 'n'], rows, total: rows.length, ...extra });
-const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === 'query_graph').map(c => c[1][3] as Record<string, unknown>);
+const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery' && c[1][2] === 'query_graph').map(c => fieldsOf(c[1][3]));
 
-afterEach(() => { Reflect.deleteProperty(w, 'createEditableViewer'); });
+afterEach(() => { Reflect.deleteProperty(window, 'createEditableViewer'); });
 
 describe('running the query', () => {
   const state = (init: Partial<QueryView> = {}): QueryView => {
@@ -64,16 +66,16 @@ describe('the view with a textarea', () => {
   test('what is typed is the query; Run asks, with the first rows, a cut-short answer, and More for the rest', async () => {
     h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'query_graph' ? table([['a', { x: 1 }], ['b', null]], { has_more: true, total: 1, truncated: true }) : {});
     const view = await settled();
-    const box = view.container.querySelector('textarea') as HTMLTextAreaElement;
+    const box = pickOf(view.container, 'textarea', HTMLTextAreaElement);
     expect(view.container.querySelector('.kn-empty')?.textContent).toMatch(/^Ask the graph in Cypher/);
     fireEvent.change(box, { target: { value: 'MATCH (n) RETURN n.name, n.n' } });
-    fireEvent.click(view.container.querySelector('[data-kn-act="run"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     await settle();
     expect(queries()[0]).toMatchObject({ query: 'MATCH (n) RETURN n.name, n.n' });
     expect(view.container.querySelector('.kn-results-meta')?.textContent).toBe('2 of 1 row · cut short');
     expect(view.container.querySelectorAll('tbody tr')).toHaveLength(2);
     h.answers.knowledgeQuery = () => table([['c', 3]], { total: 3 });
-    fireEvent.click(view.container.querySelector('[data-kn-act="more"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="more"]'));
     await settle();
     expect(view.container.querySelector('.kn-results-meta')?.textContent).toBe('3 of 3 rows');
     expect(view.container.querySelector('[data-kn-act="more"]')).toBeNull();
@@ -82,7 +84,7 @@ describe('the view with a textarea', () => {
   test('a run in progress says so; no rows say so; an error is the answer; the key Cmd+Enter runs', async () => {
     h.answers.knowledgeQuery = () => table([]);
     const view = await settled();
-    const slot = view.container.querySelector('[data-kn-editor]') as HTMLElement;
+    const slot = pick(view.container, '[data-kn-editor]');
     const key = (init: KeyboardEventInit) => new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
     slot.querySelector('textarea')?.dispatchEvent(key({ key: 'Enter' }));
     expect(queries()).toHaveLength(0);
@@ -96,7 +98,7 @@ describe('the view with a textarea', () => {
     await settle();
     expect(queries()).toHaveLength(2);
     h.answers.knowledgeQuery = () => ({ error: 'bad query' });
-    fireEvent.click(view.container.querySelector('[data-kn-act="run"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     await settle();
     expect(view.container.querySelector('.kn-notice-error')?.textContent).toBe('bad query');
   });
@@ -105,7 +107,7 @@ describe('the view with a textarea', () => {
     const waiting: (() => void)[] = [];
     h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve(table([['a', 1]])); }); });
     const view = await settled();
-    fireEvent.click(view.container.querySelector('[data-kn-act="run"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     view.container.remove();
     waiting.forEach(done => { done(); });
     await settle();
@@ -116,20 +118,20 @@ describe('the view with a textarea', () => {
     h.answers.knowledgeQuery = (_p, _f, tool) => (tool === 'get_graph_schema' ? { node_labels: [{ label: 'Function', count: 3 }], edge_types: [{ type: 'CALLS', count: 7 }] } : table([]));
     const view = await settled();
     await settle();
-    const box = () => view.container.querySelector('textarea') as HTMLTextAreaElement;
-    const select = () => view.container.querySelector('[data-kn-field="example"]') as HTMLSelectElement;
+    const box = () => pickOf(view.container, 'textarea', HTMLTextAreaElement);
+    const select = () => pickOf(view.container, '[data-kn-field="example"]', HTMLSelectElement);
     fireEvent.change(select(), { target: { value: 'e1' } });
     expect(box().value).toBe(KnowledgeModel.CYPHER_EXAMPLES[1]?.query);
     fireEvent.change(select(), { target: { value: '' } });
     expect(box().value).toBe(KnowledgeModel.CYPHER_EXAMPLES[1]?.query);
     fireEvent.change(select(), { target: { value: 'x9' } });
-    fireEvent.click(view.container.querySelector('[data-kn-insert=":Function"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-insert=":Function"]'));
     expect(box().value).toMatch(/:Function$/);
-    fireEvent.click(view.container.querySelector('[data-kn-insert="[:CALLS]"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-insert="[:CALLS]"]'));
     expect(box().value).toMatch(/:Function\[:CALLS]$/);
-    fireEvent.click(view.container.querySelector('[data-kn-graph="missed"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-graph="missed"]'));
     expect(view.container.querySelector('[data-kn-graph="missed"]')?.className).toContain('active');
-    fireEvent.click(view.container.querySelector('[data-kn-graph="code"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-graph="code"]'));
     expect(view.container.querySelector('[data-kn-graph="code"]')?.className).toContain('active');
   });
 
@@ -160,7 +162,7 @@ describe('the view with a textarea', () => {
     const waiting: (() => void)[] = [];
     h.answers.knowledgeQuery = () => new Promise((resolve) => { waiting.push(() => { resolve({ node_labels: [{ label: 'Class', count: 1 }] }); }); });
     const view = await settled();
-    fireEvent.click(view.container.querySelector('[data-kn-act="save"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
     waiting.forEach(done => { done(); });
     await settle();
     expect(view.container.querySelector('[data-kn-field="save-name"]')).not.toBeNull();
@@ -183,19 +185,19 @@ describe('the saved queries', () => {
   test('are listed under their own heading, with a button to forget; a saved one is chosen like an example', async () => {
     const view = await draw();
     expect(view.container.querySelectorAll('optgroup option')).toHaveLength(2);
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 's1' } });
-    expect((view.container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('MATCH (m) RETURN m');
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 's1' } });
+    expect(pickOf(view.container, 'textarea', HTMLTextAreaElement).value).toBe('MATCH (m) RETURN m');
     expect((await draw(false)).container.querySelector('[data-kn-act="forget"]')).toBeNull();
   });
 
   test('a name is asked for, the query kept with it (a name already there is replaced), and the list given back by CBM is the new one', async () => {
     const view = await draw();
-    fireEvent.click(view.container.querySelector('[data-kn-act="save"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
     expect(document.activeElement).toBe(view.container.querySelector('[data-kn-field="save-name"]'));
-    fireEvent.change(view.container.querySelector('[data-kn-field="save-name"]') as HTMLElement, { target: { value: ' mine ' } });
-    fireEvent.change(view.container.querySelector('textarea') as HTMLElement, { target: { value: 'MATCH (z) RETURN z' } });
-    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: (args as { savedQueries: unknown[] }).savedQueries } });
-    fireEvent.click(view.container.querySelector('[data-kn-act="save-ok"]') as HTMLElement);
+    fireEvent.change(pick(view.container, '[data-kn-field="save-name"]'), { target: { value: ' mine ' } });
+    fireEvent.change(pick(view.container, 'textarea'), { target: { value: 'MATCH (z) RETURN z' } });
+    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: fieldsOf(args).savedQueries } });
+    fireEvent.click(pick(view.container, '[data-kn-act="save-ok"]'));
     await settle();
     expect(h.calls.find(c => c[0] === 'setKnowledgeSettings')?.[1][1]).toEqual({ savedQueries: [saved[1], { name: 'mine', query: 'MATCH (z) RETURN z' }] });
     expect(knState(P).status?.settings?.savedQueries).toHaveLength(2);
@@ -205,38 +207,37 @@ describe('the saved queries', () => {
   test('with no name typed the start of the query names it; an error is told and the name stays asked for; Cancel goes back', async () => {
     const view = await draw(false);
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
-    fireEvent.click(view.container.querySelector('[data-kn-act="save"]') as HTMLElement);
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
+    fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
     h.answers.setKnowledgeSettings = () => ({ error: 'read-only' });
-    fireEvent.click(view.container.querySelector('[data-kn-act="save-ok"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save-ok"]'));
     await settle();
     expect(alerts).toEqual(['read-only']);
-    const sent = h.calls.find(c => c[0] === 'setKnowledgeSettings')?.[1][1] as { savedQueries: { name: string }[] };
-    expect(sent.savedQueries[0]?.name).toMatch(/^MATCH/);
+    expect(h.calls.find(c => c[0] === 'setKnowledgeSettings')?.[1][1]).toHaveProperty('savedQueries.0.name', expect.stringMatching(/^MATCH/));
     expect(view.container.querySelector('[data-kn-field="save-name"]')).not.toBeNull();
-    fireEvent.click(view.container.querySelector('[data-kn-act="save-cancel"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save-cancel"]'));
     expect(view.container.querySelector('[data-kn-act="save"]')).not.toBeNull();
   });
 
   test('a saved query that is picked can be forgotten; an example or nothing picked is not; an error is told', async () => {
     const view = await draw();
-    const forget = () => view.container.querySelector('[data-kn-act="forget"]') as HTMLElement;
-    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: (args as { savedQueries: unknown[] }).savedQueries } });
+    const forget = () => pick(view.container, '[data-kn-act="forget"]');
+    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: fieldsOf(args).savedQueries } });
     fireEvent.click(forget());
     await settle();
     expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 'e0' } });
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 'e0' } });
     fireEvent.click(forget());
     await settle();
     expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(0);
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 's0' } });
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 's0' } });
     const alerts: string[] = [];
-    vi.spyOn(window, 'alert').mockImplementation((text) => { alerts.push(String(text)); });
+    vi.spyOn(window, 'alert').mockImplementation((text: unknown) => { alerts.push(String(text)); });
     h.answers.setKnowledgeSettings = () => ({ error: 'locked' });
     fireEvent.click(forget());
     await settle();
     expect(alerts).toEqual(['locked']);
-    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: (args as { savedQueries: unknown[] }).savedQueries } });
+    h.answers.setKnowledgeSettings = (_p, args) => ({ settings: { savedQueries: fieldsOf(args).savedQueries } });
     fireEvent.click(forget());
     await settle();
     expect(knState(P).status?.settings?.savedQueries).toEqual([saved[1]]);
@@ -244,10 +245,10 @@ describe('the saved queries', () => {
 
   test('a saved query forgotten after the status went away is forgotten all the same', async () => {
     const view = await draw();
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 's0' } });
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 's0' } });
     knState(P).status = null;
     h.answers.setKnowledgeSettings = () => ({ settings: {} });
-    fireEvent.click(view.container.querySelector('[data-kn-act="forget"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="forget"]'));
     await settle();
     expect(h.calls.filter(c => c[0] === 'setKnowledgeSettings')).toHaveLength(1);
     expect(knState(P).status).toBeNull();
@@ -259,9 +260,9 @@ describe('the saved queries', () => {
     knState(P).views.overview = { '/work/api': { schema: { labels: [], edges: [], adr: false }, arch: null, generation: 'x' } };
     const view = renderKnowledgeView(KnowledgeQuery);
     await settle();
-    fireEvent.click(view.container.querySelector('[data-kn-act="save"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save"]'));
     h.answers.setKnowledgeSettings = () => ({ settings: {} });
-    fireEvent.click(view.container.querySelector('[data-kn-act="save-ok"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="save-ok"]'));
     await settle();
     expect(knState(P).status).toBeNull();
   });
@@ -269,31 +270,32 @@ describe('the saved queries', () => {
 
 describe('the view with the app\'s editor', () => {
   test('an editor that could not be made leaves no box: an example is only the data', async () => {
-    w.createEditableViewer = () => undefined;
+    Reflect.set(window, 'createEditableViewer', () => undefined);
     knState(P).status = status();
     knState(P).views.overview = { '/work/api': { schema: { labels: [], edges: [], adr: false }, arch: null, generation: 'x' } };
     const view = renderKnowledgeView(KnowledgeQuery);
     await settle();
     expect(view.container.querySelector('textarea')).toBeNull();
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 'e1' } });
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 'e1' } });
     expect(knViewData(knState(P), 'query', '/work/api')).toMatchObject({ text: KnowledgeModel.CYPHER_EXAMPLES[1]?.query });
   });
 
   type Options = { wrap: boolean; statusBar: boolean; onChange: () => void };
   function fakeEditor() {
-    const made: { host: HTMLElement; text: string; name: string; options: Options; editor: Record<string, unknown> }[] = [];
+    type Spec = { changes?: { insert: string }; replace?: string };
+    const made: { host: HTMLElement; text: string; name: string; options: Options; editor: { dispatch: Mock<(spec: Spec) => void>; focus: Mock<() => void>; destroy: Mock<() => void> } }[] = [];
     let doc = '';
-    w.createEditableViewer = (host: HTMLElement, text: string, name: string, options: Options) => {
+    Reflect.set(window, 'createEditableViewer', (host: HTMLElement, text: string, name: string, options: Options) => {
       doc = text;
       const editor = {
         state: { get doc() { return { toString: () => doc, length: doc.length }; }, replaceSelection: (t: string) => ({ replace: t }) },
-        dispatch: vi.fn((spec: { changes?: { insert: string }; replace?: string }) => { if (spec.changes) doc = spec.changes.insert; else if (spec.replace) doc += spec.replace; }),
+        dispatch: vi.fn((spec: Spec) => { if (spec.changes) doc = spec.changes.insert; else if (spec.replace) doc += spec.replace; }),
         focus: vi.fn(),
         destroy: vi.fn(),
       };
       made.push({ host, text, name, options, editor });
       return editor;
-    };
+    });
     return made;
   }
 
@@ -307,12 +309,12 @@ describe('the view with the app\'s editor', () => {
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({ name: 'query.cypher', options: { wrap: true, statusBar: false } });
     expect(view.container.querySelector('textarea')).toBeNull();
-    fireEvent.change(view.container.querySelector('[data-kn-field="example"]') as HTMLElement, { target: { value: 'e2' } });
+    fireEvent.change(pick(view.container, '[data-kn-field="example"]'), { target: { value: 'e2' } });
     const insert = KnowledgeModel.CYPHER_EXAMPLES[2]?.query;
-    expect((made[0]?.editor.dispatch as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toMatchObject({ changes: { from: 0, insert } });
-    fireEvent.click(view.container.querySelector('[data-kn-insert=":Function"]') as HTMLElement);
+    expect(made[0]?.editor.dispatch.mock.calls[0]?.[0]).toMatchObject({ changes: { from: 0, insert } });
+    fireEvent.click(pick(view.container, '[data-kn-insert=":Function"]'));
     expect(made[0]?.editor.focus).toHaveBeenCalledTimes(1);
-    fireEvent.click(view.container.querySelector('[data-kn-act="run"]') as HTMLElement);
+    fireEvent.click(pick(view.container, '[data-kn-act="run"]'));
     await settle();
     expect(queries().at(-1)?.query).toMatch(/:Function$/);
     act(() => { made[0]?.options.onChange(); });
@@ -328,7 +330,7 @@ describe('the view with the app\'s editor', () => {
     view.unmount();
     await Promise.resolve();
     expect(made[0]?.editor.destroy).toHaveBeenCalledTimes(1);
-    w.createEditableViewer = () => undefined;
+    Reflect.set(window, 'createEditableViewer', () => undefined);
     renderKnowledgeView(KnowledgeQuery).unmount();
     await Promise.resolve();
   });

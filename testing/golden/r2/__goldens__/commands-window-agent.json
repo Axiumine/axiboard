@@ -115,6 +115,13 @@
         "args": []
       },
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -1042,6 +1049,14 @@
     "storage": {},
     "calls": [
       {
+        "method": "insertInChat",
+        "args": [
+          "s1",
+          "/compact ",
+          "command"
+        ]
+      },
+      {
         "method": "sendInput",
         "args": [
           "s1",
@@ -1294,6 +1309,14 @@
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "insertInChat",
+        "args": [
+          "s1",
+          "/model ",
+          "command"
+        ]
+      },
       {
         "method": "sendInput",
         "args": [
@@ -1730,7 +1753,16 @@
     "title": "Commands · Fix the cart",
     "focus": "input.cmdp-search",
     "storage": {},
-    "calls": []
+    "calls": [
+      {
+        "method": "insertInChat",
+        "args": [
+          "s1",
+          "/compact ",
+          "command"
+        ]
+      }
+    ]
   },
   "insertConfirmed": {
     "html": [
@@ -1826,6 +1858,22 @@
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "insertInChat",
+        "args": [
+          "s1",
+          "/compact ",
+          "command"
+        ]
+      },
+      {
+        "method": "insertInChat",
+        "args": [
+          "s1",
+          "/compact ",
+          "command"
+        ]
+      },
       {
         "method": "sendInput",
         "args": [

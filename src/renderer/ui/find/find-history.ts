@@ -3,6 +3,7 @@
 // What was searched, kept in localStorage by kind ('find', 'replace'): the
 // editor's find bar and the find bars of the terminal, the chat and the
 // message viewer share the 'find' list, as VS Code's find widgets do.
+import { isList } from '../../../common/unknown-values';
 const HISTORY_LIMIT = 50;
 
 const historyCache: Record<string, string[]> = {};
@@ -11,7 +12,7 @@ function readHistory(kind: string): string[] {
   if (!historyCache[kind]) {
     let list: unknown = [];
     try { list = JSON.parse(localStorage.getItem(`editorFindHistory:${kind}`) || '[]'); } catch {}
-    historyCache[kind] = Array.isArray(list) ? list.filter((v: unknown): v is string => typeof v === 'string') : [];
+    historyCache[kind] = isList(list) ? list.filter((v: unknown): v is string => typeof v === 'string') : [];
   }
   return historyCache[kind];
 }

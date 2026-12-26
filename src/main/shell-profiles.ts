@@ -3,6 +3,7 @@
 import path from 'path';
 import fs from 'fs';
 import childProcess from 'child_process';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 /** One shell the terminal can start: `args` come first (wsl.exe -d <distro>). */
 export interface ShellProfile {
@@ -14,6 +15,7 @@ export interface ShellProfile {
 
 // --- Cross-platform shell resolution ---
 export const isWindows: boolean = process.platform === 'win32';
+
 
 /** The profile of a WSL distribution: the name of the distribution is all that starts it. */
 const wslProfile = (distro: string): ShellProfile => ({ id: 'wsl:' + distro, name: 'WSL — ' + distro, path: 'wsl.exe', args: ['-d', distro] });
@@ -172,7 +174,7 @@ export async function shellProfileChoices(settings: unknown, again: boolean = is
     // A listing that cannot be made is said where it is started as the app loads; here the known shells will do.
   }
   const profiles = listed ?? getShellProfiles();
-  const saved = namedWslProfile((settings as { shellProfile?: unknown } | null | undefined)?.shellProfile);
+  const saved = namedWslProfile(fieldsOf(settings).shellProfile);
   return saved && !profiles.some((p) => p.id === saved.id) ? [...profiles, saved] : profiles;
 }
 
@@ -182,7 +184,7 @@ export const shellProfileIdChoices = async (settings: unknown): Promise<string[]
 
 // On Windows the list is made as the app starts, so that it is there, with its distributions, as soon as wsl.exe answers.
 if (isWindows) {
-  refreshShellProfiles().catch((err: unknown) => console.warn('[shell-profiles] could not list the shells', (err as Error).message));
+  refreshShellProfiles().catch((err: unknown) => console.warn('[shell-profiles] could not list the shells', messageOf(err)));
 }
 
 export function resolveShell(profileId?: string | null): ShellProfile {
@@ -250,8 +252,8 @@ export function quoteArgForShell(shellPath: string, value: unknown): string {
     return "'" + s.replace(/'/g, "'\\''") + "'";
   }
   if (isPowerShell) {
-    // PowerShell: single-quoted string, escape ' as ''
-    return "'" + s.replace(/'/g, "''") + "'";
+    // PowerShell: single-quoted string, escape a quote by doubling it. The curly and low quotes end the string too.
+    return "'" + s.replace(/['\u2018\u2019\u201A\u201B]/g, '$&$&') + "'";
   }
   // cmd.exe: double-quote, escape " as \" and ^-escape shell metachars
   const escaped = s.replace(/"/g, '\\"').replace(/([&|<>^%])/g, '^$1');
@@ -281,7 +283,7 @@ export function isPosixShell(shellPath: string | null | undefined): boolean {
  * Windows gets the paths with forward slashes.
  */
 export function envSourcePrefix(shellPath: string, files: unknown, { windows = isWindows }: { windows?: boolean } = {}): string {
-  if (!isPosixShell(shellPath) || !Array.isArray(files) || !files.length) return '';
+  if (!isPosixShell(shellPath) || !isList(files) || !files.length) return '';
   const sources = files.map((file) => '. ' + quoteArgForShell(shellPath, windows ? String(file).replace(/\\/g, '/') : file));
   return `set -a; ${sources.join('; ')}; set +a; `;
 }

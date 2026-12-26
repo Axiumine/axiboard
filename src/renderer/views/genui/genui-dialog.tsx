@@ -14,12 +14,14 @@ import { sendLine } from '../chat/send-line';
 import type { GenUiRecord } from '../../../common/genui-types';
 import { openGenUiDialog, setGenUiOpener } from './open';
 import type { OpenGenUiOptions } from './open';
+import { narrowed } from '../../../common/narrow';
+import { fieldsIn } from '../../../common/unknown-values';
 
 export { openGenUiDialog };
 export type { OpenGenUiOptions };
 
 type GenUiApi = { getGenUi(id: string): Promise<GenUiRecord | null>; writeClipboard(text: string): unknown };
-const api = (): GenUiApi => (window as unknown as { api: GenUiApi }).api;
+const api = (): GenUiApi => window.api;
 
 type Snap =
   | { open: false }
@@ -36,11 +38,13 @@ type Snap =
 
 type OpenSnap = Extract<Snap, { open: true }>;
 
+const isOpenSnap = (snap: unknown): snap is OpenSnap => fieldsIn(snap).open === true;
+
 /** The dialog's state; `open()` is openGenUiDialog. */
 export class GenUiStore {
   snap: Snap = { open: false };
   private seq = 0;
-  private opener: HTMLElement | null = null;
+  private opener: (Element & { focus?(): void }) | null = null;
   private copyTimer: number | null = null;
   private readonly listeners = new Set<() => void>();
   subscribe = (l: () => void) => { this.listeners.add(l); return () => { this.listeners.delete(l); }; };
@@ -58,9 +62,9 @@ export class GenUiStore {
   open = (opts: OpenGenUiOptions): void => {
     const seq = ++this.seq;
     if (!this.snap.open) {
-      this.opener = activeElementInPage() as HTMLElement | null;
+      this.opener = activeElementInPage();
       this.stopKeys?.();
-      this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey as (event: Event) => void, { capture: true });
+      this.stopKeys = listenOnBothWindows('document', 'keydown', this.onKey, { capture: true });
     }
     const title = opts.title ?? '';
     if (typeof opts.source === 'string') {
@@ -117,7 +121,7 @@ export class GenUiStore {
     this.copyTimer = window.setTimeout(() => {
       this.copyTimer = null;
       // close() clears this timer, so the dialog is open here.
-      this.set({ ...(this.snap as OpenSnap), copied: false });
+      this.set({ ...narrowed(this.snap, isOpenSnap, 'an open dialog'), copied: false });
     }, 1500);
   };
 

@@ -12,11 +12,11 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import { gitDiffLines } from '../git-workspace/workspace';
 import { relative } from './commits-checks-helpers';
 import { safeHtml } from './pr-markdown';
@@ -27,9 +27,9 @@ import {
   PrDepsProvider, PrdComposer, PrdConversation, PrdEvent, PrdEventText, PrdMessage, PrdSidebar, PrdStatusBox, PrdTabs, PrdThread, PrdTimeline,
 } from './conversation';
 import type { PrConversation, PrDeps, PrDetailState, PrEvent, PrHead, PrListItem, PrMessage, PrThread } from './conversation';
+import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const missing: string = golden.missingDeps();
@@ -60,7 +60,7 @@ const fakePurify: PurifyLike = {
 };
 
 const icon = (name: string) => (size?: number) => `<svg data-icon="${name}" width="${size ?? 14}"></svg>`;
-const ICONS = new Proxy({}, { get: (_t, name: string) => (name === 'undefined' ? undefined : icon(name)) }) as PrDeps['icons'];
+const ICONS = unchecked<PrDeps['icons']>(new Proxy({}, { get: (_t, name: string) => (name === 'undefined' ? undefined : icon(name)) }));
 
 /**
  * What the components are given, as the legacy context gave its builders when the goldens were
@@ -81,7 +81,7 @@ function depsFor(ctx: 'purify' | 'plain'): PrDeps {
 
 const NOW = new Date('2026-01-10T12:00:00Z');
 
-const PR: PrListItem = { number: 7, title: 'Add widgets', state: 'OPEN', isDraft: false, author: 'dev-one', base: 'main', comments: 3, commitCount: 2, changedFiles: 4, checks: 'FAILURE' } as PrListItem;
+const PR: PrListItem & { title: string } = { number: 7, title: 'Add widgets', state: 'OPEN', isDraft: false, author: 'dev-one', base: 'main', comments: 3, commitCount: 2, changedFiles: 4, checks: 'FAILURE' };
 
 function message(extra: Partial<PrMessage> = {}): PrMessage {
   return {
@@ -109,7 +109,7 @@ function freshD(extra: Partial<State> = {}): State {
   return { tab: 'conversation', conversation: null, commits: null, checks: null, openThreads: new Set(), shownHidden: new Set(), editors: new Set(), ...extra };
 }
 
-const commit = (n: number, author = 'dev-one') => ({ kind: 'commit', oid: String(n).repeat(40), short: String(n).repeat(7), headline: `Step ${n}`, author, createdAt: '2026-01-09T10:00:00Z', checks: null as string | null });
+const commit = (n: number, author = 'dev-one') => ({ kind: 'commit', oid: String(n).repeat(40), short: String(n).repeat(7), headline: `Step ${n}`, author, createdAt: '2026-01-09T10:00:00Z', checks: unchecked<string | null>(null) });
 
 const HEAD: PrHead = {
   id: 'PR_7', author: 'dev-one', avatar: 'https://avatars.example.com/u/1', association: 'OWNER', state: 'OPEN',
@@ -304,7 +304,7 @@ const FULL: PrConversation = {
   items: [
     commit(1), commit(2),
     message({ kind: 'review', id: 'PRR_1', state: 'CHANGES_REQUESTED', body: 'See inline', submittedAt: '2026-01-09T12:30:00Z' }),
-    { kind: 'event', type: 'closed', actor: 'dev-one', createdAt: '2026-01-09T11:00:00Z' } as unknown as PrMessage,
+    { kind: 'event', type: 'closed', actor: 'dev-one', createdAt: '2026-01-09T11:00:00Z' },
     commit(3, 'dev-two'),
     message({ id: 'IC_2', author: 'dev-one', association: 'OWNER' }),
   ],
@@ -337,7 +337,7 @@ conv('loading more', { ...FULL, pr: HEAD, loadingMore: true });
 conv('empty description', { pr: { ...HEAD, body: '' }, items: [], threads: [] });
 conv('description being edited', { pr: HEAD, items: [], threads: [] }, PR, detail({ editors: new Set(['edit:description']) }), new Map([['edit:description', 'new text']]));
 conv('closed pull request', { pr: { ...HEAD, state: 'CLOSED', can: { ...HEAD.can, reopen: true, close: false } }, items: [], threads: [] }, { ...PR, state: 'OPEN' });
-conv('merged pull request', { pr: { ...HEAD, state: 'MERGED' }, items: [{ kind: 'event', type: 'merged', actor: 'dev-one', commit: 'abc1234', to: 'main', createdAt: '2026-01-09T11:00:00Z' } as unknown as PrMessage], threads: [] });
+conv('merged pull request', { pr: { ...HEAD, state: 'MERGED' }, items: [{ kind: 'event', type: 'merged', actor: 'dev-one', commit: 'abc1234', to: 'main', createdAt: '2026-01-09T11:00:00Z' }], threads: [] });
 conv('head without a state', { pr: { ...HEAD, state: undefined }, items: [], threads: [] }, { ...PR, state: 'CLOSED' });
 conv('behind', { pr: { ...HEAD, mergeStateStatus: 'BEHIND', can: { ...HEAD.can, updateBranch: true } }, items: [], threads: [] });
 conv('without DOMPurify', { ...FULL, pr: HEAD, hasNextPage: false }, PR, detail(), new Map(), 'plain');
@@ -348,21 +348,21 @@ const goldenFile = path.join(GOLDENS, 'conversation.json');
 
 describe.skipIf(!!missing)('Conversation tab: the React components against the legacy builders\' goldens', () => {
   test('every component renders the markup of its legacy builder', () => {
-    const file = JSON.parse(fs.readFileSync(goldenFile, 'utf8')) as { cases: Record<string, { html: string[] | string }> };
+    const file = unchecked<{ cases: Record<string, { html: string[] | string }> }>(JSON.parse(fs.readFileSync(goldenFile, 'utf8')));
     const failures: string[] = [];
     for (const c of cases) {
       const stored = file.cases[c.name]?.html;
       expect(stored, `golden for ${c.name}`).toBeDefined();
-      const want = golden.normalizeHtml(Array.isArray(stored) ? stored.join('\n') : stored) as string;
+      const want = golden.normalizeHtml(Array.isArray(stored) ? stored.join('\n') : must(stored));
       const deps = depsFor(c.ctx ?? 'purify');
-      const got = golden.normalizeHtml(renderToStaticMarkup(<PrDepsProvider deps={deps}>{c.react()}</PrDepsProvider>)) as string;
+      const got = golden.normalizeHtml(renderToStaticMarkup(<PrDepsProvider deps={deps}>{c.react()}</PrDepsProvider>));
       if (got !== want) failures.push(`${c.name}\n--- legacy\n${want}\n--- react\n${got}`);
     }
     expect(failures.slice(0, 3).join('\n\n'), `${failures.length} of ${cases.length} differ`).toBe('');
   }, 120_000);
 
   test('the goldens say something: markup of every kind is in them', () => {
-    const file = JSON.parse(fs.readFileSync(goldenFile, 'utf8')) as { cases: Record<string, { html: string[] | string }> };
+    const file = unchecked<{ cases: Record<string, { html: string[] | string }> }>(JSON.parse(fs.readFileSync(goldenFile, 'utf8')));
     const all = Object.values(file.cases).map(c => (Array.isArray(c.html) ? c.html.join('\n') : c.html)).join('\n');
     for (const needle of ['pr-tabs', 'pr-msg', 'pr-thread', 'pr-event', 'pr-status', 'pr-composer', 'pr-sidebar', 'pr-editor', 'pr-reaction', 'pr-label', '--label-bg', 'git-diff-line']) {
       expect(all, needle).toContain(needle);

@@ -5,18 +5,22 @@
 // goldens trust these, so what they answer is pinned here.
 // Run: npx vitest run src/renderer/views/project-files/files-tab.drive.coverage.test.tsx
 /// <reference types="node" />
-import { must } from '../../../../testing/must';
+import { must, invoke } from '../../../../testing/must';
 import { setHtml } from '../../../../testing/test-dom';
 import { describe, expect, test, vi } from 'vitest';
 import { APP, FEATURE, NOW, ROOT, Recorder, SESSIONS, apiResults, fakeClasses, makeDriver, makeFs, makeProject, pageGlobals } from './files-tab.drive';
 import type { Project, View } from './files-tab.drive';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { fieldsIn, isList } from '../../../common/unknown-values';
 
 type Fn = (...args: unknown[]) => unknown;
+/** The entries a listing or a Timeline answered. */
+const entriesOf = (given: Record<string, unknown>): Record<string, unknown>[] => (isList(given.entries) ? given.entries.map(fieldsIn) : []);
 const fsApi = () => {
   const model = makeFs();
   const results = apiResults(model);
-  const call = (name: string, ...args: unknown[]): Promise<Record<string, unknown>> => (results[name] as Fn)(...args) as Promise<Record<string, unknown>>;
-  const names = async (root: string, rel: string): Promise<string[]> => ((await call('listProjectDirectory', root, rel)).entries as { relativePath: string }[]).map(e => e.relativePath);
+  const call = async (name: string, ...args: unknown[]): Promise<Record<string, unknown>> => fieldsIn(await invoke(results, name, ...args));
+  const names = async (root: string, rel: string): Promise<unknown[]> => entriesOf(await call('listProjectDirectory', root, rel)).map(e => e.relativePath);
   return { model, call, names };
 };
 
@@ -53,7 +57,7 @@ describe('the fake file system', () => {
     expect(await call('manageProjectEntry', ROOT, 'README.md', 'rename', 'READ.md')).toMatchObject({ ok: true, newRelativePath: 'READ.md' });
     expect(await call('readProjectFile', ROOT, 'READ.md')).toMatchObject({ content: '# Demo <shop>\n' });
     expect(await call('manageProjectEntry', ROOT, 'docs', 'rename', 'documents')).toMatchObject({ ok: true, newRelativePath: 'documents' });
-    const listed = (await call('listProjectDirectory', ROOT, '')).entries as { relativePath: string; type: string }[];
+    const listed = entriesOf(await call('listProjectDirectory', ROOT, ''));
     expect(must(listed.find(e => e.relativePath === 'documents')).type).toBe('directory');
     expect((await call('listProjectDirectory', ROOT, 'docs')).ok).toBe(false);
     expect((await call('listProjectDirectory', ROOT, 'documents')).entries).toEqual([]);
@@ -82,7 +86,7 @@ describe('the fake file system', () => {
     expect(await names(ROOT, '')).toContain('README.md');
     expect(await call('pasteProjectEntry', ROOT, 'docs', APP, '', 'move')).toMatchObject({ ok: true, action: 'move', newRelativePath: 'docs' });
     expect(await names(ROOT, '')).not.toContain('docs');
-    const into = (await call('listProjectDirectory', APP, '')).entries as { relativePath: string; type: string }[];
+    const into = entriesOf(await call('listProjectDirectory', APP, ''));
     expect(must(into.find(e => e.relativePath === 'docs')).type).toBe('directory');
   });
 
@@ -97,11 +101,11 @@ describe('the fake file system', () => {
   test('answers the Timeline calls, and lets a scenario override any answer', async () => {
     const model = makeFs();
     const results = apiResults(model, { getDraft: () => 'draft' });
-    const timeline = (rel: string) => (results.getFileTimeline as Fn)(ROOT, rel) as Promise<{ repoRoot: string; uncommitted: boolean; entries: { oldPath?: string }[] }>;
+    const timeline = async (rel: string) => fieldsIn(await invoke(results, 'getFileTimeline', ROOT, rel));
     expect(await timeline('docs')).toMatchObject({ repoRoot: '/code/app', uncommitted: false });
     expect(await timeline('docs/notes.md')).toMatchObject({ repoRoot: ROOT, uncommitted: true });
-    expect(must((await timeline('x.md')).entries.at(1)).oldPath).toBe('old.md');
-    expect((results.getDraft as Fn)()).toBe('draft');
+    expect(must(entriesOf(await timeline('x.md')).at(1)).oldPath).toBe('old.md');
+    expect(invoke(results, 'getDraft')).toBe('draft');
   });
 });
 
@@ -134,7 +138,7 @@ describe('the fake viewer and editor tabs', () => {
   });
 
   test('the tabs add, fill, activate, relocate and remove, and tell the last one used', async () => {
-    const log: unknown[] = [];
+    const log: unknown[][] = [];
     const { FakeEditorTabs } = fakeClasses(log);
     const onActivate = vi.fn();
     const onRemove = vi.fn();
@@ -159,7 +163,7 @@ describe('the fake viewer and editor tabs', () => {
     expect(tabs.active).toBeNull();
     expect(onRemove).toHaveBeenCalledTimes(2);
     tabs.mirror(['f']);
-    expect(log.filter(entry => (entry as unknown[])[0] === 'tabs:fill')).toEqual([
+    expect(log.filter(entry => entry[0] === 'tabs:fill')).toEqual([
       ['tabs:fill', '/a', 'text', true], ['tabs:fill', '/b', 'text', null], ['tabs:fill', '/b', 'text', null],
     ]);
     expect(log).toContainEqual(['tabs:remove', '/c', { force: true }]);
@@ -169,17 +173,19 @@ describe('the fake viewer and editor tabs', () => {
 });
 
 /** The page's functions this file calls, as the driver defines them. */
+interface Viewer { destroy(): void }
 interface Globals {
-  findTreeProject: Fn; pathBasename: Fn; harnessLabel: Fn; renderProjectGitGraphTab: Fn; selectedProject: Fn; fileIconHtml: Fn; openSession: Fn;
-  canManageBrowserEntry: Fn; knIsAttached: Fn; filesSearchHeadHandlers: Fn; renderFilesSearch: Fn; createUnifiedMergeViewer: Fn;
-  createReadOnlyViewer: Fn; resolveDefaultSessionOptions: Fn; launchNewSession: Fn; gitGraphState: Fn; activePtyIds: Set<string>;
+  findTreeProject: Fn; pathBasename: Fn; harnessLabel: Fn; renderProjectGitGraphTab: Fn; selectedProject(): Project; fileIconHtml: Fn; openSession: Fn;
+  canManageBrowserEntry: Fn; knIsAttached: Fn; filesSearchHeadHandlers(...args: unknown[]): Record<string, Fn>; renderFilesSearch: Fn;
+  createUnifiedMergeViewer(...args: unknown[]): Viewer; createReadOnlyViewer(...args: unknown[]): Viewer; resolveDefaultSessionOptions: Fn; launchNewSession: Fn;
+  gitGraphState(id: string): { rows: unknown[] }; activePtyIds: Set<string>;
   PICONS: Record<string, Fn>; ICONS: Record<string, Fn>;
 }
 
 describe('the page\'s functions', () => {
   const globals = (opts: Parameters<typeof pageGlobals>[0] = {}) => {
     const log: unknown[] = [];
-    return { log, g: pageGlobals(opts, log) as unknown as Globals };
+    return { log, g: unchecked<Globals>(pageGlobals(opts, log)) /* the stand-ins are a record by name */ };
   };
 
   test('look up the project, basenames and labels', () => {
@@ -197,7 +203,7 @@ describe('the page\'s functions', () => {
 
   test('made without a project, they use the demo one; icons name their set and size', () => {
     const { g } = globals();
-    expect((g.selectedProject() as Project).root).toBe(ROOT);
+    expect(g.selectedProject().root).toBe(ROOT);
     expect(must(g.PICONS.folder)(12)).toBe('<i class="picon-folder-12"></i>');
     expect(must(g.ICONS.folder)()).toBe('<i class="icon-folder-"></i>');
     expect(g.fileIconHtml('a.md', { dir: true, open: true })).toContain('data-dir data-open');
@@ -212,7 +218,7 @@ describe('the page\'s functions', () => {
     expect(g.canManageBrowserEntry(ROOT, 'docs/a.md')).toBe(true);
     expect(g.canManageBrowserEntry(APP, 'docs/busy.md')).toBe(true);
     expect(g.knIsAttached({}, APP)).toBe(true);
-    const handlers = g.filesSearchHeadHandlers({}, ROOT, document.body) as Record<string, Fn>;
+    const handlers = g.filesSearchHeadHandlers({}, ROOT, document.body);
     must(handlers['search-clear'])();
     expect(log.at(-1)).toEqual(['search-clear']);
   });
@@ -223,16 +229,16 @@ describe('the page\'s functions', () => {
     g.renderFilesSearch({}, ROOT, el);
     expect(el.textContent).toBe(`search in ${ROOT}`);
     const host = document.createElement('div');
-    const diff = g.createUnifiedMergeViewer(host, 'a', 'b', '/x.ts', {}) as { destroy(): void };
+    const diff = g.createUnifiedMergeViewer(host, 'a', 'b', '/x.ts', {});
     expect(host.querySelector('[data-kind="diff"]')).not.toBeNull();
     diff.destroy();
-    const file = g.createReadOnlyViewer(host, 'text', '/y.ts') as { destroy(): void };
+    const file = g.createReadOnlyViewer(host, 'text', '/y.ts');
     file.destroy();
     expect(log).toContainEqual(['viewer:destroy', '/x.ts']);
     expect(log).toContainEqual(['viewer:destroy', '/y.ts']);
     expect(await g.resolveDefaultSessionOptions({ k: 1 })).toEqual({ model: 'default' });
     expect(await g.launchNewSession({ k: 1 }, {})).toBe('new-1');
-    expect((g.gitGraphState('p1') as { rows: unknown[] }).rows).toEqual([]);
+    expect(g.gitGraphState('p1').rows).toEqual([]);
   });
 });
 
@@ -250,7 +256,7 @@ describe('the recorder and the driver', () => {
       close: vi.fn(),
       ...over,
     };
-    return view as unknown as View;
+    return partly<View>(view);
   };
 
   test('a snapshot keeps the tab, the new dialogs and only the stored keys the tab owns', () => {
@@ -288,7 +294,7 @@ describe('the recorder and the driver', () => {
   test('draw runs renderFilesTab into #ws-body and lets the page settle', async () => {
     const renderFilesTab = vi.fn();
     const body = document.createElement('div');
-    const view = stub({ run: vi.fn((fn: (win: Record<string, unknown>) => unknown) => Promise.resolve(fn({ document: { getElementById: () => body }, renderFilesTab }))) as unknown as View['run'] });
+    const view = stub({ run: vi.fn((fn: (win: Record<string, unknown>) => unknown) => Promise.resolve(fn({ document: { getElementById: () => body }, renderFilesTab }))) });
     const project = makeProject();
     await makeDriver(view, [], project).draw();
     expect(renderFilesTab).toHaveBeenCalledWith(project, body);

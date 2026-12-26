@@ -8,8 +8,8 @@
 // renderReact's on top of it).
 //
 // The driver reaches the tab only through the globals the rest of the page calls
-// (renderKnowledgeTab, knRenderSideCard, knOpenImpact, knOpenFileSymbols,
-// knOpenSearch, knGitMenuItems, knImpactButtonHtml, knIsAttached, knInstallAgents)
+// (renderKnowledgeTab, knOpenImpact, knOpenFileSymbols, knGitMenuItems,
+// knImpactButtonHtml, knIsAttached, knInstallAgents)
 // and through the DOM, never through the lexical state of the legacy files, so the
 // React side, which installs facades of the same names, can be driven the same way.
 /// <reference types="node" />
@@ -18,6 +18,9 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import * as F from './knowledge.fixtures';
 import type { Driver, ProjectVariant, Rect } from './knowledge.fixtures';
+import type { GoldenPage } from '../../golden-api';
+import { fieldsIn, isObject } from '../../../src/common/unknown-values';
+import { callPage, element, globalsScript, invoke, jsonList, list } from '../read';
 
 const require = createRequire(__filename);
 const golden = require('../index.js') as { normalizeHtml(node: unknown, opts?: object): string };
@@ -31,7 +34,7 @@ const SUPPORT = ['islands-index.js', 'session-config.js', 'utils.js', 'action-ic
 /** The page: the supporting scripts, then `own` (the legacy tab's files, or none for the React side). */
 export function pageHtml(own: string[]): string {
   const scripts = [...SUPPORT, ...own].map(src => `<script src="${src}"></script>`).join('');
-  return `<!doctype html><html><body><div id="project-viewer"></div><div id="ws-kn-card-holder"></div>${scripts}</body></html>`;
+  return `<!doctype html><html><body><div id="project-viewer"></div>${scripts}</body></html>`;
 }
 
 /** The six files of the legacy tab. */
@@ -44,7 +47,7 @@ export const LEGACY_SCRIPTS = [
 export function beforeScripts(env: { dom: { getInternalVMContext(): vm.Context } }): void {
   const context = env.dom.getInternalVMContext();
   // PICONS and pathBasename left projects-view.js with R20a (views/projects, ui/icons.ts): the same globals, from the islands' code.
-  new vm.Script(require('../../r20a-islands-classic.js').r20aGlobalsScript(['PICONS', 'pathBasename']) as string).runInContext(context);
+  new vm.Script(globalsScript(require('../../r20a-islands-classic.js'), ['PICONS', 'pathBasename'])).runInContext(context);
 }
 
 export const TIME = F.NOW;
@@ -55,7 +58,7 @@ type Json = Record<string, unknown>;
 const clone = (value: unknown): unknown => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
 const DEFAULT_TOOLS: Record<string, unknown> = {
-  get_architecture: (args: Json) => ((args.aspects as string[] | undefined)?.[0] === 'cycles' ? F.CYCLES : F.ARCHITECTURE),
+  get_architecture: (args: Json) => (String(args.aspects) === 'cycles' ? F.CYCLES : F.ARCHITECTURE),
   get_graph_schema: F.SCHEMA,
   search_graph: (args: Json) => (args.offset ? F.SEARCH_PAGE_2 : F.SEARCH_PAGE_1),
   search_code: (args: Json) => (args.result_offset ? F.CODE_PAGE_2 : F.CODE_PAGE_1),
@@ -72,7 +75,7 @@ const DEFAULT_TOOLS: Record<string, unknown> = {
 
 /** The IPC methods the Node Knowledge files call. */
 const METHODS = [
-  'getKnowledgeStatus', 'getKnowledgeSettings', 'knowledgeQuery', 'knowledgeIndex', 'knowledgeIndexAll', 'knowledgeDownloadBinary',
+  'getKnowledgeStatus', 'knowledgeQuery', 'knowledgeIndex', 'knowledgeIndexAll', 'knowledgeDownloadBinary',
   'knowledgePickBinary', 'knowledgeRestart', 'knowledgeImportTracesFile', 'knowledgeLens', 'knowledgeLinkCrossRepo', 'knowledgeModules',
   'knowledgeCompare', 'knowledgeAdr', 'knowledgeDeleteIndex', 'knowledgeDeleteInnerGraph', 'knowledgePrompt', 'knowledgeInstallAgents',
   'setKnowledgeSettings', 'setKnowledgeConfig', 'setKnowledgeGlobal', 'openExternal', 'readProjectFile', 'createProjectEntry', 'attachProjectFolder',
@@ -110,34 +113,34 @@ export class Answers {
 
   private value(method: string, args: unknown[]): unknown {
     const custom = this.methods.get(method);
-    if (custom !== undefined) return typeof custom === 'function' ? (custom as (...a: unknown[]) => unknown)(...args) : custom;
+    if (custom !== undefined) return typeof custom === 'function' ? invoke(custom, ...args) : custom;
     switch (method) {
       case 'getKnowledgeStatus': return this.status ?? null;
-      case 'getKnowledgeSettings': return { settings: (this.status as Json | null)?.settings ?? {} };
       case 'knowledgeQuery': {
-        const [, folder, tool, toolArgs] = args as [string, string, string, Json];
-        const answer = this.tools.has(tool) ? this.tools.get(tool) : DEFAULT_TOOLS[tool];
-        if (answer === undefined) return { error: `No fixture answers ${tool}` };
-        return typeof answer === 'function' ? (answer as (a: Json, f: string) => unknown)(toolArgs ?? {}, folder) : answer;
+        const [, folder, tool, toolArgs] = args;
+        const name = String(tool);
+        const answer = this.tools.has(name) ? this.tools.get(name) : DEFAULT_TOOLS[name];
+        if (answer === undefined) return { error: `No fixture answers ${name}` };
+        return typeof answer === 'function' ? invoke(answer, toolArgs ?? {}, folder) : answer;
       }
       case 'setKnowledgeSettings': {
-        const [, patch] = args as [string, Json];
-        const status = this.status as Json | null;
-        const settings = { ...((status?.settings as Json) ?? {}) };
+        const patch = fieldsIn(args[1]);
+        const status = isObject(this.status) ? this.status : null;
+        const settings = { ...fieldsIn(status?.settings) };
         for (const [key, value] of Object.entries(patch)) if (key !== 'share') settings[key] = value;
         if (status) {
           status.settings = settings;
-          for (const [folder, shared] of Object.entries((patch.share as Json) ?? {})) {
-            for (const f of (status.folders as Json[]) ?? []) if (f.path === folder) f.shared = shared;
+          for (const [folder, shared] of Object.entries(fieldsIn(patch.share))) {
+            for (const f of jsonList(status.folders ?? [])) if (f.path === folder) f.shared = shared;
           }
         }
         return { settings };
       }
       case 'knowledgeAdr': {
-        const opts = (args[2] ?? {}) as Json;
+        const opts = fieldsIn(args[2]);
         return opts.mode === 'outline' ? F.ADR_OUTLINE : opts.mode === 'update' ? { ok: true } : { content: F.ADR_TEXT };
       }
-      case 'knowledgeInstallAgents': return (args[0] as Json | undefined)?.dryRun ? { output: 'Would add the server to Claude Code\nWould add its skill' } : { ok: true, output: 'Installed' };
+      case 'knowledgeInstallAgents': return fieldsIn(args[0]).dryRun ? { output: 'Would add the server to Claude Code\nWould add its skill' } : { ok: true, output: 'Installed' };
       case 'knowledgePickBinary': return { canceled: true };
       case 'knowledgeImportTracesFile': return { sent: 3, skipped: 1, label: 'run-1' };
       case 'knowledgeLens': return F.LENS;
@@ -158,28 +161,28 @@ export function results(answers: Answers): Record<string, unknown> {
 
 // --- The driver ---
 
-// The window's own globals, set by name.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Win = Window & typeof globalThis & Record<string, any>;
+/** What the driver uses of a golden env (loadLegacy's, or renderReact's on top of it). */
+export type GoldenEnv = Pick<GoldenPage, 'window' | 'document' | 'dialogs' | 'fake' | 'html' | 'click' | 'input' | 'change' | 'keydown' | 'dispatch' | 'tick' | 'emit' | 'run' | 'settle'>;
 
-export interface GoldenEnv {
-  window: Win;
-  document: Document;
-  dialogs: { type: string; message: string }[];
-  fake: { take(): unknown[] };
-  html(selector: string): string;
-  click(selector: string): Promise<unknown>;
-  input(selector: string, value: string): Promise<unknown>;
-  change(selector: string, value: string): Promise<unknown>;
-  keydown(selector: string, key: string, init?: object): Promise<unknown>;
-  dispatch(selector: string, type: string, init?: object, ctor?: string): Promise<unknown>;
-  tick(ms: number): Promise<void>;
-  emit(method: string, ...args: unknown[]): Promise<number>;
-  run<T>(fn: (win: Win) => T): Promise<T>;
-  settle(): Promise<void>;
+/** The options the tab opens a dialog with, as far as the scaffold reads them. */
+interface DialogOpts {
+  title?: unknown;
+  bodyHtml?: unknown;
+  primaryLabel?: unknown;
+  primaryDanger?: unknown;
+  focusSelector?: unknown;
+  onSubmit?: () => unknown;
+  onCancel?: () => void;
 }
 
 interface MenuItem { id?: string; label?: string; onClick?: () => unknown }
+
+const isMenuItems = (value: unknown[]): value is MenuItem[] => value.every(isObject);
+function menuItems(value: unknown): MenuItem[] {
+  const rows = list(value);
+  if (!isMenuItems(rows)) throw new TypeError('not the items of a menu');
+  return rows;
+}
 
 const plain = (value: unknown): unknown => (value === undefined ? '(undefined)' : JSON.parse(JSON.stringify(value)));
 const normalize = (node: Node | null | undefined, opts: object = {}): string => (node ? golden.normalizeHtml(node, opts) : '');
@@ -205,62 +208,66 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
   const effects: unknown[] = [];
   const steps: unknown[] = [];
   const menus = new Map<string, MenuItem>();
-  const dialogs: { opts: Json; overlay: HTMLElement; closed: boolean }[] = [];
+  const dialogs: { opts: DialogOpts; overlay: HTMLElement; closed: boolean }[] = [];
   const theme = { accent: '#8088ff', name: null as string | null };
   let editorMode: 'now' | 'late' | 'never' = 'now';
   let slotRect: Rect | null = { left: 40, top: 96, width: 900, height: 560 };
 
-  const viewer = doc.getElementById('project-viewer') as HTMLElement;
+  const viewer = element(doc.getElementById('project-viewer'));
   const rebuild = (): HTMLElement => {
     viewer.innerHTML = '<div class="ws-header"></div><div class="ws-body" id="ws-body"></div>';
-    return viewer.querySelector('#ws-body') as HTMLElement;
+    return element(viewer.querySelector('#ws-body'));
   };
 
   // What the project page gives the tab.
-  win.selectedProject = () => project;
-  win.projectTab = () => screen.tab;
-  win.projectViewer = viewer;
-  win.findTreeProject = (id: string) => (id === project.id ? project : null);
-  win.launchTargetFor = (p: { id: string }) => ({ projectId: p.id, projectPath: F.ROOT, trackId: null });
-  win.resolveDefaultSessionOptions = (target: unknown) => Promise.resolve({ target: plain(target), permissionMode: 'default' });
-  win.launchNewSession = (target: unknown, options: unknown) => { effects.push({ launchNewSession: { target: plain(target), options: plain(options) } }); };
-  win.attachFolderAsk = (p: { id: string }) => { effects.push({ attachFolderAsk: p.id }); return Promise.resolve(null); };
-  win.flashSaved = (el: HTMLElement | null) => {
-    if (!el) return;
-    effects.push({ flashSaved: el.id });
-    el.classList.add('on');
-    setTimeout(() => el.classList.remove('on'), 1600);
-  };
+  Object.assign(win, {
+    selectedProject: () => project,
+    projectTab: () => screen.tab,
+    projectViewer: viewer,
+    findTreeProject: (id: string) => (id === project.id ? project : null),
+    launchTargetFor: (p: { id: string }) => ({ projectId: p.id, projectPath: F.ROOT, trackId: null }),
+    resolveDefaultSessionOptions: (target: unknown) => Promise.resolve({ target: plain(target), permissionMode: 'default' }),
+    launchNewSession: (target: unknown, options: unknown) => { effects.push({ launchNewSession: { target: plain(target), options: plain(options) } }); },
+    attachFolderAsk: (p: { id: string }) => { effects.push({ attachFolderAsk: p.id }); return Promise.resolve(null); },
+    flashSaved: (el: HTMLElement | null) => {
+      if (!el) return;
+      effects.push({ flashSaved: el.id });
+      el.classList.add('on');
+      setTimeout(() => el.classList.remove('on'), 1600);
+    },
+  });
 
   // The Files tab.
-  const filesUiState = { root: project.root as string | undefined, roots: new Map<string | undefined, { root?: string; selected: string | null }>() };
+  const filesUiState: { root: string | undefined; roots: Map<string | undefined, { root?: string; selected: string | null }> } = { root: typeof project.root === 'string' ? project.root : undefined, roots: new Map() };
   const filesState = (_p: unknown, root: string | undefined = filesUiState.root) => {
     let s = filesUiState.roots.get(root);
     if (!s) { s = { root, selected: null }; filesUiState.roots.set(root, s); }
     return s;
   };
   const editors = new Map<string, unknown>();
-  win.projectEditors = editors;
+  Object.assign(win, { projectEditors: editors });
   const registerEditor = (root: string | undefined, rel: string) => {
     editors.set(String(project.id), { root, rel, panel: { editorView: {}, selectRange: (...range: number[]) => effects.push({ selectRange: range }) } });
   };
-  win.filesUi = () => filesUiState;
-  win.filesState = filesState;
-  win.openFileInProjectEditor = (_p: unknown, rel: string, opts: { root?: string }) => {
-    effects.push({ openFileInProjectEditor: [rel, opts] });
-    if (editorMode === 'late') registerEditor(opts?.root, rel);
-  };
-  win.showProjectTab = (p: unknown, tab: string) => {
-    const state = tab === 'files' ? filesState(p) : null;
-    effects.push({ showProjectTab: tab, ...(state ? { filesRoot: filesUiState.root, selected: state.selected } : {}) });
-    screen.tab = tab;
-    const body = rebuild();
-    if (tab === 'knowledge') win.renderKnowledgeTab(p, body);
-    else if (tab === 'files' && editorMode === 'now' && state?.selected) registerEditor(filesUiState.root, state.selected);
-  };
+  Object.assign(win, {
+    filesUi: () => filesUiState,
+    filesState,
+    openFileInProjectEditor: (_p: unknown, rel: string, opts: { root?: string }) => {
+      effects.push({ openFileInProjectEditor: [rel, opts] });
+      if (editorMode === 'late') registerEditor(opts?.root, rel);
+    },
+    showProjectTab: (p: unknown, tab: string) => {
+      const state = tab === 'files' ? filesState(p) : null;
+      effects.push({ showProjectTab: tab, ...(state ? { filesRoot: filesUiState.root, selected: state.selected } : {}) });
+      screen.tab = tab;
+      const body = rebuild();
+      if (tab === 'knowledge') callPage(win, 'renderKnowledgeTab', p, body);
+      else if (tab === 'files' && editorMode === 'now' && state?.selected) registerEditor(filesUiState.root, state.selected);
+    },
+  });
 
   // The dialog scaffold (git-graph-dialogs.js): recorded, its handle gives the tab the dialog's element.
-  win.gitGraphOpenDialog = (opts: Json) => {
+  const openDialog = (opts: DialogOpts) => {
     const overlay = doc.createElement('div');
     overlay.className = 'gg-dialog-overlay';
     const dialog = doc.createElement('div');
@@ -278,12 +285,14 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     });
     return { dialog, close() { entry.closed = true; overlay.remove(); } };
   };
+  Object.assign(win, { gitGraphOpenDialog: openDialog });
 
   // CodeMirror stand-ins: a host with a plain element, an editor with the few members the tab uses.
   type FakeEditor = { text: string; onChange?: () => void; el: HTMLElement; [key: string]: unknown };
+  const editorsByHost = new WeakMap<Element, FakeEditor>();
   const makeEditor = (host: HTMLElement, text: string, onChange?: () => void): FakeEditor => {
     host.innerHTML = '<div class="fake-editor"></div>';
-    const el = host.querySelector('.fake-editor') as HTMLElement;
+    const el = element(host.querySelector('.fake-editor'));
     el.textContent = text;
     const editor: FakeEditor = {
       text, onChange, el,
@@ -296,53 +305,60 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
       },
       focus() { effects.push('editor.focus'); },
       // The page destroys the editor with the view; the stand-in's element goes with the view's own markup.
-      destroy() { delete (host as unknown as { fakeEditor?: FakeEditor }).fakeEditor; },
+      destroy() { editorsByHost.delete(host); },
     };
-    (host as unknown as { fakeEditor: FakeEditor }).fakeEditor = editor;
+    editorsByHost.set(host, editor);
     return editor;
   };
-  // The page's globals the app's own types describe more closely than these stand-ins do.
-  const loose = win as unknown as Record<string, unknown>;
-  const installEditors = (on: boolean): void => {
-    if (!on) { delete win.createEditableViewer; delete win.createCodeEditor; delete win.cmGetText; return; }
-    loose.createEditableViewer = (host: HTMLElement, text: string, name: string, opts: { wrap?: boolean; statusBar?: boolean; onChange?: () => void } = {}) => {
+  const stubs = {
+    createEditableViewer: (host: HTMLElement, text: string, name: string, opts: { wrap?: boolean; statusBar?: boolean; onChange?: () => void } = {}) => {
       effects.push({ createEditableViewer: { text, name, wrap: opts.wrap, statusBar: opts.statusBar } });
       return makeEditor(host, text, opts.onChange);
-    };
-    loose.createCodeEditor = (host: HTMLElement, opts: { doc: string; language: string; wrap: boolean; onChange?: () => void }) => {
+    },
+    createCodeEditor: (host: HTMLElement, opts: { doc: string; language: string; wrap: boolean; onChange?: () => void }) => {
       effects.push({ createCodeEditor: { doc: opts.doc, language: opts.language, wrap: opts.wrap } });
       return makeEditor(host, opts.doc, opts.onChange);
-    };
-    loose.cmGetText = (editor: FakeEditor) => editor.text;
+    },
+    cmGetText: (editor: FakeEditor) => editor.text,
+  };
+  const installEditors = (on: boolean): void => {
+    if (!on) {
+      for (const name of Object.keys(stubs)) Reflect.deleteProperty(win, name);
+      return;
+    }
+    Object.assign(win, stubs);
   };
 
   // The app's colours, as the Lens takes them.
-  loose.AccentColor = { current: () => theme.accent };
-  loose.AppTheme = { current: () => theme.name };
-  loose.AppThemes = { isLight: (t: string) => t === 'light', regionColors: () => ({ background: '#101820', foreground: '#d0d8e0' }) };
+  Object.assign(win, {
+    AccentColor: { current: () => theme.accent },
+    AppTheme: { current: () => theme.name },
+    AppThemes: { isLight: (t: string) => t === 'light', regionColors: () => ({ background: '#101820', foreground: '#d0d8e0' }) },
+  });
 
   // The Lens webview: Electron's element is an unknown element here; what the tab calls on it is recorded.
-  const unknownProto = (win as unknown as { HTMLUnknownElement: { prototype: Record<string, unknown> } }).HTMLUnknownElement.prototype;
-  unknownProto.insertCSS = function insertCSS(css: string) { effects.push({ webview: { insertCSS: String(css).trim() } }); return Promise.resolve('key'); };
-  unknownProto.executeJavaScript = function executeJavaScript(code: string) {
-    const call = /window\.__axLensRecolor\(([^;]*)\);\s*$/.exec(code);
-    effects.push({ webview: { executeJavaScript: call ? call[1] : String(code).slice(0, 80), installsRecolor: /window\.__axLensRecolor = /.test(code) } });
-    return Promise.resolve(0);
-  };
-  unknownProto.reload = function reload() { effects.push({ webview: { reload: true } }); };
+  Object.assign(win.HTMLUnknownElement.prototype, {
+    insertCSS(css: string) { effects.push({ webview: { insertCSS: String(css).trim() } }); return Promise.resolve('key'); },
+    executeJavaScript(code: string) {
+      const call = /window\.__axLensRecolor\(([^;]*)\);\s*$/.exec(code);
+      effects.push({ webview: { executeJavaScript: call ? call[1] : String(code).slice(0, 80), installsRecolor: /window\.__axLensRecolor = /.test(code) } });
+      return Promise.resolve(0);
+    },
+    reload() { effects.push({ webview: { reload: true } }); },
+  });
   // The Lens slot has a size (jsdom lays nothing out) unless the scenario takes it away.
-  const elementProto = win.Element.prototype as unknown as { getBoundingClientRect(this: Element): DOMRect };
+  const elementProto = win.Element.prototype;
   const realRect = elementProto.getBoundingClientRect;
   elementProto.getBoundingClientRect = function getBoundingClientRect(this: Element): DOMRect {
     if (this.hasAttribute('data-kn-lens-slot')) {
       const r = slotRect ?? { left: 0, top: 0, width: 0, height: 0 };
-      return { ...r, x: r.left, y: r.top, right: r.left + r.width, bottom: r.top + r.height, toJSON() { return r; } } as DOMRect;
+      return { ...r, x: r.left, y: r.top, right: r.left + r.width, bottom: r.top + r.height, toJSON() { return r; } };
     }
     return realRect.call(this);
   };
 
   const describe = (items: MenuItem[]): unknown[] => items.map(item => ({ id: item.id, label: item.label }));
-  const clickOn = (label: string) => async () => { const item = menus.get(label); if (!item?.onClick) throw new Error(`no menu item ${label}`); await env.run(() => { item.onClick!(); }); };
+  const clickOn = (label: string) => async () => { const item = menus.get(label); if (!item?.onClick) throw new Error(`no menu item ${label}`); await env.run(() => { item.onClick?.(); }); };
   const lastDialog = () => {
     const open = dialogs.filter(d => !d.closed);
     const dialog = open[open.length - 1];
@@ -370,30 +386,17 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     async open(view) {
       screen.tab = 'knowledge';
       const body = rebuild();
-      await env.run(w => { w.renderKnowledgeTab(project, body); });
+      await env.run(w => { callPage(w, 'renderKnowledgeTab', project, body); });
       if (view) await env.click(`[data-kn-view="${view}"]`);
     },
     async redraw() {
       const body = rebuild();
-      await env.run(w => { w.renderKnowledgeTab(project, body); });
+      await env.run(w => { callPage(w, 'renderKnowledgeTab', project, body); });
     },
     async showTab(tab) {
       screen.tab = tab;
       rebuild();
       await env.settle();
-    },
-    async sideCard() {
-      const holder = doc.getElementById('ws-kn-card-holder') as HTMLElement;
-      let el = doc.getElementById('ws-kn-card');
-      if (!el) {
-        el = doc.createElement('div');
-        el.className = 'ws-card';
-        el.id = 'ws-kn-card';
-        el.hidden = true;
-        holder.appendChild(el);
-      }
-      const card = el;
-      await env.run(w => w.knRenderSideCard(project, card));
     },
     async click(selector) { await env.click(selector); },
     async input(selector, value) { await env.input(selector, value); },
@@ -403,19 +406,19 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     async keydown(selector, key, init) { await env.keydown(selector, key, init); },
     async event(selector, type) { await env.dispatch(selector, type); },
     async tolerate(selector) {
-      const el = doc.querySelector(selector) as (HTMLElement & { onclick: ((e: Event) => unknown) | null }) | null;
+      const el = doc.querySelector<HTMLElement>(selector);
       const handler = el?.onclick;
       if (!el || typeof handler !== 'function') return;
-      el.onclick = (e: Event) => {
-        const result = handler.call(el, e);
-        if (result && typeof (result as Promise<unknown>).catch === 'function') (result as Promise<unknown>).catch(() => undefined);
+      el.onclick = (e) => {
+        const result: unknown = handler.call(el, e);
+        if (isObject(result) && typeof result.catch === 'function') callPage(result, 'catch', () => undefined);
         return result;
       };
     },
     async editorType(hostSelector, text) {
-      const host = doc.querySelector(hostSelector) as (HTMLElement & { fakeEditor?: FakeEditor }) | null;
-      if (!host?.fakeEditor) throw new Error(`no fake editor in ${hostSelector}`);
-      const editor = host.fakeEditor;
+      const host = doc.querySelector(hostSelector);
+      const editor = host ? editorsByHost.get(host) : undefined;
+      if (!editor) throw new Error(`no fake editor in ${hostSelector}`);
       await env.run(() => { editor.text = text; editor.el.textContent = text; editor.onChange?.(); });
     },
     // In steps of 50 ms, so what waits on a timer (the Files tab's editor, the Lens) lets Promises run between timers.
@@ -431,44 +434,41 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     },
     async dialogSubmit() {
       const dialog = lastDialog();
-      const onSubmit = dialog.opts.onSubmit as (() => Promise<void>) | undefined;
+      const { onSubmit } = dialog.opts;
       // The scaffold shows what onSubmit throws in the dialog, which stays open.
       await env.run(() => Promise.resolve(onSubmit?.()).catch((error: Error) => { effects.push({ dialogError: error.message }); }));
     },
     async dialogCancel() {
       const dialog = lastDialog();
-      await env.run(() => { (dialog.opts.onCancel as (() => void) | undefined)?.(); dialog.closed = true; dialog.overlay.remove(); });
+      await env.run(() => { const { onCancel } = dialog.opts; onCancel?.(); dialog.closed = true; dialog.overlay.remove(); });
     },
-    async knOpenImpact(folder, against, ref) { await env.run(w => { w.knOpenImpact(project, folder, against, ref); }); },
-    async knOpenFileSymbols(folder, rel) { await env.run(w => { w.knOpenFileSymbols(project, folder, rel); }); },
-    async knOpenSearch(folder, query) { await env.run(w => { w.knOpenSearch(project, folder, query); }); },
+    async knOpenImpact(folder, against, ref) { await env.run(w => { callPage(w, 'knOpenImpact', project, folder, against, ref); }); },
+    async knOpenFileSymbols(folder, rel) { await env.run(w => { callPage(w, 'knOpenFileSymbols', project, folder, rel); }); },
     async knIsAttached(folder) {
-      const result = await env.run(w => w.knIsAttached(project, folder));
+      const result = await env.run(w => callPage(w, 'knIsAttached', project, folder));
       effects.push({ knIsAttached: [folder, result] });
     },
     async knImpactButtonHtml() {
-      const html = await env.run(w => w.knImpactButtonHtml() as string);
+      const html = await env.run(w => String(callPage(w, 'knImpactButtonHtml')));
       effects.push({ knImpactButtonHtml: normalize(doc.createRange().createContextualFragment(html)) });
     },
     async knGitMenuItems(kind, commitHash, folder) {
-      const items = await env.run(w => w.knGitMenuItems({ projectId: project.id, folderPath: folder ?? F.APP }, kind, commitHash ? { hash: commitHash } : undefined) as MenuItem[]);
+      const items = await env.run(w => menuItems(callPage(w, 'knGitMenuItems', { projectId: project.id, folderPath: folder ?? F.APP }, kind, commitHash ? { hash: commitHash } : undefined)));
       for (const item of items) if (item.label) menus.set(item.label, item);
       effects.push({ knGitMenuItems: { kind, commit: commitHash ?? null, folder: folder ?? F.APP, items: describe(items) } });
     },
     async menuClick(label) { await clickOn(label)(); },
     async knInstallAgents() {
-      await env.run(w => w.knInstallAgents((r: unknown) => { effects.push({ installDone: plain(r) }); }));
+      await env.run(w => callPage(w, 'knInstallAgents', (r: unknown) => { effects.push({ installDone: plain(r) }); }));
     },
     async settle() { await env.settle(); },
     snap(label) {
       const body = doc.querySelector('#ws-body');
-      const card = doc.getElementById('ws-kn-card');
       steps.push({
         label,
         tab: screen.tab,
         bodyClass: body ? body.className : null,
         html: body ? env.html('#ws-body') : '',
-        ...(card ? { cardHtml: normalize(card), cardHidden: card.hidden } : {}),
         lensHtml: [...doc.querySelectorAll('.kn-lens-host')].map(host => normalize(host)).join('\n'),
         dialogsHtml: [...doc.querySelectorAll('.gg-dialog-overlay')].map(o => normalize(o, { inner: true })).join('\n'),
         calls: env.fake.take(),

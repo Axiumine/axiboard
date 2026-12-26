@@ -19,7 +19,7 @@ export function FactoryReport({ groups, buttons, busy, onSend }: { groups: Repor
     <Section title={REPORT_TITLE}>
       {groups.map((group) => (
         <View key={group.label} style={styles.group}>
-          <Text style={styles.head}>{group.label} · {group.rows.length}</Text>
+          <Text style={styles.head}>{group.uncounted ? group.label : `${group.label} · ${group.rows.length}`}</Text>
           {group.rows.map((row) => (
             <View key={`${group.label}:${row.jobId}`} style={styles.row}>
               <Text style={styles.title}>{row.title}</Text>

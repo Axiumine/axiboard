@@ -16,29 +16,29 @@
 // them is an internal object of the file under test: the DOM, the calls and the log only.
 const { loadSessionsPage, legacyMode, makeSession, makeFolder, iso, DAY, GOLDENS } = require('./sessions-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
 /**
  * Loads the page, runs `body(page, add)` (add(label, more) takes a step) and closes it.
- * @param {any} golden
+ * @param {typeof import('../index')} golden
  * @param {import('./sessions-page').SessionsPageOptions} opts
- * @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} body
+ * @param {(page: import('./types').SessionsPage, add: (label: string, more?: { extra?: Record<string, unknown> }) => void) => Promise<void>} body
  */
 async function run(golden, opts, body) {
   const page = await loadSessionsPage(golden, opts);
   /** @type {object[]} */
   const steps = [];
-  const add = (/** @type {string} */ label, /** @type {object} */ more = {}) => { steps.push(page.snap(label, more)); };
+  const add = (/** @type {string} */ label, /** @type {{ extra?: Record<string, unknown> }} */ more = {}) => { steps.push(page.snap(label, more)); };
   try {
     await body(page, add);
-    return { steps, errors: page.env.errors.map((/** @type {any} */ e) => String(e && e.message || e)) };
+    return { steps, errors: page.env.errors.map(e => String(e && e.message || e)) };
   } finally {
     page.env.close();
   }
 }
 
-/** Runs a page function by its bare name. @param {any} page @param {string} code */
+/** Runs a page function by its bare name. @param {import('./types').SessionsPage} page @param {string} code */
 const call = (page, code) => page.run(code);
 
 // ---- the world ----
@@ -47,7 +47,7 @@ const ALPHA = '/Users/demo/code/alpha';
 const BETA = '/Users/demo/code/beta';
 const GAMMA = '/Users/demo/work/gamma';
 
-/** A session of a folder. @param {string} folder @param {string} id @param {Record<string, unknown>} [more] */
+/** A session of a folder. @param {string} folder @param {string} id @param {Partial<import('./types').SidebarSession>} [more] */
 const sess = (folder, id, more = {}) => makeSession(id, { projectPath: folder, ...more });
 
 /** Two folders with a few sessions each. */
@@ -190,7 +190,7 @@ SCENARIOS['slug-group-archive'] = golden => run(golden, {
 
 /** Six sessions, the oldest ones past the limit. */
 function manySessions(count = 6) {
-  return makeFolder(ALPHA, Array.from({ length: count }, (_, i) => sess(ALPHA, `m${i + 1}`, { modified: iso(10 + i * 60), name: `Session m${i + 1}` })));
+  return makeFolder(ALPHA, Array.from({ length: count }, (/** @type {unknown} */ _, i) => sess(ALPHA, `m${i + 1}`, { modified: iso(10 + i * 60), name: `Session m${i + 1}` })));
 }
 
 SCENARIOS['older-toggle'] = golden => run(golden, { folders: [manySessions()], visibleCount: 2 }, async (page, add) => {
@@ -402,11 +402,11 @@ SCENARIOS['order-priority'] = golden => run(golden, {
 SCENARIOS['order-kept-new-row'] = golden => run(golden, { folders: twoFolders() }, async (page, add) => {
   await call(page, 'renderProjects(cachedProjects, true)');
   add('first render');
-  const alpha = page.w.cachedProjects[0];
+  const alpha = page.w.cachedProjects[0]; if (!alpha) throw new Error('no project');
   // a3 gets newer: a resort would move it to the top; a new session arrives (older).
-  alpha.sessions.find((/** @type {any} */ s) => s.sessionId === 'a3').modified = iso(1);
-  alpha.sessions.push({ sessionId: 'a4', name: 'Brand new', modified: iso(2 * DAY), runtime: 'claude', projectPath: ALPHA, messageCount: 1 });
-  page.w.sessionMap.set('a4', alpha.sessions[alpha.sessions.length - 1]);
+  for (const a3 of alpha.sessions.filter(s => s.sessionId === 'a3')) a3.modified = iso(1);
+  const a4 = { sessionId: 'a4', name: 'Brand new', modified: iso(2 * DAY), runtime: 'claude', projectPath: ALPHA, messageCount: 1 };
+  alpha.sessions.push(a4); page.w.sessionMap.set('a4', a4);
   await page.refresh();
   add('kept: rows stay where they were, the new one goes on top');
   await page.refresh({ resort: true });
@@ -429,7 +429,7 @@ SCENARIOS['order-folders-kept'] = golden => run(golden, { folders: twoFolders() 
 SCENARIOS['order-flat-kept'] = golden => run(golden, { folders: twoFolders(), prefs: { groupByFolders: false } }, async (page, add) => {
   await call(page, 'renderProjects(cachedProjects, true)');
   add('flat, resorted');
-  page.w.cachedProjects[1].sessions.find((/** @type {any} */ s) => s.sessionId === 'b2').modified = iso(1);
+  for (const b2 of page.w.cachedProjects[1]?.sessions.filter(s => s.sessionId === 'b2') ?? []) b2.modified = iso(1);
   await page.refresh();
   add('flat, kept');
   await page.refresh({ resort: true });
@@ -458,14 +458,14 @@ SCENARIOS['star-legacy-answer'] = golden => run(golden, {
 });
 
 SCENARIOS['star-helpers'] = golden => run(golden, { folders: twoFolders() }, async (page, add) => {
-  const out = await page.env.run((/** @type {any} */ win) => ({
+  const out = await page.env.run(win => ({
     outline: win.starIconSvg(false), filled: win.starIconSvg(true, 20),
     none: win.sessionStarColor({ starred: 0, sessionId: 'a1' }),
     tinted: win.sessionStarColor({ starred: 1, starTint: 2, sessionId: 'a1' }),
     hashed: win.sessionStarColor({ starred: 1, starTint: null, sessionId: 'a1' }),
     missing: win.sessionStarColor(null),
   }));
-  add('starIconSvg and sessionStarColor', { extra: { helpers: JSON.parse(JSON.stringify(out)) } });
+  /** @type {unknown} */ const helpers = JSON.parse(JSON.stringify(out)); add('starIconSvg and sessionStarColor', { extra: { helpers } });
 });
 
 // ---- the handlers of a row ----
@@ -653,16 +653,16 @@ SCENARIOS['folder-archive-function'] = golden => run(golden, {
   folders: [makeFolder(ALPHA, [sess(ALPHA, 'a1'), sess(ALPHA, 'a2', { archived: 1 }), sess(ALPHA, 'a3')]), makeFolder(BETA, [sess(BETA, 'b1', { archived: 1 })])],
   states: { a3: 'running' },
 }, async (page, add) => {
-  const out = [];
-  out.push(await page.env.run((/** @type {any} */ win) => win.archiveFolderSessions(ALPHA_PATH)));
+  /** @type {unknown[]} */ const out = [];
+  out.push(await page.env.run(win => win.archiveFolderSessions(ALPHA_PATH)));
   add('every session of the folder from the caches', { extra: { result: out[0] } });
-  out.push(await page.env.run((/** @type {any} */ win) => win.archiveFolderSessions(ALPHA_PATH)));
+  out.push(await page.env.run(win => win.archiveFolderSessions(ALPHA_PATH)));
   add('nothing left', { extra: { result: out[1] } });
-  out.push(await page.env.run((/** @type {any} */ win) => win.archiveFolderSessions(BETA_PATH)));
+  out.push(await page.env.run(win => win.archiveFolderSessions(BETA_PATH)));
   add('only archived ones', { extra: { result: out[2] } });
-  out.push(await page.env.run((/** @type {any} */ win) => win.archiveFolderSessions('/nowhere')));
+  out.push(await page.env.run(win => win.archiveFolderSessions('/nowhere')));
   add('an unknown folder', { extra: { result: out[3] } });
-  out.push(await page.env.run((/** @type {any} */ win) => win.archiveFolderSessions(BETA_PATH, [{ sessionId: 'z1', archived: 0 }, { sessionId: 'z2', archived: 0 }])));
+  out.push(await page.env.run(win => win.archiveFolderSessions(BETA_PATH, [{ sessionId: 'z1', archived: 0 }, { sessionId: 'z2', archived: 0 }])));
   add('the sessions given: plural in the question', { extra: { result: out[4] } });
 });
 const ALPHA_PATH = ALPHA;
@@ -697,7 +697,7 @@ SCENARIOS['worktree-hide-refused'] = golden => {
     await call(page, 'renderProjects(cachedProjects, true)');
     await page.env.click('.worktree-hide-btn');
     add('the answer is no');
-    const out = await page.env.run((/** @type {any} */ win) => win.hideWorktree('/x/y/.claude/worktrees/direct'));
+    const out = await page.env.run(win => win.hideWorktree('/x/y/.claude/worktrees/direct'));
     add('hideWorktree called directly', { extra: { result: out } });
   });
 };
@@ -759,15 +759,15 @@ SCENARIOS['pending-session'] = golden => run(golden, {
   page.w.pendingSessions.get('new1').exited = true;
   await page.refresh();
   add('its process died: no longer running');
-  const running = await page.env.run((/** @type {any} */ win) => [win.isSessionRunning('new1'), win.isSessionRunning('nothing')]);
+  const running = await page.env.run(win => [win.isSessionRunning('new1'), win.isSessionRunning('nothing')]);
   add('isSessionRunning', { extra: { running } });
 });
 
 SCENARIOS['ids-helpers'] = golden => run(golden, { folders: [] }, async (page, add) => {
-  const out = await page.env.run((/** @type {any} */ win) => ({
+  const out = await page.env.run(win => ({
     slug: win.slugId('plan x/1.2'), folder: win.folderId('/Users/me/my project/a.b'),
   }));
-  add('slugId and folderId', { extra: { out: JSON.parse(JSON.stringify(out)) } });
+  /** @type {unknown} */ const copy = JSON.parse(JSON.stringify(out)); add('slugId and folderId', { extra: { out: copy } });
 });
 
 module.exports = { SCENARIOS, GOLDENS, legacyMode, legacyProjectPage: legacyMode };

@@ -129,11 +129,15 @@ export function scheduleSummary(schedule: Schedule): string {
     cron: `Cron ${schedule.cron || ''}`.trim(),
     once: schedule.runAt ? `Once on ${localMinute(schedule.runAt)}` : 'Once',
   }[schedule.every] || schedule.every;
-  return schedule.enabled ? when : `${when} (paused)`;
+  const waits = schedule.condition ? `${when}, only when something changed` : when;
+  return schedule.enabled ? waits : `${waits} (paused)`;
 }
 
 export type ScheduleForm = {
-  name: string; prompt: string; every: Exclude<Schedule['every'], 'cron' | 'once'>;
+  name: string; prompt: string; every: Exclude<Schedule['every'], 'cron'>;
+  /** A one-time task's date and time, in the phone's time ("2026-12-24 09:30"). */
+  date?: string;
+  catchUp?: boolean;
   time: string; minute: string; weekday: number; trackId: string | null; cli: string | null; enabled: boolean;
   /** Whether the timing was touched: a schedule's own timing (a cron or a date, say) is kept otherwise. */
   timingChanged: boolean;
@@ -148,13 +152,38 @@ function parseTime(text: string): [number, number] | null {
   return hour <= 23 && minute <= 59 ? [hour, minute] : null;
 }
 
+/** "2026-12-24 9:30", in the phone's time → the instant as ISO text; null when it is not a date. */
+function parseDate(text: string): string | null {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}:\d{2})$/.exec(text.trim());
+  const time = match ? parseTime(match[4]) : null;
+  if (!match || !time) return null;
+  const at = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), time[0], time[1]);
+  return at.getMonth() === Number(match[2]) - 1 ? at.toISOString() : null;
+}
+
+/** What a new one-time task starts on: the next whole hour at least half an hour away. */
+export function defaultDate(now = Date.now()): string {
+  const hour = 3_600_000;
+  return localMinute(new Date(Math.ceil((now + hour / 2) / hour) * hour).toISOString());
+}
+
+/** A schedule's date as the field shows it. */
+export function dateText(iso: string | null | undefined): string {
+  return iso ? localMinute(iso) : defaultDate();
+}
+
 /** What create-schedule or update-schedule gets from the form, or what is wrong with it. */
 export function scheduleFields(existing: Schedule | undefined, form: ScheduleForm): { fields: Record<string, unknown>; error?: undefined } | { error: string; fields?: undefined } {
   if (!form.name.trim() || !form.prompt.trim()) return { error: 'A schedule needs a name and a prompt' };
   const fields: Record<string, unknown> = { name: form.name.trim(), prompt: form.prompt.trim(), trackId: form.trackId, cli: form.cli, enabled: form.enabled };
+  if (form.catchUp !== undefined) fields.catchUp = form.catchUp;
   if (existing && !form.timingChanged) return { fields };
   fields.every = form.every;
-  if (form.every === 'hour') {
+  if (form.every === 'once') {
+    const at = parseDate(form.date || '');
+    if (!at) return { error: 'Write the date as 2026-12-24 09:30' };
+    fields.runAt = at;
+  } else if (form.every === 'hour') {
     const minute = Number(form.minute);
     if (!/^\d{1,2}$/.test(form.minute.trim()) || minute > 59) return { error: 'The minute goes from 0 to 59' };
     fields.atMinute = minute;

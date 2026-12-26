@@ -57,7 +57,7 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
     setSaving(true);
     const error = item.id
       ? await changePlan(project, [{ op: 'set_text', id: item.id, text }])
-      : (await window.api.editPlanItem(project.id, kind, item.line, text) as { error?: string } | undefined)?.error;
+      : (await window.api.editPlanItem(project.id, kind, item.line, text))?.error;
     if (error) {
       alertOnTarget(error);
       flushSync(() => setSaving(false));
@@ -79,7 +79,7 @@ function EditField({ project, kind, item, onClose, afterSave }: EditFieldProps):
       disabled={saving}
       onKeyDown={onKeyDown}
       onClick={e => e.stopPropagation()}
-      onBlurNative={e => { if (!(e.currentTarget as HTMLInputElement).disabled) restore(); }}
+      onBlurNative={e => { if (!(e.currentTarget instanceof HTMLInputElement && e.currentTarget.disabled)) restore(); }}
     />
   );
 }

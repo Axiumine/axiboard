@@ -4,10 +4,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { memoryFigure } from '@/processes/session-memory';
 import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { stopsFromRow } from '@/sessions/stop';
+import { contextText } from '@axiboard/shared/context-usage-text';
 import { formatBytes } from '@axiboard/shared/usage-chart';
 import { starTintColor } from '@axiboard/shared/star-tints';
 import { paint } from '@/app-theme/active';
@@ -151,6 +154,7 @@ export const SessionRow = memo(function SessionRow({
   closed, preview, earlier, earlierOpen, onToggleEarlier, onResume,
 }: Props) {
   const lit = state !== 'idle';
+  const context = useContextUsage(session.sessionId);
   const extra = !!preview || !!earlier || !!onResume;
   const meta = [cliLabel(session), relativeTime(session.modified || session.created)];
   if (session.messageCount) meta.push(`${session.messageCount} msgs`);
@@ -163,7 +167,7 @@ export const SessionRow = memo(function SessionRow({
       onLongPress={() => onLongPress(session)}
       style={({ pressed }) => [styles.row, inset && styles.inset, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta].join(', ')}${session.starred ? ', pinned' : ''}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta, ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
     >
       <View style={styles.text}>
         <View style={styles.line}>
@@ -186,6 +190,8 @@ export const SessionRow = memo(function SessionRow({
           <Text style={[styles.meta, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
             {meta.join(' · ')}
           </Text>
+          <ContextMeter usage={context} />
+          <SessionMarks sessionId={session.sessionId} />
           <LaunchChip label={launch} />
         </View>
         {extra ? (

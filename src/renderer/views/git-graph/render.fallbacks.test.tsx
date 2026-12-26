@@ -14,7 +14,9 @@ const entry = (over: Record<string, unknown>): GgLayoutEntry => ({ lane: 0, colo
 
 test('a stash with no hash, message or date goes just above the commit it was taken from, which has only an author date', () => {
   const base = row('base', { authorDate: '2025-01-01T00:00:00Z' });
-  const rows = gitGraphBuildLayoutInput([base], [{ baseCommitHash: 'base', index: 0 }], null, null);
+  const stash = { hash: '', baseCommitHash: 'base', index: 0 };
+  Reflect.deleteProperty(stash, 'hash');
+  const rows = gitGraphBuildLayoutInput([base], [stash], null, null);
   expect(rows.map(r => r.hash)).toEqual([undefined, 'base']);
   expect(rows[0]).toMatchObject({ kind: 'stash', shortHash: '', subject: '', stashIndex: 0 });
   expect(rows[1]).toMatchObject({ kind: 'commit' });
@@ -66,4 +68,9 @@ test('an author with no readable name has a question mark for an avatar', () => 
   expect(gitGraphAvatarHtml('   ', null)).toContain('>?</span>');
   expect(gitGraphAvatarHtml(null, undefined)).toContain('>?</span>');
   expect(gitGraphAvatarHtml('ada@example.com', null)).toContain('>A</span>');
+});
+
+test('a Mercurial shelve\'s row keeps the name it is called by', () => {
+  const stashes = [{ hash: 's', baseCommitHash: 'base', index: 0, ref: 'default-1', date: '2025-01-02T00:00:00Z' }];
+  expect(gitGraphBuildLayoutInput([row('base')], stashes, null, null)[0]).toMatchObject({ kind: 'stash', stashRef: 'default-1' });
 });

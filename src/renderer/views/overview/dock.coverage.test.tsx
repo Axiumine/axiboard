@@ -5,7 +5,10 @@
 // start a new session beside it; and the menus that offer all that.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { demoSessions, installBrowserParts, makeSession, mocks, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 import { app, openSessions } from '../../app/shell/state';
+import { splitSession } from '../split/session-split';
 import * as dock from './dock';
 import * as ov from './overview';
 
@@ -14,6 +17,8 @@ const savedPrefs = (key = 'overview.prefs.v1'): { dock?: unknown } => JSON.parse
 const cardIds = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('.ov-cards .ov-card')].map(card => card.dataset.sessionId);
 /** A dock tree with `id` beside the cards. */
 const docked = (id: string): { split: 'row'; ratio: number; a: { session: string }; b: { cards: true } } => ({ split: 'row', ratio: 0.5, a: { session: id }, b: { cards: true } });
+/** The `place` the last split was given: what puts the session it started in the dock. */
+const lastPlace = (): ((newId: string) => void) => must(must(vi.mocked(splitSession).mock.calls.at(-1))[1]?.place, 'the place of the last split');
 const paneIds = (): string[] => [...dock.ovDock.panes.keys()];
 
 beforeEach(() => {
@@ -151,15 +156,15 @@ describe('a docked pane\'s splits', () => {
     dock.splitOverviewDockPane('S1-0000', 'right', 'same');
     await flush();
     expect(mocks.splitSession).toHaveBeenCalledWith('S1-0000', expect.objectContaining({ direction: 'right', scope: 'overview', kind: 'same' }));
-    const options = mocks.splitSession.mock.calls.at(-1)?.[1] as unknown as { place: (id: unknown) => void };
-    openSessions.set('N1', openSessions.get('S2-0000') as never);
+    const place = lastPlace();
+    openSessions.set('N1', must(openSessions.get('S2-0000')));
     app.activePtyIds.add('N1');
-    options.place('N1');
+    place('N1');
     expect(dock.isOverviewDocked('N1')).toBe(true);
     expect(mocks.setActiveSession).toHaveBeenLastCalledWith('N1');
     // Not twice, and not an id that is no id.
-    options.place('N1');
-    options.place(5);
+    place('N1');
+    place(unchecked<string>(5));
     expect(paneIds().sort((a, b) => a.localeCompare(b))).toEqual(['N1', 'S1-0000']);
   });
 
@@ -188,7 +193,7 @@ describe('the menus', () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S1-0000');
-    expect(dock.overviewDockMenuItems(makeSession(1) as never)).toEqual([]);
+    expect(dock.overviewDockMenuItems(makeSession(1))).toEqual([]);
     expect(dock.overviewDockMenuItems(undefined)).toEqual([]);
     const items = dock.overviewDockMenuItems(makeSession(0));
     expect(items.map(item => item.label)).toEqual(['Remove from split']);
@@ -204,12 +209,11 @@ describe('the menus', () => {
     items[0]?.onClick?.();
     expect(dock.isOverviewDocked('S2-0000')).toBe(true);
     const fresh = dock.overviewSplitMenuItems(makeSession(0));
-    (fresh[1]?.submenu?.[0] as { onClick: () => void }).onClick();
+    must(fresh[1]?.submenu?.[0]).onClick?.();
     await flush();
     expect(mocks.splitSession).toHaveBeenCalledWith('S1-0000', expect.objectContaining({ scope: 'overview', kind: 'same' }));
-    const options = mocks.splitSession.mock.calls.at(-1)?.[1] as unknown as { place: (id: unknown) => void };
-    openSessions.set('N2', openSessions.get('S1-0000') as never);
-    options.place('N2');
+    openSessions.set('N2', must(openSessions.get('S1-0000')));
+    lastPlace()('N2');
     expect(dock.isOverviewDocked('N2')).toBe(true);
   });
 
@@ -220,7 +224,7 @@ describe('the menus', () => {
     const items = dock.overviewSplitMenuItems(makeSession(0));
     expect(items.map(item => item.label)).toEqual(['Split', 'Split right', 'Split down', undefined]);
     for (const [i, direction] of (['auto', 'right', 'down'] as const).entries()) {
-      (items[i]?.submenu?.[0] as { onClick: () => void }).onClick();
+      must(items[i]?.submenu?.[0]).onClick?.();
       await flush();
       expect(mocks.splitSession).toHaveBeenLastCalledWith('S1-0000', expect.objectContaining({ direction }));
     }
@@ -229,8 +233,8 @@ describe('the menus', () => {
   test('a closed, archived or unknown session has no splits', () => {
     demoSessions(1);
     ov.openSessionOverview();
-    expect(dock.overviewSplitMenuItems(makeSession(5) as never)).toEqual([]);
-    expect(dock.overviewSplitMenuItems(makeSession(0, { archived: true }) as never)).toEqual([]);
+    expect(dock.overviewSplitMenuItems(makeSession(5))).toEqual([]);
+    expect(dock.overviewSplitMenuItems(makeSession(0, { archived: true }))).toEqual([]);
     expect(dock.overviewSplitMenuItems(null)).toEqual([]);
   });
 });

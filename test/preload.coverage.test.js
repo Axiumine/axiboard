@@ -80,6 +80,13 @@ test('each listener of the table gets the arguments the row names, and the funct
   }
 });
 
+test('a listener of the table given no function throws when its event comes, as a call of it would', () => {
+  const [name, entry] = Object.entries(API_TABLE).find(([, row]) => row.kind === 'on');
+  const remove = api[name]('not a function');
+  assert.throws(() => emit(entry.channel), { name: 'TypeError', message: 'callback is not a function' });
+  remove();
+});
+
 test('the members written by hand: a flag is a flag, a payload has its default, the file path comes from electron', () => {
   calls.length = 0;
   api.getProjectDiskUsage();

@@ -14,8 +14,6 @@ jest.mock('@/projects/queries', () => ({ act: jest.fn() }));
 jest.mock('@/remote/query', () => ({ queryClient: {} }));
 jest.mock('@/store/connection', () => ({ useCapability: jest.fn(), useConnection: jest.fn() }));
 
-const tabs = settingsTabs({ global: true, knowledge: true, improver: true });
-
 const computer: ComputerInfo = {
   desktop: { addresses: ['192.0.2.10'], port: 8787, pairedAt: 0 },
   computers: ['Studio', 'Laptop'],
@@ -53,18 +51,27 @@ const global: GlobalSettingsInfo = {
     agentSessionsMaxChildren: 6,
     agentSessionsMaxDepth: 2,
     agentSessionsMaxRunning: 10,
+    agentSessionsQuotaPercent: 0,
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
-    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
+    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false },
     languageServers: true,
     desktopNotifications: true,
     notifyAttention: true,
     notifyFinished: true,
+    notifyQuietMinutes: 30,
     notifyAgents: true,
+    agentTextComputer: true,
+    agentTextPhone: true,
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
+    // Every switch of the Features tab, as the catalog has it.
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'voice').map((field) => [field.key, field.default])),
+    // Who does the work, as it is before the user chooses.
+    ...Object.fromEntries(FIELDS.filter((field) => field.section === 'Who does the work').map((field) => [field.key, field.default])),
     ...{ ideBasePort: 49746 },
   },
   options: {
@@ -93,20 +100,24 @@ const improver: PromptImproverInfo = {
   clis: ['claude'],
 };
 
+const tabs = settingsTabs({ global: true, knowledge: true, improver: true }, global);
 const all: SettingsSources = { computer, global, binary, config, improver };
 const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sources).filter((e) => e.tab === tab).map((e) => e.id);
 
 describe('settingsEntries', () => {
   it('lists the rows tab by tab, in the tabs\' order', () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
-    expect(order).toEqual(['computer', 'application', 'notifications', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   });
 
-  it('has a row for every field of the shared catalog', () => {
+  it('has a row for every field of the shared catalog, with those only the computer may change', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
-    const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
-    expect(missing).toEqual([]);
+    const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs');
+    expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual([]);
+    expect(found).toContain('agentsSeeScreen');
+    expect(found).toContain('axiboardUsesScreen');
+    expect(ids(all, 'voice').at(-1)).toBe('voice-try');
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');
   });
@@ -138,16 +149,17 @@ describe('settingsEntries', () => {
 
   it('finds the settings of sessions started by sessions, last in Agents, with the desktop\'s words', () => {
     const rows = settingsEntries(tabs, all);
-    expect(rows.filter((e) => e.tab === 'agents').slice(-7).map((e) => [e.id, e.title, e.where])).toEqual([
+    expect(rows.filter((e) => e.tab === 'agents').slice(-8).map((e) => [e.id, e.title, e.where])).toEqual([
       ['agentSessions', 'Let sessions start other sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxChildren', 'Most sessions one session can start', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxDepth', 'Most levels of sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxRunning', 'Most sessions started by sessions running at once', 'Agents › Sessions started by sessions'],
+      ['agentSessionsQuotaPercent', 'Usage at which sessions start no more sessions (%)', 'Agents › Sessions started by sessions'],
       ['agentSessionsRead', 'What sessions can read of other sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'Agents › Sessions started by sessions'],
     ]);
-    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
+    expect(rows.find((e) => e.id === 'agentSessionsGuard')?.description).toBe('Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.');
     expect(rows.find((e) => e.id === 'agentSessions')?.description).toBe('Sessions get Axiboard\'s tools to start sessions in your projects, read them and message them.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxChildren')?.description).toBe('Counts every session it has started, including those that have ended.');
     expect(rows.find((e) => e.id === 'agentSessionsMaxDepth')?.description).toBe('With 1, a session started by another session cannot start more.');
@@ -192,7 +204,7 @@ describe('searching the phone\'s settings', () => {
   it('gives the title matches first, then the description matches, each once', () => {
     const found = searchSettings(rows, 'terminal');
     expect(found.titles.map((e) => e.id)).toEqual(['terminalEngine']);
-    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile']);
+    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen']);
   });
 
   it('leaves out the accent color under a theme that has its own', () => {

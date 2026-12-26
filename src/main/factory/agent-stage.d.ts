@@ -11,7 +11,7 @@ import type { runClaudeStage } from './claude-runner';
 type ClaudeStageResult = Awaited<ReturnType<typeof runClaudeStage>>;
 
 /**
- * Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient are tried once more.
+ * Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient are tried again, twice at most.
  * Every runner says it, from the provider's own words (claude-errors.ts for Claude Code); a failure with no kind is a failed job.
  */
 export type AgentErrorKind = 'quota' | 'rate' | 'auth' | 'transient' | 'timeout' | 'other';
@@ -21,6 +21,8 @@ export interface AgentStageSpec extends ClaudeStageSpec {
   provider: StageProvider;
   /** A provider that names a new conversation only once it starts (Codex) says its id here, before the work, so a restart can resume it. */
   onSession?: (id: string) => void;
+  /** A run that is silent for this long, or goes round in a loop, is stopped and tried again (stall-watch.ts); left out or 0, never. */
+  stallMs?: number;
 }
 
 /** What Claude's runner gives back, plus who ran it, the tokens and why it failed. */

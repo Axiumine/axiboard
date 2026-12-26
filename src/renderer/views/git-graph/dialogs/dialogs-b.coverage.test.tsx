@@ -6,6 +6,9 @@
 // Run: npx vitest run src/renderer/views/git-graph/dialogs/dialogs-b.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as dialogs from './dialogs';
+import { first } from '../../../../../testing/must';
+import { answerWith, firstOf } from '../../../../../testing/git-graph/kit';
+import { fieldsIn } from '../../../../common/unknown-values';
 
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
 let runs: unknown[][];
@@ -16,16 +19,16 @@ function setApi(answer: object | null | ((action: string, params: unknown) => un
   Object.assign(window, { api: {
     runGitGraphAction: (_project: string, _folder: string, action: string, params: unknown) => {
       runs.push([action, params]);
-      return Promise.resolve(typeof answer === 'function' ? (answer as (a: string, p: unknown) => unknown)(action, params) : answer);
+      return Promise.resolve(answerWith(answer, [action, params]));
     },
   } });
 }
 
 const overlay = (): HTMLElement | null => document.querySelector('.gg-dialog-overlay');
-const click = (selector: string): void => { (document.querySelector(selector) as HTMLElement).click(); };
-const field = (selector: string): HTMLInputElement => document.querySelector(selector) as HTMLInputElement;
+const click = (selector: string): void => { first(document, selector).click(); };
+const field = (selector: string): HTMLInputElement => firstOf(document, selector, HTMLInputElement);
 const fill = (values: Record<string, string>): void => { for (const [selector, value] of Object.entries(values)) field(selector).value = value; };
-const errorText = (): string => (document.querySelector('.gg-dialog-error') as HTMLElement).textContent;
+const errorText = (): string => first(document, '.gg-dialog-error').textContent;
 
 async function submit(): Promise<void> {
   click('.gg-dialog-primary');
@@ -80,7 +83,7 @@ test('a tag that already exists and is not to be replaced leaves the dialog open
   const done = dialogs.gitGraphShowAddTagDialog({ ...ctx, suggestedName: 'v1' });
   click('.gg-dialog-primary');
   await flush();
-  (document.querySelector('.gg-confirm-overlay .add-project-cancel-btn') as HTMLElement).click();
+  first(document, '.gg-confirm-overlay .add-project-cancel-btn').click();
   await flush();
   expect(errorText()).toContain('already exists');
   click('.gg-dialog-cancel');
@@ -111,12 +114,12 @@ test('a branch that already exists is replaced after asking: deleted, then made 
 });
 
 test('a branch not fully merged is deleted again by force once the user agrees, and when that fails the error stays', async () => {
-  setApi((action: string, params: unknown) => ((params as { forceDelete: boolean }).forceDelete ? { ok: true } : { error: 'branch is not fully merged' }));
+  setApi((action: string, params: unknown) => (fieldsIn(params).forceDelete ? { ok: true } : { error: 'branch is not fully merged' }));
   const forced = dialogs.gitGraphShowDeleteBranchDialog({ ...ctx, name: 'topic' });
   await submit();
-  expect(runs.map(run => (run[1] as { forceDelete: boolean }).forceDelete)).toEqual([false, true]);
+  expect(runs.map(run => fieldsIn(run[1]).forceDelete)).toEqual([false, true]);
   expect(await forced).toMatchObject({ ok: true });
-  setApi((action: string, params: unknown) => ((params as { forceDelete: boolean }).forceDelete ? { error: 'still refused' } : { error: 'branch is not fully merged' }));
+  setApi((action: string, params: unknown) => (fieldsIn(params).forceDelete ? { error: 'still refused' } : { error: 'branch is not fully merged' }));
   const refused = dialogs.gitGraphShowDeleteBranchDialog({ ...ctx, name: 'topic' });
   await submit();
   expect(errorText()).toBe('still refused');
@@ -234,7 +237,7 @@ test('User Details: a failure of the local scope or of the global one stays in t
   expect(errorText()).toBe('local refused');
   click('.gg-dialog-cancel');
   await local;
-  setApi((_action: string, params: unknown) => ((params as { global: boolean }).global ? { error: 'global refused' } : { ok: true }));
+  setApi((_action: string, params: unknown) => (fieldsIn(params).global ? { error: 'global refused' } : { ok: true }));
   const global = dialogs.gitGraphShowUserDetailsDialog(ctx, USER);
   fill({ [GLOBAL_NAME]: 'Grace' });
   await submit();
@@ -251,7 +254,7 @@ test('Pull Request Creation: Cancel says null, a custom provider has to be chose
   const custom = dialogs.gitGraphShowPullRequestConfigDialog({ remotes: [{ name: 'origin' }], customProviders: [{ name: 'Corp', templateUrl: 'https://pr/$1' }] }, { kind: 'custom' });
   await submit();
   expect(errorText()).toContain('Select a custom provider');
-  field('#gg-prconfig-customname').value = 'Corp';
+  firstOf(document, '#gg-prconfig-customname', HTMLSelectElement).value = 'Corp';
   await submit();
   expect(await custom).toMatchObject({ kind: 'custom', name: 'Corp', templateUrl: 'https://pr/$1', sourceRemote: 'origin', destBranch: 'main' });
   const noBranch = dialogs.gitGraphShowPullRequestConfigDialog({});

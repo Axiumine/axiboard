@@ -8,7 +8,7 @@ import type { PickItem } from '../pull-requests/side-picker';
 import { previewer } from './api';
 import type { IssuesController } from './controller';
 import { createIssue } from './issue-controller';
-import type { Label, NewIssueDraft, Person, IssuesRepoData } from './model';
+import type { NewIssueDraft, IssuesRepoData } from './model';
 import { Empty, Icon, NoticeLine, Reading } from './parts';
 import type { IssuesRepository } from './page-deps';
 import { pickItems, pickMilestone } from './pickers';
@@ -24,20 +24,19 @@ interface ViewProps {
 
 function DraftSidebar({ ctl, repo, draft }: Readonly<Omit<ViewProps, 'data'>>): ReactElement {
   const where = { ctl, path: repo.path };
-  const edit = (side: 'labels' | 'assignees', held: PickItem[]) => (anchor: HTMLElement): void => {
+  const edit = <T extends PickItem>(side: 'labels' | 'assignees', held: T[], keep: (chosen: T[]) => void) => (anchor: HTMLElement): void => {
     pickItems({
       where, side, anchor, current: held,
       done: (chosen) => {
-        if (side === 'labels') draft.labels = chosen as unknown as Label[];
-        else draft.assignees = chosen as unknown as Person[];
+        keep(chosen);
         ctl.bump();
       },
     });
   };
   return (
     <aside className="pr-sidebar" aria-label="Assignees, labels and milestone">
-      <Section title="Assignees" onEdit={edit('assignees', draft.assignees)}><People people={draft.assignees} /></Section>
-      <Section title="Labels" onEdit={edit('labels', draft.labels)}><Labels labels={draft.labels} /></Section>
+      <Section title="Assignees" onEdit={edit('assignees', draft.assignees, (chosen) => { draft.assignees = chosen; })}><People people={draft.assignees} /></Section>
+      <Section title="Labels" onEdit={edit('labels', draft.labels, (chosen) => { draft.labels = chosen; })}><Labels labels={draft.labels} /></Section>
       <Section title="Milestone" onEdit={(anchor) => { void pickMilestone(where, anchor, draft.milestone, (milestone) => { draft.milestone = milestone; ctl.bump(); }); }}>
         <MilestoneLine milestone={draft.milestone} />
       </Section>

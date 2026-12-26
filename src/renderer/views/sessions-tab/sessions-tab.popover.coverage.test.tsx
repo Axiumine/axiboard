@@ -19,6 +19,7 @@ vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios
 
 import * as tab from './sessions-tab';
 import { app } from '../../app/shell/state';
+import { must } from '../../../../testing/must';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -67,7 +68,7 @@ test('a page without the overview\'s panel opens no popover', () => {
 
 test('a press outside closes it; one inside, on its button or on a menu the panel opened does not', () => {
   open();
-  fireEvent.mouseDown(pop()?.querySelector('.ovp-in-bar') as HTMLElement);
+  fireEvent.mouseDown(must(pop()?.querySelector<HTMLElement>('.ovp-in-bar')));
   fireEvent.mouseDown(btn('.ax-view'));
   const menu = document.createElement('div');
   menu.className = 'context-menu';
@@ -156,7 +157,7 @@ test('a popover in a document with no window is placed against this window', () 
   try {
     tab.toggleSessionsViewPopover(btn('.ax-view'));
   } finally {
-    delete (document as unknown as { defaultView?: unknown }).defaultView;
+    Reflect.deleteProperty(document, 'defaultView');
   }
   expect(pop()?.style.top).toBe('6px');
   expect(pop()?.style.left).toBe('8px');

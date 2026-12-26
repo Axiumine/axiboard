@@ -15,16 +15,20 @@ import { ActionsTab, ErrorBlock, Loading, YamlViewer } from './tab/ActionsTab';
 import type { ActionsTabProps } from './tab/ActionsTab';
 import type { ActionsTabController, PageHooks } from './tab/controller';
 import { actOpenGitHubPage, actOpenWeb, actRerunDialog } from './tab/dialogs';
-import type { Entry, Page, Project, RepoData, Run, WorkflowFile } from './tab/types';
+import type { Entry, Page, Project, RepoData, WorkflowFile } from './tab/types';
+import { wasRunRead } from './tab/wanted-run';
 import { ManageController } from './manage/controller';
 import { ManageView } from './manage/ManageView';
 import type { ManageHost, ManagePage } from './manage/types';
 import { RunView } from './run/RunView';
-import type { JobInfo, RunAnswer, RunHost, RunPageRef } from './run/types';
+import type { JobInfo, RunHost, RunPageRef } from './run/types';
+import { isRunKey, kept } from './kept';
+import { optionalApi } from '../../state/optional-api';
 
-type RunEntry = Entry<RunAnswer>;
 
-const MANAGE_PAGES = new Set<string>(['caches', 'runners', 'deployments']);
+const MANAGE_PAGES: ReadonlySet<string> = new Set<ManagePage>(['caches', 'runners', 'pending', 'deployments']);
+const isManagePage = (kind: string): kind is ManagePage => MANAGE_PAGES.has(kind);
+
 const runKey = (runId: number | string, attempt: number | null | undefined): string => `${runId}@${attempt || ''}`;
 
 function repoPathOf(controller: ActionsTabController): string {
@@ -32,7 +36,7 @@ function repoPathOf(controller: ActionsTabController): string {
 }
 
 function openCommit(data: RepoData, sha: string | undefined): void {
-  if (data.repo && /^[0-9a-f]{40}$/.test(sha || '')) actOpenWeb(`https://${data.repo.host}/${data.repo.owner}/${data.repo.repo}/commit/${sha}`, (sha as string).slice(0, 7));
+  if (data.repo && sha && /^[0-9a-f]{40}$/.test(sha)) actOpenWeb(`https://${data.repo.host}/${data.repo.owner}/${data.repo.repo}/commit/${sha}`, sha.slice(0, 7));
 }
 
 /** actEnsureFile: the workflow file at a run's commit, read unless it is being read or was read. */
@@ -43,8 +47,8 @@ function ensureFile(controller: ActionsTabController, data: RepoData, filePath: 
 }
 
 /** The run's entry the sidebar, the polling and the menus read (actRunKey in data.run). */
-function runEntry(data: RepoData, page: Extract<Page, { kind: 'run' | 'job' }>): RunEntry | undefined {
-  return data.extra.get(`run:${runKey(page.runId, page.attempt)}`) as RunEntry | undefined;
+function runEntry(data: RepoData, page: Extract<Page, { kind: 'run' | 'job' }>) {
+  return kept(data.extra, `run:${runKey(page.runId, page.attempt)}`);
 }
 
 /** The sidebar's Summary, Usage and Workflow file (actOnRunClick "run-tab"): the page changes in place, without a step on the stack. */
@@ -60,11 +64,11 @@ function runTab(controller: ActionsTabController, data: RepoData, tab: string): 
 
 /** actFindJob: a job by its id, from the jobs read or the runs' job lists. */
 function findJob(data: RepoData, jobId: string | undefined): JobInfo | null {
-  const kept = (data.extra.get(`job:${jobId}`) as Entry<{ job: JobInfo }> | undefined)?.data?.job;
-  if (kept) return kept;
-  for (const [key, value] of data.extra) {
-    if (!key.startsWith('run:')) continue;
-    const job = ((value as RunEntry).data?.jobs || []).find(j => String(j.id) === String(jobId));
+  const read = kept(data.extra, `job:${jobId}`)?.data?.job;
+  if (read) return read;
+  for (const key of data.extra.keys()) {
+    if (!isRunKey(key)) continue;
+    const job = (kept(data.extra, key)?.data?.jobs || []).find(j => String(j.id) === String(jobId));
     if (job) return job;
   }
   return null;
@@ -73,7 +77,7 @@ function findJob(data: RepoData, jobId: string | undefined): JobInfo | null {
 // --- The Management pages ---
 
 function manageController(controller: ActionsTabController, data: RepoData): ManageController {
-  let manage = data.extra.get('manage') as ManageController | undefined;
+  let manage = kept(data.extra, 'manage');
   if (manage) return manage;
   const host: ManageHost = {
     projectId: controller.project.id,
@@ -90,28 +94,35 @@ function manageController(controller: ActionsTabController, data: RepoData): Man
     openGitHubPage: page => actOpenGitHubPage(data, page),
     openLink: (act, target) => {
       if (act === 'link-view') actOpenWeb(target.url, target.title || 'GitHub');
-      else if (act === 'link-browser') (window.api as unknown as { openExternal?: (url?: string) => void } | undefined)?.openExternal?.(target.url);
+      else if (act === 'link-browser') void optionalApi()?.openExternal?.(target.url);
       else openCommit(data, target.sha);
     },
   };
-  manage = new ManageController(host, (MANAGE_PAGES.has(data.page.kind) ? data.page.kind : 'caches') as ManagePage);
+  manage = new ManageController(host, isManagePage(data.page.kind) ? data.page.kind : 'caches');
   data.extra.set('manage', manage);
   return manage;
 }
 
-function ManagePageView({ controller, data }: { controller: ActionsTabController; data: RepoData }): ReactElement {
+function ManagePageView({ controller, data, kind }: { controller: ActionsTabController; data: RepoData; kind: ManagePage }): ReactElement {
   const manage = manageController(controller, data);
-  manage.show(data.page.kind as ManagePage);
+  manage.show(kind);
   return <ManageView controller={manage} />;
 }
 
 // --- The run and job pages ---
 
+/** The run asked for from elsewhere was read, or GitHub has it no more. */
+function tellWhoAsked(controller: ActionsTabController, data: RepoData): void {
+  const { page } = data;
+  const entry = page.kind === 'run' ? runEntry(data, page) : undefined;
+  if (page.kind === 'run' && entry) wasRunRead(controller.project.id, repoPathOf(controller), { runId: page.runId, code: entry.error ? entry.errorCode : null });
+}
+
 function runHost(controller: ActionsTabController, data: RepoData): RunHost {
   return {
     go: (next, opts) => {
       if (next.kind === 'run' && !opts) { runTab(controller, data, next.tab); return; }
-      controller.go(next as Page, opts);
+      controller.go(next, opts);
     },
     back: () => controller.back(),
     notice: notice => controller.setNotice(notice),
@@ -121,14 +132,15 @@ function runHost(controller: ActionsTabController, data: RepoData): RunHost {
     },
     rate: (rate) => { data.rate = rate; },
     refreshSoon: () => controller.refreshSoon(),
-    rerunDialog: (run, opts) => { actRerunDialog(controller, run as unknown as Run, opts); },
+    rerunDialog: (run, opts) => { actRerunDialog(controller, run, opts); },
     retry: () => controller.refresh(),
     changed: () => controller.bump(),
     loaded: (what, answer) => {
+      tellWhoAsked(controller, data);
       // The run's Workflow file page reads the file at the run's commit.
       const page = data.page;
-      if (what === 'run' && answer && page.kind === 'run' && page.tab === 'workflow' && !(answer as RunAnswer).workflow?.dynamic) {
-        const run = (answer as RunAnswer).run;
+      if (what === 'run' && answer && 'run' in answer && page.kind === 'run' && page.tab === 'workflow' && !answer.workflow?.dynamic) {
+        const { run } = answer;
         ensureFile(controller, data, run.path, run.sha);
       }
       controller.schedule();
@@ -158,11 +170,10 @@ function RunWorkflowFile({ controller, data, page }: { controller: ActionsTabCon
   return <>{head}{file.data.error ? <div className="act-banner act-banner--warn"><span>{file.data.error}</span></div> : null}<YamlViewer text={file.data.text || ''} filePath={run.path} /></>;
 }
 
-function RunPageView({ controller, data }: { controller: ActionsTabController; data: RepoData }): ReactElement {
-  const page = data.page as RunPageRef;
+function RunPageView({ controller, data, page }: { controller: ActionsTabController; data: RepoData; page: RunPageRef }): ReactElement {
   const hostRef = React.useRef<{ data: RepoData; host: RunHost } | null>(null);
   if (!hostRef.current || hostRef.current.data !== data) hostRef.current = { data, host: runHost(controller, data) };
-  const token = (data.extra.get('run-token') as number | undefined) || 0;
+  const token = kept(data.extra, 'run-token') || 0;
   return (
     <>
       <RunView
@@ -183,12 +194,12 @@ export const ACTIONS_HOOKS: PageHooks = {
     if (page.kind === 'run' || page.kind === 'job') {
       // A new page reads itself when it is drawn; reading the one on screen again goes through the page's token.
       if (!quiet) return;
-      data.extra.set('run-token', ((data.extra.get('run-token') as number | undefined) || 0) + 1);
+      data.extra.set('run-token', (kept(data.extra, 'run-token') || 0) + 1);
       controller.bump();
-    } else if (MANAGE_PAGES.has(page.kind)) {
+    } else if (isManagePage(page.kind)) {
       const manage = manageController(controller, data);
-      manage.show(page.kind as ManagePage);
-      manage.load(page.kind as ManagePage, { quiet });
+      manage.show(page.kind);
+      manage.load(page.kind, { quiet });
     }
   },
   click(controller, target) {
@@ -201,15 +212,15 @@ export const ACTIONS_HOOKS: PageHooks = {
     if (act === 'run-tab') runTab(controller, data, target.dataset.tab || 'summary');
     else if (act === 'open-job') {
       const job = findJob(data, target.dataset.id);
-      controller.go({ kind: 'job', runId: page.runId || (job?.runId as number), jobId: Number(target.dataset.id), attempt: page.attempt || null }, { replace: page.kind === 'job' });
+      controller.go({ kind: 'job', runId: page.runId || Number(job?.runId), jobId: Number(target.dataset.id), attempt: page.attempt || null }, { replace: page.kind === 'job' });
     }
   },
 };
 
 export function renderActionsPage(controller: ActionsTabController, data: RepoData): React.ReactNode {
-  const kind = data.page.kind;
-  if (kind === 'run' || kind === 'job') return <RunPageView controller={controller} data={data} />;
-  if (MANAGE_PAGES.has(kind)) return <ManagePageView controller={controller} data={data} />;
+  const { page } = data;
+  if (page.kind === 'run' || page.kind === 'job') return <RunPageView controller={controller} data={data} page={page} />;
+  if (isManagePage(page.kind)) return <ManagePageView controller={controller} data={data} kind={page.kind} />;
   return null;
 }
 

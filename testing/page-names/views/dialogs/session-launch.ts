@@ -4,9 +4,10 @@
 // window replaces), for the tests that drive a page by it (testing/page-names/README.md).
 import { getOpenRawTerminalSession, wrapOpenRawTerminalSession } from '../../../../src/renderer/views/dialogs/session-launch';
 import type { OpenRawTerminalSessionFn } from '../../../../src/renderer/views/dialogs/session-launch';
+import { pageWindow } from '../../publish';
 
 /** The page global openRawTerminalSession as the chain: a read gives the current function, an assignment replaces it. */
-export function publishOpenRawTerminalSession(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function publishOpenRawTerminalSession(target: Record<string, unknown> = pageWindow()): void {
   Object.defineProperty(target, 'openRawTerminalSession', {
     configurable: true,
     enumerable: true,

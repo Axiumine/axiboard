@@ -143,6 +143,41 @@ test('entries written meanwhile do not move the pages before', () => {
   assert.deepEqual(page.entries.map(textOf), ['m3', 'm4']);
 });
 
+/** What the entries take in an answer. */
+const bytesOf = entries => entries.reduce((bytes, entry) => bytes + Buffer.byteLength(JSON.stringify(entry)), 0);
+
+test('a tail holds no more than the size of an answer, and says what comes before it', () => {
+  const entries = messages(10);
+  const tail = conversationTail(entries, 8, bytesOf(entries.slice(-3)));
+  assert.deepEqual(tail.entries.map(textOf), ['m8', 'm9', 'm10']);
+  assert.deepEqual([tail.before, tail.earlier], [7, 7]);
+});
+
+test('a page before holds no more than the size of an answer, and the pages still reach the first message', () => {
+  const entries = messages(9);
+  let before = entries.length;
+  const pages = [];
+  while (before) {
+    const page = conversationBefore(entries, before, 100, bytesOf(entries.slice(1, 5)));
+    pages.push(page.entries.map(textOf));
+    ({ before } = page);
+  }
+  assert.deepEqual(pages, [['m6', 'm7', 'm8', 'm9'], ['m2', 'm3', 'm4', 'm5'], ['m1']]);
+});
+
+test('an entry larger than an answer is read alone, so that the pages go on past it', () => {
+  const entries = [says('user', 'm1'), says('assistant', 'x'.repeat(500)), says('user', 'm3')];
+  assert.deepEqual(conversationTail(entries, 3, 200).entries, [entries[2]]);
+  assert.deepEqual(conversationBefore(entries, 2, 10, 200).entries, [entries[1]]);
+  assert.deepEqual(conversationBefore(entries, 1, 10, 200).entries, [entries[0]]);
+});
+
+test('the size of an answer is counted in bytes, not in characters', () => {
+  const entries = [says('user', 'è'.repeat(100)), says('assistant', 'è'.repeat(100))];
+  assert.equal(conversationTail(entries, 2, JSON.stringify(entries).length).entries.length, 1);
+  assert.equal(conversationTail(entries, 2, bytesOf(entries)).entries.length, 2);
+});
+
 test('a page asked past the end of a rewritten transcript stops at its end', () => {
   const page = conversationBefore(messages(2), 50, 10);
   assert.deepEqual(page.entries.map(textOf), ['m1', 'm2']);

@@ -9,7 +9,7 @@ vi.mock('../../ui/context-menu', () => ({ showContextMenu: vi.fn() }));
 vi.mock('../pull-requests/side-picker', () => ({ openPrSidePicker: vi.fn(), closeOpenSidePicker: vi.fn() }));
 
 import { showContextMenu } from '../../ui/context-menu';
-import type { MenuEntry } from '../../ui/context-menu';
+import type { MenuItem } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
 import { closeOpenSidePicker, openPrSidePicker } from '../pull-requests/side-picker';
 import type { PickItem, SidePickerOptions } from '../pull-requests/side-picker';
@@ -17,6 +17,7 @@ import { IssuesController } from './controller';
 import { resetIssuesTabState } from './model';
 import { pageDeps } from './page-deps';
 import { candidates, pickItems, pickMilestone } from './pickers';
+import { must } from '../../../../testing/must';
 
 const untouched = { ...pageDeps };
 const PATH = '/code/widgets';
@@ -36,7 +37,7 @@ let where: { ctl: IssuesController; path: string };
 beforeEach(() => {
   resetIssuesTabState();
   vi.resetAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   Object.assign(pageDeps, { savedRemote: () => null });
   api.getIssueCandidates.mockResolvedValue({ ok: true, items: [] });
   closeMock.mockReturnValue(false);
@@ -47,10 +48,10 @@ beforeEach(() => {
 afterEach(() => { Object.assign(pageDeps, untouched); });
 
 /** The options the popover was opened with. */
-const opened = (): SidePickerOptions => pickerMock.mock.lastCall?.[0] as SidePickerOptions;
+const opened = (): SidePickerOptions => must(pickerMock.mock.lastCall?.[0]);
 
 /** The rows of the menu that was shown. */
-const rows = (): (MenuEntry & { label?: string; icon?: string; hint?: string; head?: string; onClick?: () => void })[] => menuMock.mock.lastCall?.[0] as never;
+const rows = (): MenuItem[] => must(menuMock.mock.lastCall)[0].filter((row): row is MenuItem => !!row);
 
 describe('candidates', () => {
   test('asks main for the kind and the query of the repository, naming the remote when one was chosen', async () => {

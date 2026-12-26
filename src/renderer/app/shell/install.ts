@@ -29,6 +29,7 @@ import { mountIsland } from '../mount';
 import { step } from '../step';
 import { AppContainers } from './Containers';
 import { app } from './state';
+import { keysOf } from '../../../common/unknown-values';
 import * as core from './core';
 import * as activity from './activity';
 import * as ipc from './ipc';
@@ -39,6 +40,12 @@ import * as openSession from './open-session';
 import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
+import { followHandoffs } from '../../state/handoffs';
+import { followSessionsLater } from '../../state/session-later';
+import { followSessionPullRequests } from '../../state/session-pull-requests';
+import { followMenuClis } from '../../ui/utils';
+import { offerContinuationWith } from './limit-offer';
+import { showContinueDialog } from '../../views/dialogs/dialogs';
 
 let booted = false;
 
@@ -51,7 +58,7 @@ export function bootAppShell(): void {
   if (booted) return;
   booted = true;
   // app.js's lets got their first values as the script ran: read each once, in its order.
-  step('state', () => { for (const name of Object.keys(app) as (keyof typeof app)[]) void app[name]; });
+  step('state', () => { for (const name of keysOf(app)) void app[name]; });
   step('core', core.startCore);
   step('activity', activity.startActivity);
   step('ipc', ipc.startIpc);
@@ -60,8 +67,16 @@ export function bootAppShell(): void {
   step('projects', projects.startProjects);
   step('open-session', openSession.startOpenSession);
   step('tabs', tabs.startTabs);
+  // The status bar is drawn next: its offer needs the window it opens.
+  offerContinuationWith(showContinueDialog);
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
+  step('menu-clis', followMenuClis);
+  // Read before the projects are, the links are there when the list is first drawn.
+  const redraw = (): void => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); };
+  step('handoffs', () => followHandoffs(redraw));
+  step('session-pull-requests', () => followSessionPullRequests(redraw));
+  step('sessions-later', () => followSessionsLater(redraw));
 }
 
 export function installAppShell(): void {

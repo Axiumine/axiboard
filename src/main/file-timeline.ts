@@ -9,7 +9,9 @@
 import fs from 'fs';
 import path from 'path';
 import * as git from './git';
+import { getHgFileAtCommit, getHgFileTimeline, getHgFileTimelineDiff } from './hg-file-timeline';
 import { resolveProjectEntry } from './project-files';
+import { messageOf } from '../common/unknown-values';
 
 interface Location {
   repoRoot: string;
@@ -93,7 +95,8 @@ export function parseLog(output: string): TimelineEntry[] {
  */
 export async function getFileTimeline(projectPath: string, relativePath: string): Promise<FileTimeline> {
   const where = await locate(projectPath, relativePath);
-  if (!where) return { ok: true, repoRoot: null, entries: [] };
+  // Outside Git the file may be in a Mercurial repository.
+  if (!where) return getHgFileTimeline(projectPath, relativePath);
   const { repoRoot, repoPath, isDirectory } = where;
   const args = ['--no-optional-locks', 'log', `--max-count=${MAX_ENTRIES}`, '--no-color', `--format=${FORMAT}`, '--name-status', '-M'];
   if (!isDirectory) args.push('--follow');
@@ -101,7 +104,7 @@ export async function getFileTimeline(projectPath: string, relativePath: string)
   let output = '';
   try { output = await git.run(args, repoRoot); } catch (err: unknown) {
     // A repository without commits has no history yet.
-    if (!/does not have any commits|bad default revision|unknown revision/i.test((err as Error).message)) throw err;
+    if (!/does not have any commits|bad default revision|unknown revision/i.test(messageOf(err))) throw err;
   }
   const entries = parseLog(output);
   // Folders get every file of theirs in --name-status; keep the folder as the path.
@@ -122,7 +125,7 @@ function checkRepoPath(repoRoot: string, value: unknown): string {
  */
 export async function getFileTimelineDiff(projectPath: string, relativePath: string, hash: string | null | undefined, repoPath?: string, oldPath?: string): Promise<{ ok: true; oldContent: string; newContent: string; path: string }> {
   const where = await locate(projectPath, relativePath);
-  if (!where) throw new Error('This file is not in a Git repository');
+  if (!where) return getHgFileTimelineDiff(projectPath, relativePath, hash, { repoPath, oldPath });
   const { repoRoot } = where;
   const current = checkRepoPath(repoRoot, repoPath || where.repoPath);
   const before = oldPath ? checkRepoPath(repoRoot, oldPath) : current;
@@ -145,7 +148,7 @@ export async function getFileTimelineDiff(projectPath: string, relativePath: str
 /** The file as it was in one commit. */
 export async function getFileAtCommit(projectPath: string, relativePath: string, hash: unknown, repoPath?: string): Promise<{ ok: true; content: string; path: string }> {
   const where = await locate(projectPath, relativePath);
-  if (!where) throw new Error('This file is not in a Git repository');
+  if (!where) return getHgFileAtCommit(projectPath, relativePath, hash, repoPath);
   if (typeof hash !== 'string' || !HASH.test(hash)) throw new Error('Invalid commit');
   const file = checkRepoPath(where.repoRoot, repoPath || where.repoPath);
   return { ok: true, content: await git.blobAtRevision(where.repoRoot, hash, file), path: git.toGitPath(file) };

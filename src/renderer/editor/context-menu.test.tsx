@@ -6,14 +6,20 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
+import { nth } from '../../../testing/nth';
 
 const doubles = vi.hoisted(() => ({
-  showEditorMenu: vi.fn(),
-  openSearch: vi.fn(),
+  showEditorMenu: vi.fn<(items: MenuItem[], position: unknown) => void>(),
+  openSearch: vi.fn<(view: EditorView, options?: { replace: boolean }) => void>(),
   openGotoLine: vi.fn(),
   openSymbolPicker: vi.fn(),
   goToDefinition: vi.fn(),
   renameSymbol: vi.fn(),
+  findUsages: vi.fn(),
+  goToImplementation: vi.fn(),
+  goToTypeDeclaration: vi.fn(),
+  goToSuper: vi.fn(),
   linkOf: vi.fn(),
   formatDocument: vi.fn(),
   formatSelection: vi.fn(),
@@ -23,10 +29,11 @@ vi.mock('./menu', () => ({ showEditorMenu: doubles.showEditorMenu }));
 vi.mock('./find', () => ({ openSearch: doubles.openSearch, openGotoLine: doubles.openGotoLine }));
 vi.mock('./symbols', () => ({ openSymbolPicker: doubles.openSymbolPicker }));
 vi.mock('./lsp-hook', () => ({ goToDefinition: doubles.goToDefinition, renameSymbol: doubles.renameSymbol, linkOf: doubles.linkOf }));
+vi.mock('./navigation', () => ({ findUsages: doubles.findUsages, goToImplementation: doubles.goToImplementation, goToTypeDeclaration: doubles.goToTypeDeclaration, goToSuper: doubles.goToSuper }));
 vi.mock('./format', () => ({ formatDocument: doubles.formatDocument, formatSelection: doubles.formatSelection }));
 
 import { editorContextMenu, menuItems } from './context-menu';
-import { editorContext } from './prefs';
+import { PREFS, editorContext } from './prefs';
 import type { MenuEntry, MenuItem } from './menu';
 
 const views: EditorView[] = [];
@@ -80,7 +87,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'clipboard');
-  Reflect.deleteProperty(window, 'api');
+  clearApi();
 });
 
 describe('the entries', () => {
@@ -91,15 +98,25 @@ describe('the entries', () => {
       'Format Document', 'Format Selection', 'Toggle Line Comment', 'Toggle Block Comment',
       'Sort Lines Ascending', 'Sort Lines Descending', 'Delete Duplicate Lines', 'Join Lines', 'Trim Trailing Whitespace',
       'Transform to Uppercase', 'Transform to Lowercase', 'Transform to Title Case',
-      'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Vim Mode',
+      'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
     ]);
+  });
+
+  test('a preference the editor does not have has no entry', () => {
+    const vim = PREFS.get('vim');
+    PREFS.delete('vim');
+    try {
+      expect(labels(menuItems(editorOn()))).not.toContain('Vim Mode');
+    } finally {
+      if (vim) PREFS.set('vim', vim);
+    }
   });
 
   test('of a read-only editor: no editing entry', () => {
     for (const options of [{ readOnly: true }, { editable: false }]) {
       const items = menuItems(editorOn(options));
       expect(labels(items)).toEqual([
-        'Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Vim Mode',
+        'Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
       ]);
     }
   });
@@ -115,7 +132,8 @@ describe('the entries', () => {
     expect(labels(menuItems(editorOn({ file }))).includes('Rename Symbol')).toBe(false);
     doubles.linkOf.mockReturnValue({ connection: { canRename: () => true } });
     const items = menuItems(editorOn({ file }));
-    expect(labels(items).slice(0, 2)).toEqual(['Go to Definition', 'Rename Symbol']);
+    expect(labels(items).slice(0, 6)).toEqual(['Go to Definition', 'Find Usages', 'Go to Implementation', 'Go to Type Declaration', 'Go to What It Implements', 'Rename Symbol']);
+    expect(labels(menuItems(editorOn()))).not.toContain('Find Usages');
     const readOnly = menuItems(editorOn({ file, readOnly: true }));
     expect(labels(readOnly).includes('Rename Symbol')).toBe(false);
 
@@ -125,6 +143,17 @@ describe('the entries', () => {
     doubles.linkOf.mockReturnValue({ connection: { canRename: () => true } });
     entry(menuItems(view), 'Rename Symbol').run();
     expect(doubles.renameSymbol).toHaveBeenCalledWith(view);
+  });
+
+  test.each([
+    ['Find Usages', 'findUsages'], ['Go to Implementation', 'goToImplementation'],
+    ['Go to Type Declaration', 'goToTypeDeclaration'], ['Go to What It Implements', 'goToSuper'],
+  ] as const)('%s runs its command; the type needs a language server', (label, command) => {
+    const view = editorOn({ file: '/tmp/example.ts' });
+    expect(labels(menuItems(view)).includes(label)).toBe(command !== 'goToTypeDeclaration');
+    doubles.linkOf.mockReturnValue({ connection: { canRename: () => false } });
+    entry(menuItems(view), label).run();
+    expect(doubles[command]).toHaveBeenCalledWith(view);
   });
 
   test('show the keys of the platform: Ctrl on Linux, the command key on a Mac', () => {
@@ -210,11 +239,11 @@ describe('the clipboard', () => {
     entry(menuItems(view), 'Copy').run();
     expect(clipboard.writeText).toHaveBeenCalledWith('one\nthree');
     const writeClipboard = vi.fn(() => Promise.resolve());
-    (window as unknown as { api: unknown }).api = { writeClipboard };
+    setApi({ writeClipboard });
     entry(menuItems(view), 'Copy').run();
     expect(writeClipboard).toHaveBeenCalledWith('one\nthree');
     expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-    (window as unknown as { api: unknown }).api = {};
+    setApi({});
     entry(menuItems(view), 'Copy').run();
     expect(clipboard.writeText).toHaveBeenCalledTimes(2);
   });
@@ -261,7 +290,7 @@ describe('a right-click', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(view.state.selection.main.head).toBe(8);
     expect(doubles.showEditorMenu).toHaveBeenCalledTimes(1);
-    const [items, position] = doubles.showEditorMenu.mock.calls[0] as [MenuItem[], unknown];
+    const [items, position] = nth(doubles.showEditorMenu.mock.calls, 0);
     expect(position).toEqual({ x: 12, y: 34 });
     expect(labels(items)).toContain('Find');
   });

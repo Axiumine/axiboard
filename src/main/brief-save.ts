@@ -6,6 +6,7 @@ import path from 'path';
 import { writeFileThrough } from './atomic-write';
 import { sha1Hex } from './project-files';
 import { changedAnswer } from './versioned-save';
+import { messageOf } from '../common/unknown-values';
 import type { SaveFailure } from './versioned-save';
 
 export const BRIEF_FILES = ['CLAUDE.md', 'AGENTS.md'];
@@ -31,7 +32,7 @@ export function writeBrief(root: string, content: string, read?: BriefRead): Sav
     for (const file of BRIEF_FILES) writeFileThrough(path.join(root, file), text);
     return null;
   } catch (err) {
-    return { error: `Could not write the brief: ${(err as Error).message}` };
+    return { error: `Could not write the brief: ${messageOf(err)}` };
   }
 }
 

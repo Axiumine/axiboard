@@ -5,6 +5,8 @@
 // dates as strings. Kept by hand, from the phone app's models; the desktop's
 // handlers are to be checked against them when they become TypeScript.
 
+import type { SessionOrigin } from '../session-origin';
+
 /** A session as get-projects returns it. */
 export type Session = {
   sessionId: string;
@@ -30,6 +32,10 @@ export type Session = {
   trackId?: string | null;
   /** The session that started it with Axiboard's tools (launches.ts); none from an older desktop. */
   launchedBy?: string | null;
+  /** The name of the app outside Axiboard that started it; none for any other session, and from an older desktop. */
+  launchedFrom?: string;
+  /** Where the user started it from, when not from the computer's window; none for any other session, and from an older desktop. */
+  origin?: SessionOrigin;
   /** Its name in the squad of the sessions started by sessions ('lead' for the first one). */
   squadName?: string | null;
 };
@@ -38,13 +44,40 @@ export type Session = {
 export type Folder = { folder: string; projectPath: string; sessions: Session[] };
 
 /**
+ * The tokens in a session's context now, in get-session-states (`context`) and
+ * the session-context event. `window` is its size, only when the transcript
+ * says it (Codex), else null.
+ */
+/** A question of a session that waits for the user's yes or no (the desktop's common/ipc/confirmations-api.d.ts). */
+export type Confirmation = {
+  id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number;
+  /** The id of the app outside Axiboard that asks, when it is no session (client-id.ts); none from an older desktop. */
+  client?: string;
+  /** The project that app asks about, when there is one; none from an older desktop. */
+  projectId?: string;
+  /** How it may be answered on the computer; a phone always answers with a press. None from an older desktop. */
+  answers?: 'voice-or-click' | 'click';
+  /** 'computer' never reaches a phone: the desktop keeps those questions to itself. */
+  where?: 'computer';
+};
+export type ContextUsage = { tokens: number; window: number | null };
+
+/**
+ * A session at work that has gone quiet, in get-session-states (`quiet`) and the
+ * session-quiet event of the windows: since when its turn runs, and since when
+ * nothing was written, or since when `command` runs (its first words, masked).
+ */
+export type SessionQuiet = { workingSince: number; since: number; command?: string };
+
+/**
  * A live PTY, from get-session-states and the events that follow.
  * `busySince` is when this phone saw it start working (ms); unknown when it
  * was already working when the phone connected. `subagents` is set while a
  * subagent works for the session, even if its main agent waits and is not
- * busy; an older desktop never says, which reads as false.
+ * busy; an older desktop never says, which reads as false. `context` is absent
+ * while unknown or switched off, and from an older desktop.
  */
-export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean };
+export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage; quiet?: SessionQuiet };
 
 export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: string | null; cli: string | null; sessions: Session[] };
 export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };
@@ -56,6 +89,23 @@ export type Schedule = {
   /** `every = 'once'`: the instant of its one run, ISO text; none from an older desktop. */
   runAt?: string | null;
   cli: string | null; enabled: boolean; lastRunAt: string | null; sessionConfig?: Record<string, Record<string, unknown>>;
+  catchUp?: boolean | number;
+  /** What a repeating task waits for before it starts, the last check of it, and whether conditions are off. */
+  condition?: ScheduleCondition | null;
+  lastCheck?: { at: string; text: string } | null;
+  conditionsOff?: boolean;
+};
+
+/** Any one of these being new starts a task; `command` is a command line run on the computer. */
+export type ScheduleCondition = { commits: boolean; checks: boolean; pulls: boolean; command: string | null };
+
+/** What test-schedule-check answers. */
+export type ScheduleCheckAnswer = { error?: string; starts?: boolean; lines?: string[] };
+
+/** A day of get-schedule-calendar, with the runs of the tasks on it (the computer's time). */
+export type ScheduleCalendarDay = {
+  key: string; start: number; day: number; inMonth: boolean; today: boolean;
+  runs: { scheduleId: string; name: string; at: number; allDay: boolean; state: 'planned' | 'done' | 'missed'; text: string }[];
 };
 
 /** A node of get-project-tree. */
@@ -80,8 +130,13 @@ export type Project = {
 
 /** `id`: since 1.6, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
 /** `archivedAt`: when a todo, or a phase with its items, went into the archive (since 1.8); null while it is active. */
-export type PlanItem = { line: number; text: string; done: boolean; id?: string; archivedAt?: string | null };
-export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string; archivedAt?: string | null };
+export type PlanItem = PlanMarks & { line: number; text: string; done: boolean; id?: string; createdAt?: string; archivedAt?: string | null };
+export type Phase = PlanMarks & { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string; archivedAt?: string | null };
+/**
+ * When what is done was closed, and by whom: a session's id, that of an app outside Axiboard (client-id.ts), 'factory', or
+ * null for the user. None of it for what was closed before the computer kept it. A todo has its `createdAt` too.
+ */
+type PlanMarks = { doneAt?: string; doneBy?: string | null };
 
 /**
  * get-project-plan: the phases (plan-tracker.md up to 1.5) and the todos
@@ -99,6 +154,8 @@ export type ProjectPlan = {
   hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
   archive?: { phases: number; phasesDone: number; todos: number; todosDone: number };
   store?: 'files' | 'db'; migrationError?: string | null; backupDir?: string | null;
+  /** From when what is closed has its date; null, or none from an older computer, while it has none. */
+  datesSince?: string | null;
 };
 
 /**

@@ -10,6 +10,7 @@ import {
   gitSelectedItem, gitSelectionKey, gitSideCode, gitSideItems, gitSideLists, gitSyncText, gitTreeRows, gitWarnings, newTabState, pathBasename,
 } from './changes-model';
 import type { GitChange, GitRepo, Item } from './changes-model';
+import { unchecked } from '../../../../testing/stand-in';
 
 const change = (path: string, extra: Partial<GitChange> = {}): GitChange => ({ path, status: 'modified', ...extra });
 const repo = (extra: Partial<GitRepo> = {}): GitRepo => ({
@@ -143,9 +144,9 @@ test('the note of a diff names a new, deleted, renamed or mode-changed file and 
   const lines = [
     'new file mode 100644', 'deleted file mode 100644', 'rename from old.txt', 'old mode 100644', 'new mode 100755', 'index 1..2', '--- a', '+++ b',
   ];
-  const parsed = { header: lines.map((_, index) => index), lines, binary: true } as unknown as ParsedDiff;
+  const parsed = unchecked<ParsedDiff>({ header: lines.map((_, index) => index), lines, binary: true });
   expect(gitDiffNote(parsed)).toBe('New file · Deleted file · Renamed from old.txt · Mode 100644 · → 100755 · Binary file');
-  expect(gitDiffNote({ header: [], lines: [], binary: false } as unknown as ParsedDiff)).toBe('');
+  expect(gitDiffNote(unchecked<ParsedDiff>({ header: [], lines: [], binary: false }))).toBe('');
 });
 
 test('the tree puts folders first, merges a folder with a single folder child, and lists a file with no path as itself', () => {

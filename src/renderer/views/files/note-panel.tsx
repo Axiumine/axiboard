@@ -12,9 +12,9 @@
 // note saves itself a second after the typing stops, and Save or Cmd/Ctrl+S
 // still save at once.
 //
-// One floating note at a time: opening another project's note saves the one
-// open and shows the new one in its place. Depends on the viewer (ViewerPanel,
-// read when called, page.ts).
+// Each project has its own floating note, which shows only while that project
+// is the one in front (showNotesOf, told by app/nav/note-project.ts). Depends
+// on the viewer (ViewerPanel, read when called, page.ts).
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import { createPortal } from 'react-dom';
 import { mountIsland } from '../../app/mount';
@@ -24,6 +24,8 @@ import type { FilePanel, PanelOptions } from './page';
 import { followPointer } from '../../ui/follow-pointer';
 import { alertOnTarget, pageBody } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { elementOf } from '../../ui/event-target';
+import type { FileReadAnswer } from '../../../common/ipc/types';
 
 const NOTE_FILE = 'note.md';
 const NOTE_AUTOSAVE_MS = 1000;
@@ -55,7 +57,10 @@ interface FloatingNote {
   draw(): void;
   host: HTMLElement;
   panel: FilePanel;
-  projectId: string | number | null;
+  /** Whose note it is. */
+  projectId: string | number;
+  /** Opened and not closed: it shows while its project is in front. */
+  open: boolean;
   request: number;
 }
 
@@ -81,7 +86,10 @@ interface WindowNote {
 
 type NoteRead = { ok: true; filePath: string; content: string; read: unknown } | { ok: false; error: string };
 
-let notePanel: FloatingNote | null = null;
+const notePanels = new Map<string, FloatingNote>();
+/** The project the window has in front: unknown until the window says, and then every open note shows. */
+let front: string | null | undefined;
+let goToProject: (projectId: string) => void = () => {};
 let noteWindowEditor: WindowNote | null = null;
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : '');
@@ -119,19 +127,19 @@ function noteSaved(result: SaveAnswer | null | undefined): NoteSaved {
 
 async function saveProjectNote(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<NoteSaved> {
   let result: SaveAnswer | null | undefined;
-  try { result = (await window.api.saveFileForPanel(filePath, content, options)) as typeof result; } catch (err) { result = { ok: false, error: errorMessage(err) }; }
+  try { result = await window.api.saveFileForPanel(filePath, content, options); } catch (err) { result = { ok: false, error: errorMessage(err) }; }
   return noteSaved(result);
 }
 
 /** note.md of the project, made when it is not there yet: its path, its text and how to show it. */
 async function readProjectNote(project: NoteProject): Promise<NoteRead> {
   let created: { ok?: boolean; filePath?: string; error?: string } | null | undefined;
-  try { created = (await window.api.createProjectFile(project.id, NOTE_FILE)) as typeof created; } catch (err) { created = { error: errorMessage(err) }; }
+  try { created = await window.api.createProjectFile(project.id, NOTE_FILE); } catch (err) { created = { error: errorMessage(err) }; }
   if (!created?.ok || !created.filePath) return { ok: false, error: created?.error || 'Could not create note.md.' };
-  let read: { ok?: boolean; error?: string; content?: string } | null | undefined;
-  try { read = (await window.api.readFileForPanel(created.filePath)) as typeof read; } catch (err) { read = { ok: false, error: errorMessage(err) }; }
+  let read: FileReadAnswer | null | undefined;
+  try { read = await window.api.readFileForPanel(created.filePath); } catch (err) { read = { ok: false, error: errorMessage(err) }; }
   if (!read?.ok) return { ok: false, error: read?.error || 'Could not read note.md.' };
-  return { ok: true, filePath: created.filePath, content: read.content || '', read };
+  return { ok: true, filePath: created.filePath, content: typeof read.content === 'string' ? read.content : '', read };
 }
 
 function noteTitle(project: NoteProject): string {
@@ -222,8 +230,40 @@ function NoteWindowParts({ onHost, error }: { onHost: (host: HTMLElement | null)
   );
 }
 
-function ensureNotePanel(): FloatingNote {
-  if (notePanel) return notePanel;
+/** Show the panel when it is open and its project is in front, hide it otherwise. */
+function syncNote(note: FloatingNote): void {
+  const hidden = !(note.open && (front === undefined || front === String(note.projectId)));
+  if (hidden === note.ui.hidden) return;
+  setNoteUi(note, { hidden });
+  if (hidden) return;
+  placeNotePanel(note, initialNoteBounds());
+  note.panel.editorView?.requestMeasure();
+}
+
+/** The window has `projectId` in front (null: no project): its note shows, every other is hidden. */
+export function showNotesOf(projectId: string | null): void {
+  front = projectId;
+  for (const note of notePanels.values()) syncNote(note);
+}
+
+/** How the window goes to a project, for a note asked while another one is in front. */
+export function setNoteNavigator(go: (projectId: string) => void): void {
+  goToProject = go;
+}
+
+/** The bar moves the panel, by its name and its path too; its buttons do not. */
+function bindNoteBar(note: FloatingNote): void {
+  const bar = note.panel.toolbar.el;
+  bar.classList.add('note-float-bar');
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || elementOf(e.target)?.closest('button, input, a')) return;
+    trackNotePointer(note, e, bar, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }));
+  });
+}
+
+function ensureNotePanel(projectId: string | number): FloatingNote {
+  const made = notePanels.get(String(projectId));
+  if (made) return made;
   // The panel is drawn at the end of the page's body, through a portal (its root sits on an element outside the page).
   // Its place and size are written on its element as it is moved (placeNotePanel), never by React.
   const root = document.createElement('div');
@@ -259,8 +299,8 @@ function ensureNotePanel(): FloatingNote {
   const panelEl: HTMLElement = el;
 
   const panel = page.newViewerPanel(host, noteEditorOptions({
-    onClose: () => closeProjectNote(),
-    onPopOut: () => popOutProjectNote(),
+    onClose: () => closeProjectNote(note),
+    onPopOut: () => popOutProjectNote(note),
   }));
   const note: FloatingNote = {
     el: panelEl,
@@ -269,75 +309,65 @@ function ensureNotePanel(): FloatingNote {
     draw,
     host,
     panel,
-    projectId: null,
+    projectId,
+    open: false,
     request: 0,
   };
-  notePanel = note;
-
-  // The bar moves the panel, by its name and its path too; its buttons do not.
-  const bar = panel.toolbar.el;
-  bar.classList.add('note-float-bar');
-  bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || (e.target as Element).closest('button, input, a')) return;
-    trackNotePointer(note, e, bar, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }));
-  });
+  notePanels.set(String(projectId), note);
+  bindNoteBar(note);
   // A smaller window keeps the panel inside it, without forgetting where it was put.
   listenOnBothWindows('window', 'resize', () => {
     if (!panelEl.hidden) placeNotePanel(note, fitNoteBounds(readNoteBounds() || currentNoteBounds(note)));
   });
   // Typing in the last second before the window goes: write it out.
-  window.addEventListener('beforeunload', () => { if (note.projectId) void note.panel.flush(); });
+  window.addEventListener('beforeunload', () => { if (note.open) void note.panel.flush(); });
   return note;
 }
 
-/** Open the project's note in the floating panel, or bring its window forward when it has one. */
+/** Open the project's note in its floating panel, or bring its window forward when it has one. */
 export async function openProjectNote(project: NoteProject | null | undefined): Promise<void> {
   if (!project) return;
   // Already in a window of its own: the same file edited in two places would fight.
   try {
     if (await window.api.focusProjectWindow(project.id, 'note')) return;
   } catch { /* no window to bring forward */ }
-  const np = ensureNotePanel();
+  // Its panel shows only in its project: go there first.
+  if (front !== undefined && front !== String(project.id)) goToProject(String(project.id));
+  const np = ensureNotePanel(project.id);
   const request = ++np.request;
-  if (np.projectId === project.id && !np.el.hidden) {
+  if (np.open) {
     np.panel.editorView?.focus();
     return;
   }
-  if (np.projectId) await np.panel.flush();
   const note = await readProjectNote(project);
   if (request !== np.request) return;
   if (!note.ok) {
     alertOnTarget(note.error);
     return;
   }
-  np.projectId = project.id;
   setNoteUi(np, { label: noteTitle(project) });
   np.panel.open(noteTitle(project), note.filePath, note.content, note.read);
-  const wasHidden = np.el.hidden;
-  setNoteUi(np, { hidden: false });
-  if (wasHidden) placeNotePanel(np, initialNoteBounds());
-  np.panel.editorView?.requestMeasure();
+  np.open = true;
+  syncNote(np);
   if (!np.panel.previewMode) np.panel.editorView?.focus();
 }
 
 /** Save what is typed and close the panel; it opens again where it is now. */
-async function closeProjectNote(): Promise<void> {
-  const np = notePanel;
-  if (!np || np.el.hidden) return;
+async function closeProjectNote(np: FloatingNote): Promise<void> {
+  if (!np.open) return;
   np.request++;
   await np.panel.flush();
-  saveNoteBounds(currentNoteBounds(np));
-  setNoteUi(np, { hidden: true });
+  if (!np.el.hidden) saveNoteBounds(currentNoteBounds(np));
+  np.open = false;
+  syncNote(np);
   np.panel.destroy();
-  np.projectId = null;
 }
 
 /** Move the note to a window of its own. */
-async function popOutProjectNote(): Promise<void> {
-  const projectId = notePanel?.projectId;
-  if (!projectId) return;
-  await closeProjectNote();
-  window.api.openProjectWindow(projectId, 'note');
+async function popOutProjectNote(np: FloatingNote): Promise<void> {
+  if (!np.open) return;
+  await closeProjectNote(np);
+  window.api.openProjectWindow(np.projectId, 'note');
 }
 
 // --- The note in a window of its own (PROJECT_WINDOW.tab === 'note') ---

@@ -12,6 +12,7 @@ import { setListEnv, setStandIns } from './list-env';
 import type { ListEnv } from './list-env';
 import { ORDER_DRAG_TYPE, bindOrderDrag, clearOrderDropMarks, currentOrderDrag, markOrderRow, setCurrentOrderDrag, setPinnedOrder, setStarredOrder, treeCopiesOf } from './order-drag';
 import type { PProject } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 /** A drag event the handlers read: its data transfer, where the pointer is, where it came from. */
 function dragEvent(type: string, options: { clientY?: number; related?: Element | null } = {}): { event: Event; transfer: { setData: ReturnType<typeof vi.fn>; effectAllowed: string; dropEffect: string } } {
@@ -27,7 +28,7 @@ function dragEvent(type: string, options: { clientY?: number; related?: Element 
 function makeRows(onOrder: (ids: string[], group: string) => unknown, group = 'starred'): [HTMLElement, HTMLElement, HTMLElement] {
   const make = (id: string): HTMLElement => {
     const row = document.createElement('div');
-    row.getBoundingClientRect = () => ({ top: 0, height: 20 }) as DOMRect;
+    row.getBoundingClientRect = () => partly<DOMRect>({ top: 0, height: 20 });
     markOrderRow(row, group, id);
     bindOrderDrag(row, onOrder);
     document.body.append(row);
@@ -160,7 +161,7 @@ describe('markOrderRow and bindOrderDrag', () => {
 });
 
 describe('keeping a new order', () => {
-  const project = (id: string, extra: Partial<PProject> = {}): PProject => ({ id, ...extra }) as PProject;
+  const project = (id: string, extra: Partial<PProject> = {}): PProject => partly<PProject>({ id, ...extra });
   let env: { cachedProjectTree: { projects?: PProject[] } | null; cachedProjectTreeAll: { projects?: PProject[] } | null; loadProjects: ReturnType<typeof vi.fn>; projectSessionsAll: ReturnType<typeof vi.fn> };
   let restore: ListEnv;
   let renderList: Mock;
@@ -168,12 +169,12 @@ describe('keeping a new order', () => {
 
   beforeEach(() => {
     env = { cachedProjectTree: null, cachedProjectTreeAll: null, loadProjects: vi.fn(), projectSessionsAll: vi.fn(() => []) };
-    restore = setListEnv(env as unknown as ListEnv);
+    restore = setListEnv(unchecked<ListEnv>(env));
     renderList = vi.fn();
     refreshDrawer = vi.fn();
     const stands: Record<string, Mock> = { renderProjectList: renderList, refreshProjectDrawer: refreshDrawer };
     setStandIns((name) => stands[name]);
-    window.api = { setStarredOrder: vi.fn(() => Promise.resolve(undefined)), setPinnedOrder: vi.fn(() => Promise.resolve(undefined)) } as unknown as typeof window.api;
+    window.api = partly<typeof window.api>({ setStarredOrder: vi.fn(() => Promise.resolve(undefined)), setPinnedOrder: vi.fn(() => Promise.resolve(undefined)) });
   });
 
   afterEach(() => { setListEnv(restore); });
@@ -204,15 +205,15 @@ describe('keeping a new order', () => {
   });
 
   test('setStarredOrder shows the error main answers with', async () => {
-    (window.api.setStarredOrder as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'no way' });
+    (vi.mocked(window.api.setStarredOrder)).mockResolvedValue({ error: 'no way' });
     await setStarredOrder([]);
     expect(alertOnTarget).toHaveBeenCalledWith('no way');
   });
 
   test('setPinnedOrder ranks the pinned sessions of the project, refreshes its drawer, then asks main', async () => {
-    const s1 = { sessionId: 's1' } as { sessionId: string; pinRank?: number };
-    const s2 = { sessionId: 's2' } as { sessionId: string; pinRank?: number };
-    const other = { sessionId: 's3' } as { sessionId: string; pinRank?: number };
+    const s1 = partly<{ sessionId: string; pinRank?: number }>({ sessionId: 's1' });
+    const s2 = partly<{ sessionId: string; pinRank?: number }>({ sessionId: 's2' });
+    const other = partly<{ sessionId: string; pinRank?: number }>({ sessionId: 's3' });
     env.cachedProjectTree = { projects: [project('p1')] };
     env.projectSessionsAll.mockReturnValue([s1, s2, other]);
     await setPinnedOrder(['s2', 's1'], 'pinned:p1');
@@ -225,7 +226,7 @@ describe('keeping a new order', () => {
   });
 
   test('setPinnedOrder shows the error main answers with', async () => {
-    (window.api.setPinnedOrder as ReturnType<typeof vi.fn>).mockResolvedValue({ error: 'nope' });
+    (vi.mocked(window.api.setPinnedOrder)).mockResolvedValue({ error: 'nope' });
     await setPinnedOrder([], 'pinned:p1');
     expect(alertOnTarget).toHaveBeenCalledWith('nope');
   });

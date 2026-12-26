@@ -3,6 +3,7 @@
 // A track's row on the Settings tab: its colour, its name (saved on Enter or when the field loses
 // focus), where its sessions start, the CLI for new sessions, Done / Reopen and Delete.
 import { useLayoutEffect, useRef } from 'react';
+import type { Harness } from '../../../../shared/src/remote/dto-files';
 import { useDraw, useDrawField, useDrawRef, useDrawState } from './draw';
 import { flushSync } from 'react-dom';
 import type { ReactElement } from 'react';
@@ -17,12 +18,11 @@ import { more } from './tabs-page';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { usePainter } from '../../theme/react';
 
-interface Harness { id: string; label: string; enabled?: boolean }
 interface CliOption { id: string; label: string }
 
 /** Change a track through main; false when main refused (the user has been told). */
 async function patchTrack(track: ShellTrack, fields: Record<string, unknown>): Promise<boolean> {
-  const result = await window.api.updateTrack(track.id, fields) as { error?: string } | undefined;
+  const result = await window.api.updateTrack(track.id, fields);
   if (result?.error) { alertOnTarget(result.error); return false; }
   more.loadProjects();
   return true;
@@ -53,7 +53,7 @@ export function TrackSettingsRowParts({ project, track }: { project: ShellProjec
     // Once per row and draw, even where React runs an effect twice (StrictMode in development).
     if (asked.current) return;
     asked.current = true;
-    (window.api.getHarnesses() as Promise<Harness[] | null | undefined>).then(list => {
+    window.api.getHarnesses().then((list: Harness[] | null | undefined) => {
       if (!anchor.current?.isConnected) return;
       flushSync(() => {
         setHarnesses((list || []).filter(h => h.enabled));

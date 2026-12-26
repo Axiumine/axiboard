@@ -7,6 +7,8 @@
 import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
+import { ovPanelOf } from '../../../../testing/overview-stand-ins';
+import { partly } from '../../../../testing/stand-in';
 import { fns, resetWorld, world } from '../../../../testing/overview-panel-world';
 import type { WorldSession } from '../../../../testing/overview-panel-world';
 import { queryOf, setHtml } from '../../../../testing/test-dom';
@@ -26,7 +28,7 @@ vi.mock('../projects/list-rows', async () => (await import('../../../../testing/
 
 import { getOverviewSearch, overviewLeftOut, overviewPanelPage, overviewSearchKept, setOverviewSearch, showOverviewTab } from './panel';
 
-const state = overviewPanelPage.globals().ovPanel as { el: HTMLElement | null; timer: ReturnType<typeof setTimeout> | 0; seq: number; clis: string[] | null; listsKey: string; frame: number; sliders: Record<string, number>; popover: HTMLElement | null };
+const state = ovPanelOf(overviewPanelPage.globals());
 const api = { getHarnesses: vi.fn(), searchSessions: vi.fn() };
 const session = (id: string, extra: Partial<WorldSession> = {}): WorldSession => ({ sessionId: id, projectPath: `/work/${id}`, ...extra });
 
@@ -46,12 +48,12 @@ beforeEach(() => {
   overviewSearchKept.clear();
   api.getHarnesses.mockReset().mockResolvedValue(null);
   api.searchSessions.mockReset().mockResolvedValue([]);
-  (window as unknown as { api: unknown }).api = api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the buttons and the search field', () => {

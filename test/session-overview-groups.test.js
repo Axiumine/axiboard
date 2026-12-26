@@ -210,7 +210,8 @@ test('the page loads the group headers after the other overview scripts', () => 
 });
 
 test('a session launched while the page is open is new until the render that puts it on top', () => {
-  const container = () => ({ classList: { contains: name => name === 'terminal-container' } });
+  // An element, as far as the page looks (a node with a class list and an ancestor lookup).
+  const container = () => ({ classList: { contains: name => name === 'terminal-container' }, closest: () => null });
   const entry = id => ({ element: container(), session: { sessionId: id } });
   const entries = { launched: entry('launched'), resumed: entry('resumed'), restored: entry('restored'), attached: entry('attached') };
   const context = vm.createContext({

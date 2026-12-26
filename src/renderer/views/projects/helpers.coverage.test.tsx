@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   isReactOwned: vi.fn(),
   bumpSessionRowStatus: vi.fn(),
   batchListUpdates: vi.fn((run: () => void) => { run(); }),
-  views: Object.create(null) as Record<string, unknown>,
+  views: Object.fromEntries<unknown>([]),
   stars: new WeakMap<object, string>(),
 }));
 
@@ -24,24 +24,26 @@ vi.mock('../../app/mount', () => ({ mountIsland: vi.fn() }));
 import { createProjectHelpers, sessionRowViewsOf } from './helpers';
 import type { HelpersEnv } from './env';
 import type { PProject, PSession } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { ProjectsUi } from './types';
 
 const session = (sessionId: string, extra: Record<string, unknown> = {}): PSession => ({ sessionId, ...extra });
 const project = (id: string, extra: Record<string, unknown> = {}): PProject => ({ id, name: id.toUpperCase(), root: `/demo/${id}`, sessions: [], tracks: [], ...extra });
 
 function makeEnv(extra: Record<string, unknown> = {}): HelpersEnv {
-  return {
+  return partly<HelpersEnv>({
     cachedProjectTree: { projects: [] }, cachedProjectTreeAll: { projects: [] }, showArchived: false, searchMatchIds: null,
-    projectsUi: { navigationByProject: new Map(), selectedProjectId: null, snoozedKey: 'none', archivedOpen: {} },
+    projectsUi: partly<ProjectsUi>({ navigationByProject: new Map(), selectedProjectId: null, snoozedKey: 'none', archivedOpen: {} }),
     sessionMap: new Map(), tasksByPath: new Map(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: new Map(),
-    sessionSubagentState: undefined, isSessionRunning: () => false, sessionEventTime: (s: { t?: number }) => s.t ?? 0,
+    sessionSubagentState: undefined, isSessionRunning: () => false, sessionEventTime: (s: PSession) => Number(s.t ?? 0),
     selectSession: vi.fn(), showContextMenu: vi.fn(), sessionMenuItems: vi.fn(() => []), refreshProjectDrawers: vi.fn(),
     projectSnoozedKey: () => 'none', renderProjectList: vi.fn(), syncProjectSide: vi.fn(), applyProjectSubline: vi.fn(), refreshSessionsBar: undefined, projectWokeAt: () => null,
     ...extra,
-  } as unknown as HelpersEnv;
+  });
 }
 
 const hover = { hideSessionHoverPreview: vi.fn(), attachSessionHoverPreview: vi.fn() };
-const make = (env: HelpersEnv): ReturnType<typeof createProjectHelpers> => createProjectHelpers(env, {} as never, hover as never);
+const make = (env: HelpersEnv): ReturnType<typeof createProjectHelpers> => createProjectHelpers(env, partly({}), unchecked(hover));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -50,7 +52,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 describe('the state of the shell is not there', () => {
@@ -79,7 +81,7 @@ describe('what the helpers do with a project, a tree or a session that has littl
     const h = make(makeEnv());
     expect(h.fileManagerName()).toBe('File Manager');
     for (const [platform, name] of [['darwin', 'Finder'], ['win32', 'Explorer'], ['linux', 'File Manager']] as const) {
-      (window as unknown as { api: { platform: string } }).api = { platform };
+      (unchecked<{ api: { platform: string } }>(window)).api = { platform };
       expect(h.fileManagerName()).toBe(name);
     }
   });
@@ -94,7 +96,7 @@ describe('what the helpers do with a project, a tree or a session that has littl
     expect(h.archivedSessionsOf(project('p1'), 't2')).toEqual([]);
     expect(h.archivedSessionsOf(project('p1'), 'gone')).toEqual([]);
     const bare = make(makeEnv({ cachedProjectTreeAll: undefined }));
-    const mine = { ...project('p9'), sessions: undefined, tracks: undefined } as unknown as PProject;
+    const mine = unchecked<PProject>({ ...project('p9'), sessions: undefined, tracks: undefined });
     expect(bare.archivedSessionsOf(mine)).toEqual([]);
     expect(bare.archivedSessionsOf(mine, 'general')).toEqual([]);
     expect(bare.archivedSessionsOf(mine, 't1')).toEqual([]);
@@ -102,9 +104,9 @@ describe('what the helpers do with a project, a tree or a session that has littl
 
   test('projectSessionsAll lists the sessions of a project and of its tracks, even for a project that has none of one', () => {
     const h = make(makeEnv());
-    const loose = { id: 'p', sessions: undefined, tracks: [{ id: 't', sessions: undefined }, { id: 'u', sessions: [session('a')] }] } as unknown as PProject;
+    const loose = unchecked<PProject>({ id: 'p', sessions: undefined, tracks: [{ id: 't', sessions: undefined }, { id: 'u', sessions: [session('a')] }] });
     expect(h.projectSessionsAll(loose).map(s => s.sessionId)).toEqual(['a']);
-    expect(h.projectSessionsAll({ id: 'q', sessions: [session('b')], tracks: undefined } as unknown as PProject).map(s => s.sessionId)).toEqual(['b']);
+    expect(h.projectSessionsAll(unchecked<PProject>({ id: 'q', sessions: [session('b')], tracks: undefined })).map(s => s.sessionId)).toEqual(['b']);
   });
 
   test('a page without the full tree has no label or folder for a path, and no project for a session', () => {
@@ -117,7 +119,7 @@ describe('what the helpers do with a project, a tree or a session that has littl
   });
 
   test('a session just launched joins a project that has no tracks list, and a tree that has no projects', () => {
-    const noTracks = { ...project('p1'), tracks: undefined } as unknown as PProject;
+    const noTracks = unchecked<PProject>({ ...project('p1'), tracks: undefined });
     const env = makeEnv({ cachedProjectTree: { projects: [noTracks] }, cachedProjectTreeAll: undefined });
     const h = make(env);
     const fresh = session('s1', { projectId: 'p1', trackId: 't9' });
@@ -133,7 +135,7 @@ describe('what the helpers do with a project, a tree or a session that has littl
   test('the paths and tasks of a project with no folders list, and of a folder with no tasks list', () => {
     const entries = new Map([['/demo/p1', { tasks: undefined, hasTaskFile: true, error: 'broken' }], ['/demo/p2', { tasks: [{ name: 'build', run: { running: true } }] }]]);
     const h = make(makeEnv({ tasksByPath: entries }));
-    const bare = { ...project('p1'), folders: undefined } as unknown as PProject;
+    const bare = unchecked<PProject>({ ...project('p1'), folders: undefined });
     expect(h.taskPseudoProject(bare)).toMatchObject({ projectPaths: ['/demo/p1'], tasks: [], taskError: 'p1: broken', hasTaskFile: true });
     expect(h.treeTaskPaths({ projects: [bare] })).toEqual(['/demo/p1']);
     expect(h.runningTasksFor(project('p2'))).toBe(1);

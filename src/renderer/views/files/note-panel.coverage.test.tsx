@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { FilePanel, PanelOptions } from './page';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const alerts = vi.hoisted(() => ({ alertOnTarget: vi.fn() }));
 vi.mock('../../ui/overlay-target', async (original) => ({ ...(await original<object>()), alertOnTarget: alerts.alertOnTarget }));
@@ -21,7 +23,7 @@ interface Fake extends Omit<FilePanel, 'open' | 'flush' | 'destroy'> {
 }
 let panels: Fake[];
 /** The nth viewer panel the module made (the last one with a negative index). */
-const panelAt = (index: number): Fake => panels.at(index) as Fake;
+const panelAt = (index: number): Fake => unchecked<Fake>(panels.at(index));
 type Method = Mock<(...args: unknown[]) => unknown>;
 let api: Record<'focusProjectWindow' | 'createProjectFile' | 'readFileForPanel' | 'saveFileForPanel' | 'openProjectWindow', Method>;
 
@@ -65,7 +67,7 @@ afterEach(() => {
 });
 
 const project = { id: 'p1', name: 'Shop' };
-const floating = (): HTMLElement => document.querySelector('.note-float') as HTMLElement;
+const floating = (): HTMLElement => first(document, '.note-float');
 
 test('opening a note makes note.md, reads it, and shows it in the panel with its text', async () => {
   const { openProjectNote } = await load();
@@ -97,23 +99,74 @@ test('a note with no text opens empty, and in preview mode the editor is not foc
   expect(panel.open.mock.calls[0]?.[2]).toBe('');
   expect(panel.editorView?.focus).toHaveBeenCalledTimes(1);
   panel.previewMode = true;
-  vi.mocked(panel.editorView?.focus as () => void).mockClear();
-  await (panel.options.onClose as () => Promise<void>)();
+  vi.mocked(unchecked<() => void>(panel.editorView?.focus)).mockClear();
+  await (unchecked<() => Promise<void>>(panel.options.onClose))();
   await openProjectNote(project);
   expect(panel.editorView?.focus).not.toHaveBeenCalled();
 });
 
-test('asking again for the note on screen only focuses it, and another project\'s note saves the one open first', async () => {
+test('asking again for the note on screen only focuses it, and another project\'s note has a panel of its own', async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);
   const panel = panelAt(0);
-  vi.mocked(panel.editorView?.focus as () => void).mockClear();
+  vi.mocked(unchecked<() => void>(panel.editorView?.focus)).mockClear();
   await openProjectNote(project);
   expect(panel.editorView?.focus).toHaveBeenCalledTimes(1);
   expect(api.createProjectFile).toHaveBeenCalledTimes(1);
   await openProjectNote({ id: 'p2', name: 'Blog' });
-  expect(panel.flush).toHaveBeenCalledTimes(1);
-  expect(panel.open).toHaveBeenLastCalledWith('Blog · Note', '/p/note.md', 'hello', expect.anything());
+  expect(panels).toHaveLength(2);
+  expect(panelAt(1).open).toHaveBeenLastCalledWith('Blog · Note', '/p/note.md', 'hello', expect.anything());
+  expect(panel.open).toHaveBeenCalledTimes(1);
+});
+
+const shownNotes = (): (string | null)[] => [...document.querySelectorAll<HTMLElement>('.note-float')].filter(el => !el.hidden).map(el => el.getAttribute('aria-label'));
+
+test('a note shows only while its project is in front, and comes back with it', async () => {
+  const { openProjectNote, showNotesOf } = await load();
+  showNotesOf('p1');
+  await openProjectNote(project);
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  showNotesOf('p2');
+  expect(shownNotes()).toEqual([]);
+  await openProjectNote({ id: 'p2', name: 'Blog' });
+  expect(shownNotes()).toEqual(['Blog · Note']);
+  showNotesOf('p1');
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  expect(panelAt(0).editorView?.requestMeasure).toHaveBeenCalledTimes(2);
+  showNotesOf(null);
+  expect(shownNotes()).toEqual([]);
+  showNotesOf('p1');
+  await (unchecked<() => Promise<void>>(panelAt(0).options.onClose))();
+  showNotesOf('p2');
+  showNotesOf('p1');
+  expect(shownNotes()).toEqual([]);
+});
+
+test('a note asked from another project goes to its project first', async () => {
+  const { openProjectNote, showNotesOf, setNoteNavigator } = await load();
+  showNotesOf('p2');
+  await openProjectNote(project);
+  expect(shownNotes()).toEqual([]);
+  const go = vi.fn((id: string) => showNotesOf(id));
+  setNoteNavigator(go);
+  await openProjectNote(project);
+  expect(go).toHaveBeenCalledWith('p1');
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  expect(api.createProjectFile).toHaveBeenCalledTimes(1);
+});
+
+test('a hidden note closes without keeping a place, and its buttons do nothing once closed', async () => {
+  const { openProjectNote, showNotesOf } = await load();
+  await openProjectNote(project);
+  const close = unchecked<() => Promise<void>>(panelAt(0).options.onClose);
+  showNotesOf(null);
+  await close();
+  expect(localStorage.getItem('notePanelBounds')).toBeNull();
+  await close();
+  unchecked<() => void>(panelAt(0).options.onPopOut)();
+  await tick();
+  expect(panelAt(0).flush).toHaveBeenCalledTimes(1);
+  expect(api.openProjectWindow).not.toHaveBeenCalled();
 });
 
 test('a note that cannot be made or read is told, and the panel stays shut', async () => {
@@ -139,24 +192,24 @@ test('a note that cannot be made or read is told, and the panel stays shut', asy
   expect(floating().hidden).toBe(true);
 });
 
-test('a read that a newer open has passed is dropped', async () => {
+test('a read that a newer open of the same note has passed is dropped', async () => {
   const { openProjectNote } = await load();
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
   api.readFileForPanel.mockImplementationOnce(() => new Promise((resolve) => { gate.release = resolve; }));
   const slow = openProjectNote(project);
   await tick();
-  await openProjectNote({ id: 'p2', name: 'Blog' });
+  await openProjectNote(project);
   gate.release({ ok: true, content: 'late' });
   await slow;
   const panel = panelAt(0);
   expect(panel.open).toHaveBeenCalledTimes(1);
-  expect(panel.open.mock.calls[0]?.[0]).toBe('Blog · Note');
+  expect(panel.open.mock.calls[0]?.[2]).toBe('hello');
 });
 
 test('saving from the note says when it could not', async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);
-  const save = panelAt(0).options.onSave as (path: string, content: string, options?: { create?: boolean }) => Promise<{ ok: boolean }>;
+  const save = unchecked<(path: string, content: string, options?: { create?: boolean }) => Promise<{ ok: boolean }>>(panelAt(0).options.onSave);
   expect(await save('/p/note.md', 'text')).toEqual({ ok: true });
   expect(api.saveFileForPanel).toHaveBeenCalledWith('/p/note.md', 'text', undefined);
   api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'disk full' });
@@ -176,7 +229,7 @@ test('saving from the note says when it could not', async () => {
 test('a save over a note that changed on disk is not an error for the note: its editor asks, and the version written is handed on', async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);
-  const save = panelAt(0).options.onSave as (path: string, content: string, options?: { expectedVersion?: string }) => Promise<unknown>;
+  const save = unchecked<(path: string, content: string, options?: { expectedVersion?: string }) => Promise<unknown>>(panelAt(0).options.onSave);
   api.saveFileForPanel.mockResolvedValueOnce({ ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' });
   alerts.alertOnTarget.mockClear();
   expect(await save('/p/note.md', 'text', { expectedVersion: 'v1' })).toEqual({ ok: false, code: 'CHANGED', error: 'The file changed on the computer' });
@@ -201,12 +254,12 @@ test('Close saves what is typed, keeps where the panel was, and hides it; closin
   const { openProjectNote } = await load();
   await openProjectNote(project);
   const panel = panelAt(0);
-  const onClose = panel.options.onClose as () => Promise<void>;
+  const onClose = unchecked<() => Promise<void>>(panel.options.onClose);
   await onClose();
   expect(panel.flush).toHaveBeenCalledTimes(1);
   expect(panel.destroy).toHaveBeenCalledTimes(1);
   expect(floating().hidden).toBe(true);
-  expect(JSON.parse(localStorage.getItem('notePanelBounds') as string)).toHaveProperty('width');
+  expect(JSON.parse(unchecked<string>(localStorage.getItem('notePanelBounds')))).toHaveProperty('width');
   await onClose();
   expect(panel.flush).toHaveBeenCalledTimes(1);
 });
@@ -215,7 +268,7 @@ test('Pop out moves the note to its own window, and with no note open does nothi
   const { openProjectNote } = await load();
   api.createProjectFile.mockResolvedValueOnce({ ok: false, error: 'nope' });
   await openProjectNote(project);
-  const popOut = panelAt(0).options.onPopOut as () => Promise<void>;
+  const popOut = unchecked<() => Promise<void>>(panelAt(0).options.onPopOut);
   await popOut();
   expect(api.openProjectWindow).not.toHaveBeenCalled();
   await openProjectNote(project);
@@ -248,7 +301,7 @@ test('the bar moves the panel and the corner resizes it, each kept where it was 
   expect(floating().classList.contains('note-float--moving')).toBe(false);
   expect(localStorage.getItem('notePanelBounds')).not.toBeNull();
   expect(panel.editorView?.requestMeasure).toHaveBeenCalled();
-  const grip = document.querySelector('.note-float-resize') as HTMLElement;
+  const grip = first(document, '.note-float-resize');
   grip.dispatchEvent(pointer('pointerdown', { button: 2 }));
   expect(floating().classList.contains('note-float--moving')).toBe(false);
   grip.dispatchEvent(pointer('pointerdown', { button: 0, clientX: 10, clientY: 10 }));
@@ -273,7 +326,7 @@ test('a smaller window keeps the panel inside it, and the window flushes the typ
   window.dispatchEvent(new Event('resize'));
   window.dispatchEvent(new Event('beforeunload'));
   expect(panel.flush).toHaveBeenCalledTimes(1);
-  await (panel.options.onClose as () => Promise<void>)();
+  await (unchecked<() => Promise<void>>(panel.options.onClose))();
   window.dispatchEvent(new Event('resize'));
   window.dispatchEvent(new Event('beforeunload'));
   expect(panel.flush).toHaveBeenCalledTimes(2);
@@ -311,7 +364,7 @@ test('the note window shows an error line when the note cannot be made, and a pr
   const { page } = await import('./page');
   const originalNew = page.newViewerPanel;
   page.newViewerPanel = (host, options) => {
-    const panel = originalNew(host, options) as Fake;
+    const panel = unchecked<Fake>(originalNew(host, options));
     panel.previewMode = true;
     return panel;
   };

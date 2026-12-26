@@ -17,7 +17,7 @@ export function useCanOpenWindows(): boolean {
   return windowsAvailable && (ON_COMPUTER || (twoPanes && hasSidebar()));
 }
 
-/** Opens `spec` in a window of its own; false when this build cannot. */
-export function openWindow(spec: WindowSpec, projectName?: string): boolean {
-  return openNativeWindow(JSON.stringify(spec), windowTitle(spec, projectName));
+/** Opens `spec` in a window of its own, titled with the `name` of its project or session; false when this build cannot. */
+export function openWindow(spec: WindowSpec, name?: string): boolean {
+  return openNativeWindow(JSON.stringify(spec), windowTitle(spec, name));
 }

@@ -31,7 +31,7 @@ export function setUpWorld(status: unknown = ready()): World {
   resetGitlabTabStates();
   localStorage.clear();
   const world: World = { api: { getGitlabStatus: vi.fn(() => Promise.resolve(status)) }, repositories: [{ path: PATH }] };
-  (window as unknown as { api: unknown }).api = world.api;
+  Object.assign(window, { api: world.api });
   Object.assign(pageDeps, {
     repoPaths: () => world.repositories.map(repo => repo.path),
     loadRepositories: (_project: unknown, holder: { repositories: GitlabRepository[] | null }) => { holder.repositories = [...world.repositories]; return Promise.resolve(); },
@@ -42,7 +42,7 @@ export function setUpWorld(status: unknown = ready()): World {
 
 export function tearDownWorld(): void {
   Object.assign(pageDeps, untouched);
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   resetGitlabTabStates();
   localStorage.clear();
 }

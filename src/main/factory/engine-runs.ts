@@ -41,11 +41,13 @@ function recordRuns(ctx: EngineCtx): void {
   const build = stages.build.bind(stages);
   const review = stages.review.bind(stages);
   const approve = stages.approve.bind(stages);
+  const opinion = stages.opinion.bind(stages);
   stages.intake = recorded(ctx, intake);
   stages.spec = recorded(ctx, spec);
   stages.build = recorded(ctx, build);
   stages.review = recorded(ctx, review);
   stages.approve = recorded(ctx, approve);
+  stages.opinion = recorded(ctx, opinion);
 }
 
 export { recordRuns };

@@ -11,6 +11,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -124,7 +125,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "cleared on Plans",
@@ -137,6 +138,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -152,7 +154,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "on Files: memory and opened files searched together",
@@ -165,6 +167,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -277,7 +280,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "cleared on Files",
@@ -290,6 +293,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -305,7 +309,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "on Projects: the session search",
@@ -318,6 +322,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -424,7 +429,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 5
+      "pendingTimers": 6
     }
   ]
 }

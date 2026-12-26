@@ -8,6 +8,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { bindPageVendors } from '../../app/page-vendors';
 import { resetKeymapForTests } from '../../app/keymap/keymap';
 import { startFileWindow } from './file-window';
+import { byId, callsOf, first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 interface FakeView { options: Record<string, unknown>; text: string; focused: number; destroyed: boolean; dom: HTMLElement; state: unknown; dispatch: ReturnType<typeof vi.fn>; focus(): void; destroy(): void }
 
@@ -47,17 +49,17 @@ function makeEditor(parent: Element, options: { doc?: string } & Record<string, 
 }
 
 /** The editor on show (mounting in a test makes each one twice: StrictMode). */
-const shown = (): FakeView => made.at(-1) as FakeView;
+const shown = (): FakeView => unchecked<FakeView>(made.at(-1));
 
 /** What the user types or pastes: the whole text now. */
 function write(text: string): void {
   const view = shown();
   view.text = text;
-  act(() => { (view.options['onChange'] as (update: unknown) => void)({ state: view.state }); });
+  act(() => { (unchecked<(update: unknown) => void>(view.options['onChange']))({ state: view.state }); });
 }
 
 const settle = () => act(async () => { await new Promise(resolve => { setTimeout(resolve, 0); }); });
-const button = (title: string) => document.querySelector<HTMLButtonElement>(`.viewer-toolbar button[title="${title}"]`) as HTMLButtonElement;
+const button = (title: string) => must(document.querySelector<HTMLButtonElement>(`.viewer-toolbar button[title="${title}"]`));
 const save = async () => { act(() => { button('Save changes').click(); }); await settle(); };
 
 beforeEach(async () => {
@@ -89,19 +91,19 @@ test('an empty Markdown editor, ready to paste in, with the app\'s toolbar and p
   expect(shown().options).not.toHaveProperty('file');
   expect(shown().focused).toBe(1);
   expect(document.querySelector('.viewer-toolbar-controls #tool-window-pin')).not.toBeNull();
-  expect((document.getElementById('file-window') as HTMLElement).style.getPropertyValue('--viewer-font-step')).toBe('2');
+  expect(byId('file-window').style.getPropertyValue('--viewer-font-step')).toBe('2');
   expect(api.readFileForPanel).not.toHaveBeenCalled();
 });
 
 test('main knows whether there is text to lose, and no copy of it is written', () => {
-  const dot = document.querySelector('.viewer-toolbar-dirty') as HTMLElement;
+  const dot = first(document, '.viewer-toolbar-dirty');
   expect(dot.hidden).toBe(true);
   write('a');
   write('ab');
   expect(dot.hidden).toBe(false);
   write('');
   expect(dot.hidden).toBe(true);
-  expect(api.setUntitledDirty.mock.calls).toEqual([[true], [false]]);
+  expect(callsOf(api.setUntitledDirty)).toEqual([[true], [false]]);
   expect(api.setDraft).not.toHaveBeenCalled();
 });
 
@@ -180,7 +182,7 @@ test.each([
   await settle();
   expect(api.confirmUnsavedChanges).toHaveBeenCalledWith('Untitled-1');
   expect(api.acknowledgeUntitledClose).toHaveBeenCalledTimes(1);
-  expect(api.answerUntitledClose.mock.calls).toEqual(answers);
+  expect(callsOf(api.answerUntitledClose)).toEqual(answers);
   expect(api.saveUntitledFile).toHaveBeenCalledTimes(saved ? 1 : 0);
   // The window is going: it does not become the file's editor first.
   expect(shown()).toBe(untitled);

@@ -18,16 +18,17 @@ const legacyExists = name => fs.existsSync(legacyOrClassic(LEGACY_DIR, name));
 /**
  * Loads a page, runs `body(page, add)` and closes it. `add(name, extra, selector)` takes a snapshot of
  * `selector` (default `region`) and adds it to the steps.
- * @param {any} golden
- * @param {Promise<any>} pagePromise
- * @param {(page: any, add: (name: string, extra?: object, selector?: string) => void) => Promise<void>} body
+ * @template {{ env: { close(): void }, snap(selector: string): Record<string, unknown> }} P
+ * @param {typeof import('../index')} golden
+ * @param {Promise<P>} pagePromise
+ * @param {(page: P, add: import('./types').AddStep) => Promise<void>} body
  * @param {string} [region]  the selector of the HTML each step carries
  */
 async function runPage(golden, pagePromise, body, region = '#terminal-area') {
   const page = await pagePromise;
-  /** @type {object[]} */
+  /** @type {import('./types').Step[]} */
   const steps = [];
-  const add = (/** @type {string} */ name, /** @type {object} */ extra = {}, /** @type {string} */ selector = region) => {
+  const add = (/** @type {string} */ name, /** @type {Record<string, unknown>} */ extra = {}, /** @type {string} */ selector = region) => {
     steps.push({ step: name, ...extra, ...page.snap(selector) });
   };
   try {
@@ -38,4 +39,7 @@ async function runPage(golden, pagePromise, body, region = '#terminal-area') {
   return { steps };
 }
 
-module.exports = { runPage, legacyExists, GOLDENS, LEGACY_DIR, DESKTOP };
+/** A copy of `value` through JSON, so of the test's own realm. @returns {unknown} */
+const plain = (/** @type {unknown} */ value) => JSON.parse(JSON.stringify(value));
+
+module.exports = { plain, runPage, legacyExists, GOLDENS, LEGACY_DIR, DESKTOP };

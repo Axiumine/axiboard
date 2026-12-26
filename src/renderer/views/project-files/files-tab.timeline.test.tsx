@@ -18,12 +18,14 @@ import { must, pick, setHtml } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab } from '../../../../testing/files-tab-coverage-world';
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
+import { partly } from '../../../../testing/stand-in';
+import type { TimelineAnswer } from '../../../common/ipc/types';
 
 /** The commit as main sends one for a file it has no path of: the key is missing, not undefined. */
 const withoutPath = (commit: typeof COMMIT): Omit<typeof COMMIT, 'path'> => {
-  const copy: Partial<typeof COMMIT> = { ...commit };
-  Reflect.deleteProperty(copy, 'path');
-  return copy as Omit<typeof COMMIT, 'path'>;
+  const copy: Omit<typeof COMMIT, 'path'> & { path?: string } = { ...commit };
+  delete copy.path;
+  return copy;
 };
 const flush = async () => { for (let i = 0; i < 12; i += 1) await Promise.resolve(); };
 const FILE = { name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true };
@@ -52,7 +54,7 @@ describe('openTimeline', () => {
     await world.tab.openTimeline(world.project, ROOT, FILE);
     expect(api.getFileTimeline).toHaveBeenCalledWith(ROOT, 'docs/a.md');
     expect(stateOf().timeline).toMatchObject({ rel: 'docs/a.md', name: 'a.md', isDir: false, loading: false });
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'renderOverview')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'renderOverview')).toEqual([]);
     await world.tab.openTimeline(world.project, APP, DIR);
     expect(world.tab.filesUi(world.project).root).toBe(APP);
     expect(world.log).toContainEqual(['renderOverview']);
@@ -224,13 +226,15 @@ describe('opening a change or a version', () => {
     expect(api.getFileAtCommit).toHaveBeenCalledWith(ROOT, 'docs/a.md', 'abc1234def', undefined);
     api.getFileAtCommit.mockResolvedValue({ ok: false });
     await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
-    expect(h.alerts).toEqual(['bad object', 'Could not read this version.']);
+    api.getFileAtCommit.mockImplementation(() => { throw new Error('Offline'); });
+    await world.tab.openTimelineVersion(world.project, timelineOf(), COMMIT);
+    expect(h.alerts).toEqual(['bad object', 'Could not read this version.', 'Offline']);
   });
 });
 
 describe('the Git graph', () => {
   const folderProject = (): void => {
-    world.project.folders = [null as never, { path: `${APP}/`, mode: 'in-place', realPath: '/real/app' }, { path: '/code/other', mode: 'in-place' }];
+    Object.assign(world.project, { folders: [null, { path: `${APP}/`, mode: 'in-place', realPath: '/real/app' }, { path: '/code/other', mode: 'in-place' }] });
   };
 
   test('the attached folder that is the repository, by its path or its real path, or none', () => {
@@ -257,7 +261,7 @@ describe('the Git graph', () => {
     expect(world.log).toContainEqual(['showProjectTab', world.project, 'git']);
     world.log.length = 0;
     world.tab.showCommitInGitGraph(world.project, APP, 'def');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'gitGraphSaveUiPrefs')).toEqual([]);
+    expect(world.log.filter(entry => entry[0] === 'gitGraphSaveUiPrefs')).toEqual([]);
     expect(state.pendingFocusHash).toBe('def');
   });
 
@@ -279,7 +283,7 @@ describe('the Git graph', () => {
     const state: Record<string, unknown> = { selectedRepos: [`${APP}/`], selectedRepo: `${APP}/`, repositories: [{}], rows: [{}] };
     world.globals.gitGraphState = () => state;
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'gitGraphFocusPending')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
     state.rows = undefined;
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
     state.rows = [{}];
@@ -288,14 +292,14 @@ describe('the Git graph', () => {
     world.viewer.innerHTML = '';
     state.repositories = [{}];
     world.tab.showCommitInGitGraph(world.project, APP, 'abc');
-    expect(world.log.filter(entry => (entry as unknown[])[0] === 'gitGraphFocusPending')).toHaveLength(1);
+    expect(world.log.filter(entry => entry[0] === 'gitGraphFocusPending')).toHaveLength(1);
   });
 });
 
 describe('the menu of a commit', () => {
-  const timeline = (isDir: boolean, data: unknown) => {
+  const timeline = (isDir: boolean, data: TimelineAnswer | null) => {
     const state = stateOf();
-    state.timeline = { rel: 'docs/a.md', name: 'a.md', isDir, data: data as never, error: null, request: 0 };
+    state.timeline = { rel: 'docs/a.md', name: 'a.md', isDir, data, error: null, request: 0 };
     return state;
   };
   const labels = (rows: MenuRow[]) => rows.map(row => row.label ?? row.head);
@@ -340,9 +344,9 @@ describe('bindFilesDivider', () => {
     setHtml(container, '<div class="side"></div><div class="ws-files-divider" tabindex="0"></div>');
     document.body.appendChild(container);
     const handle = pick(container, '.ws-files-divider');
-    (handle as unknown as { setPointerCapture: () => void }).setPointerCapture = vi.fn();
-    container.getBoundingClientRect = () => ({ width: 1000 }) as DOMRect;
-    must(container.firstElementChild).getBoundingClientRect = () => ({ width: 300 }) as DOMRect;
+    handle.setPointerCapture = vi.fn();
+    container.getBoundingClientRect = () => partly<DOMRect>({ width: 1000 });
+    must(container.firstElementChild).getBoundingClientRect = () => partly<DOMRect>({ width: 300 });
     return { container, handle };
   };
   const pointer = (type: string, init: Record<string, unknown>): Event => Object.assign(new Event(type, { cancelable: true }), { button: 0, clientX: 0, pointerId: 1, ...init });

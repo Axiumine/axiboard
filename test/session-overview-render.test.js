@@ -201,7 +201,7 @@ test('a card taken off the page does not get the keyboard back', () => {
   assert.notEqual(document.activeElement, field);
 });
 
-test('a session started while a search is on joins its results', () => {
+test('a new terminal alone does not join a search: a schedule or a phone may have started it', () => {
   const { document } = harness();
   const kept = [];
   const context = vm.createContext({
@@ -222,6 +222,6 @@ test('a session started while a search is on joins its results', () => {
   context.activePtyIds.add('live');
   context.openSessions = new Map(entries.map(entry => [entry.session.sessionId, entry]));
   context.noteNewTerminals([{ addedNodes: entries.map(entry => entry.element) }]);
-  // Only the session launched just now: not one resumed from an earlier run, nor one already running.
-  assert.deepEqual(kept, ['n1']);
+  // On top of its group all the same; only one the page is then asked to show joins the results (showSession).
+  assert.deepEqual(kept, []);
 });

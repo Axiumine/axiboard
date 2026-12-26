@@ -6,12 +6,14 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { partly } from '../../../../../testing/stand-in';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { pageDeps } from '../page-deps';
+import type { MenuEntry, MenuItem } from '../../../ui/menu-model';
 import { ManageController } from './controller';
 import { CachesPage, DeploymentsPage, ManageView, RunnersPage, deploymentState, renderManage } from './ManageView';
-import type { Entry, ManageHost, ManagePage, ManageSnapshot, Notice } from './types';
+import type { Cache, CachesAnswer, Deployment, DeploymentsAnswer, Entry, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer } from './types';
 
-const win = window as unknown as { api?: Record<string, unknown> };
 const realRelative = pageDeps.prRelative;
 const realMenu = pageDeps.showContextMenu;
 
@@ -46,8 +48,7 @@ let answers: Record<string, (...args: unknown[]) => unknown>;
 beforeEach(() => {
   calls = [];
   answers = {};
-  const target: Record<string, unknown> = {};
-  win.api = new Proxy(target, {
+  window.api = new Proxy(partly<WindowApi>({}), {
     get: (_target, name: string) => {
       return name in answers ? (...args: unknown[]) => { calls.push({ name, args }); return Promise.resolve(need(answers[name], 'answer')(...args)); } : undefined;
     },
@@ -59,10 +60,10 @@ afterEach(() => {
   vi.restoreAllMocks();
   pageDeps.prRelative = realRelative;
   pageDeps.showContextMenu = realMenu;
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
-const cacheOf = (id: number, patch: Record<string, unknown> = {}) => ({ id, key: `key-${id}`, ref: 'refs/heads/main', size: 2048, version: 'v1', createdAt: null, lastAccessedAt: null, ...patch });
+const cacheOf = (id: number, patch: Partial<Cache> = {}): Cache => ({ id, key: `key-${id}`, ref: 'refs/heads/main', size: 2048, version: 'v1', createdAt: null, lastAccessedAt: null, ...patch });
 
 describe('the states every page shares', () => {
   test('a page being read says so', () => {
@@ -98,7 +99,7 @@ describe('the states every page shares', () => {
 
 describe('Caches', () => {
   const opts = (patch: Record<string, unknown> = {}) => ({ ref: '', key: '', sort: 'last_accessed_at', direction: 'desc' as const, page: 1, ...patch });
-  const page = (caches: unknown[], extra: Record<string, unknown> = {}) => entry({ data: { ok: true, caches, ...extra } as never });
+  const page = (caches: Cache[], extra: Partial<CachesAnswer> = {}) => entry<CachesAnswer>({ data: { ok: true, caches, ...extra } });
 
   test('the table gives the key, the size, the branch and the last use, and Delete asks first with the cache\'s key', async () => {
     const { controller, snap, log } = controllerWith(true, { caches: { opts: opts(), entry: page([cacheOf(7, { lastAccessedAt: '2026-01-01T00:00:00Z', createdAt: '2026-01-01' })], { usage: { count: 1, size: 2048 } }) } });
@@ -198,8 +199,8 @@ describe('Caches', () => {
 });
 
 describe('Runners', () => {
-  const runner = (id: number, patch: Record<string, unknown> = {}) => ({ id, name: `runner-${id}`, os: 'Linux', status: 'idle', labels: [{ name: 'self-hosted' }, { name: 'gpu', custom: true }], ...patch });
-  const runnersEntry = (data: Record<string, unknown>) => entry({ data: { ok: true, ...data } as never });
+  const runner = (id: number, patch: Partial<Runner> = {}): Runner => ({ id, name: `runner-${id}`, os: 'Linux', status: 'idle', labels: [{ name: 'self-hosted' }, { name: 'gpu', custom: true }], ...patch });
+  const runnersEntry = (data: Partial<RunnersAnswer>) => entry<RunnersAnswer>({ data: { ok: true, ...data } });
 
   test('says why there is nothing to list: not an admin, or no self-hosted runner', () => {
     const notAdmin = controllerWith(true, { page: 'runners', runners: runnersEntry({ runners: [runner(1)] }) });
@@ -224,13 +225,13 @@ describe('Runners', () => {
     expect(log).toEqual(['github runners', 'github newRunner']);
   });
 
-  function openMenu(runnerPatch: Record<string, unknown> = {}) {
+  function openMenu(runnerPatch: Partial<Runner> = {}) {
     const fixture = controllerWith(true, { page: 'runners', runners: runnersEntry({ admin: true, runners: [runner(5, runnerPatch)] }) });
-    const shown: { items: { label?: string; onClick?: () => unknown }[]; position: unknown }[] = [];
-    pageDeps.showContextMenu = (items, position) => { shown.push({ items: items as never, position }); return null; };
+    const shown: { items: readonly MenuEntry[]; position: unknown }[] = [];
+    pageDeps.showContextMenu = (items, position) => { shown.push({ items, position }); return null; };
     render(<RunnersPage controller={fixture.controller} snap={fixture.snap} />);
     fireEvent.click(screen.getByRole('button', { name: 'Options of runner-5' }));
-    const items = need(shown.at(0), 'menu').items;
+    const items = need(shown.at(0), 'menu').items.filter((entry): entry is MenuItem => typeof entry === 'object' && entry !== null);
     const run = (label: string) => need(items.find(item => item.label === label), label).onClick?.();
     return { ...fixture, items, run, shown };
   }
@@ -276,15 +277,15 @@ describe('Runners', () => {
 
   test('copying the labels with no api at all does nothing either', () => {
     const { run } = openMenu();
-    delete win.api;
+    Reflect.deleteProperty(window, 'api');
     expect(() => run('Copy label')).not.toThrow();
   });
 });
 
 describe('Deployments', () => {
-  const dep = (id: number, patch: Record<string, unknown> = {}) => ({ id, environment: 'production', state: 'success', status: 'success', ref: 'main', sha: 'abcdef1234567890', creator: 'dev', createdAt: '2026-01-01T00:00:00Z', ...patch });
-  const answer = (patch: Record<string, unknown> = {}) => ({ ok: true, totalCount: 2, environments: [], deployments: [dep(1)], hasNextPage: false, endCursor: null, ...patch });
-  const snapWith = (data: unknown, more: unknown[] = [], environment: string | null = null) => ({ deployments: { environment, entry: entry({ data: data as never }), more: more as never[] } });
+  const dep = (id: number, patch: Partial<Deployment> = {}): Deployment => ({ id, environment: 'production', state: 'success', status: 'success', ref: 'main', sha: 'abcdef1234567890', creator: 'dev', createdAt: '2026-01-01T00:00:00Z', ...patch });
+  const answer = (patch: Partial<DeploymentsAnswer> = {}): DeploymentsAnswer => ({ ok: true, totalCount: 2, environments: [], deployments: [dep(1)], hasNextPage: false, endCursor: null, ...patch });
+  const snapWith = (data: DeploymentsAnswer, more: DeploymentsAnswer[] = [], environment: string | null = null) => ({ deployments: { environment, entry: entry({ data }), more } });
 
   test('the head counts the deployments, and a page being read or failed says so', () => {
     const loading = controllerWith(true, { page: 'deployments', deployments: { environment: null, entry: entry({ loading: true }), more: [] } });
@@ -335,13 +336,15 @@ describe('Deployments', () => {
   });
 
   test('a deployment links to its run or job, to a log URL, to its commit and to its site', () => {
+    const weird = dep(4, { state: 'weird' });
+    Reflect.set(weird, 'status', undefined);
     const data = answer({
       totalCount: 1,
       deployments: [
         dep(1, { actions: { runId: 10, jobId: 20 }, environmentUrl: 'https://site.example.com' }),
         dep(2, { actions: { runId: 11 }, ref: null }),
         dep(3, { logUrl: 'https://ci.example.com/3', creator: null }),
-        dep(4, { state: 'weird', status: undefined }),
+        weird,
       ],
     });
     const { controller, snap, log } = controllerWith(true, { page: 'deployments', ...snapWith(data) });
@@ -417,7 +420,8 @@ describe('ManageView', () => {
 });
 
 describe('renderManage, the harness of the golden tests', () => {
-  type Harness = Awaited<ReturnType<typeof renderManage<{ run(fn: () => void): Promise<unknown>; go: (page: ManagePage) => Promise<unknown>; notice: () => Notice | null }>>>;
+  interface Runs { run(fn: () => void): Promise<unknown> }
+  type Harness = Awaited<ReturnType<typeof renderManage<Runs>>>;
 
   /** A stand-in for the golden harness: it reports `errors` from loading the legacy page, and draws what it is given. */
   async function harness(errors: Error[] = []): Promise<Harness> {
@@ -425,7 +429,7 @@ describe('renderManage, the harness of the golden tests', () => {
       loadLegacy: () => Promise.resolve({ errors }),
       renderReact: (element: React.ReactElement) => {
         render(element);
-        const view = { run: async (fn: () => void) => { await act(async () => { fn(); await Promise.resolve(); await Promise.resolve(); }); } } as Harness;
+        const view: Runs = { run: async (fn: () => void) => { await act(async () => { fn(); await Promise.resolve(); await Promise.resolve(); }); } };
         return Promise.resolve(view);
       },
     };

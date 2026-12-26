@@ -76,7 +76,9 @@
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"todos\" type=\"button\">Todos</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"queue\" type=\"button\">Queue</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"factory\" type=\"button\">Factory</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",
@@ -218,6 +220,30 @@
       ],
       "calls": [
         {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getProjectPlan",
           "args": [
             "p1",
@@ -248,6 +274,17 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "tabWindowReady",
+          "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -323,7 +360,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"overview\" aria-current=\"page\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"overview\" aria-current=\"page\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -341,7 +378,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"plan\" aria-current=\"page\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"plan\" aria-current=\"page\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -359,7 +396,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"todos\" aria-current=\"page\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"todos\" aria-current=\"page\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -377,7 +414,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"files\" aria-current=\"page\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"files\" aria-current=\"page\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -395,7 +432,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"git\" aria-current=\"page\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"git\" aria-current=\"page\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -413,7 +450,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"knowledge\" aria-current=\"page\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"knowledge\" aria-current=\"page\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -431,7 +468,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"env\" aria-current=\"page\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"env\" aria-current=\"page\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -449,7 +486,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"settings\" aria-current=\"page\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn active\" data-window-tab=\"settings\" aria-current=\"page\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -467,7 +504,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",
@@ -485,7 +522,7 @@
         "          <span class=\"ws-title-status\"><span class=\"proj-dot attention proj-dot--lg\" title=\"Needs you\"></span></span>",
         "        </div>",
         "        <nav class=\"ws-window-tabs\" aria-label=\"Tabs of Alpha\">",
-        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
+        "          <button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"overview\">Overview</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"plan\">Plan</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"todos\">Todos</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"files\">Files</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"git\">Git</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"hg\">Mercurial</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"queue\">Queue</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"factory\">Factory</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"activity\">Activity</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\">Node Knowledge</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"env\">Preload</button><button type=\"button\" class=\"ws-window-tab-btn\" data-window-tab=\"settings\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",
         "        <button type=\"button\" id=\"tool-window-pin\" class=\"tool-window-btn\" aria-pressed=\"false\"></button>",

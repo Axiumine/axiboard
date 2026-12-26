@@ -9,6 +9,7 @@ import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { GitlabController } from '../controller';
 import { MergeRequestsView } from './MergeRequestsView';
 import { mrsController } from './controller';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,7 +18,7 @@ afterEach(tearDownWorld);
 const draw = (target = TARGET) => {
   const ctl = new GitlabController(PROJECT);
   const view = render(<MergeRequestsView ctl={ctl} repo={{ path: PATH }} target={target} />);
-  return { ...view, ctl, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 };
 
 describe('the list', () => {
@@ -26,7 +27,7 @@ describe('the list', () => {
     const { container, pick } = draw();
     expect(container.textContent).toContain('Reading merge requests…');
     await flush();
-    expect(world.api.getGitlabMergeRequests).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 1 });
+    expect(world.api.getGitlabMergeRequests).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 1, maxAge: 60_000 });
     expect(container.querySelectorAll('.iss-item')).toHaveLength(2);
     expect(pick('#mr-summary').textContent).toBe('acme/widgets');
   });

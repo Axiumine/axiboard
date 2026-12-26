@@ -30,6 +30,7 @@ import { PrEditorMarkup } from '../src/renderer/views/pull-requests/conversation
 import type { EditorButton } from '../src/renderer/views/pull-requests/pr-editor';
 import type { Search } from '../src/renderer/views/pull-requests/search';
 import type { FilesEntry, PrFile } from '../src/renderer/views/pull-requests/tab';
+import { partly, unchecked } from './stand-in';
 
 const legacyBooleans = (html: string): string => html.replace(/ (checked|hidden|disabled|selected|readonly)=""/g, ' $1').replace(/\/>/g, '>');
 
@@ -39,13 +40,13 @@ const legacyBooleans = (html: string): string => html.replace(/ (checked|hidden|
  */
 function withDocument<T>(fn: () => T): T {
   const own = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  const real = own?.value as Document | undefined;
-  if (real && typeof real.createElement === 'function' && typeof (real.createElement('template') as HTMLTemplateElement).content === 'object') return fn();
+  const real = unchecked<Document | undefined>(own && Reflect.get(own, 'value'));
+  if (real && typeof real.createElement === 'function' && typeof unchecked<HTMLTemplateElement>(real.createElement('template')).content === 'object') return fn();
   Object.defineProperty(globalThis, 'document', { value: new JSDOM('<!doctype html><body></body>').window.document, configurable: true, writable: true, enumerable: true });
   try {
     return fn();
   } finally {
-    if (own) Object.defineProperty(globalThis, 'document', own); else delete (globalThis as { document?: unknown }).document;
+    if (own) Object.defineProperty(globalThis, 'document', own); else Reflect.deleteProperty(globalThis, 'document');
   }
 }
 
@@ -54,7 +55,7 @@ const markup = (element: ReactElement): string => withDocument(() => legacyBoole
   renderToStaticMarkup(createElement(PrDepsProvider, { deps: prdDeps(), children: element })),
 ));
 
-const icons = (): Icons => prdDeps().icons as unknown as Icons;
+const icons = (): Icons => unchecked<Icons>(prdDeps().icons);
 
 // --- Conversation ---
 
@@ -91,7 +92,7 @@ export const prdReviewerStateHtml = (state?: string): string => markup(createEle
 export const prdSidebarHtml = (head: PrHead): string => markup(createElement(PrdSidebar, { head }));
 
 export const prdTimelineHtml = (conv: PrConversation, { pr, now = new Date(), d, drafts }: { pr: { author?: string }; now?: Date; d: DetailState; drafts: PrDrafts }): string =>
-  markup(createElement(PrdTimeline, { conv, pr: pr as PrListItem, now, d, drafts }));
+  markup(createElement(PrdTimeline, { conv, pr: partly<PrListItem>(pr), now, d, drafts }));
 
 export const prdConversationHtml = (conv: PrConversation | null | undefined, { pr, now = new Date(), d, drafts }: { pr: PrListItem; now?: Date; d: DetailState; drafts: PrDrafts }): string =>
   markup(createElement(PrdConversation, { conv, pr, now, d, drafts }));
@@ -102,7 +103,7 @@ export const prdCommitsHtml = (entry: CommitsEntryD | null | undefined, { d, now
   markup(createElement(Commits, { entry, openCommits: d.openCommits, now, icons: icons() }));
 
 export const prdChecksHtml = (entry: ChecksEntryD | null | undefined, { d }: { d: Pick<DetailState, 'openLogs' | 'logs'> }): string =>
-  markup(createElement(Checks, { entry, openLogs: d.openLogs, logs: d.logs, canOpenActions: typeof (globalThis as { window?: { openActionsRun?: unknown } }).window?.openActionsRun === 'function', icons: icons() }));
+  markup(createElement(Checks, { entry, openLogs: d.openLogs, logs: d.logs, canOpenActions: typeof unchecked<{ window?: { openActionsRun?: unknown } }>(globalThis).window?.openActionsRun === 'function', icons: icons() }));
 
 export const prdLogHtml = (text: string | null | undefined): string => markup(createElement(LogText, { text }));
 

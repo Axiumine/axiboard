@@ -8,6 +8,7 @@ import type { World } from '../../../../testing/issues-kit';
 import { IssueRow } from './IssueRow';
 import { issuePrompt } from './model';
 import type { Issue } from './model';
+import { must } from '../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,7 +18,7 @@ const source = { project: PROJECT, repoPath: PATH, nameWithOwner: NWO };
 
 function draw(item: Issue, onOpen = vi.fn()) {
   const view = render(<IssueRow source={source} issue={item} links={[]} onOpen={onOpen} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
   return { ...view, onOpen, pick, row: pick('.pr-row'), text: (): string => pick('.pr-meta').textContent };
 }
 

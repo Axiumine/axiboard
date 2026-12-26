@@ -19,6 +19,8 @@ import { getChunks } from '@codemirror/merge';
 import { forEachDiagnostic } from '@codemirror/lint';
 import { searchState } from './find';
 import { THEME_EVENT } from './theme';
+import { effectsOf } from './effects';
+import { present } from '../../common/present';
 
 /** The minimap's own scroll, slider and drawn lines (minimapLayout). */
 interface MinimapLayout {
@@ -171,6 +173,8 @@ const minimapTheme = EditorView.theme({
     backgroundColor: 'var(--cm-minimap-bg, #22232e)',
     borderLeft: '1px solid var(--cm-border, rgba(255, 255, 255, 0.05))',
     boxSizing: 'border-box',
+    // The canvas is as wide as the minimap, border included: its last (empty) column is clipped.
+    overflow: 'hidden',
   },
   '.cm-minimap canvas': { display: 'block' },
   '.cm-minimap-slider': {
@@ -240,7 +244,7 @@ class MinimapView {
 
   update(update: ViewUpdate): void {
     if (update.docChanged || update.viewportChanged || update.geometryChanged || update.selectionSet
-      || update.focusChanged || update.transactions.some(tr => tr.effects.length || tr.reconfigured)
+      || update.focusChanged || update.transactions.some(tr => effectsOf(tr).length || tr.reconfigured)
       || syntaxTree(update.startState) !== syntaxTree(update.state)) this.schedule();
   }
 
@@ -281,7 +285,7 @@ class MinimapView {
       this.probe.className = `cm-minimap-probe ${cls}`;
       this.colors.set(cls, getComputedStyle(this.probe).color);
     }
-    return this.colors.get(cls)!;
+    return present(this.colors.get(cls), 'colour');
   }
 
   draw(measured: Measured): void {
@@ -298,7 +302,7 @@ class MinimapView {
       this.canvas.style.width = `${WIDTH}px`;
       this.canvas.style.height = `${height}px`;
     }
-    const ctx = this.canvas.getContext('2d')!;
+    const ctx = present(this.canvas.getContext('2d'), '2d context');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, WIDTH, height);
     const { state } = this.view;

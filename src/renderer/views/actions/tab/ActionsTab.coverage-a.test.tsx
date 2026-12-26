@@ -4,6 +4,7 @@
 // the list of runs, a run's row, the list with its pages, the head of a workflow and the viewer of a workflow file.
 // Run: npx vitest run src/renderer/views/actions/tab/ActionsTab.coverage-a.test.tsx
 import { must } from '../../../../../testing/must';
+import { fieldsOf } from '../../../../common/unknown-values';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -18,7 +19,7 @@ afterEach(() => {
   cleanup();
   resetActionsTabState();
   kit.restore();
-  const win = window as unknown as Record<string, unknown>;
+  const win = fieldsOf(window);
   delete win.createCodeEditor;
   delete win.createReadOnlyViewer;
 });
@@ -315,7 +316,7 @@ describe('YamlViewer', () => {
 
   test('hands the text to the editor\'s read-only viewer, named after the file', () => {
     const viewer = vi.fn();
-    const win = window as unknown as Record<string, unknown>;
+    const win = fieldsOf(window);
     win.createCodeEditor = vi.fn();
     win.createReadOnlyViewer = viewer;
     const { container, rerender } = render(<YamlViewer text={'name: CI'} filePath=".github/workflows/ci.yml" />);

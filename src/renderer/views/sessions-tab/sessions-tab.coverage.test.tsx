@@ -3,7 +3,7 @@
 // A project's Sessions tab: the three views and how each shows a session, the bar and the chat under it, Add to split and
 // Stop N running. The overview, the tiles, the terminals and the project pages it reaches are stand-ins (sessions-tab.scenarios.ts).
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { m, P, Q, SESSIONS, barOf, openSession, page, resetWorld } from './sessions-tab.scenarios';
+import { m, P, Q, SESSIONS, barOf, openSession, page, resetWorld, sessionOf } from './sessions-tab.scenarios';
 
 vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.scenarios')).factories.terminalManager());
 vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.scenarios')).factories.sidebarControls());
@@ -19,6 +19,9 @@ vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios
 import * as tab from './sessions-tab';
 import { app, openSessions } from '../../app/shell/state';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
+import { partly } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 
 beforeEach(() => resetWorld(tab.sessionsTab));
 
@@ -56,12 +59,12 @@ test('the open sessions of a project: live, not archived, its own; the session m
   openSession('b', { closed: true });
   openSession('c');
   openSession('d');
-  openSessions.set('x', { session: undefined } as never);
-  openSessions.set('a2', { session: SESSIONS.a } as never);
+  openSessions.set('x', partly<TerminalEntry>({}));
+  openSessions.set('a2', partly<TerminalEntry>({ session: sessionOf('a') }));
   expect(tab.projectOpenSessions(P).map(s => s.sessionId)).toEqual(['a', 'a']);
   expect(tab.projectOpenSessions(null)).toEqual([]);
   expect(tab.projectHasOpenSessions(P)).toBe(true);
-  expect(tab.projectHasOpenSessions({ id: 'zzz' })).toBe(false);
+  expect(tab.projectHasOpenSessions({ id: 'zzz', name: 'Nobody' })).toBe(false);
   expect(tab.projectHasOpenSessions(undefined)).toBe(false);
 });
 
@@ -130,7 +133,7 @@ test('Terminal with Cards open closes them, and with the chat on refreshes the b
   expect(m.closeSessionOverview).toHaveBeenCalledWith('session');
 
   tab.buildSessionsBar();
-  (document.getElementById('terminal-area') as HTMLElement).classList.add('sessions-chat');
+  must(document.getElementById('terminal-area')).classList.add('sessions-chat');
   m.overview.open = false;
   app.activeSessionId = 'a';
   tab.showProjectTerminal(P);
@@ -175,15 +178,15 @@ test('leaving the cards: the session shows, or the project\'s Terminal when none
   expect(tab.sessionsTabMode(P)).toBe('cards');
 
   m.showSession.mockClear();
-  (app as unknown as Record<string, unknown>).cachedProjectTree = { projects: [P] };
+  Reflect.set(app, 'cachedProjectTree', { projects: [P] });
   openSession('b');
   tab.leaveProjectCards('p', null);
   expect(m.showSession).toHaveBeenCalledWith('a');
   tab.leaveProjectCards('missing', null);
-  (app as unknown as Record<string, unknown>).cachedProjectTree = null;
+  Reflect.set(app, 'cachedProjectTree', null);
   tab.leaveProjectCards('p', null);
   expect(m.showSession).toHaveBeenCalledTimes(1);
-  openSessions.set('lone', { session: SESSIONS.a } as never);
+  openSessions.set('lone', partly<TerminalEntry>({ session: sessionOf('a') }));
   tab.leaveProjectCards('p', 'lone');
   expect(m.showSession).toHaveBeenLastCalledWith('lone');
 });
@@ -218,13 +221,13 @@ test('the bar\'s project is the selected one while the page is working, else non
 
 test('the session in focus\'s buttons go into the bar and back before the file browser\'s toggle', () => {
   tab.buildSessionsBar();
-  const slot = barOf().querySelector('.ax-session-tools') as HTMLElement;
+  const slot = must(barOf().querySelector<HTMLElement>('.ax-session-tools'));
   tab.placeSessionsBarButtons(true);
   expect([...slot.children].map(c => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn']);
   tab.placeSessionsBarButtons(true);
   expect(slot.children).toHaveLength(2);
   tab.placeSessionsBarButtons(false);
-  const controls = document.getElementById('terminal-header-controls') as HTMLElement;
+  const controls = must(document.getElementById('terminal-header-controls'));
   expect([...controls.children].map(c => c.id)).toEqual(['command-catalog-btn', 'prompt-improver-btn', 'project-files-btn', 'terminal-stop-btn']);
   tab.placeSessionsBarButtons(false);
   expect(controls.children).toHaveLength(4);

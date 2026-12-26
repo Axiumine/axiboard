@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { GitGraphView } from '@/components/git/GitGraphView';
+import { InitGit } from '@/components/git/InitGit';
 import { useGitlabRepo } from '@/components/gitlab/useGitlabRepo';
 import { GithubIssues } from '@/components/issues/GithubIssues';
 import { forgesOf, olderForges, useProjectForges } from '@/git/forges';
 import { carryRepoPatch, repoColors, selectionPatch, selectOnlyRepo, type RepoRef, type RepoSelection } from '@/git/repo-choice';
 import { repoRow } from '@/git/repo-row';
+import { mercurialProject, vcsOf } from '@/git/vcs';
 import { gitlabOffered, type GitlabView } from '@/gitlab/model';
 import type { Project } from '@/projects/model';
 import { gitViewOn, gitViews, parseGitView, type GitView } from '@/projects/tabs';
@@ -26,6 +28,16 @@ import { PullRequestsTab } from './PullRequestsTab';
 import { WorktreesTab } from './WorktreesTab';
 
 const GITLAB_VIEWS: readonly GitlabView[] = ['mrs', 'issues', 'pipelines'];
+
+/**
+ * The Mercurial tab, as the desktop's: the Git tab's History and Worktrees, given the project with its id scoped to
+ * Mercurial, so every call goes to Mercurial and what they remember (the repositories shown, the view, a commit
+ * message) is Mercurial's own. The views of GitHub and GitLab are Git's only.
+ */
+export function HgTab({ project, active = true }: { project: Project; active?: boolean }) {
+  const scoped = useMemo(() => mercurialProject(project), [project]);
+  return <GitTab project={scoped} active={active} />;
+}
 
 /**
  * The services of a project's repositories. A computer from before get-project-forges does not tell them: there the
@@ -47,15 +59,17 @@ function useForges(project: Project, primary: string | null, active: boolean) {
  */
 export function GitTab({ project, active = true }: { project: Project; active?: boolean }) {
   const pid = project.id;
+  const hg = vcsOf(pid) === 'hg';
   const [saved] = useProjectUi(pid, (ui) => parseGitView(ui.gitView, ui.gitlabView) ?? 'history');
-  const { repositories, selection, ui, patchUi } = useGitRepos(project);
+  const { repositories, selection, ui, patchUi, loading } = useGitRepos(project);
   const canIssues = useCapability('get-issues');
   const canWorktrees = useCapability('get-project-worktrees');
   const groups = useProjectWorktrees(saved === 'worktrees' && canWorktrees ? pid : undefined).data?.repositories;
 
   const { primary } = selection;
-  const forges = useForges(project, primary, active);
-  const on = forges.of(primary);
+  const forges = useForges(project, primary, active && !hg);
+  // A Mercurial repository is on neither service: nothing is asked, and nothing said of it.
+  const on = hg ? { path: primary ?? '', github: false, gitlab: false, otherHosts: [] } : forges.of(primary);
   const view = gitViewOn(saved, on, canIssues);
   const row = repoRow({ view, repositories, groups, ui, onGithub: (path) => forges.of(path)?.github !== false });
   const tints = useMemo(() => repoColors(project, (groups ?? []).map(groupKey)), [project, groups]);
@@ -71,7 +85,9 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
 
   const body = (key: GitView): ReactNode => {
     switch (key) {
-      case 'history': return <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
+      case 'history': return hg && loading
+        ? <ActivityIndicator style={styles.loading} color={colors.accent} />
+        : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} />;
       case 'worktrees': return <WorktreesTab project={project} active={shows(key)} />;
       case 'pulls': return <PullRequestsTab project={project} repositories={repositories} shownPaths={row.selection.paths} active={shows(key)} />;
       case 'issues': return primary ? <GithubIssues key={primary} projectId={pid} folder={primary} active={shows(key)} /> : null;
@@ -95,8 +111,9 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
         checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined}
         repoColors={tints}
       />
+      {hg ? null : <InitGit projectId={pid} />}
       <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
-      {on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} reading={forges.reading} onRead={() => { forges.readAgain().catch(() => {}); }} /> : null}
+      {!hg && on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} reading={forges.reading} onRead={() => { forges.readAgain().catch(() => {}); }} /> : null}
       <View style={styles.body}>
         {views.filter(({ key }) => key === view || visited.includes(key)).map(({ key }) => (
           <View key={key} style={[styles.body, key !== view && styles.hidden]}>{body(key)}</View>
@@ -112,7 +129,8 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
  */
 function HistoryView({ project, repositories, selection, colorOf }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string> }) {
   if (!selection.primary) {
-    return <View style={styles.empty}><Text style={styles.text}>No folder of this project is attached yet.</Text></View>;
+    const none = vcsOf(project.id) === 'hg' ? 'No Mercurial repository in this project.' : 'No folder of this project is attached yet.';
+    return <View style={styles.empty}><Text style={styles.text}>{none}</Text></View>;
   }
   return (
     // Its own state (open row, selection, pages) belongs to the repositories it shows.
@@ -129,6 +147,7 @@ function HistoryView({ project, repositories, selection, colorOf }: { project: P
 }
 
 const styles = StyleSheet.create({
+  loading: { marginVertical: spacing.lg },
   screen: { flex: 1 },
   body: { flex: 1 },
   hidden: { display: 'none' },

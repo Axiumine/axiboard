@@ -42,9 +42,11 @@ const supports = new Map<string, LanguageSupport>();
 
 /** The LanguageSupport of a language by its name, made once; null for an unknown name. */
 function support(name: string): LanguageSupport | null {
-  if (!LANGUAGES[name]) return null;
-  if (!supports.has(name)) supports.set(name, LANGUAGES[name]());
-  return supports.get(name)!;
+  const make = LANGUAGES[name];
+  if (!make) return null;
+  const made = supports.get(name) ?? make();
+  supports.set(name, made);
+  return made;
 }
 
 /** The names of the languages this add-on has. */

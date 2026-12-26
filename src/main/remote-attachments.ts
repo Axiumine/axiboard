@@ -9,6 +9,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 const SESSION_ID = /^[A-Za-z0-9_-]{1,200}$/;
@@ -97,9 +98,6 @@ export interface AttachmentFailure {
   error: string;
 }
 
-/** Node's fs errors carry a code. */
-type CodedError = Error & { code?: string };
-
 export function createAttachments({ dir, now = Date.now }: { dir: string; now?: () => number }): {
   save(sessionId: unknown, name: unknown, buffer: Buffer | null | undefined): SavedAttachment | AttachmentFailure;
 } {
@@ -131,7 +129,7 @@ export function createAttachments({ dir, now = Date.now }: { dir: string; now?: 
       try {
         fd = fs.openSync(file, 'wx', 0o600);
       } catch (err) {
-        if ((err as CodedError).code === 'EEXIST') continue;
+        if (codeOf(err) === 'EEXIST') continue;
         throw err;
       }
       try {

@@ -7,6 +7,7 @@ import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryStage } from '../../common/factory/types';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import { commit, needsHuman, stackedParent, treeOf } from './engine-core';
+import { hasMergeRound, mergeRoundTaken } from './engine-rounds';
 
 /** A chain of stacked jobs is at most this long. */
 const MAX_STACK = 3;
@@ -117,16 +118,26 @@ async function dependencyGone(run: Run, job: FactoryJob): Promise<boolean> {
   return true;
 }
 
-/** Before a build round of a stacked job: the branch of its parent comes into its own. A move to a person when it conflicts. */
+/**
+ * Before a build round of a stacked job: the branch of its parent comes into its own. A conflict stays in the worktree for the
+ * builder, twice at most for a job; then, or when the merge fails for another reason, the move to a person comes back.
+ */
 async function mergeParent(run: Run, job: FactoryJob): Promise<Moved | null> {
-  const { deps } = run.ctx;
-  const parent = stackedParent(run.ctx, job);
-  if (parent?.branch === undefined) return null;
-  const remote = (await deps.repoOf(job.folder)) !== null;
-  if (remote) await deps.gitOps.fetch(job.folder, [parent.branch]);
-  const merged = await deps.gitOps.merge(treeOf(job), `${remote ? 'origin/' : ''}${parent.branch}`);
+  const { ctx } = run;
+  const { gitOps, repoOf } = ctx.deps;
+  const parent = stackedParent(ctx, job);
+  // A merge that is open already is an earlier conflict the builder has not finished.
+  if (parent?.branch === undefined || (await gitOps.openMerge(treeOf(job))) !== null) return null;
+  const remote = (await repoOf(job.folder)) !== null;
+  if (remote) await gitOps.fetch(job.folder, [parent.branch]);
+  const keep = hasMergeRound(ctx, job);
+  const merged = await gitOps.merge(treeOf(job), `${remote ? 'origin/' : ''}${parent.branch}`, { keep });
   if (merged.ok) return null;
-  deps.files.write(job.projectId, job.id, 'merge-conflict.log', `${merged.conflict}\n`);
+  ctx.deps.files.write(job.projectId, job.id, 'merge-conflict.log', `${merged.conflict}\n`);
+  if (merged.files !== undefined) {
+    await commit(run, job, { kind: 'merge', patch: mergeRoundTaken(ctx, job), data: { parent: true, files: merged.files } });
+    return null;
+  }
   return needsHuman(job, 'merge', 'The branch of the job this one is stacked on has changes that conflict with this branch. The details are in merge-conflict.log.');
 }
 

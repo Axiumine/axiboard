@@ -41,6 +41,8 @@ vi.mock('../git-workspace/workspace', () => spies.table('renderProjectGitWorkspa
 vi.mock('../knowledge/state', () => spies.table('renderKnowledgeTab'));
 vi.mock('../project-env/env-island', () => spies.table('renderEnvTab'));
 vi.mock('../factory/factory-island', () => spies.table('renderFactoryTab'));
+vi.mock('../merge-queue/merge-queue-island', () => spies.table('renderMergeQueueTab'));
+vi.mock('../activity/activity-island', () => spies.table('renderActivityTab'));
 vi.mock('../project-env/island', () => ({ repoWebLinks: () => spies.table('repoWebLinkHtml', 'bindRepoWebLinks') }));
 vi.mock('../git-graph/compare/compare', () => spies.table('gitGraphRenderCompareView'));
 vi.mock('../git-graph/file-view', () => spies.table('gitGraphRenderFileWindow'));
@@ -54,12 +56,10 @@ vi.mock('../overview/overview', () => spies.table('closeSessionOverview', 'isSes
 vi.mock('./project-files', () => spies.table('archivedCounts', 'loadProjectFiles', 'fileContent'));
 vi.mock('./plan-tab', () => spies.table('renderPlanTab'));
 vi.mock('./settings', () => spies.table('renderSettings'));
-vi.mock('./side-cards', () => spies.table('renderSideCards'));
 
 import { PLAN_TABS } from '../projects/ui-state';
 import { call, maybe, state } from './shell-page';
-
-type Entry = [string, (...args: unknown[]) => unknown];
+import { forwardEntries } from '../../../../testing/project-page-forwards';
 
 describe('shell-page: the page state', () => {
   test('reads each value when it is asked for', () => {
@@ -71,7 +71,7 @@ describe('shell-page: the page state', () => {
 });
 
 describe('shell-page: call', () => {
-  const entries = Object.entries(call) as Entry[];
+  const entries = forwardEntries(call);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(50);
@@ -83,7 +83,7 @@ describe('shell-page: call', () => {
 });
 
 describe('shell-page: maybe', () => {
-  const entries = Object.entries(maybe) as Entry[];
+  const entries = forwardEntries(maybe);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(10);

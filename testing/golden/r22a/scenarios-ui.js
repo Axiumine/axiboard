@@ -12,6 +12,13 @@
 const { SCENARIOS, scenario, shown, LIST, HEADER, STATUS, TABS, SESSIONS_ONE } = require('./scenarios');
 const { session, project, manyFolders } = require('./app-page');
 
+/** @param {import('./app-page-types').AppPage} page */
+const sidebarWidth = page => {
+  const sidebar = page.doc.getElementById('sidebar');
+  if (!sidebar) throw new TypeError('no #sidebar');
+  return sidebar.style.width;
+};
+
 const SEARCH = '#search-bar';
 const ACTIONS = '#search-actions';
 const TREE = () => ({ projects: [project('p1', 'Alpha', '/work/alpha', { sessions: [session('a2', {}, 15)] })] });
@@ -36,7 +43,7 @@ scenario('ui-tabs-switch', () => ({ folders: manyFolders(), tree: TREE() }), asy
 });
 
 scenario('ui-tabs-session-shown', () => ({ folders: manyFolders(), tree: TREE(), active: ['a1'] }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
   await page.env.click('.sidebar-tab[data-tab="plans"]');
   add('a session on screen, then the Plans tab', [TABS, HEADER], { shown: shown(page) });
   await page.env.click('.sidebar-tab[data-tab="sessions"]');
@@ -94,7 +101,7 @@ scenario('ui-search-actions', () => ({ folders: manyFolders(), tree: TREE(), act
   await page.env.input('#search-input', 'the');
   await page.tick(200);
   add('a search with running results', [LIST, ACTIONS]);
-  await page.call((/** @type {any} */ w) => w.leaveOutOfSearch({ sessionId: 'a2' }));
+  await page.call(w => w.leaveOutOfSearch({ sessionId: 'a2' }));
   add('one result left out', [LIST, ACTIONS]);
   await page.env.click('#search-restore-btn');
   add('Restore brings it back', [LIST, ACTIONS]);
@@ -123,6 +130,7 @@ scenario('ui-list-controls', () => ({ folders: manyFolders(), tree: TREE(), acti
   await page.env.change('#session-order-select', 'priority');
   add('running and pinned first', [LIST, '#session-filters']);
   const toggle = page.doc.getElementById('group-folders-toggle');
+  if (!(toggle instanceof page.w.HTMLInputElement)) throw new TypeError('no #group-folders-toggle');
   toggle.checked = true;
   await page.env.change('#group-folders-toggle');
   add('grouped by folders', [LIST, '#session-filters']);
@@ -135,7 +143,7 @@ scenario('ui-list-controls', () => ({ folders: manyFolders(), tree: TREE(), acti
 // ======================================================================
 
 scenario('ui-sidebar-toggle-resize', () => ({ folders: SESSIONS_ONE(), active: ['a1'], settings: { global: { theme: 'dark' } } }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
   await page.env.click('#sidebar-collapse-btn');
   add('collapsed', [], { shown: shown(page) });
   await page.env.click('#sidebar-expand-btn');
@@ -146,7 +154,7 @@ scenario('ui-sidebar-toggle-resize', () => ({ folders: SESSIONS_ONE(), active: [
   for (const x of [100, 480, 900]) {
     w.dispatchEvent(new w.MouseEvent('mousemove', { clientX: x, bubbles: true }));
     await page.call(() => undefined);
-    add(`moved to x=${x}`, [], { width: page.doc.getElementById('sidebar').style.width });
+    add(`moved to x=${x}`, [], { width: sidebarWidth(page) });
   }
   w.dispatchEvent(new w.MouseEvent('mouseup', { bubbles: true }));
   await page.call(() => undefined);
@@ -154,7 +162,7 @@ scenario('ui-sidebar-toggle-resize', () => ({ folders: SESSIONS_ONE(), active: [
   w.dispatchEvent(new w.MouseEvent('mousemove', { clientX: 400, bubbles: true }));
   w.dispatchEvent(new w.MouseEvent('mouseup', { bubbles: true }));
   await page.call(() => undefined);
-  add('moves and ups without a drag do nothing', [], { width: page.doc.getElementById('sidebar').style.width });
+  add('moves and ups without a drag do nothing', [], { width: sidebarWidth(page) });
 });
 
 // ======================================================================
@@ -162,8 +170,8 @@ scenario('ui-sidebar-toggle-resize', () => ({ folders: SESSIONS_ONE(), active: [
 // ======================================================================
 
 scenario('ui-keyboard', () => ({ folders: manyFolders(), active: ['a1', 'b1'] }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('b1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('b1')));
   await page.key('g', { metaKey: true, shiftKey: true });
   add('Cmd+Shift+G: the Session Overview', [HEADER], { shown: shown(page) });
   await page.key('g', { metaKey: true, shiftKey: true });
@@ -175,7 +183,7 @@ scenario('ui-keyboard', () => ({ folders: manyFolders(), active: ['a1', 'b1'] })
   await page.key('ArrowDown', { metaKey: true }, '#search-input');
   add('Cmd+Down in the search box moves its cursor, not the session', [HEADER]);
   const handled = new page.w.KeyboardEvent('keydown', { key: 'g', metaKey: true, shiftKey: true, bubbles: true, cancelable: true });
-  handled._handled = true;
+  Object.assign(handled, { _handled: true });
   page.doc.body.dispatchEvent(handled);
   await page.call(() => undefined);
   add('a key a terminal already handled is left alone', [HEADER], { shown: shown(page) });
@@ -208,7 +216,7 @@ scenario('ui-projects-changed', () => ({ folders: manyFolders(), tree: TREE() })
 // ======================================================================
 
 scenario('ui-activity', () => ({ folders: manyFolders(), active: ['a1', 'b1', 'a2'] }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
   add('a1 on screen, b1 and a2 running in the background', [LIST]);
   await page.emit('onTerminalData', 'b1', 'output\r\n');
   add('output from b1', [LIST]);
@@ -234,10 +242,10 @@ scenario('ui-activity', () => ({ folders: manyFolders(), active: ['a1', 'b1', 'a
   add('the phone marked b1 read', [LIST]);
   await page.emit('onRemoteMarkRead', 'a2', false);
   add('the phone marked a2 unread', [LIST]);
-  await page.call((/** @type {any} */ w) => w.markUnread('a1'));
+  await page.call(w => w.markUnread('a1'));
   add('markUnread on a1', [LIST]);
-  await page.call((/** @type {any} */ w) => w.clearUnread('a1'));
-  await page.call((/** @type {any} */ w) => w.clearNotifications('a2'));
+  await page.call(w => w.clearUnread('a1'));
+  await page.call(w => w.clearNotifications('a2'));
   add('cleared', [LIST]);
 });
 
@@ -362,9 +370,9 @@ scenario('ui-time-ago', () => ({ folders: manyFolders(), active: ['a1'] }), asyn
 
 scenario('ui-global-settings-changed', () => ({ folders: manyFolders(), settings: { global: { sidebarWidth: 400 } } }), async (page, add) => {
   await page.emit('onGlobalSettingsChanged', { settings: { sidebarWidth: 500, visibleSessionCount: 1, sessionMaxAgeDays: 30 }, changed: ['visibleSessionCount', 'sessionMaxAgeDays'] });
-  add('another window changed the counts', [LIST], { width: page.doc.getElementById('sidebar').style.width });
+  add('another window changed the counts', [LIST], { width: sidebarWidth(page) });
   await page.emit('onGlobalSettingsChanged', { settings: { sidebarWidth: 360 }, changed: ['sidebarWidth'] });
-  add('and the width', [LIST], { width: page.doc.getElementById('sidebar').style.width });
+  add('and the width', [LIST], { width: sidebarWidth(page) });
 });
 
 scenario('ui-project-window-run', () => ({ folders: manyFolders(), tree: TREE(), active: ['a1'] }), async (page, add) => {
@@ -384,14 +392,14 @@ scenario('ui-project-window-run', () => ({ folders: manyFolders(), tree: TREE(),
 });
 
 scenario('ui-window-resize', () => ({ folders: SESSIONS_ONE(), active: ['a1'] }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openSession(page.sessionOf('a1')));
+  await page.call(w => w.openSession(page.sessionOf('a1')));
   page.w.dispatchEvent(new page.w.Event('resize'));
   await page.tick(200);
   add('the window resized: the shown terminal refits', [HEADER]);
 });
 
 scenario('ui-new-session-shortcut', () => ({ folders: SESSIONS_ONE(), tree: TREE() }), async (page, add) => {
-  await page.call((/** @type {any} */ w) => w.openNewSession({ projectPath: '/work/alpha' }));
+  await page.call(w => w.openNewSession({ projectPath: '/work/alpha' }));
   add('openNewSession launches in that project', [LIST, HEADER]);
 });
 

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a session's own menu offers beyond the basics, for a paired phone: setting it aside until later
+// (app/session-later-wiring.ts) and its pull requests (app/session-pull-requests-wiring.ts), and the questions that
+// wait for an answer (open-questions.ts). Each method is the window's own handler; this file only checks the shape of
+// each parameter, and leaves the agent's words out of a question where the user keeps them off the phones.
+
+import { fieldsOf, isList } from '../common/unknown-values';
+import { ATTENTION_BODY } from './alert-words';
+import { getHandler } from './ipc-registry';
+import { agentWordsStayHere } from './remote-agent-words';
+import { allow, allowEvent } from './remote-api';
+import { fields, isInt, isString, optional, type Check } from './remote-checks';
+
+const isId = isString(200);
+const isSetAside = fields({ until: isString(40), note: optional(isString(1000)) }, ['until']);
+/** Until when, or null to bring it back now; the handler refuses a date that is past. */
+const isLater: Check = value => value === null || isSetAside(value);
+
+allow('get-sessions-later');
+allow('set-session-later', [isId, isLater]);
+allowEvent('sessions-later-changed');
+
+// Linking takes a GitHub address, which the handler checks; unlinking only forgets the link.
+allow('get-session-pull-requests');
+allow('link-pull-request', [isId, isString(2000)]);
+allow('unlink-pull-request', [isId, isString(2000)]);
+allowEvent('session-pull-requests-changed');
+
+/** The window's list; with "Agent's Words in the Phones' Alerts" off, each says only that it waits. */
+async function getOpenQuestions(): Promise<unknown> {
+  const questions = await getHandler('get-open-questions')?.fn(null);
+  const isHidden = await agentWordsStayHere();
+  if (!isList(questions)) return [];
+  return isHidden ? questions.map(question => ({ ...fieldsOf(question), text: ATTENTION_BODY })) : questions;
+}
+
+allow('get-open-questions', [], { run: getOpenQuestions });
+allow('dismiss-open-question', [isId]);
+
+// What a session changed with its tools, and its undo (ipc/session-changes.ts): the handler refuses what cannot be undone.
+allow('get-changed-sessions');
+allow('get-session-changes', [isId]);
+allow('undo-session-change', [isId, isInt(0, Number.MAX_SAFE_INTEGER)]);
+allowEvent('session-changes-changed');
+
+// The quiet mark of the lists, as it comes and goes (get-session-states says it too).
+allowEvent('session-quiet');

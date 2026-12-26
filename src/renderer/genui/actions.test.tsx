@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it, vi } from 'vitest';
 import { actionToMessage, actionUrl, handleGenUiAction } from './actions';
+import { partly } from '../../../testing/stand-in';
 
 describe('actionToMessage', () => {
   it('sends the button message alone', () => {
@@ -10,7 +11,7 @@ describe('actionToMessage', () => {
 
   it('adds the values of the form, one `name: value` per line', () => {
     const formState = { deploy: { env: { value: 'staging', componentType: 'Select' }, notes: { value: 'ship it', componentType: 'Input' } } };
-    expect(actionToMessage({ type: 'continue_conversation', humanFriendlyMessage: 'Deploy', formName: 'deploy', formState } as never))
+    expect(actionToMessage(partly({ type: 'continue_conversation', humanFriendlyMessage: 'Deploy', formName: 'deploy', formState })))
       .toBe('Deploy\nenv: staging\nnotes: ship it');
   });
 

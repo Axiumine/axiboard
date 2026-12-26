@@ -5,7 +5,7 @@
 // The project page shell (legacy projects-view.js from "Main area: which project view to show" to
 // the end, and project-window.js; later the TypeScript modules under views/project-page/): routing
 // between the project's views, working mode, folder git, the Overview page and its tab bar, the
-// project window, track cards, Plan and Todos, the side cards, Settings and the Move popover.
+// project window, track cards, Plan and Todos, Settings and the Move popover.
 // Driven through the page's globals and DOM events (project-page.js), so the same scenarios run
 // before and after the conversion (test/project-page-golden.test.js).
 // Goldens: testing/golden/r20b/__goldens__/project-page-*.json.
@@ -18,20 +18,21 @@
 //
 // NAMES. A scenario's name starts with its group: shell (routing, refreshing), working (the working
 // layout), header (the page header), tabs (the tab bar and the hosted tabs), overview, track
-// (track cards and the drawer), git (folder git state), plan, todos, side (side cards), settings,
+// (track cards and the drawer), git (folder git state), plan, todos, settings,
 // window (the project window), move (the Move popover), events (window.api events).
 const path = require('node:path');
+const { must, first } = require('../../must.ts');
 const { loadProjectPage, legacyMode, makeProject, makeSession, planResult, iso, GOLDENS } = require('./project-page');
-const planParser = require(path.join(__dirname, '../../../testing/classic/plan-parser.js'));
+/** @type {import('./types').PlanParser} */ const planParser = require(path.join(__dirname, '../../../testing/classic/plan-parser.js'));
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {};
 
 /**
  * Loads the page, runs `body(page, add)` (add(label, more) takes a step) and closes it.
- * @param {any} golden
- * @param {import('./project-page').ProjectPageOptions} opts
- * @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} body
+ * @param {import('./types').Golden} golden
+ * @param {import('./types').ProjectPageOptions} opts
+ * @param {(page: import('./types').ProjectPage, add: import('./types').AddStep) => Promise<void>} body
  */
 async function run(golden, opts, body) {
   const page = await loadProjectPage(golden, opts);
@@ -40,7 +41,7 @@ async function run(golden, opts, body) {
   const add = (/** @type {string} */ label, /** @type {object} */ more = {}) => { steps.push(page.snap(label, more)); };
   try {
     await body(page, add);
-    return { steps, errors: page.env.errors.map((/** @type {any} */ e) => String(e && e.message || e)) };
+    return { steps, errors: page.env.errors.map(e => String(e && Reflect.get(Object(e), 'message') || e)) };
   } finally {
     page.env.close();
   }
@@ -64,11 +65,11 @@ function withIds(tracker, todos) {
     phase.id = `t${phase.line}`;
     for (const item of phase.items) item.id = `t${item.line}`;
   }
-  const items = planParser.parseTodos(todos).map((/** @type {any} */ todo) => ({ ...todo, id: `d${todo.line}` }));
+  const items = planParser.parseTodos(todos).map(todo => ({ ...todo, id: `d${todo.line}` }));
   return { plan, todos: items };
 }
 
-/** get-project-plan's answer for a project root. @param {string} root @param {Record<string, any>} [more] */
+/** get-project-plan's answer for a project root. @param {string} root @param {{ tracker?: string | undefined, todos?: string, links?: import('./types').PlanLink[] }} [more] */
 function planData(root, more = {}) {
   const { tracker = TRACKER, todos = TODOS, links = [] } = more;
   const ids = withIds(tracker, todos);
@@ -85,7 +86,7 @@ const FOLDERS = [
 /** A session of Alpha. @param {string} id @param {Record<string, unknown>} [more] */
 const alphaSession = (id, more = {}) => makeSession(id, { projectId: 'p1', projectPath: '/demo/alpha', ...more });
 
-/** Alpha: general sessions, three tracks (one done), two attached folders, an archived session. @param {Record<string, any>} [more] */
+/** Alpha: general sessions, three tracks (one done), two attached folders, an archived session. @param {Partial<import('./types').Project> & { git?: undefined }} [more] */
 function alpha(more = {}) {
   return makeProject('p1', {
     name: 'Alpha', root: '/demo/alpha', folders: FOLDERS.map(f => ({ ...f })),
@@ -113,26 +114,24 @@ const beta = () => makeProject('p2', { name: 'Beta', root: '/demo/beta', session
 /** @type {Record<string, 'running' | 'busy' | 'attention' | 'ready' | 'stopped'>} */
 const STATES = { s1: 'running', s2: 'busy', s3: 'attention', s4: 'stopped', s6: 'running' };
 
-/** The page of Alpha with its sessions, files and plan. @param {Record<string, any>} [more] */
+/** The page of Alpha with its sessions, files and plan. @param {import('./types').ProjectPageOptions} [more] */
 const many = (more = {}) => ({ projects: [alpha(), beta()], states: STATES, files: { p1: filesOf() }, plan: { p1: planData('/demo/alpha') }, ...more });
 
-/** The page's element by selector, as a node of the page. @param {any} page @param {string} selector */
-const q = (page, selector) => page.doc.querySelector(selector);
+/** @type {(page: import('./types').ProjectPage, selector: string) => import('./env').Control} The page's element by selector */ const q = (page, selector) => first(page.doc, selector);
 
 /** Names the other scripts call by bare name (what the island must publish). */
 const GLOBAL_NAMES = [
   'projectViewer', 'mainEl', 'hideProjectChrome', 'showRememberedProjectView', 'showProjectHome', 'leaveProjectViews', 'refreshProjectViews',
   'ensureWorkingTerminalVisible', 'editingInPage', 'cardSessionKey', 'applySessionStatus', 'onSessionShown', 'onMessagesShown', 'onTaskLogShown',
   'enterWorking', 'workingHeaderHeight', 'syncWorkingHeaderHeight', 'leaveWorking', 'showProjectTab', 'showProjectOverview', 'GIT_STATUS_TTL_MS',
-  'folderGit', 'folderBranch', 'folderChipLabel', 'folderChipLabelHtml', 'folderModeText', 'folderSettingsText', 'folderChipHtml', 'bindDetachButtons',
+  'folderGit', 'folderBranch', 'folderChipLabel', 'folderChipLabelHtml', 'folderSettingsText', 'folderChipHtml', 'bindDetachButtons',
   'loadProjectGit', 'applyGitStatus', 'renderOverview', 'PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER', 'switchProjectWindowTab',
   'openProjectTabWindow', 'tabWithWindow', 'projectWindowHeaderHtml', 'renderGitCompareWindow', 'renderGitFileWindow', 'showProjectWindow',
   'renderPlanMeta', 'renderOverviewBody', 'sessionsOfTrack', 'buildCardSessionRow', 'buildTrackCard', 'showTrackInDrawer', 'revealSessionInProjects',
-  'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'planKindFor', 'editItemInline', 'toggleFileLine', 'appendTodo',
-  'openProjectFileInEditor', 'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
+  'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'editItemInline', 'appendTodo',
+  'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
   'showStartItemMenu', 'linkedBadge', 'planSignature', 'renderPlanTab', 'renderPlanBody', 'renderPhasesBody', 'renderTodosBody', 'buildPhaseRow',
-  'buildTodoRow', 'reloadPlanAndRender', 'bindAddedFilesCard', 'recentFilesByProject', 'loadRecentFiles', 'recentFilesHtml',
-  'bindRecentFilesCard', 'renderSideCards', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
+  'buildTodoRow', 'reloadPlanAndRender', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
   'buildTrackSettingsRow', 'buildCwdField', 'closeProjectPopover', 'dismissProjectPopover', 'showMovePopover', 'PROJECT_WINDOW', 'PROJECT_WINDOW_RUN',
 ];
 
@@ -161,43 +160,43 @@ SCENARIOS['shell-load'] = golden => run(golden, { projects: [alpha()], keepLoad:
 SCENARIOS['shell-hide-chrome'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
   add('the project page is shown');
-  await page.env.run((/** @type {any} */ w) => w.hideProjectChrome());
+  await page.env.run(w => w.hideProjectChrome());
   add('hideProjectChrome: the Overview is closed for the page, the viewer hidden');
-  await page.env.run((/** @type {any} */ w) => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
+  await page.env.run(w => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.hideProjectChrome());
+  await page.env.run(w => w.hideProjectChrome());
   add('hideProjectChrome in the working layout also leaves it (and fires resize)');
   await page.env.tick(20);
   add('the resize fired a frame later');
 });
 
 SCENARIOS['shell-remembered-none'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('no selected project: every viewer hidden, the placeholder shown');
-  await page.env.run((/** @type {any} */ w) => w.showProjectHome());
+  await page.env.run(w => w.showProjectHome());
   add('showProjectHome is the same');
 });
 
 SCENARIOS['shell-remembered-overview'] = golden => run(golden, many(), async (page, add) => {
   page.w.projectsUi.selectedProjectId = 'p1';
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('a selected project on its Overview: the page is drawn');
   page.w.setProjectTab('p1', 'plan');
-  await page.env.run((/** @type {any} */ w) => w.showProjectHome());
+  await page.env.run(w => w.showProjectHome());
   add('showProjectHome on its Plan tab');
 });
 
 SCENARIOS['shell-remembered-session'] = golden => run(golden, many(), async (page, add) => {
   page.w.projectsUi.selectedProjectId = 'p1';
   page.w.rememberProjectSession('p1', 's1');
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('the Session tab is remembered with a live session: it is shown again');
   page.w.__stoppedShown = new page.w.Set(['s4']);
   page.w.rememberProjectSession('p1', 's4');
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('a stopped session shown by its messages comes back as that');
   page.w.rememberProjectSession('p1', 's7');
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('a session with no terminal left falls back to the Overview');
 });
 
@@ -206,27 +205,27 @@ SCENARIOS['shell-remembered-cards-and-grid'] = golden => run(golden, many(), asy
   page.w.rememberProjectSession('p1', 's1');
   page.w.setSessionsTabMode(page.project('p1'), 'cards');
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('the Sessions tab was left on Cards: its cards come back');
   page.w.gridViewActive = true;
-  await page.env.run((/** @type {any} */ w) => w.showRememberedProjectView());
+  await page.env.run(w => w.showRememberedProjectView());
   add('with the grid view on, the Overview is drawn instead');
 });
 
 SCENARIOS['shell-leave-views'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
   add('the page is shown');
-  await page.env.run((/** @type {any} */ w) => w.leaveProjectViews());
+  await page.env.run(w => w.leaveProjectViews());
   add('leaving: nothing to close, the viewer hidden');
   await page.open('p1');
   page.w.__overviewScope = 'p1';
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.leaveProjectViews());
+  await page.env.run(w => w.leaveProjectViews());
   add('with the project\'s Cards open they are closed for the page');
-  await page.env.run((/** @type {any} */ w) => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
+  await page.env.run(w => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
   page.w.__overviewScope = null;
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.leaveProjectViews());
+  await page.env.run(w => w.leaveProjectViews());
   add('leaving from the working layout leaves it too');
 });
 
@@ -234,7 +233,7 @@ SCENARIOS['shell-leave-views'] = golden => run(golden, many(), async (page, add)
 
 SCENARIOS['shell-refresh-other-tab'] = golden => run(golden, many({ activeTab: 'stats' }), async (page, add) => {
   page.w.projectsUi.selectedProjectId = 'p1';
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('on another tab only the project list is drawn again');
 });
 
@@ -243,9 +242,9 @@ SCENARIOS['shell-refresh-page'] = golden => run(golden, many(), async (page, add
   q(page, '#ws-set-name').focus();
   add('Settings is shown with the name field focused');
   page.project('p1').name = 'Alpha renamed';
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('a project refresh draws the page again and puts the focus back on the field');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('a sessions refresh only patches the status');
 });
 
@@ -254,62 +253,62 @@ SCENARIOS['shell-refresh-sessions'] = golden => run(golden, many(), async (page,
   add('the Overview with its cards');
   page.w.__setState('s1', 'attention');
   page.w.__setState('s3', 'running');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('two sessions changed state: their cards are rebuilt in place, the others left alone');
   page.w.activeTab = 'sessions';
   page.w.__setState('s2', 'ready');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('the Sessions tab also keeps the project page current');
 });
 
 SCENARIOS['shell-refresh-editing'] = golden => run(golden, many(), async (page, add) => {
-  await page.open('p1');
-  await page.env.click('#ws-todo-add');
-  add('the todo field is open in the side card and focused');
+  await page.open('p1', 'todos');
+  await page.env.click('#plan-todo-add');
+  add('the todo field is open in the Todos tab and focused');
   await page.env.input('.ws-todo-input', 'half a todo');
   page.w.__setState('s1', 'attention');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('a refresh while typing a todo only patches the status: the field stays with its text');
   await page.env.keydown('.ws-todo-input', 'Escape');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('with the field closed the page is drawn again');
 });
 
 SCENARIOS['shell-refresh-no-project'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
   page.w.projectsUi.selectedProjectId = null;
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('the viewer is open but nothing is selected: it hides and the placeholder shows');
   page.w.projectsUi.selectedProjectId = 'p2';
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('a hidden viewer is left alone');
 });
 
 SCENARIOS['shell-refresh-working'] = golden => run(golden, many(), async (page, add) => {
   page.w.projectsUi.selectedProjectId = 'p1';
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   add('the working layout for s1');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('a sessions refresh in the working layout patches the header and checks the terminal');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('a project refresh draws the header again');
   page.w.__setState('s1', 'stopped');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('the session stopped: the header stays, the terminal stays behind its banner');
   page.w.activeSessionId = null;
   page.w.projectsUi.selectedProjectId = null;
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('no session and no selected project: the working layout is left');
 });
 
 // ---- working: the terminal under the project's header ----
 
 SCENARIOS['working-enter'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's3'; w.onSessionShown('s3'); });
+  await page.env.run(w => { w.activeSessionId = 's3'; w.onSessionShown('s3'); });
   add('showSession(s3) ends in onSessionShown: the project of the session is selected, its Backend track too');
   await page.env.tick(20);
   add('a frame later the window gets a resize');
-  await page.env.run((/** @type {any} */ w) => w.onSessionShown('s1'));
+  await page.env.run(w => w.onSessionShown('s1'));
   add('another session of the project: already working, so no resize');
   await page.env.tick(20);
   add('...and nothing a frame later');
@@ -317,83 +316,83 @@ SCENARIOS['working-enter'] = golden => run(golden, many(), async (page, add) => 
 
 SCENARIOS['working-on-session-shown-guards'] = golden => run(golden, many(), async (page, add) => {
   page.w.activeTab = 'stats';
-  await page.env.run((/** @type {any} */ w) => w.onSessionShown('s1'));
+  await page.env.run(w => w.onSessionShown('s1'));
   add('on another tab nothing happens');
   page.w.activeTab = 'sessions';
   page.w.gridViewActive = true;
-  await page.env.run((/** @type {any} */ w) => w.onSessionShown('s1'));
+  await page.env.run(w => w.onSessionShown('s1'));
   add('the grid view on: working is left');
   page.w.gridViewActive = false;
   page.w.sessionMap.set('x1', { sessionId: 'x1', projectPath: '/demo/elsewhere', modified: iso(1) });
-  await page.env.run((/** @type {any} */ w) => w.onSessionShown('x1'));
+  await page.env.run(w => w.onSessionShown('x1'));
   add('a session outside every project: working is left');
-  await page.env.run((/** @type {any} */ w) => w.onSessionShown('s1'));
+  await page.env.run(w => w.onSessionShown('s1'));
   add('the Sessions tab shows a project\'s session under its page too');
 });
 
 SCENARIOS['working-messages'] = golden => run(golden, many(), async (page, add) => {
   page.w.activeTab = 'stats';
-  await page.env.run((/** @type {any} */ w) => w.onMessagesShown(page.project('p1').sessions[0]));
+  await page.env.run(w => w.onMessagesShown(page.project('p1').sessions[0]));
   add('on another tab nothing happens');
   page.w.activeTab = 'projects';
-  await page.env.run((/** @type {any} */ w) => w.onMessagesShown(page.project('p1').tracks[0].sessions[1]));
+  await page.env.run(w => w.onMessagesShown(must(page.project('p1').tracks[0]).sessions[1]));
   add('messages of a stopped session use the working layout');
-  await page.env.run((/** @type {any} */ w) => w.onMessagesShown({ sessionId: 'x2', projectPath: '/demo/elsewhere' }));
+  await page.env.run(w => w.onMessagesShown({ sessionId: 'x2', projectPath: '/demo/elsewhere' }));
   add('a session of no project changes nothing');
 });
 
 SCENARIOS['working-task-log'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.onTaskLogShown());
+  await page.env.run(w => w.onTaskLogShown());
   add('no selected project: nothing');
   page.w.projectsUi.selectedProjectId = 'p2';
   page.w.activeTab = 'stats';
-  await page.env.run((/** @type {any} */ w) => w.onTaskLogShown());
+  await page.env.run(w => w.onTaskLogShown());
   add('on another tab: nothing');
   page.w.activeTab = 'projects';
-  await page.env.run((/** @type {any} */ w) => w.onTaskLogShown());
+  await page.env.run(w => w.onTaskLogShown());
   add('a task log opens on the Session tab with no session behind it');
 });
 
 SCENARIOS['working-header-height'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   add('working, the header has no height yet', { extra: { measured: page.env.eval('workingHeaderHeight') } });
   page.geometry.header = 132;
-  const first = await page.env.run((/** @type {any} */ w) => w.syncWorkingHeaderHeight());
+  const first = await page.env.run(w => w.syncWorkingHeaderHeight());
   add('measured 132: --ws-head-h is set', { extra: { returned: first, measured: page.env.eval('workingHeaderHeight') } });
-  const second = await page.env.run((/** @type {any} */ w) => w.syncWorkingHeaderHeight());
+  const second = await page.env.run(w => w.syncWorkingHeaderHeight());
   add('the same height again changes nothing', { extra: { returned: second } });
   page.geometry.header = 150.4;
   await page.resize('#project-viewer');
   add('the header grew: the observer sets the variable and refits the terminal (resize)');
   await page.env.tick(20);
   page.geometry.header = 0;
-  const none = await page.env.run((/** @type {any} */ w) => w.syncWorkingHeaderHeight());
+  const none = await page.env.run(w => w.syncWorkingHeaderHeight());
   add('a height of 0 is ignored', { extra: { returned: none } });
-  await page.env.run((/** @type {any} */ w) => w.leaveWorking());
+  await page.env.run(w => w.leaveWorking());
   page.geometry.header = 99;
-  const off = await page.env.run((/** @type {any} */ w) => w.syncWorkingHeaderHeight());
+  const off = await page.env.run(w => w.syncWorkingHeaderHeight());
   add('not working: nothing is measured', { extra: { returned: off } });
 });
 
 SCENARIOS['working-leave'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.leaveWorking());
+  await page.env.run(w => w.leaveWorking());
   add('not working: leaving does nothing');
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   await page.env.tick(20);
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.leaveWorking());
+  await page.env.run(w => w.leaveWorking());
   add('leaving: the class goes, the Sessions bar syncs, a resize follows');
   await page.env.tick(20);
   add('the resize a frame later');
 });
 
 SCENARIOS['working-ensure-visible'] = golden => run(golden, many(), async (page, add) => {
-  const ensure = (/** @type {any} */ options = undefined) => page.env.run((/** @type {any} */ w) => w.ensureWorkingTerminalVisible(page.project('p1'), options));
+  const ensure = (/** @type {{ force?: boolean, refit?: boolean } | undefined} */ options = undefined) => page.env.run(w => w.ensureWorkingTerminalVisible(page.project('p1'), options));
   await ensure();
   add('not working: nothing');
   page.w.projectsUi.selectedProjectId = 'p1';
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
-  page.doc.querySelector('.terminal-container').classList.remove('visible');
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  q(page, '.terminal-container').classList.remove('visible');
   page.log.splice(0);
   await ensure();
   add('a healthy working layout with the terminal hidden: it is marked visible and fitted');
@@ -401,22 +400,22 @@ SCENARIOS['working-ensure-visible'] = golden => run(golden, many(), async (page,
   add('nothing to repair and no refit: no fit');
   await ensure({ refit: true });
   add('refit asked: fitted');
-  page.doc.getElementById('main').classList.remove('project-working');
-  page.doc.getElementById('project-viewer').style.display = 'none';
-  page.doc.getElementById('terminal-area').style.display = 'none';
-  page.doc.getElementById('terminal-header').style.display = 'none';
-  page.doc.getElementById('placeholder').style.display = '';
+  q(page, '#main').classList.remove('project-working');
+  q(page, '#project-viewer').style.display = 'none';
+  q(page, '#terminal-area').style.display = 'none';
+  q(page, '#terminal-header').style.display = 'none';
+  q(page, '#placeholder').style.display = '';
   await ensure();
   add('everything lost: class, viewer, terminal area and header are brought back');
   page.w.__overviewOpen = true;
-  page.doc.getElementById('main').classList.remove('project-working');
+  q(page, '#main').classList.remove('project-working');
   await ensure();
   add('with the Overview open nothing is touched');
   page.w.__overviewOpen = false;
-  page.doc.getElementById('jsonl-viewer').style.display = '';
+  q(page, '#jsonl-viewer').style.display = '';
   await ensure();
   add('the transcript showing: nothing is touched');
-  page.doc.getElementById('jsonl-viewer').style.display = 'none';
+  q(page, '#jsonl-viewer').style.display = 'none';
   page.w.activeTaskView = { id: 'task' };
   await ensure();
   add('a task view: nothing is touched');
@@ -439,29 +438,29 @@ SCENARIOS['working-apply-session-status'] = golden => run(golden, many(), async 
   add('the Overview with two running tasks on the Tasks button');
   page.w.tasksByPath.delete('/demo/alpha-app');
   page.w.__setState('s2', 'attention');
-  await page.env.run((/** @type {any} */ w) => w.applySessionStatus(page.project('p1')));
+  await page.env.run(w => w.applySessionStatus(page.project('p1')));
   add('one task left: the badge says 1; the card of the session that moved is rebuilt');
   page.w.tasksByPath.clear();
-  await page.env.run((/** @type {any} */ w) => w.applySessionStatus(page.project('p1')));
+  await page.env.run(w => w.applySessionStatus(page.project('p1')));
   add('no task: the badge hides');
-  await page.env.run((/** @type {any} */ w) => w.cardSessionKey(page.project('p1').sessions));
+  await page.env.run(w => w.cardSessionKey(page.project('p1').sessions));
   await page.open('p1', 'git');
   page.w.__gitView = 'worktrees';
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.applySessionStatus(page.project('p1')));
+  await page.env.run(w => w.applySessionStatus(page.project('p1')));
   add('the Git tab on Worktrees: the worktrees count their sessions');
   page.w.__gitView = 'changes';
-  await page.env.run((/** @type {any} */ w) => w.applySessionStatus(page.project('p1')));
+  await page.env.run(w => w.applySessionStatus(page.project('p1')));
   add('the Git tab on another view: nothing');
   await page.open('p1', 'plan');
   page.w.__setState('s1', 'ready');
-  await page.env.run((/** @type {any} */ w) => w.applySessionStatus(page.project('p1')));
+  await page.env.run(w => w.applySessionStatus(page.project('p1')));
   add('only the Overview tab has cards to patch');
 });
 
 SCENARIOS['working-card-session-key'] = golden => run(golden, many(), async (page, add) => {
-  const key = await page.env.run((/** @type {any} */ w) => w.cardSessionKey(page.project('p1').sessions));
-  const empty = await page.env.run((/** @type {any} */ w) => w.cardSessionKey([]));
+  const key = await page.env.run(w => w.cardSessionKey(page.project('p1').sessions));
+  const empty = await page.env.run(w => w.cardSessionKey([]));
   add('the key of a list of sessions and states', { extra: { key, empty } });
 });
 
@@ -515,11 +514,11 @@ SCENARIOS['header-session-tab'] = golden => run(golden, { projects: [alpha(), be
   await page.open('p2');
   add('a project with an open session shows the Sessions tab with its state dot');
   page.w.rememberProjectSession('p2', 's6');
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('with a session in focus its title is the tab\'s tooltip');
   page.w.__setState('s6', 'attention');
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
-  add('the tab\'s dot follows the state');
+  await page.env.run(w => { w.refreshProjectViews({ reason: 'sessions' }); w.renderOverview(); });
+  add('the tab\'s dot follows the state, and so does the card');
 });
 
 /** A project with nothing, p3. */
@@ -542,39 +541,39 @@ SCENARIOS['tabs-session-tab'] = golden => run(golden, many(), async (page, add) 
   add('Sessions with open sessions but none remembered: the split of the tab');
   page.w.rememberProjectSession('p1', 's1');
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'session'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'session'));
   add('Sessions with a remembered one: it is shown');
   page.w.setSessionsTabMode(page.project('p1'), 'cards');
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'session'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'session'));
   add('Sessions left on Cards: the cards');
   page.w.setSessionsTabMode(page.project('p1'), 'terminal');
-  page.w.projectsUi.navigationByProject.get('p1').sessionId = null;
+  must(page.w.projectsUi.navigationByProject.get('p1')).sessionId = null;
   for (const id of ['s1', 's2', 's3', 's4']) { page.w.openSessions.delete(id); }
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'session'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'session'));
   add('Sessions with nothing open and nothing remembered, not working: the Overview');
 });
 
 SCENARIOS['working-keeps-chat'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   add('a session shown makes the tab Terminal');
   page.w.setSessionsTabMode(page.project('p1'), 'chat');
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's3'; w.onSessionShown('s3'); });
+  await page.env.run(w => { w.activeSessionId = 's3'; w.onSessionShown('s3'); });
   add('a session shown while the tab is Chat keeps Chat: the tab\'s mode is not set again');
-  page.w.projectsUi.navigationByProject.get('p1').sessionId = null;
+  must(page.w.projectsUi.navigationByProject.get('p1')).sessionId = null;
   page.log.splice(0);
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'session'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'session'));
   add('Sessions left on Chat with open sessions but none remembered: the Chat shows one (showProjectChat)');
 });
 
 SCENARIOS['tabs-session-while-working'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   add('working');
-  page.w.projectsUi.navigationByProject.get('p1').sessionId = null;
+  must(page.w.projectsUi.navigationByProject.get('p1')).sessionId = null;
   for (const id of ['s1', 's2', 's3', 's4']) { page.w.openSessions.delete(id); }
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'session'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'session'));
   add('the Session tab stays on screen for a task log with no session behind it');
-  await page.env.run((/** @type {any} */ w) => w.showProjectTab(page.project('p1'), 'plan'));
+  await page.env.run(w => w.showProjectTab(page.project('p1'), 'plan'));
   add('another tab while working goes back to the page: the terminal area is hidden');
 });
 
@@ -595,7 +594,7 @@ SCENARIOS['tabs-overflow'] = golden => run(golden, many({ tabsOverflow: true }),
   add('the bar is wider than its box: the fade on the right', { extra: scroll() });
   await page.env.click('.ws-tab[data-tab="settings"]');
   add('the last tab opened: the bar scrolls it into sight', { extra: scroll() });
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('the page drawn again keeps where the bar was scrolled to', { extra: scroll() });
   q(page, '.ws-tabs').scrollLeft = 0;
   await page.env.dispatch('.ws-tabs', 'scroll');
@@ -621,15 +620,10 @@ SCENARIOS['tabs-no-overflow'] = golden => run(golden, many(), async (page, add) 
 // ---- overview: the Overview tab's page ----
 
 SCENARIOS['overview-no-project'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.showProjectOverview());
+  await page.env.run(w => w.showProjectOverview());
   add('no selected project: nothing changes');
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('renderOverview with nothing selected draws nothing');
-});
-
-SCENARIOS['overview-empty'] = golden => run(golden, { projects: [bare()] }, async (page, add) => {
-  await page.open('p1');
-  add('a project with no session and no track: the hint under the General card');
 });
 
 SCENARIOS['overview-one-session'] = golden => run(golden, { projects: [single()], states: { s1: 'busy' }, files: { p1: filesOf() }, plan: { p1: planData('/demo/alpha') } }, async (page, add) => {
@@ -641,8 +635,8 @@ SCENARIOS['overview-one-session'] = golden => run(golden, { projects: [single()]
 
 SCENARIOS['overview-many-sessions'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
-  add('tracks as cards: General, Backend, Docs, and the done one collapsed; the side cards beside them');
-  await page.env.run((/** @type {any} */ w) => w.showProjectOverview());
+  add('tracks as cards: General, Backend, Docs, and the done one collapsed');
+  await page.env.run(w => w.showProjectOverview());
   add('shown again: the page is the same');
 });
 
@@ -672,19 +666,12 @@ SCENARIOS['overview-archived'] = golden => run(golden, many(), async (page, add)
   add('closed again');
 });
 
-SCENARIOS['overview-new-track'] = golden => run(golden, many(), async (page, add) => {
-  await page.open('p1');
-  page.log.splice(0);
-  await page.env.click('#ws-new-track');
-  add('New track asks for a track name');
-});
-
 SCENARIOS['overview-working-page'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
+  await page.env.run(w => { w.activeSessionId = 's1'; w.onSessionShown('s1'); });
   add('the page header and tabs over the terminal: the Session tab is active and its body empty');
   await page.env.click('.ws-tab[data-tab="settings"]');
   add('another tab leaves the terminal');
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('renderOverview again');
 });
 
@@ -692,7 +679,7 @@ SCENARIOS['overview-tab-meta'] = golden => run(golden, many(), async (page, add)
   await page.open('p1');
   add('the Plan and Todos tabs count phases done and open todos once the files are read');
   page.w.projectsUi.files.clear();
-  await page.env.run((/** @type {any} */ w) => w.renderPlanMeta(page.project('p1')));
+  await page.env.run(w => w.renderPlanMeta(page.project('p1')));
   add('renderPlanMeta with nothing read: both empty');
 });
 
@@ -700,10 +687,10 @@ SCENARIOS['overview-tab-meta'] = golden => run(golden, many(), async (page, add)
 
 SCENARIOS['track-cards'] = golden => run(golden, many({ visibleCount: 10 }), async (page, add) => {
   const project = page.project('p1');
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, unknown>} */
   const cards = {};
-  for (const [key, track] of /** @type {Array<[string, any]>} */ ([['general', null], ['backend', project.tracks[0]], ['docs', project.tracks[1]], ['done', project.tracks[2]]])) {
-    const card = await page.env.run((/** @type {any} */ w) => w.buildTrackCard(project, track));
+  for (const [key, track] of /** @type {Array<[string, import('./types').Track | null | undefined]>} */ ([['general', null], ['backend', project.tracks[0]], ['docs', project.tracks[1]], ['done', project.tracks[2]]])) {
+    const card = await page.env.run(w => w.buildTrackCard(project, track));
     cards[`${key}Html`] = page.nodeHtml(card);
   }
   add('buildTrackCard for General, a track with sessions and a CLI, an empty track and a done one', { extra: cards });
@@ -717,10 +704,10 @@ SCENARIOS['track-cwd-labels'] = golden => run(golden, {
   ] })],
 }, async (page, add) => {
   const project = page.project('p1');
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, unknown>} */
   const cards = {};
-  for (const track of project.tracks) cards[`${track.id}Html`] = page.nodeHtml(await page.env.run((/** @type {any} */ w) => w.buildTrackCard(project, track)));
-  cards.generalHtml = page.nodeHtml(await page.env.run((/** @type {any} */ w) => w.buildTrackCard(project, null)));
+  for (const track of project.tracks) cards[`${track.id}Html`] = page.nodeHtml(await page.env.run(w => w.buildTrackCard(project, track)));
+  cards.generalHtml = page.nodeHtml(await page.env.run(w => w.buildTrackCard(project, null)));
   add('the folder a card names: inside the project, the project folder, outside; General with a default folder', { extra: cards });
 });
 
@@ -743,35 +730,35 @@ SCENARIOS['track-buttons'] = golden => run(golden, many(), async (page, add) => 
 
 SCENARIOS['track-sessions-of-track'] = golden => run(golden, many(), async (page, add) => {
   const project = page.project('p1');
-  const ids = (/** @type {any[]} */ list) => list.map(s => s.sessionId);
-  const general = ids(await page.env.run((/** @type {any} */ w) => w.sessionsOfTrack(project, 'general')));
-  const none = ids(await page.env.run((/** @type {any} */ w) => w.sessionsOfTrack(project, null)));
-  const backend = ids(await page.env.run((/** @type {any} */ w) => w.sessionsOfTrack(project, 't1')));
-  const missing = await page.env.run((/** @type {any} */ w) => w.sessionsOfTrack(project, 'nope')).then((/** @type {any} */ l) => ids(l));
+  const ids = (/** @type {import('./types').Session[]} */ list) => list.map(s => s.sessionId);
+  const general = ids(await page.env.run(w => w.sessionsOfTrack(project, 'general')));
+  const none = ids(await page.env.run(w => w.sessionsOfTrack(project, null)));
+  const backend = ids(await page.env.run(w => w.sessionsOfTrack(project, 't1')));
+  const missing = await page.env.run(w => w.sessionsOfTrack(project, 'nope')).then(l => ids(l));
   add('sessions of a track: newest first, archived left out', { extra: { general, none, backend, missing } });
 });
 
 SCENARIOS['track-show-in-drawer'] = golden => run(golden, many(), async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.showTrackInDrawer(page.project('p1'), 't1'));
+  await page.env.run(w => w.showTrackInDrawer(page.project('p1'), 't1'));
   add('the track\'s list opens in the project\'s drawer, grouped by track', { selectors: { html: '#main', projectsHtml: '#projects-content' } });
-  await page.env.run((/** @type {any} */ w) => w.showTrackInDrawer(page.project('p1'), 'general'));
+  await page.env.run(w => w.showTrackInDrawer(page.project('p1'), 'general'));
   add('General\'s list', { selectors: { html: '#main', projectsHtml: '#projects-content' } });
-  await page.env.run((/** @type {any} */ w) => w.showTrackInDrawer(page.project('p1'), 'missing'));
+  await page.env.run(w => w.showTrackInDrawer(page.project('p1'), 'missing'));
   add('a track that is not there: the drawer itself', { selectors: { html: '#main', projectsHtml: '#projects-content' } });
 });
 
 SCENARIOS['track-group-index'] = golden => run(golden, many(), async (page, add) => {
   page.w.projectsUi.groupMode = 'track';
   const project = page.project('p1');
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, number>} */
   const at = {};
-  for (const key of ['t1', 't2', 't3', 'general', 'missing']) at[key] = await page.env.run((/** @type {any} */ w) => w.trackGroupIndex(project, key));
+  for (const key of ['t1', 't2', 't3', 'general', 'missing']) at[key] = await page.env.run(w => w.trackGroupIndex(project, key));
   add('where a track\'s group sits in the Track view', { extra: { at } });
 });
 
 SCENARIOS['track-reveal-session'] = golden => run(golden, many(), async (page, add) => {
-  const reveal = (/** @type {string} */ id) => page.env.run((/** @type {any} */ w) => w.revealSessionInProjects(id));
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectDrawer('p1'));
+  const reveal = (/** @type {string} */ id) => page.env.run(w => w.revealSessionInProjects(id));
+  await page.env.run(w => w.refreshProjectDrawer('p1'));
   page.log.splice(0);
   const known = await reveal('s3');
   add('a session of a project: the drawer opens, its row is found and scrolled to', { extra: { known }, selectors: { html: '#main', projectsHtml: '#projects-content' } });
@@ -792,28 +779,28 @@ const GIT = { ok: true, byPath: { '/demo/alpha-app': { git: true, branch: 'main'
 
 SCENARIOS['git-chips'] = golden => run(golden, many({ git: { p1: GIT } }), async (page, add) => {
   await page.open('p1');
-  add('the folder chips and the Folders card show each folder\'s branch; the in-place folder is "in place", the worktree is "modified"', { selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  add('the folder chips show each folder\'s branch', { selectors: { html: '.ws-chips' } });
   await page.env.click('.ws-tab[data-tab="settings"]');
   add('the Settings rows: branch and where the folder came from', { selectors: { html: '#ws-set-folders' } });
 });
 
 SCENARIOS['git-apply-status'] = golden => run(golden, many({ git: { p1: { ok: false } } }), async (page, add) => {
   await page.open('p1');
-  add('git not readable yet: the chips show only the folder names', { selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  add('git not readable yet: the chips show only the folder names', { selectors: { html: '.ws-chips' } });
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve(GIT));
-  const changed = await page.env.run((/** @type {any} */ w) => w.loadProjectGit(page.project('p1'), { force: true }));
-  await page.env.run((/** @type {any} */ w) => w.applyGitStatus(page.project('p1')));
-  add('forced load with a result, then applyGitStatus: chips and rows patched in place', { extra: { changed }, selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  const changed = await page.env.run(w => w.loadProjectGit(page.project('p1'), { force: true }));
+  await page.env.run(w => w.applyGitStatus(page.project('p1')));
+  add('forced load with a result, then applyGitStatus: chips patched in place', { extra: { changed }, selectors: { html: '.ws-chips' } });
   await page.env.click('.ws-tab[data-tab="settings"]');
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve({ ok: true, byPath: { '/demo/alpha-app': { git: false }, '/demo/alpha-wt': { git: true, branch: 'feature-y', dirty: false } } }));
-  const again = await page.env.run((/** @type {any} */ w) => w.loadProjectGit(page.project('p1'), { force: true }));
-  await page.env.run((/** @type {any} */ w) => w.applyGitStatus(page.project('p1')));
+  const again = await page.env.run(w => w.loadProjectGit(page.project('p1'), { force: true }));
+  await page.env.run(w => w.applyGitStatus(page.project('p1')));
   add('on Settings a changed result patches the rows', { extra: { changed: again }, selectors: { html: '#ws-set-folders', chipsHtml: '.ws-chips' } });
 });
 
 SCENARIOS['git-ttl'] = golden => run(golden, many({ git: { p1: GIT } }), async (page, add) => {
   const project = page.project('p1');
-  const load = (/** @type {any} */ options = undefined) => page.env.run((/** @type {any} */ w) => w.loadProjectGit(project, options));
+  const load = (/** @type {{ force?: boolean, refit?: boolean } | undefined} */ options = undefined) => page.env.run(w => w.loadProjectGit(project, options));
   const first = await load();
   add('the first load asks main and reports a change', { extra: { changed: first }, selectors: { html: '.ws-chips' } });
   const second = await load();
@@ -836,13 +823,13 @@ SCENARIOS['git-ttl'] = golden => run(golden, many({ git: { p1: GIT } }), async (
 
 SCENARIOS['git-errors'] = golden => run(golden, many({ results: { getProjectGitStatus: () => Promise.reject(new Error('git is gone')) } }), async (page, add) => {
   const project = page.project('p1');
-  const rejected = await page.env.run((/** @type {any} */ w) => w.loadProjectGit(project));
+  const rejected = await page.env.run(w => w.loadProjectGit(project));
   add('a rejected call is swallowed: no change', { extra: { changed: rejected } });
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve({ ok: false, error: 'not a repository' }));
-  const notOk = await page.env.run((/** @type {any} */ w) => w.loadProjectGit(project, { force: true }));
+  const notOk = await page.env.run(w => w.loadProjectGit(project, { force: true }));
   add('an answer that is not ok: no change', { extra: { changed: notOk } });
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve(undefined));
-  const nothing = await page.env.run((/** @type {any} */ w) => w.loadProjectGit(project, { force: true }));
+  const nothing = await page.env.run(w => w.loadProjectGit(project, { force: true }));
   add('no answer at all: no change', { extra: { changed: nothing } });
   await page.open('p1');
   add('a page drawn meanwhile shows the folder names only', { selectors: { html: '.ws-chips' } });
@@ -854,7 +841,7 @@ SCENARIOS['git-text-helpers'] = golden => run(golden, many({ git: { p1: { ok: tr
   '/demo/plain': { git: false },
 } } } }), async (page, add) => {
   const project = page.project('p1');
-  await page.env.run((/** @type {any} */ w) => w.loadProjectGit(project));
+  await page.env.run(w => w.loadProjectGit(project));
   const folders = [
     { path: '/demo/alpha-app', mode: 'in-place' },
     { path: '/demo/alpha-wt', mode: 'worktree', branch: 'feature-x', sourcePath: '/demo/alpha-app' },
@@ -866,12 +853,12 @@ SCENARIOS['git-text-helpers'] = golden => run(golden, many({ git: { p1: { ok: tr
   const values = {};
   for (const folder of folders) {
     const name = folder.path.split('/').pop() || '';
-    values[name] = await page.env.run((/** @type {any} */ w) => ({
+    values[name] = await page.env.run(w => ({
       git: w.folderGit(project, folder), branch: w.folderBranch(project, folder), chip: w.folderChipLabel(project, folder),
-      chipHtml: w.folderChipLabelHtml(project, folder), mode: w.folderModeText(project, folder), settings: w.folderSettingsText(project, folder),
+      chipHtml: w.folderChipLabelHtml(project, folder), settings: w.folderSettingsText(project, folder),
     }));
   }
-  const chip = await page.env.run((/** @type {any} */ w) => w.folderChipHtml(project, { path: '/demo/a&b', mode: 'worktree', branch: 'x<y' }));
+  const chip = await page.env.run(w => w.folderChipHtml(project, { path: '/demo/a&b', mode: 'worktree', branch: 'x<y' }));
   add('the folder texts for in-place and worktree folders, with and without git state', { extra: { values, chipHtml: chip } });
 });
 
@@ -880,10 +867,10 @@ SCENARIOS['git-detach-buttons'] = golden => run(golden, many(), async (page, add
   const root = page.doc.createElement('div');
   root.innerHTML = '<div class="row" data-path="/demo/alpha-app"><button class="x">x</button></div><div class="row" data-path="/demo/unknown"><button class="x">x</button></div>';
   page.doc.body.appendChild(root);
-  await page.env.run((/** @type {any} */ w) => w.bindDetachButtons(project, root, '.x'));
-  await page.env.click(root.querySelectorAll('.x')[0]);
+  await page.env.run(w => w.bindDetachButtons(project, root, '.x'));
+  await page.env.click(must(root.querySelectorAll('.x')[0]));
   add('a button asks to detach the folder its row names');
-  await page.env.click(root.querySelectorAll('.x')[1]);
+  await page.env.click(must(root.querySelectorAll('.x')[1]));
   add('a row for a path the project does not have asks nothing');
 });
 
@@ -894,35 +881,35 @@ SCENARIOS['git-detach-buttons'] = golden => run(golden, many(), async (page, add
  * changes by id of apply-plan-ops (an id is t<line> or d<line>, withIds). `deleted` keeps what a
  * delete took away, for restore.
  * @param {string} root
- * @param {{ tracker?: string, todos?: string, links?: any[] }} [more]
+ * @param {{ tracker?: string, todos?: string, links?: import('./types').PlanLink[] }} [more]
  */
 function live(root, more = {}) {
-  /** @type {Record<string, string>} */
+  /** @type {import('./types').PlanText} */
   const text = { 'plan-tracker.md': more.tracker ?? TRACKER, 'todos.md': more.todos ?? TODOS, 'CLAUDE.md': '' };
   const links = more.links || [];
-  /** @type {Map<string, { file: string, at: number, lines: string[] }>} */
+  /** @type {Map<string, { file: import('./types').PlanFile, at: number, lines: string[] }>} */
   const deleted = new Map();
   const data = () => planResult(root, { ...withIds(text['plan-tracker.md'], text['todos.md']), links, hasPlan: true, store: 'db', migrationError: null, backupDir: null });
-  const fileOf = (/** @type {string} */ kind) => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
-  const lines = (/** @type {string} */ file) => text[file].split('\n');
+  /** @type {(kind: string) => import('./types').PlanFile} */ const fileOf = kind => (kind === 'todos' ? 'todos.md' : 'plan-tracker.md');
+  const lines = (/** @type {import('./types').PlanFile} */ file) => text[file].split('\n');
   const isHeading = (/** @type {string} */ line) => /^##\s/.test(line);
-  /** The file and the line an id names. @param {string} id */
+  /** @type {(id: string) => { file: import('./types').PlanFile, line: number }} The file and the line an id names. */
   const at = id => ({ file: id[0] === 'd' ? 'todos.md' : 'plan-tracker.md', line: Number(id.slice(1)) });
   /** How many lines from `line` belong to the entry there: a phase's heading takes its items along. @param {string[]} all @param {number} line */
   const span = (all, line) => {
-    if (!isHeading(all[line])) return 1;
+    if (!isHeading(all[line] ?? '')) return 1;
     let end = line + 1;
-    while (end < all.length && !isHeading(all[end]) && all[end].trim()) end++;
+    while (end < all.length && !isHeading(all[end] ?? '') && all[end]?.trim()) end++;
     return end - line;
   };
-  /** @param {any} op */
+  /** @param {import('./types').PlanOp} op */
   const apply = op => {
     switch (op.op) {
       case 'set_done': case 'set_text': {
         const { file, line } = at(op.id);
         if (op.op === 'set_text' && isHeading(lines(file)[line] || '')) {
           const all = lines(file);
-          all[line] = all[line].replace(/^(##\s+(?:\[[ xX]]\s+)?).*$/, `$1${op.text}`);
+          all[line] = (all[line] ?? '').replace(/^(##\s+(?:\[[ xX]]\s+)?).*$/, `$1${op.text}`);
           text[file] = all.join('\n');
           return null;
         }
@@ -963,17 +950,17 @@ function live(root, more = {}) {
       case 'move': {
         const { file, line } = at(op.id);
         const all = lines(file);
-        const [moved] = all.splice(line, 1);
+        const moved = all.splice(line, 1);
         const target = op.after ? at(op.after).line : null;
         // Into the place after the sibling, counted before the line left; null: before the first sibling.
         const first = () => {
           if (file === 'todos.md') return all.findIndex(l => /^\s*- \[/.test(l));
           let heading = line - 1;
-          while (heading >= 0 && !isHeading(all[heading])) heading--;
+          while (heading >= 0 && !isHeading(all[heading] ?? '')) heading--;
           return heading + 1;
         };
         const to = target === null ? first() : (target < line ? target + 1 : target);
-        all.splice(to, 0, moved);
+        all.splice(to, 0, ...moved);
         text[file] = all.join('\n');
         return null;
       }
@@ -986,7 +973,7 @@ function live(root, more = {}) {
     results: {
       getProjectPlan: () => Promise.resolve(data()),
       readMemory: (/** @type {string} */ file) => Promise.resolve(text[file.slice(root.length + 1)] ?? ''),
-      applyPlanOps: (/** @type {string} */ id, /** @type {any[]} */ ops) => {
+      applyPlanOps: (/** @type {string} */ id, /** @type {import('./types').PlanOp[]} */ ops) => {
         for (const op of ops) {
           const error = apply(op);
           if (error) return Promise.resolve({ error });
@@ -1026,8 +1013,8 @@ const LINKS = [
 ];
 
 /**
- * @param {{ tracker?: string, todos?: string, links?: any[] }} [more]
- * @param {Record<string, any>} [extra]
+ * @param {{ tracker?: string, todos?: string, links?: import('./types').PlanLink[] }} [more]
+ * @param {import('./types').ProjectPageOptions} [extra]
  */
 const withPlan = (more = {}, extra = {}) => {
   const store = live('/demo/alpha', more);
@@ -1035,9 +1022,9 @@ const withPlan = (more = {}, extra = {}) => {
 };
 
 SCENARIOS['plan-loading'] = golden => {
-  /** @type {(value: any) => void} */
+  /** @type {(value: unknown) => void} */
   let release = () => {};
-  const pending = new Promise(resolve => { release = resolve; });
+  /** @type {Promise<unknown>} */ const pending = new Promise(resolve => { release = resolve; });
   return run(golden, many({ results: { getProjectPlan: () => pending } }), async (page, add) => {
     await page.open('p1', 'plan');
     add('the first look at a project has nothing to show: "Loading the plan…"', { selectors: { html: '#ws-body' } });
@@ -1060,7 +1047,7 @@ SCENARIOS['plan-phases'] = golden => {
     add('the next phase can be folded', { selectors: { html: '#ws-body' } });
     await page.env.click('.ws-phase:nth-child(3) .ws-phase-head');
     add('a phase with no items does nothing', { selectors: { html: '#ws-body' } });
-    await page.env.run((/** @type {any} */ w) => w.renderOverview());
+    await page.env.run(w => w.renderOverview());
     add('drawn again: the choices are kept', { selectors: { html: '#ws-body' } });
   });
 };
@@ -1107,7 +1094,7 @@ SCENARIOS['plan-inline-edit'] = golden => {
     await page.open('p1', 'plan');
     const text = '.ws-phase.next .ws-phase-item:nth-child(2) .ws-todo-text';
     await page.env.dispatch(text, 'dblclick', {}, 'MouseEvent');
-    add('a double click turns the text into an input holding it', { selectors: { html: '#ws-body' }, extra: { focus2: page.doc.activeElement.className } });
+    add('a double click turns the text into an input holding it', { selectors: { html: '#ws-body' }, extra: { focus2: page.doc.activeElement?.className } });
     await page.env.keydown('.ws-todo-edit', 'Escape');
     add('Escape puts the text back', { selectors: { html: '#ws-body' } });
     await page.env.dispatch(text, 'dblclick', {}, 'MouseEvent');
@@ -1178,7 +1165,7 @@ SCENARIOS['plan-links'] = golden => {
 };
 
 SCENARIOS['plan-states'] = golden => {
-  const variants = /** @type {Array<[string, any]>} */ ([
+  const variants = /** @type {Array<[string, () => Promise<unknown>]>} */ ([
     ['rejects', () => Promise.reject(new Error('main did not answer'))],
     ['not ok', () => Promise.resolve({ ok: false })],
     ['not ok with a reason', () => Promise.resolve({ ok: false, error: 'plan-tracker.md is unreadable' })],
@@ -1190,7 +1177,7 @@ SCENARIOS['plan-states'] = golden => {
     await page.open('p1', 'plan');
     for (const [label, fn] of variants) {
       page.env.fake.setResult('getProjectPlan', fn);
-      await page.env.run((/** @type {any} */ w) => w.reloadPlanAndRender(page.project('p1'), page.env.eval('planState')(page.project('p1'))));
+      await page.env.run(w => w.reloadPlanAndRender(page.project('p1'), w.planState(page.project('p1'))));
       add(`the Plan tab when get-project-plan ${label}`, { selectors: { html: '#ws-body' } });
     }
   });
@@ -1202,31 +1189,20 @@ SCENARIOS['plan-refresh'] = golden => {
     await page.open('p1', 'plan');
     add('the plan', { selectors: { html: '#ws-body' } });
     const body = page.doc.getElementById('ws-body');
-    await page.env.run((/** @type {any} */ w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
     add('a refresh that changed nothing: the same page', { selectors: { html: '#ws-body' } });
     store.links.push({ file: 'plan', itemText: 'Phase 1: Setup', sessionId: 's2', kind: 'ticked', at: iso(5) });
-    await page.env.run((/** @type {any} */ w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
     add('a refresh with a new link redraws: the badge appears', { selectors: { html: '#ws-body' } });
     // The answer arrives after the user left for another tab: nothing is drawn under it.
-    /** @type {(value: any) => void} */
+    /** @type {(value: unknown) => void} */
     let release = () => {};
     page.env.fake.setResult('getProjectPlan', () => new Promise(resolve => { release = resolve; }));
-    await page.env.run((/** @type {any} */ w) => w.renderPlanTab(page.project('p1'), body, 'plan'));
+    await page.env.run(w => w.renderPlanTab(page.project('p1'), body, 'plan'));
     await page.env.click('.ws-tab[data-tab="settings"]');
     release(planData('/demo/alpha', { tracker: '## Late\n- [ ] nothing\n' }));
     await page.env.settle();
     add('the answer came after the user went to Settings: Settings stays', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['plan-open-files'] = golden => {
-  const { opts } = withPlan();
-  return run(golden, opts, async (page, add) => {
-    await page.open('p1', 'plan');
-    await page.env.run((/** @type {any} */ w) => w.openProjectFileInEditor(page.project('p1'), 'docs/notes/today.md'));
-    add('a nested file expands its folders in the tree', { selectors: { html: '#ws-body' } });
-    await page.env.run((/** @type {any} */ w) => w.openProjectFileInEditor(page.project('p1'), 'docs\\win\\x.md'));
-    add('a path with backslashes expands with them', { selectors: { html: '#ws-body' } });
   });
 };
 
@@ -1276,7 +1252,7 @@ SCENARIOS['plan-add-and-move'] = golden => {
 
 SCENARIOS['plan-banners'] = golden => {
   const files = planData('/demo/alpha');
-  const notMoved = { ...files, store: 'files', migrationError: 'The backup of plan.md could not be checked.' };
+  /** @type {import('./types').PlanData} */ const notMoved = { ...files, store: 'files', migrationError: 'The backup of plan.md could not be checked.' };
   return run(golden, many({ plan: { p1: notMoved }, results: { retryPlanMigration: () => Promise.resolve({ error: 'Still no luck.' }) } }), async (page, add) => {
     await page.open('p1', 'plan');
     add('a plan not moved yet: the banner with the reason and Retry, read only', { selectors: { html: '#ws-body' } });
@@ -1311,13 +1287,12 @@ SCENARIOS['plan-helpers'] = golden => {
     await page.open('p1', 'plan');
     const project = page.project('p1');
     const data = planData('/demo/alpha', { links: LINKS });
-    const values = await page.env.run((/** @type {any} */ w) => {
-      const phase = /** @type {any} */ (data.plan.phases[1]);
+    const values = await page.env.run(w => {
+      const phase = data.plan.phases[1];
       return {
-        kinds: [w.planKindFor('todos.md'), w.planKindFor('plan-tracker.md'), w.planKindFor('x')],
-        links: w.linksFor(data, 'plan', 'Phase 2: Build').map((/** @type {any} */ l) => l.sessionId),
+        links: w.linksFor(data, 'plan', 'Phase 2: Build').map(l => l.sessionId),
         noLinks: w.linksFor(null, 'plan', 'x').length,
-        linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map((/** @type {any} */ l) => [l.session.sessionId, l.link.kind]),
+        linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map(l => [l.session.sessionId, l.link.kind]),
         phasePrompt: w.phasePrompt(data, phase),
         todoPrompt: w.todoPrompt(data, data.todos[0]),
         // A plan that could not be moved into the database yet: the prompts still name its files.
@@ -1354,7 +1329,7 @@ SCENARIOS['todos-empty'] = golden => run(golden, many({ plan: { p1: planData('/d
   await page.open('p1', 'todos');
   add('no todo at all: the hint and no Show button', { selectors: { html: '#ws-body' } });
   page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { todos: '- [x] only a done one\n' })));
-  await page.env.run((/** @type {any} */ w) => w.reloadPlanAndRender(page.project('p1'), page.env.eval('planState')(page.project('p1'))));
+  await page.env.run(w => w.reloadPlanAndRender(page.project('p1'), w.planState(page.project('p1'))));
   add('only done ones: "Everything is done"', { selectors: { html: '#ws-body' } });
 });
 
@@ -1384,7 +1359,7 @@ SCENARIOS['todos-add'] = golden => {
   return run(golden, opts, async (page, add) => {
     await page.open('p1', 'todos');
     await page.env.click('#plan-todo-add');
-    add('Add opens an input at the top of the list, focused', { selectors: { html: '#ws-body' }, extra: { active: page.doc.activeElement.className } });
+    add('Add opens an input at the top of the list, focused', { selectors: { html: '#ws-body' }, extra: { active: page.doc.activeElement?.className } });
     await page.env.click('#plan-todo-add');
     add('a second click adds no second input', { selectors: { html: '#ws-body' } });
     await page.env.keydown('.ws-todo-input', 'Enter');
@@ -1432,172 +1407,9 @@ SCENARIOS['todos-errors'] = golden => run(golden, many({ results: { getProjectPl
   add('the plan could not be read: the reason in place of the list', { selectors: { html: '#ws-body' } });
 });
 
-// ---- side: the Overview's side cards ----
-
-SCENARIOS['side-plan-card'] = golden => {
-  /** @type {Array<[string, Record<string, string>]>} */
-  const variants = [
-    ['no plan and no tracker', { 'plan-tracker.md': '' }],
-    ['a plan heading and no phases yet', { 'plan-tracker.md': '# Plan\n' }],
-    ['phases with a next one', { 'plan-tracker.md': TRACKER }],
-    ['every phase done', { 'plan-tracker.md': '## A\n- [x] a\n## B\n- [x] b\n' }],
-  ];
-  return run(golden, many(), async (page, add) => {
-    for (const [label, files] of variants) {
-      page.w.projectsUi.files.clear();
-      // The plan is in the database: its phases through get-project-plan.
-      page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { tracker: files['plan-tracker.md'] })));
-      await page.open('p1');
-      add(`the Plan card: ${label}`, { selectors: { html: '#ws-side .ws-card:nth-child(1)' } });
-    }
-    await page.env.click('#ws-plan-open');
-    add('Open goes to the Plan tab', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['side-todos-card'] = golden => {
-  const manyTodos = ['# Todos', ...Array.from({ length: 11 }, (_, i) => `- [ ] Todo number ${i + 1}`), '- [x] Done one', ''].join('\n');
-  const { opts } = withPlan({ todos: manyTodos });
-  return run(golden, opts, async (page, add) => {
-    await page.open('p1');
-    add('the Todos card: the first eight, "+ 3 more", the counts', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.click('#ws-todo-more');
-    add('+ more opens the Todos tab', { selectors: { html: '#ws-body' } });
-    await page.open('p1', 'overview');
-    await page.env.click('#ws-todos .ws-todo:nth-child(1) input');
-    add('ticking a todo writes it and redraws the card', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.dispatch('#ws-todos .ws-todo:nth-child(1) .ws-todo-text', 'dblclick', {}, 'MouseEvent');
-    await page.env.input('.ws-todo-edit', 'Todo number two, edited');
-    await page.env.keydown('.ws-todo-edit', 'Enter');
-    add('editing in place', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    page.log.splice(0);
-    await page.env.click('#ws-todos .ws-todo:nth-child(2) .ws-item-start');
-    add('Start on a todo of the card');
-    await page.menuClick('Claude');
-    add('launched with the todo prompt (it names the todo by its id)');
-    await page.env.click('#ws-todo-add');
-    await page.env.input('.ws-todo-input', 'A card todo');
-    await page.env.keydown('.ws-todo-input', 'Enter');
-    add('adding a todo from the card', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.click('#ws-todo-add');
-    await page.env.click('#ws-todo-add');
-    add('a second click adds no second input', { selectors: { html: '#ws-todos' } });
-    await page.env.keydown('.ws-todo-input', 'Escape');
-    add('Escape closes it', { selectors: { html: '#ws-todos' } });
-  });
-};
-
-SCENARIOS['side-todos-card-empty'] = golden => run(golden, many({ plan: { p1: planData('/demo/alpha', { todos: '' }) }, files: { p1: filesOf({ 'todos.md': '' }) } }), async (page, add) => {
-  await page.open('p1');
-  add('no todo: the hint', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-});
-
-SCENARIOS['side-recent-files'] = golden => {
-  const FILES = [
-    { relativePath: 'docs/notes/today.md', name: 'today.md', added: iso(15) },
-    { relativePath: 'README.md', name: 'README.md', added: iso(3000) },
-    { relativePath: 'src\\win.js', name: 'win.js', added: iso(60) },
-  ];
-  /** @type {(value: any) => void} */
-  let release = () => {};
-  const pending = new Promise(resolve => { release = resolve; });
-  return run(golden, many({ results: { listRecentProjectFiles: () => pending } }), async (page, add) => {
-    await page.open('p1');
-    add('the list is being read: "Looking for files…"', { selectors: { html: '#ws-recent-files' } });
-    release({ ok: true, files: FILES });
-    await page.env.settle();
-    add('the files, newest as given, with their folder and age', { selectors: { html: '#ws-recent-files' } });
-    await page.env.click('.ws-recent-file[data-rel="docs/notes/today.md"]');
-    add('a row opens the file on the Files tab (its folders expand)', { selectors: { html: '#ws-body' } });
-    await page.open('p1', 'overview');
-    await page.env.click('#ws-recent-files-all');
-    add('All files goes to the Files tab', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['side-recent-files-states'] = golden => run(golden, many(), async (page, add) => {
-  const project = page.project('p1');
-  /** @type {Array<[string, any]>} */
-  const answers = [
-    ['an empty folder', () => Promise.resolve({ ok: true, files: [] })],
-    ['a failure with a reason', () => Promise.resolve({ ok: false, error: 'The folder is not readable.' })],
-    ['a failure without one', () => Promise.resolve({ ok: false })],
-    ['a rejected call', () => Promise.reject(new Error('listing blew up'))],
-  ];
-  for (const [label, fn] of answers) {
-    page.env.fake.setResult('listRecentProjectFiles', fn);
-    page.env.eval('recentFilesByProject').clear();
-    await page.open('p1');
-    add(`Recent Files for ${label}`, { selectors: { html: '#ws-recent-files' } });
-  }
-  page.env.fake.setResult('listRecentProjectFiles', () => Promise.resolve({ ok: true, files: [{ relativePath: 'a.md', name: 'a.md', added: iso(1) }] }));
-  page.env.eval('recentFilesByProject').clear();
-  await page.env.run((/** @type {any} */ w) => w.loadRecentFiles(project));
-  await page.env.run((/** @type {any} */ w) => w.loadRecentFiles(project));
-  add('two loads in a row ask once', {});
-  await page.env.tick(9000);
-  await page.env.run((/** @type {any} */ w) => w.loadRecentFiles(project));
-  add('at 9 s the listing is reused', {});
-  await page.env.tick(2000);
-  await page.env.run((/** @type {any} */ w) => w.loadRecentFiles(project));
-  add('past 10 s it is asked again', {});
-  const html = await page.env.run((/** @type {any} */ w) => w.recentFilesHtml({ id: 'unknown' }));
-  add('a project never listed shows the waiting text', { extra: { html } });
-});
-
-SCENARIOS['side-folders-card'] = golden => run(golden, many({ git: { p1: GIT } }), async (page, add) => {
-  await page.open('p1');
-  add('the Folders card with two folders', { selectors: { html: '#ws-side .ws-card:nth-child(4)' } });
-  page.log.splice(0);
-  await page.env.click('#ws-folders-add');
-  add('Attach asks for a folder');
-  await page.env.click('#ws-side .ws-frow[data-path="/demo/alpha-wt"] .ws-frow-x');
-  add('detaching the worktree row');
-  page.project('p1').folders = [];
-  await page.env.run((/** @type {any} */ w) => w.renderSideCards(page.project('p1'), page.doc.getElementById('ws-side')));
-  add('no folder attached', { selectors: { html: '#ws-side .ws-card:nth-child(4)' } });
-});
-
-SCENARIOS['side-added-files'] = golden => run(golden, many({ results: {
-  addProjectFiles: (/** @type {string} */ id, /** @type {string[]} */ paths) => Promise.resolve({ ok: true, files: paths.map(p => ({ name: p.split('/').pop(), relativePath: `added-files/${p.split('/').pop()}` })), dirPath: '/demo/alpha/added-files', errors: [] }),
-  openPath: () => Promise.resolve({}),
-} }), async (page, add) => {
-  const card = { html: '#ws-side .ws-added-files-card' };
-  await page.open('p1');
-  add('the Added Files card with none', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'dragenter');
-  add('dragging over: the drop zone marks itself', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'dragover');
-  await page.drag('#ws-added-files-drop', 'dragleave');
-  add('leaving unmarks it', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', []);
-  add('a drop with no file does nothing', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/downloads/a.png' }, { path: '/demo/downloads/b.txt' }]);
-  add('a drop of two files: get-path-for-file twice, add-project-files, the card lists them and the Files cache clears', { selectors: card });
-  await page.env.click('#ws-added-files-open');
-  add('Open shows the folder', { selectors: card });
-});
-
-SCENARIOS['side-added-files-errors'] = golden => run(golden, many({ results: {
-  getPathForFile: (/** @type {any} */ file) => { if (file.bad) throw new Error('no path'); return file.path || ''; },
-  addProjectFiles: (/** @type {string} */ id, /** @type {string[]} */ paths) => (paths.length > 1 ? Promise.resolve({ ok: true, files: [{ name: 'one.txt', relativePath: 'added-files/one.txt' }], dirPath: '/demo/alpha/added-files', errors: ['two.txt: exists', 'three.txt: too big'] }) : Promise.reject(new Error('disk full'))),
-  openPath: () => Promise.resolve({ error: 'Cannot open the folder.' }),
-} }), async (page, add) => {
-  const card = { html: '#ws-side .ws-added-files-card' };
-  await page.open('p1');
-  await page.drag('#ws-added-files-drop', 'drop', [{ bad: true }, { path: '' }]);
-  add('files with no path (a failing call, an empty path) add nothing', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/in/x.txt' }]);
-  add('a rejected add: the dialog and the label back to "Drop files here"', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/in/one.txt' }, { path: '/demo/in/two.txt' }]);
-  add('some added, some not: the card lists what was added and a dialog lists the rest', { selectors: card });
-  await page.env.click('#ws-added-files-open');
-  add('Open with an error shows it', { selectors: card });
-});
-
 // ---- settings: the Settings tab ----
 
-/** Alpha as Settings shows it: every control with a value. @param {Record<string, any>} [more] */
+/** Alpha as Settings shows it: every control with a value. @param {Partial<import('./types').Project>} [more] */
 const configured = (more = {}) => alpha({ defaultCwd: '/demo/alpha-app', sharedBranch: false, branchName: 'work', iconUrl: 'file:///demo/icons/p1.png', ...more });
 
 SCENARIOS['settings-render'] = golden => run(golden, {
@@ -1700,29 +1512,29 @@ SCENARIOS['settings-cwd'] = golden => run(golden, many(), async (page, add) => {
   await page.env.change('#ws-set-cwd select', '/demo/alpha-app');
   add('a refused folder: the dialog, no refresh', { selectors: field });
   page.project('p1').defaultCwd = '/demo/somewhere/else';
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('a default folder that is not attached is listed with its path', { selectors: field });
 });
 
 SCENARIOS['settings-cwd-field'] = golden => run(golden, many(), async (page, add) => {
   const project = page.project('p1');
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, string>} */
   const html = {};
-  for (const [name, args] of /** @type {Array<[string, any[]]>} */ ([
+  for (const [name, args] of /** @type {Array<[string, [string | null, string, Array<{ value: string, label: string }>]]>} */ ([
     ['none', [null, 'Project folder (alpha)', []]],
     ['current', ['/demo/alpha-app', 'Project folder (alpha)', []]],
     ['outside', ['/demo/else', 'Project default (x)', [{ value: '/demo/alpha', label: 'Project folder (alpha)' }]]],
     ['extra-twice', ['/demo/alpha-app', 'Default', [{ value: '/demo/alpha-app', label: 'Dupe' }]]],
   ])) {
-    const field = await page.env.run((/** @type {any} */ w) => w.buildCwdField(project, ...args, () => {}));
+    const field = await page.env.run(w => w.buildCwdField(project, ...args, () => {}));
     html[`${name}Html`] = page.nodeHtml(field);
   }
-  /** @type {any[]} */
+  /** @type {Array<string | null>} */
   const picked = [];
-  const field = await page.env.run((/** @type {any} */ w) => w.buildCwdField(project, null, 'First', [], (/** @type {any} */ value) => picked.push(value)));
+  const field = await page.env.run(w => w.buildCwdField(project, null, 'First', [], value => picked.push(value)));
   page.doc.body.appendChild(field);
-  await page.env.change(field.querySelector('select'), '/demo/alpha-wt');
-  await page.env.change(field.querySelector('select'), '');
+  await page.env.change(must(field.querySelector('select')), '/demo/alpha-wt');
+  await page.env.change(must(field.querySelector('select')), '');
   add('the select with folders, a current value outside the options and extra options; its callback gets the value or null', { extra: { ...html, picked } });
 });
 
@@ -1794,25 +1606,25 @@ SCENARIOS['settings-track-cwd-options'] = golden => run(golden, { projects: [alp
 SCENARIOS['settings-saved-flash'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1', 'settings');
   const body = { html: '#ws-body' };
-  await page.env.run((/** @type {any} */ w) => w.flashSaved(q(page, '#ws-set-name-saved')));
+  await page.env.run(w => w.flashSaved(q(page, '#ws-set-name-saved')));
   add('flashSaved marks "Saved"', { selectors: body });
   await page.env.tick(1000);
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('a redraw within the time keeps the mark (the 600 ms left)', { selectors: body });
   await page.env.tick(599);
   add('still on 1 ms before the end', { selectors: body });
   await page.env.tick(2);
   add('off', { selectors: body });
-  await page.env.run((/** @type {any} */ w) => w.flashSaved(q(page, '#ws-set-branch-saved')));
+  await page.env.run(w => w.flashSaved(q(page, '#ws-set-branch-saved')));
   await page.env.tick(1000);
-  await page.env.run((/** @type {any} */ w) => w.flashSaved(q(page, '#ws-set-branch-saved')));
+  await page.env.run(w => w.flashSaved(q(page, '#ws-set-branch-saved')));
   await page.env.tick(1000);
   add('a second flash restarts the time', { selectors: body });
   await page.env.tick(700);
   add('off 1.6 s after the second', { selectors: body });
-  await page.env.run((/** @type {any} */ w) => w.flashSaved(null));
+  await page.env.run(w => w.flashSaved(null));
   await page.env.tick(2000);
-  await page.env.run((/** @type {any} */ w) => w.renderOverview());
+  await page.env.run(w => w.renderOverview());
   add('flashSaved of nothing does nothing; an old flash is not brought back', { selectors: body });
 });
 
@@ -1824,13 +1636,13 @@ const FILE = { repo: '/demo/alpha-app', path: 'src/deep/file.js', kind: 'modifie
 
 /**
  * A scenario of a project window.
- * @param {Record<string, any>} window
- * @param {(page: any, add: (label: string, more?: object) => void) => Promise<void>} [after]
- * @param {Record<string, any>} [more]
+ * @param {NonNullable<import('./types').ProjectPageOptions['window']>} window
+ * @param {(page: import('./types').ProjectPage, add: import('./types').AddStep) => Promise<void>} [after]
+ * @param {import('./types').ProjectPageOptions} [more]
  */
-const windowScenario = (window, after, more = {}) => (/** @type {any} */ golden) => run(golden, many({ window, ...more }), async (page, add) => {
+const windowScenario = (window, after, more = {}) => (/** @type {import('./types').Golden} */ golden) => run(golden, many({ window, ...more }), async (page, add) => {
   add('loaded: the window class on the body, PROJECT_WINDOW from the query', { extra: { bodyClass: page.doc.body.className, projectWindow: page.env.eval('PROJECT_WINDOW') }, selectors: { html: '#main' } });
-  await page.env.run((/** @type {any} */ w) => w.showProjectWindow());
+  await page.env.run(w => w.showProjectWindow());
   add('showProjectWindow: the project on its tab, the title, no sidebar chrome', { extra: { projectWindow: page.env.eval('PROJECT_WINDOW') } });
   if (after) await after(page, add);
 });
@@ -1845,9 +1657,9 @@ SCENARIOS['window-compare'] = windowScenario({ projectId: 'p1', tab: 'git', comp
 SCENARIOS['window-file'] = windowScenario({ projectId: 'p1', tab: 'git', file: FILE });
 SCENARIOS['window-compare-wins-over-file'] = windowScenario({ projectId: 'p1', tab: 'git', compare: COMPARE, file: FILE });
 SCENARIOS['window-compare-on-another-tab'] = windowScenario({ projectId: 'p1', tab: 'plan', compare: COMPARE });
-SCENARIOS['window-invalid-query'] = (/** @type {any} */ golden) => run(golden, many(), async (page, add) => {
-  const reads = [];
-  for (const [label, window] of /** @type {Array<[string, any]>} */ ([
+SCENARIOS['window-invalid-query'] = (/** @type {import('./types').Golden} */ golden) => run(golden, many(), async (page, add) => {
+  /** @type {object[]} */ const reads = [];
+  for (const [label, window] of /** @type {Array<[string, NonNullable<import('./types').ProjectPageOptions['window']>]>} */ ([
     ['compare is not JSON', { projectId: 'p1', tab: 'git', compare: 'not json', file: 'also not' }],
     ['compare lacks hashes', { projectId: 'p1', tab: 'git', compare: { repo: '/demo/x' } }],
     ['compare has a repo that is not text', { projectId: 'p1', tab: 'git', compare: { repo: 5, hashes: [] } }],
@@ -1880,45 +1692,45 @@ SCENARIOS['window-switch-tab'] = windowScenario({ projectId: 'p1', tab: 'overvie
   await page.env.click('.ws-window-tab-btn[data-window-tab="env"]');
   add('a failing call changes nothing', { extra: state() });
   page.env.fake.setResult('switchProjectWindowTab', () => Promise.resolve({ switched: true }));
-  await page.env.run((/** @type {any} */ w) => w.switchProjectWindowTab(page.project('p1'), 'nonsense'));
+  await page.env.run(w => w.switchProjectWindowTab(page.project('p1'), 'nonsense'));
   add('a tab that has no label asks nothing', { extra: state() });
-  await page.env.run((/** @type {any} */ w) => w.switchProjectWindowTab(page.project('p1'), 'settings'));
+  await page.env.run(w => w.switchProjectWindowTab(page.project('p1'), 'settings'));
   add('Settings', { extra: state() });
 });
 
 SCENARIOS['window-switch-tab-in-main'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
-  await page.env.run((/** @type {any} */ w) => w.switchProjectWindowTab(page.project('p1'), 'plan'));
+  await page.env.run(w => w.switchProjectWindowTab(page.project('p1'), 'plan'));
   add('in the main window switchProjectWindowTab does nothing', {});
 });
 
 SCENARIOS['window-open-tab-window'] = golden => run(golden, many(), async (page, add) => {
-  const result = await page.env.run((/** @type {any} */ w) => w.openProjectTabWindow(page.project('p1'), 'plan'));
+  const result = await page.env.run(w => w.openProjectTabWindow(page.project('p1'), 'plan'));
   add('openProjectTabWindow opens the project\'s tab in a window: the main process\' answer is returned', { extra: { returned: result === undefined ? null : result } });
-  await page.env.run((/** @type {any} */ w) => w.openProjectTabWindow(page.project('p1'), 'files'));
+  await page.env.run(w => w.openProjectTabWindow(page.project('p1'), 'files'));
   add('the Files tab leaves the Files view for the window first');
 });
 
 SCENARIOS['window-header-html'] = windowScenario({ projectId: 'p1', tab: 'plan' }, async (page, add) => {
   const project = page.project('p1');
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, unknown>} */
   const out = {};
   for (const tab of ['overview', 'plan', 'todos', 'files', 'git', 'knowledge', 'env', 'settings', 'unknown', 'session']) {
-    out[`${tab}Html`] = await page.env.run((/** @type {any} */ w) => w.projectWindowHeaderHtml(project, tab));
+    out[`${tab}Html`] = await page.env.run(w => w.projectWindowHeaderHtml(project, tab));
   }
-  out.tabsHtml = await page.env.run((/** @type {any} */ w) => ['overview', 'files', 'settings'].map(tab => w.tabWithWindow(tab, `<button>${tab}</button>`)));
+  out.tabsHtml = await page.env.run(w => ['overview', 'files', 'settings'].map(tab => w.tabWithWindow(tab, `<button>${tab}</button>`)));
   add('the header of a window for each tab, and the strip\'s tab with its window button', { extra: { ...out, title: page.doc.title } });
 });
 
-SCENARIOS['window-header-titles'] = (/** @type {any} */ golden) => run(golden, many(), async (page, add) => {
-  const titles = [];
-  for (const window of /** @type {Array<Record<string, any>>} */ ([
+SCENARIOS['window-header-titles'] = (/** @type {import('./types').Golden} */ golden) => run(golden, many(), async (page, add) => {
+  /** @type {object[]} */ const titles = [];
+  for (const window of /** @type {Array<NonNullable<import('./types').ProjectPageOptions['window']>>} */ ([
     { projectId: 'p1', tab: 'git', compare: COMPARE }, { projectId: 'p1', tab: 'git', file: FILE }, { projectId: 'p1', tab: 'note' },
     { projectId: 'p1', tab: 'git', file: { repo: '/demo/x', path: '/' } }, { projectId: 'p1', tab: 'files' },
   ])) {
     const other = await loadProjectPage(golden, many({ window }));
-    await other.env.run((/** @type {any} */ w) => w.showProjectWindow());
-    titles.push({ tab: window.tab, title: other.doc.title, header: other.nodeHtml(other.doc.querySelector('.ws-header')) });
+    await other.env.run(w => w.showProjectWindow());
+    titles.push({ tab: window.tab, title: other.doc.title, header: other.nodeHtml(must(other.doc.querySelector('.ws-header'))) });
     other.env.close();
   }
   add('the title and header of a comparison, a file, the note, a file named by a slash and a plain tab', { extra: { titles } });
@@ -1927,7 +1739,7 @@ SCENARIOS['window-header-titles'] = (/** @type {any} */ golden) => run(golden, m
 SCENARIOS['window-run-in-main'] = windowScenario({ projectId: 'p1', tab: 'overview' }, async (page, add) => {
   page.log.splice(0);
   const session = page.project('p1').sessions[0];
-  await page.env.run((/** @type {any} */ w) => {
+  await page.env.run(w => {
     w.openSession(session);
     w.selectSession(session);
     w.showSession('s1');
@@ -1939,7 +1751,7 @@ SCENARIOS['window-run-in-main'] = windowScenario({ projectId: 'p1', tab: 'overvi
 
 SCENARIOS['window-main-keeps-functions'] = golden => run(golden, many(), async (page, add) => {
   const session = page.project('p1').sessions[0];
-  await page.env.run((/** @type {any} */ w) => {
+  await page.env.run(w => {
     w.openSession(session);
     w.showSession('s1');
     w.launchNewSession({ projectPath: '/demo/alpha' }, {});
@@ -1952,9 +1764,9 @@ SCENARIOS['window-header-actions'] = windowScenario({ projectId: 'p1', tab: 'git
 });
 
 SCENARIOS['window-refresh'] = windowScenario({ projectId: 'p1', tab: 'plan' }, async (page, add) => {
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews());
+  await page.env.run(w => w.refreshProjectViews());
   add('a refresh draws the window\'s page again');
-  await page.env.run((/** @type {any} */ w) => w.refreshProjectViews({ reason: 'sessions' }));
+  await page.env.run(w => w.refreshProjectViews({ reason: 'sessions' }));
   add('a sessions refresh patches the status');
 });
 
@@ -1965,12 +1777,12 @@ SCENARIOS['move-popover'] = golden => run(golden, many(), async (page, add) => {
   anchor.id = 'move-anchor';
   page.doc.body.appendChild(anchor);
   const session = page.project('p1').sessions[0];
-  await page.env.run((/** @type {any} */ w) => w.showMovePopover(session, anchor));
+  await page.env.run(w => w.showMovePopover(session, anchor));
   add('Move shows the session\'s move items as a menu on the button');
   await page.menuClick('Move s1 to Beta');
   add('choosing a target runs its item');
   page.w.__moveTargets = [];
-  await page.env.run((/** @type {any} */ w) => w.showMovePopover(session, anchor));
+  await page.env.run(w => w.showMovePopover(session, anchor));
   add('with no target: a disabled line says there are no projects');
 });
 
@@ -1989,7 +1801,7 @@ SCENARIOS['move-close-and-dismiss'] = golden => run(golden, many(), async (page,
   };
   const state = () => ({ open: page.w.openProjectPopover !== null, popover: doc.getElementById('popover') !== null });
   const down = (/** @type {string} */ id) => page.env.dispatch(`#${id}`, 'pointerdown', {}, 'MouseEvent');
-  await page.env.run((/** @type {any} */ w) => w.closeProjectPopover());
+  await page.env.run(w => w.closeProjectPopover());
   add('closing with no popover open does nothing', { extra: state() });
   make();
   await down('inside');
@@ -2001,10 +1813,10 @@ SCENARIOS['move-close-and-dismiss'] = golden => run(golden, many(), async (page,
   await down('elsewhere');
   add('a second press does nothing', { extra: state() });
   make();
-  await page.env.run((/** @type {any} */ w) => w.closeProjectPopover());
+  await page.env.run(w => w.closeProjectPopover());
   await down('elsewhere');
   add('closing by hand removes the element and the listener', { extra: state() });
-  await page.env.run((/** @type {any} */ w) => w.dismissProjectPopover({ target: doc.body }));
+  await page.env.run(w => w.dismissProjectPopover({ target: doc.body }));
   add('dismissing with no popover open does nothing', { extra: state() });
 });
 
@@ -2027,7 +1839,7 @@ SCENARIOS['events-plan-changed'] = golden => {
     await page.open('p1', 'overview');
     store.text['todos.md'] += '- [ ] Added by a session\n';
     await page.env.emit('onProjectPlanChanged', 'p1');
-    add('the Overview shown: the page is drawn again with the new todo', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
+    add('the Overview shown: the page is drawn again and the new todo is counted', { selectors: { html: '#ws-tab-todos-meta' } });
     await page.env.click('.ws-tab[data-tab="todos"]');
     store.text['todos.md'] += '- [ ] Another one\n';
     await page.env.emit('onProjectPlanChanged', 'p1');
@@ -2037,7 +1849,7 @@ SCENARIOS['events-plan-changed'] = golden => {
     await page.env.emit('onProjectPlanChanged', 'p1');
     add('with a todo field open nothing is drawn', { selectors: { html: '#ws-body' } });
     await page.env.keydown('.ws-todo-input', 'Escape');
-    await page.env.run((/** @type {any} */ w) => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
+    await page.env.run(w => w.enterWorking(page.project('p1'), page.project('p1').sessions[0]));
     store.text['todos.md'] += '- [ ] While working\n';
     await page.env.emit('onProjectPlanChanged', 'p1');
     add('in the working layout only the Plan and Todos counts move', { selectors: { html: '.ws-tabs' } });

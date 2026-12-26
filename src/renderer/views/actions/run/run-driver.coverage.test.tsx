@@ -7,15 +7,15 @@ import { drive } from './run-driver';
 import type { Outside, View } from './run-driver';
 
 test('an unknown step stops the scenario', async () => {
-  const view = {
-    document: { querySelector: () => null },
+  const view: View = {
+    document: document.implementation.createHTMLDocument(''),
     fake: { take: () => [] },
     html: () => '',
     click: vi.fn(() => Promise.resolve()),
     input: vi.fn(() => Promise.resolve()),
     keydown: vi.fn(() => Promise.resolve()),
     tick: vi.fn(() => Promise.resolve()),
-  } as unknown as View;
+  };
   const outside: Outside = { usageTab: () => Promise.resolve(), menuItem: () => Promise.resolve(), menu: () => Promise.resolve([]) };
   await expect(drive(view, ['graph-toggle', 'no-such-step'], outside)).rejects.toThrow('unknown step no-such-step');
 });

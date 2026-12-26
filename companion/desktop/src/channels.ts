@@ -18,6 +18,7 @@ export const CHANNEL = {
   keepRunning: 'shell:keep-running',
   ask: 'shell:ask',
   openExternal: 'shell:open-external',
+  microphoneSettings: 'shell:microphone-settings',
   windowOpen: 'shell:window-open',
   windowTitle: 'shell:window-title',
   windowInMain: 'shell:window-in-main',

@@ -4,7 +4,7 @@
 // the helpers and odd inputs the chat-model tests do not reach.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stripAnsi, isCompactSummary, Transcript } = require('../shared/src/chat/transcript.ts');
+const { cleanText, stripAnsi, isCompactSummary, Transcript } = require('../shared/src/chat/transcript.ts');
 const { inputObject, diffLines, commandOf } = require('../shared/src/chat/tool-details.ts');
 const { looksLikePath, localLinkPath, planOf } = require('../shared/src/chat/file-refs.ts');
 const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
@@ -12,6 +12,14 @@ const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
 test('stripAnsi drops colour codes and keeps the text', () => {
   assert.equal(stripAnsi('\u001b[31mred\u001b[0m and plain'), 'red and plain');
   assert.equal(stripAnsi('plain'), 'plain');
+});
+
+test('the tags in the code of a message are its own: generics, JSX, HTML', () => {
+  const code = 'Use `Map<K, V>`:\n\n```ts\nload<T>(url): Promise<T | null>\n```\n';
+  assert.equal(cleanText(`<command-args>${code}</command-args> <b>now</b>`), `${code} now`);
+  assert.equal(cleanText('````md\n```html\n<b>a</b>\n```\n````'), '````md\n```html\n<b>a</b>\n```\n````');
+  assert.equal(cleanText('<b>x</b> ```\n<i>not closed'), 'x ```\n<i>not closed');
+  assert.equal(cleanText('a lone ` and <b>bold</b>'), 'a lone ` and bold');
 });
 
 test('a compaction summary is a user entry marked so, or one that starts with the known sentence', () => {
@@ -92,7 +100,27 @@ test('a side question is placed by its time, past a message that has none', () =
     { type: 'side-question', uuid: 's1', question: 'why?', answer: 7, timestamp: '2026-01-01T10:01:00Z' },
   ]);
   assert.deepEqual(items.map((i) => i.id), ['u1:0', 'a1:0', 's1', 'a2:0']);
-  assert.match(items[2].detail, /_No answer saved\./);
+  assert.equal(items[2].detail, 'why?', 'an answer that is not text is left out');
+});
+
+test('a side question that goes in before a tool leaves the tools above it where they are', () => {
+  const tool = (uuid, id, time) => ({ type: 'assistant', uuid, timestamp: time, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'ls' } }] } });
+  const result = (uuid, id, text) => ({ type: 'user', uuid, timestamp: '2026-01-01T10:06:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text }] } });
+  const transcript = new Transcript();
+  transcript.add([
+    tool('a1', 'above', '2026-01-01T10:00:00Z'), tool('a2', 'below', '2026-01-01T10:05:00Z'),
+    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:01:00Z' },
+  ]);
+  const items = transcript.add([result('u1', 'above', 'one'), result('u2', 'below', 'two')]);
+  assert.deepEqual(items.map((i) => [i.kind, i.result]), [['tool', 'one'], ['notice', undefined], ['tool', 'two']]);
+});
+
+test('a side question newer than everything read goes last', () => {
+  const items = new Transcript().add([
+    textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'),
+    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:09:00Z' },
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ['a1:0', 's1']);
 });
 
 test('JSON that is not an object is no tool input', () => {
@@ -134,4 +162,18 @@ test('a time row already in the list passes through and gets no separator of its
   const row = { kind: 'item', id: 'a', item };
   const out = withSeparators([old, row], Date.parse('2026-01-01T12:00:00Z'));
   assert.deepEqual(out, [old, { kind: 'time', id: 'time:a', label: 'Today, 10:00' }, row]);
+});
+
+test('what is not an object, in the entries or in a message, is passed over', () => {
+  const t = new Transcript();
+  const items = t.add([null, 'text', 5, { type: 'user', message: 'text' }, blockEntry('a1', null, 'x', { type: 'text', text: 'hi' })]);
+  assert.deepEqual(items.map((i) => [i.id, i.text]), [['a1:2', 'hi']]);
+  assert.deepEqual(diffLines('MultiEdit', { edits: [null, 'x', { new_string: 'a' }] }), { lines: [{ sign: '+', text: 'a' }], more: 0 });
+});
+
+test('an id, a name or a time that is not text reads as its text', () => {
+  const entry = { type: 'assistant', uuid: 7, timestamp: 2026, message: { content: [{ type: 'tool_use', id: 5, name: 9 }] } };
+  const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 5, content: 'done' }] } };
+  const [item] = new Transcript().add([entry, result]);
+  assert.deepEqual([item.id, item.name, item.time, item.result], ['5', '9', '2026', 'done']);
 });

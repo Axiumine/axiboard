@@ -24,8 +24,11 @@ import { existsSync, statSync, type Stats } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, normalize, resolve } from 'node:path';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
+import { entriesWithQuestion, messagesMark } from './opencode-question';
+import { toolCall } from './opencode-tool-names';
 import { decodeField, statusFields } from './status-record';
-import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types';
+import { newSessionId } from './opencode-session-id';
+import type { Harness, LaunchArgsInput, PendingLaunch, TitleState, EntriesSince, SessionRow } from './types'; import { fieldOf, fieldsIn, isList } from '../../common/unknown-values';
 
 // --- Local types ---
 
@@ -114,9 +117,6 @@ interface ViewerEntry {
   isApiErrorMessage?: boolean;
 }
 
-type ToolInput = Record<string, unknown>;
-type ToolMapper = (input: ToolInput) => [string, unknown];
-
 const id = 'opencode';
 const label = 'OpenCode';
 const binary = 'opencode';
@@ -180,7 +180,7 @@ function openDatabase(file: string): Db {
     const { DatabaseSync } = require('node:sqlite') as typeof import('node:sqlite');
     return new DatabaseSync(file, { readOnly: true, timeout: BUSY_TIMEOUT_MS });
   } catch (err) {
-    const code = (err as { code?: unknown } | null | undefined)?.code;
+    const { code } = fieldsIn(err);
     if (code !== 'ERR_UNKNOWN_BUILTIN_MODULE' && code !== 'MODULE_NOT_FOUND') throw err;
     const Database = require('better-sqlite3') as typeof import('better-sqlite3');
     return new Database(file, { readonly: true, fileMustExist: true, timeout: BUSY_TIMEOUT_MS });
@@ -198,9 +198,9 @@ function closeDb(): void {
  * inode, while this connection stays open.
  */
 function readTables(c: Conn): void {
-  const schema = (c.db.prepare('PRAGMA schema_version').get() as { schema_version: unknown }).schema_version;
+  const schema = fieldOf(c.db.prepare('PRAGMA schema_version').get(), 'schema_version');
   if (schema === c.schema) return;
-  const names = new Set((c.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map(r => r.name));
+  const names = new Set(c.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(row => fieldOf(row, 'name')));
   c.schema = schema;
   c.hasTables = names.has('session_v2') && names.has('session_message');
   c.hasParts = names.has('session_part');
@@ -241,12 +241,12 @@ function stmt(sql: string): Statement | null {
 
 // Errors propagate. The few readers for which "nothing" is a safe answer
 // (a launch not recorded yet, a session to read again) catch them themselves.
-function all<T>(sql: string, ...params: unknown[]): T[] {
-  return (stmt(sql)?.all(...params) as T[] | undefined) || [];
+function all<T>(sql: string, ...params: unknown[]): T[]; function all(sql: string, ...params: unknown[]): unknown[] { // `T`: what the SELECT names
+  return stmt(sql)?.all(...params) || [];
 }
 
-function get<T>(sql: string, ...params: unknown[]): T | null {
-  return (stmt(sql)?.get(...params) as T | undefined) || null;
+function get<T>(sql: string, ...params: unknown[]): T | null; function get(sql: string, ...params: unknown[]): unknown {
+  return stmt(sql)?.get(...params) || null;
 }
 
 /** Accepts a folder key with or without the prefix, like folderPath gets it. */
@@ -315,9 +315,9 @@ function sessionStamp(row: Partial<SessionRow> | null | undefined): string | nul
 
 // --- Messages ---
 
-function parseData<T extends object>(data: unknown): T {
-  if (typeof data !== 'string') return (data || {}) as T;
-  try { return JSON.parse(data) as T; } catch { return {} as T; }
+function parseData<T extends object>(data: unknown): T; function parseData(data: unknown): unknown { // `T` is what OpenCode keeps in that column
+  if (typeof data !== 'string') return data || {};
+  try { return JSON.parse(data); } catch { return {}; }
 }
 
 /** The parts stored as rows for these messages, by message id. Empty unless OpenCode's part_rows option is on. */
@@ -325,8 +325,8 @@ function partRowsFor(sessionId: string): Map<string, Part[]> {
   const byMessage = new Map<string, Part[]>();
   if (!getDb()?.hasParts) return byMessage;
   for (const r of all<{ message_id: string; data: unknown }>('SELECT message_id, data FROM session_part WHERE session_id = ? ORDER BY message_id, ordinal', sessionId)) {
-    if (!byMessage.has(r.message_id)) byMessage.set(r.message_id, []);
-    byMessage.get(r.message_id)!.push(parseData<Part>(r.data));
+    const parts = byMessage.get(r.message_id) || []; byMessage.set(r.message_id, parts);
+    parts.push(parseData<Part>(r.data));
   }
   return byMessage;
 }
@@ -336,13 +336,13 @@ function withParts(rows: MessageRow[], parts: Map<string, Part[]>) {
   return rows.map(r => {
     const data = parseData<MessageData>(r.data);
     const extra = parts.get(r.id);
-    if (extra?.length) data.content = [...extra, ...(Array.isArray(data.content) ? data.content : [])];
+    if (extra?.length) data.content = [...extra, ...(isList(data.content) ? data.content : [])];
     return { id: r.id, type: r.type, seq: r.seq, time_created: r.time_created, data };
   });
 }
 
 function partsOf(data: MessageData | null | undefined): Array<Part | null | undefined> {
-  return Array.isArray(data?.content) ? data.content : [];
+  const content = data?.content; return isList(content) ? content.filter((part): part is Part | null | undefined => part === undefined || typeof part === 'object') : [];
 }
 
 function assistantText(data: MessageData): string {
@@ -421,53 +421,6 @@ function readSessionRow(locator: string, folder: string) {
 
 // --- Viewer ---
 
-// OpenCode's tool names and arguments, mapped onto Claude's so the viewer (and
-// the phone's tool details) show them without knowing which CLI ran them.
-// Sessions imported from 1.x keep their old names (bash, task, list) and
-// camelCase paths, so both are accepted.
-function pathOf(input: ToolInput): unknown {
-  return input.path ?? input.filePath;
-}
-
-function defined(obj: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
-}
-
-const TOOL_MAP: Record<string, ToolMapper> = {
-  shell: input => ['Bash', input],
-  bash: input => ['Bash', input],
-  edit: input => ['Edit', defined({
-    file_path: pathOf(input), old_string: input.oldString, new_string: input.newString, replace_all: input.replaceAll,
-  })],
-  write: input => ['Write', defined({ file_path: pathOf(input), content: input.content })],
-  read: input => ['Read', defined({ file_path: pathOf(input), offset: input.offset, limit: input.limit })],
-  glob: input => ['Glob', defined({ pattern: input.pattern, path: input.path })],
-  grep: input => ['Grep', defined({ pattern: input.pattern, path: input.path, glob: input.include })],
-  list: input => ['LS', defined({ path: input.path })],
-  patch: input => ['apply_patch', input.patchText ?? ''],
-  apply_patch: input => ['apply_patch', input.patchText ?? ''],
-  webfetch: input => ['WebFetch', defined({ url: input.url, prompt: input.format })],
-  websearch: input => ['WebSearch', defined({ query: input.query })],
-  subagent: input => ['Task', defined({ subagent_type: input.agent, description: input.description, prompt: input.prompt })],
-  task: input => ['Task', defined({ subagent_type: input.agent ?? input.subagent_type, description: input.description, prompt: input.prompt })],
-  todowrite: input => ['TodoWrite', input],
-  question: input => ['AskUserQuestion', {
-    ...input,
-    questions: Array.isArray(input.questions)
-      ? (input.questions as Array<Record<string, unknown>>).map(({ multiple, ...q }) => defined({ ...q, multiSelect: multiple }))
-      : input.questions,
-  }],
-  skill: input => ['Skill', defined({ skill: input.id ?? input.name })],
-};
-
-function toolCall(part: Part): { name: string; input: unknown } {
-  const raw = part.state?.input;
-  const map: ToolMapper | undefined = part.name === undefined ? undefined : TOOL_MAP[part.name];
-  if (!map || !raw || typeof raw !== 'object') return { name: part.name || 'tool', input: raw ?? '' };
-  const [name, input] = map(raw as ToolInput);
-  return { name, input };
-}
-
 function resultText(content: unknown): string {
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
@@ -541,14 +494,18 @@ function toViewerEntries(rows: Array<ViewerRow | null | undefined> | null | unde
 const CONVERSATION = new Set<string>(['user', 'assistant']);
 
 /**
- * The viewer entries written after `cursor` (the seq of the last message
- * already sent), and the cursor for the next read. An assistant message still
- * being written is held back, like a half-written JSONL line, unless the
- * conversation has moved on past it (a step cut short records no end). A
- * cursor beyond the session's last message starts over, with `reset` set.
+ * The viewer entries written after `cursor` (the seq of the last message sent),
+ * and the cursor for the next read. An answer still being written is held back,
+ * like a half JSONL line, and so is a `!` command still running, unless the
+ * conversation moved on (either cut short records no end) or it asks. A cursor past the last message starts over (`reset`).
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
-  const sessionId = row?.sessionId;
+  return entriesWithQuestion((seq) => readMessagesSince(row?.sessionId, seq), cursor, toViewerEntries);
+}
+const messagesStamp = (row: Partial<SessionRow>): string => messagesMark((sql) => get(sql, row.sessionId), !!getDb()?.hasParts);
+
+/** The same, as the messages themselves: what the activity index reads (activity/extract-opencode.ts). */
+function readMessagesSince(sessionId: string | undefined, cursor: number): { messages: ReturnType<typeof withParts>; held?: ReturnType<typeof withParts>; cursor: number; reset: boolean } {
   let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
   let reset = false;
   const max = get<{ last: number | null }>('SELECT MAX(seq) AS last FROM session_message WHERE session_id = ?', sessionId)?.last ?? 0;
@@ -556,20 +513,29 @@ function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 
 
   const rows = all<MessageRow>(`SELECT id, type, seq, time_created, data FROM session_message
     WHERE session_id = ? AND seq > ? ORDER BY seq`, sessionId, start);
-  const messages = withParts(rows, rows.length ? partRowsFor(sessionId as string) : new Map<string, Part[]>());
+  const messages = withParts(rows, rows.length ? partRowsFor(String(sessionId)) : new Map<string, Part[]>());
 
   let lastConversation = -1;
   messages.forEach((m, i) => { if (CONVERSATION.has(m.type)) lastConversation = i; });
 
   const ready: typeof messages = [];
   let next = start;
-  for (let i = 0; i < messages.length; i++) {
-    const m = messages[i];
-    if (m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) break;
+  for (const [i, m] of messages.entries()) {
+    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: [m], cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }
-  return { entries: toViewerEntries(ready), cursor: next, reset };
+  return { messages: ready, cursor: next, reset };
+}
+
+/** How many of the last answers are looked at for one that counted tokens: the newest may be only begun. */
+const CONTEXT_ROWS = 8;
+
+/** The last answers and compactions of a session, the newest first (context-usage-read.ts). */
+function readContextMessages(sessionId: string | undefined): { type: string; data: unknown }[] {
+  return all<{ type: string; data: unknown }>(`SELECT type, data FROM session_message
+    WHERE session_id = ? AND type IN ('assistant', 'compaction') ORDER BY seq DESC LIMIT ?`, sessionId, CONTEXT_ROWS)
+    .map(r => ({ type: r.type, data: parseData(r.data) }));
 }
 
 // --- Activity signalling ---
@@ -658,23 +624,6 @@ function statusId(sessionId: unknown): string | null {
 // is re-keyed when the row appears, through the same path as a Codex launch,
 // with the chosen id as the tag to match.
 
-const ID_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-let lastIdMs = 0;
-let idCounter = 0;
-
-/**
- * A session id the way OpenCode makes them (packages/schema/src/identifier.ts):
- * 'ses_', twelve hex digits of time that count down, so newer ids sort first,
- * and fourteen random base62 characters.
- */
-function newSessionId(now = Date.now()): string {
-  if (now !== lastIdMs) { lastIdMs = now; idCounter = 0; }
-  idCounter++;
-  const time = (~(BigInt(now) * 0x1000n + BigInt(idCounter))) & 0xffffffffffffn;
-  const bytes = (require('crypto') as typeof import('crypto')).randomBytes(14);
-  return 'ses_' + time.toString(16).padStart(12, '0') + Array.from(bytes, b => ID_CHARS[b % 62]).join('');
-}
-
 /** Only a new session has to wait for its row; a resume already has its id. */
 function needsIdDetection({ isNew }: PendingLaunch): boolean {
   return !!isNew;
@@ -710,6 +659,11 @@ function parentSessionId(sessionId: string): string | null {
   return sessionColumn(sessionId, 'parent_id');
 }
 
+/** The subagents a session started. */
+function childSessionIds(sessionId: string): string[] {
+  return all<{ id: string }>('SELECT id FROM session_v2 WHERE parent_id = ? ORDER BY time_created', sessionId).map(r => r.id);
+}
+
 /** The folder a session is in now, as OpenCode has it, or null when there is no such session. */
 function sessionFolder(sessionId: string): string | null {
   return sessionColumn(sessionId, 'directory');
@@ -723,12 +677,12 @@ const canFork = false;
  * Argv for the opencode binary. The project directory is the PTY's cwd, so it
  * is not repeated. Claude's and Codex's options (permission modes, extra
  * directories, model) have no OpenCode flag at the root and are ignored.
- * OpenCode's own model and effort have no flag either: the app sets them
- * through OpenCode's service before the TUI opens the session (opencode-tools.js).
+ * OpenCode's own model and effort have no flag either: the app sets them through its service first (opencode-tools.js).
  */
-function buildLaunchArgs({ sessionId, isNew, options }: LaunchArgsInput): string[] {
+function buildLaunchArgs({ sessionId, options }: LaunchArgsInput): string[] {
   const args = ['--session', String(sessionId)];
-  if (isNew && options?.initialPrompt) args.push('--prompt', String(options.initialPrompt));
+  const prompt = options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
+  if (prompt) args.push(...(prompt.startsWith('-') ? [`--prompt=${prompt}`] : ['--prompt', prompt]));
   if (options?.dangerouslySkipPermissions) args.push('--auto');
   return args;
 }
@@ -742,9 +696,9 @@ const harness = {
   listFolders, folderPath, folderForProject, deriveProjectPath,
   listTranscripts, sessionIdFromPath, transcriptPath,
   folderExists, folderStamp, listSessionStamps, sessionStamp,
-  readSessionFile, toViewerEntries, readEntriesSince,
+  readSessionFile, toViewerEntries, readEntriesSince, messagesStamp, readMessagesSince, readContextMessages, childSessionIds,
 };
 
 // Checked against the interface without the excess-property check: each
 // harness also exports helpers of its own.
-module.exports = harness satisfies Harness;
+Object.assign(module, { exports: harness satisfies Harness }); // module.exports itself would be untyped (`any`)

@@ -10,6 +10,8 @@ import { pageHas } from './page-deps';
 import { prdState } from './detail';
 import { REPO_A, REPO_B, all, listAnswer, mountTab, one, pr, settle } from '../../../../testing/pull-requests-tab-coverage-kit';
 import type { Mounted } from '../../../../testing/pull-requests-tab-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { instance } from '../../../../testing/must';
 
 let current: Mounted | null = null;
 afterEach(() => {
@@ -19,7 +21,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   pageHas.gitGraph = true;
-  delete (window as unknown as { api?: unknown }).api;
+  delete (unchecked<{ api?: unknown }>(window)).api;
 });
 
 async function open(options?: Parameters<typeof mountTab>[0]): Promise<Mounted> {
@@ -38,7 +40,7 @@ const textsFor = (byNumber: Record<number, Record<string, unknown>> = {}) => (_p
 const ITEMS = [pr(7, { title: 'Add widgets' }), pr(6, { title: 'Rework' }), pr(5, { title: 'Docs' })];
 
 const typeSearch = async (t: Mounted, text: string): Promise<void> => {
-  const input = one('#pr-search', t.body) as HTMLInputElement;
+  const input = instance(one('#pr-search', t.body), HTMLInputElement);
   input.value = text;
   act(() => { fireEvent.keyDown(input, { key: 'Enter' }); });
   await settle();

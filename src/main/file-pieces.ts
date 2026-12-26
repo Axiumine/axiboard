@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { codeOf } from '../common/unknown-values';
 
 /** The name a phone gives an upload. */
 export const UPLOAD_ID = /^[A-Za-z0-9_-]{16,64}$/;
@@ -25,8 +26,6 @@ export interface Piece {
 }
 
 export type ReadPiece = { ok: true; size: number; modified: number; base64: string } | { ok: false; error: string };
-
-const codeOf = (err: unknown): string | undefined => (err as NodeJS.ErrnoException).code;
 
 export function partFile(dir: string, upload: string): string {
   return path.join(dir, `${upload}.part`);

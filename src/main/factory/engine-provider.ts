@@ -6,9 +6,13 @@
 // breaker does not count it. One of its stages that succeeds lifts the pause.
 import type { FactoryJob, FactorySettings, FactoryStage, FactoryState, ProviderPause, ProviderStage, QuotaView, StageProvider } from '../../common/factory/types';
 import { PROVIDER_NAMES, stageProvider } from './agent-run';
+import { PROVIDER_ORDER } from '../../../shared/src/factory-labels';
 import type { EngineCtx, Run } from './engine-core';
 import { commit, messageOf } from './engine-core';
 import { costOf, failedRunOf } from './stage-run';
+import { fieldsOf, holdsTexts, isList, isWhole } from '../../common/unknown-values';
+
+type Pause = Required<ProviderPause> & { strikes: number };
 
 const MINUTE_MS = 60_000;
 /** How long a provider is paused the first time, by the reason; each new failure doubles it, up to MAX_PAUSE_MS. */
@@ -51,7 +55,7 @@ function activePause(ctx: EngineCtx, provider: StageProvider, projectId: string)
 
 /** The pauses that last now, as the tab shows them; undefined when there is none. */
 function pausesView(ctx: EngineCtx, projectId: string): Partial<Record<StageProvider, ProviderPause>> | undefined {
-  const active = (Object.keys(PROVIDER_NAMES) as StageProvider[]).flatMap((provider) => {
+  const active = PROVIDER_ORDER.flatMap((provider) => {
     const pause = activePause(ctx, provider, projectId);
     return pause === undefined ? [] : [[provider, pause] as const];
   });
@@ -141,12 +145,40 @@ function startPause(ctx: EngineCtx, target: { provider: StageProvider; projectId
   const now = ctx.deps.now().getTime();
   const until = outage.end ?? now + Math.min(MAX_PAUSE_MS, FIRST_PAUSE_MS[outage.kind] * 2 ** strikes);
   ctx.providerPauses.set(key, { reason: reasonOf(target.provider, outage.kind, outage.message), until: new Date(until).toISOString(), strikes });
+  keepPauses(ctx);
   return before === undefined;
+}
+
+const NOTE = 'pauses';
+
+/** A pause as the note keeps it: its key, then what it is. */
+const isKeptPause = (one: unknown): one is [string, Pause] => isList(one) && typeof one[0] === 'string'
+  && holdsTexts(one[1], ['reason', 'until']) && isWhole(fieldsOf(one[1]).strikes);
+
+/** Keeps the pauses across restarts: the ones of the whole app with every project, the one of an account with its own. */
+function keepPauses(ctx: EngineCtx): void {
+  const { store, projectIds } = ctx.deps;
+  for (const projectId of projectIds().filter((id) => store.settings(id).enabled)) {
+    const mine = [...ctx.providerPauses].filter(([key]) => !key.includes('\0') || key === pauseKey('claude', projectId));
+    store.saveNote(projectId, NOTE, mine.length === 0 ? null : mine);
+  }
+}
+
+/** Takes up the pauses an earlier run of the app left, once. */
+function restorePauses(ctx: EngineCtx): void {
+  if (ctx.restored) return;
+  ctx.restored = true;
+  for (const projectId of ctx.deps.projectIds()) {
+    const kept = ctx.deps.store.note(projectId, NOTE);
+    for (const [key, pause] of isList(kept) ? kept.filter(isKeptPause) : []) ctx.providerPauses.set(key, pause);
+  }
 }
 
 /** A provider that answered well is no longer paused. */
 function clearPause(ctx: EngineCtx, provider: StageProvider, projectId: string): void {
-  if (ctx.providerPauses.delete(pauseKey(provider, projectId))) ctx.deps.emit(projectId);
+  if (!ctx.providerPauses.delete(pauseKey(provider, projectId))) return;
+  keepPauses(ctx);
+  ctx.deps.emit(projectId);
 }
 
 /** Why a provider waits, for the notice of its first pause. */
@@ -172,5 +204,5 @@ async function pauseOnError(run: Run, job: FactoryJob, err: unknown): Promise<bo
   return true;
 }
 
-export { clearPause, forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerFields, providerOfStage, readProviderQuotas };
+export { clearPause, forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerFields, providerOfStage, readProviderQuotas, restorePauses };
 export type { QuotaViews };

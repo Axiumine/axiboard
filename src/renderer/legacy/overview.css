@@ -1,0 +1,373 @@
+/* A project's Overview: its widgets in a grid (views/overview/OverviewGrid.tsx and WidgetCard.tsx). The names start with
+   ov-w-, and those of its editor with ov-e-, as those of ov- alone are the Session Overview's. The heights of the rows, of
+   the lines and of the head, and the widths of the figures, are in views/overview/fit.ts too, which counts how much a card
+   has room for: change them in both. */
+
+.ov-w-grid { display: grid; gap: 12px; }
+.ov-w-grid.is-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 28px; }
+.ov-w-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 28px; }
+.ov-w-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+
+/* --- The card --- */
+.ov-w-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--axc-plain-18181f);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 10px;
+  color: var(--axc-plain-c8c8dc);
+  font-size: 13px;
+  line-height: 20px;
+  container-type: inline-size;
+}
+.ov-w-head { display: flex; align-items: center; gap: 8px; flex: none; height: 40px; padding: 0 6px 0 14px; }
+.ov-w-title { flex: 0 1 auto; min-width: 48px; margin: 0; color: var(--axc-plain-e0e0f0); font-size: 13px; font-weight: 700; }
+.ov-w-count { flex: 1 1 0; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ov-w-title, .ov-w-count, .ov-w-text, .ov-w-under, .ov-w-detail, .ov-w-heading, .ov-w-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The time of what is read again comes after a moment, as the new answer is mostly there before that. */
+.ov-w-time { animation: ov-w-come 0.2s 0.3s both; }
+.ov-w-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 14px 10px; }
+.ov-w-card p { margin: 0; }
+.ov-w-card ul { margin: 0; padding: 0; list-style: none; }
+
+/* --- What can be pressed --- */
+/* The project page's cards of the tracks bring buttons of their own. */
+.ov-w-card button:where(:not(.tcard *)) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ov-w-card button:where(:not(.tcard *)):focus-visible, .ov-w-tick:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: -2px; border-radius: 6px; }
+.ov-w-card .ov-w-tick:focus-visible { outline-offset: 2px; border-radius: 2px; }
+.ov-w-card button.is-running { opacity: 0.55; cursor: progress; }
+.ov-w-card .ov-w-link { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
+.ov-w-card .ov-w-sign { display: inline-flex; align-items: center; }
+.ov-w-card .ov-w-link:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+.ov-w-card .ov-w-button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--axc-border-ffffff24);
+  border-radius: 6px;
+  color: var(--axc-plain-d0d0e0);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ov-w-card .ov-w-button:hover { background: var(--axc-plain-ffffff14); color: var(--axc-plain-e0e0f0); }
+.ov-w-card .ov-w-more { flex: none; align-self: flex-start; height: 24px; margin-inline-start: -6px; padding: 0 6px; border-radius: 6px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 24px; }
+.ov-w-card p.ov-w-more { margin-inline-start: 0; padding: 0; }
+.ov-w-card button.ov-w-more:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+
+/* --- Tones: the colour of a mark, of a state and of a value, which say the same in words or with their figure --- */
+.ov-w-card .is-good { color: var(--axc-plain-59d46d); }
+.ov-w-card .is-warn { color: var(--axc-plain-e8b04a); }
+.ov-w-card .is-bad { color: var(--axc-plain-e36a78); }
+.ov-w-card .is-busy { color: var(--axc-plain-6cb6ff); }
+.ov-w-card .is-info { color: var(--axc-plain-a8b9f0); }
+
+/* --- Rows --- */
+.ov-w-rows, .ov-w-bars { flex: none; }
+.ov-w-heading { flex: none; height: 24px; color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 24px; }
+.ov-w-row { position: relative; display: flex; align-items: center; gap: 8px; height: 28px; }
+.ov-w-row.is-tall { height: 48px; }
+/* The word of a button without a frame ends where the card's texts do. */
+.ov-w-row > .ov-w-link:last-child { margin-inline-end: -8px; }
+/* A row that opens something is lit a little wider than its text. */
+.ov-w-main { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; height: 28px; }
+.is-tall > .ov-w-main { height: 44px; }
+.ov-w-card .ov-w-main.ov-w-open { margin-inline-start: -6px; padding: 0 6px; border-radius: 6px; }
+.ov-w-row > .ov-w-main.ov-w-open:last-child { margin-inline-end: -6px; }
+.ov-w-main.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; color: var(--axc-plain-9090a8); }
+.ov-w-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ov-w-ring { box-sizing: border-box; width: 11px; height: 11px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: ov-w-turn 1s linear infinite; }
+@keyframes ov-w-turn { to { transform: rotate(360deg); } }
+.ov-w-words { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ov-w-first { display: flex; align-items: center; gap: 8px; }
+.ov-w-first > .ov-w-text { flex: 0 1 auto; }
+.is-tall .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
+.ov-w-under { color: var(--axc-plain-9a9ab0); font-size: 12.5px; line-height: 18px; }
+/* A text of several lines: the row is as high as its text, at most as Rows.tsx counts it. */
+.ov-w-under.is-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; white-space: pre-line; overflow-wrap: anywhere; }
+.ov-w-row.has-text { height: auto; min-height: 48px; }
+.ov-w-card .has-text > .ov-w-main { align-items: flex-start; height: auto; padding-top: 2px; padding-bottom: 2px; }
+.has-text .ov-w-mark { margin-top: 3px; }
+.ov-w-detail { flex: 0 1 auto; max-width: 40%; color: var(--axc-plain-9090a8); font-size: 12px; }
+.ov-w-state, .ov-w-meta { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-w-state:not([class*=' is-']), .ov-w-meta { color: var(--axc-plain-9090a8); }
+.ov-w-extra { min-width: 60px; text-align: end; }
+@container (max-width: 559px) {
+  .ov-w-detail, .ov-w-extra { display: none; }
+}
+/* In the narrowest cards the name of a row with two buttons comes before its state, which its tooltip and the tone of its mark say. */
+@container (max-width: 259px) {
+  .ov-w-row:has(> .ov-w-link ~ .ov-w-link) .ov-w-state { display: none; }
+}
+.ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* How much of a whole the row tells, under its text. */
+.ov-w-share { position: absolute; inset: auto 0 0 22px; height: 3px; }
+.ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
+.ov-w-none { flex: none; color: var(--axc-plain-9a9ab0); }
+.ov-w-row.is-heading .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; }
+.ov-w-field { flex: none; margin-top: auto; padding-top: 6px; }
+.ov-w-field:first-child { margin-top: 0; }
+.ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
+.ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
+
+/* --- Figures: as many in a line as fit (bodies/Figures.tsx makes the columns, each as wide as it needs), and only whole lines --- */
+.ov-w-figures { display: grid; grid-auto-rows: 43px; gap: 8px 10px; flex: none; }
+.ov-w-figures + :is(.ov-w-heading, .ov-w-rows, .ov-w-more, .ov-w-field) { margin-top: 8px; }
+.ov-w-figure { display: flex; flex-direction: column; min-width: 0; }
+.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 0 0 6px; border-radius: 6px; }
+.ov-w-figure.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+/* Under each, the first of what it counts. */
+.ov-w-figures.has-items { grid-auto-rows: auto; row-gap: 0; }
+.ov-w-listed { min-width: 0; }
+.ov-w-listed > .ov-w-figure { width: calc(100% + 6px); height: 43px; margin-bottom: 8px; }
+.ov-w-card .ov-w-item { display: block; overflow: hidden; width: 100%; height: 28px; border-top: 1px solid var(--axc-border-ffffff14); color: var(--axc-plain-d0d0e0); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ov-w-card .ov-w-item:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-value { overflow: hidden; color: var(--axc-plain-e0e0f0); font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
+.ov-w-value.is-long { font-size: 18px; letter-spacing: -0.01em; }
+.ov-w-value.is-longest { font-size: 15px; letter-spacing: 0; }
+.ov-w-value.is-more { color: var(--axc-plain-9090a8); }
+.ov-w-unit { overflow: hidden; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 459px) {
+  .ov-w-value { font-size: 20px; }
+  .ov-w-value.is-long { font-size: 15px; }
+  .ov-w-value.is-longest { font-size: 13px; }
+}
+
+/* --- Bars --- */
+.ov-w-bars { display: grid; grid-template-columns: minmax(72px, 32%) minmax(40px, 1fr) auto; column-gap: 10px; }
+.ov-w-bars > li, .ov-w-card .ov-w-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; height: 24px; }
+.ov-w-bars .ov-w-meta { overflow: hidden; text-align: end; text-overflow: ellipsis; }
+.ov-w-bar.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-track { height: 6px; overflow: hidden; border-radius: 3px; background: var(--axc-plain-ffffff14); }
+.ov-w-track > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.ov-w-track[class*=' is-'] > span { background: currentColor; }
+/* There, a number read whole comes before its bar. */
+@container (max-width: 259px) {
+  .ov-w-bars { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-w-track { display: none; }
+}
+.ov-w-card .ov-w-columns { display: flex; gap: 8px; min-height: 0; }
+.ov-w-columns > li { display: flex; flex: 1 1 0; min-width: 0; }
+.ov-w-column { display: flex; flex-direction: column; flex: 1 1 0; gap: 4px; min-width: 0; align-items: center; }
+/* The month some of the names have is wider than a column, and not than the space around it. */
+.ov-w-column .ov-w-unit { max-width: none; overflow: visible; }
+.ov-w-sides { display: flex; justify-content: center; flex: 1 1 0; width: 100%; min-height: 0; }
+.ov-w-fill { display: flex; flex-direction: column; flex: 1 1 0; justify-content: flex-end; align-items: center; width: 100%; min-height: 0; padding-top: 18px; }
+.ov-w-top { flex: none; height: 18px; margin-top: -18px; color: var(--axc-plain-d0d0e0); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-w-body { width: 60%; max-width: 28px; min-height: 2px; border-radius: 4px 4px 0 0; background: rgb(from var(--accent) r g b / 0.55); }
+.ov-w-columns > li:last-child .ov-w-body { background: var(--accent); }
+.ov-w-fill[class*=' is-'] .ov-w-body { background: currentColor; }
+/* Two for each label, in two colours whatever the week, with a line of their names over them. */
+.ov-w-legend { display: flex; flex: none; gap: 12px; height: 24px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 20px; }
+.ov-w-serie { display: inline-flex; align-items: center; gap: 6px; }
+.ov-w-serie::before { width: 8px; height: 8px; border-radius: 2px; background: var(--axc-plain-707088); content: ''; }
+.ov-w-serie:last-child::before { background: var(--accent); }
+.is-double .ov-w-sides { gap: 2px; }
+.is-double .ov-w-fill { flex: 0 1 14px; }
+.is-double .ov-w-body { width: 100%; }
+/* Texts wider than their columns, such as amounts, go out to the two sides, and the columns stay as wide as the others. */
+.has-wide .ov-w-fill { flex: 1 1 0; min-width: 0; }
+.has-wide .ov-w-body { width: 14px; max-width: 100%; }
+.has-wide .ov-w-fill:first-child { align-items: flex-end; }
+.has-wide .ov-w-fill:last-child { align-items: flex-start; }
+@container (min-width: 460px) {
+  .ov-w-card .ov-w-columns.has-wide { padding-inline-end: 12px; }
+}
+@container (max-width: 459px) {
+  .has-wide .ov-w-top { visibility: hidden; }
+}
+.ov-w-columns.is-double > li .ov-w-fill:first-child .ov-w-body { background: var(--axc-plain-707088); }
+.ov-w-columns.is-double > li .ov-w-fill:last-child .ov-w-body { background: var(--accent); }
+
+/* --- Strip --- */
+.ov-w-strip { display: grid; grid-auto-flow: column; gap: 3px; flex: 0 1 auto; max-height: 112px; min-height: 0; aspect-ratio: 26 / 7; }
+.ov-w-strip.is-single { flex: none; height: 28px; aspect-ratio: auto; }
+.ov-w-card .ov-w-cell { position: relative; min-width: 0; min-height: 0; padding: 0; border-radius: 3px; background: var(--axc-plain-ffffff0f); }
+.ov-w-card .ov-w-cell.is-level-1 { background: rgb(from var(--accent) r g b / 0.3); }
+.ov-w-card .ov-w-cell.is-level-2 { background: rgb(from var(--accent) r g b / 0.5); }
+.ov-w-card .ov-w-cell.is-level-3 { background: rgb(from var(--accent) r g b / 0.75); }
+.ov-w-card .ov-w-cell.is-level-4 { background: var(--accent); }
+.ov-w-card .ov-w-cell:is(.is-good, .is-warn, .is-bad, .is-busy, .is-info) { background: rgb(from currentColor r g b / 0.75); }
+/* One that went wrong is shorter too: its colour is not the only sign. */
+.ov-w-strip.is-single > .ov-w-cell.is-bad { height: 60%; align-self: end; }
+
+/* --- Quick actions: two lines in the lowest card, and only icons where the words would take more --- */
+.ov-w-quick { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.ov-w-quick-icon { display: none; }
+@container (max-width: 359px) {
+  .ov-w-quick { column-gap: 6px; }
+  .ov-w-quick .ov-w-button { padding: 0 7px; }
+}
+@container (max-width: 279px) {
+  .ov-w-quick-icon { display: inline-flex; vertical-align: middle; }
+  .ov-w-quick-text { display: none; }
+}
+
+/* --- Text --- */
+.ov-w-lines { display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ov-w-lines .is-strong { color: var(--axc-plain-e0e0f0); font-weight: 600; }
+.ov-w-note { flex: none; height: 24px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 24px; }
+
+/* --- The latest commits: the graph's lines are those of the History (git-graph.css) --- */
+.ov-w-card .ov-w-picker { flex: none; align-self: flex-start; max-width: 100%; margin-bottom: 6px; }
+.ov-w-graph { display: flex; flex: none; gap: 8px; min-width: 0; }
+.ov-w-graph > .ov-w-rows { flex: 1 1 0; min-width: 0; }
+.ov-w-lanes { flex: 0 1 auto; max-width: 30%; overflow: hidden; }
+/* As high as own/Graph.tsx counts them. */
+.ov-w-graph .ov-w-row, .ov-w-graph .ov-w-main { height: 24px; }
+/* What is checked out is a ring. */
+.ov-w-lanes .gg-node-head { fill: var(--axc-plain-18181f); }
+.ov-w-refs { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 45%; }
+.ov-w-refs > .gg-pill { flex: 0 1 auto; min-width: 24px; margin: 0; overflow: hidden; }
+.ov-w-refs > .gg-pill > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* --- The tracks: the project page's cards, which scroll in the widget --- */
+.ov-w-tracks { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; margin-inline-end: -8px; padding-inline-end: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
+.ov-w-tracks > .tcard { flex: none; }
+.ov-w-card .ov-w-new-track { flex: none; align-self: flex-start; margin-inline-start: -8px; }
+
+/* --- In place of the content: that there is none, or why --- */
+.ov-w-message { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; color: var(--axc-plain-9a9ab0); }
+.ov-w-message > .ov-w-mark { margin-top: 3px; }
+.ov-w-message .ov-w-button { margin-top: -3px; margin-bottom: 1px; }
+.ov-w-said { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ov-w-said.is-strong { color: var(--axc-plain-d0d0e0); }
+.ov-w-why { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+
+/* --- Under it: what could not be read --- */
+.ov-w-trouble { flex: none; margin-top: auto; }
+.ov-w-trouble-line { display: flex; align-items: center; gap: 8px; height: 24px; color: var(--axc-plain-c8c8dc); font-size: 12px; }
+.ov-w-trouble-line .ov-w-text { flex: 1 1 0; }
+.ov-w-trouble-line .ov-w-link { margin-inline-end: -8px; }
+.ov-w-trouble .ov-w-why { -webkit-line-clamp: 1; padding-inline-start: 22px; }
+
+/* --- A card two rows high: one line under its title, or a text of two; what can be done in place of the content is in the head --- */
+.is-low > .ov-w-head { height: 30px; }
+.is-low > .ov-w-content { padding-bottom: 6px; }
+.ov-w-figures.is-inline { grid-auto-rows: 28px; }
+.is-inline > .ov-w-figure { flex-direction: row; align-items: baseline; gap: 6px; }
+.is-inline .ov-w-value { flex: none; font-size: 18px; }
+.is-inline .ov-w-value.is-long { font-size: 15px; }
+.is-inline .ov-w-value.is-longest { font-size: 13px; }
+.is-inline .ov-w-unit { line-height: 28px; }
+.is-low .ov-w-message { gap: 6px; padding-top: 0; font-size: 12px; line-height: 15px; }
+.is-low .ov-w-message > .ov-w-mark { margin-top: 0; }
+.is-low .ov-w-said:not(:last-child) { -webkit-line-clamp: 1; }
+.is-low .ov-w-why { line-height: 15px; }
+.is-low .ov-w-skeleton.is-figures > span { height: 14px; margin: 7px 0; }
+
+/* --- The files added, and the place to drop more: its heights are in own/Added.tsx too --- */
+.ov-w-added { display: flex; flex-direction: column; flex: 1 1 auto; gap: 6px; min-height: 0; }
+.ov-w-drop { display: flex; align-items: center; gap: 8px; flex: none; box-sizing: border-box; height: 48px; padding: 0 10px; border: 1px dashed rgb(from var(--accent) r g b / 0.4); border-radius: 8px; background: rgb(from var(--accent) r g b / 0.05); }
+.ov-w-drop.is-low { height: 28px; }
+.ov-w-drop.is-over { border-color: rgb(from var(--accent) r g b / 0.85); background: rgb(from var(--accent) r g b / 0.14); }
+.ov-w-drop.is-running { opacity: 0.65; }
+.ov-w-drop .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
+.ov-w-drop .ov-w-under { font-size: 12px; line-height: 16px; }
+
+/* --- While it is read: it comes after a moment, as most of it is there before --- */
+.ov-w-skeleton { display: flex; flex-direction: column; animation: ov-w-come 0.2s 0.25s both; }
+.ov-w-skeleton > span { flex: none; height: 10px; margin: 9px 0; border-radius: 5px; background: var(--axc-plain-ffffff0f); }
+.ov-w-skeleton.is-figures { flex-direction: row; gap: 24px; }
+.ov-w-skeleton.is-figures > span { width: 56px; height: 34px; margin: 4px 0; }
+@keyframes ov-w-come { from { opacity: 0; } }
+
+/* --- In one column an empty widget is a line --- */
+.ov-w-card.is-line .ov-w-count { text-align: end; }
+
+/* Said to a screen reader only. */
+.ov-w-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* --- Composing it (edit/EditView.tsx, names in ov-e-): the bar, the catalogue and the grid, which scrolls by itself --- */
+.ov-e-open { display: flex; justify-content: flex-end; margin: -8px 0 10px; }
+.ws-body:has(> .ov-e-area) { overflow: hidden; padding: 0; }
+.ov-e-area { height: 100%; }
+.ov-e-editor { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--axc-plain-c8c8dc); font-size: 13px; line-height: 20px; }
+.ov-e-bar { flex: none; padding: 10px 28px; border-bottom: 1px solid var(--axc-border-ffffff14); }
+.ov-e-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov-e-tools > strong { margin-inline-end: 4px; color: var(--axc-plain-e0e0f0); font-weight: 700; }
+.ov-e-tools [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.ov-e-end { display: flex; gap: 8px; margin-inline-start: auto; }
+.ov-e-error { margin: 8px 0 0; color: var(--axc-plain-e36a78); overflow-wrap: anywhere; }
+.ov-e-main { position: relative; display: flex; flex: 1 1 0; min-height: 0; }
+.ov-e-main[hidden] { display: none; }
+.ov-e-stage { flex: 1 1 0; min-width: 0; padding: 14px 28px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
+.ov-e-start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 14px; color: var(--axc-plain-9090a8); font-size: 12px; }
+.ov-e-hint { color: var(--axc-plain-9090a8); font-size: 12px; line-height: 18px; }
+.ov-e-editor button:focus-visible, .ov-e-slot:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: 2px; }
+
+/* The catalogue. */
+.ov-e-catalogue { display: flex; flex-direction: column; flex: none; box-sizing: border-box; width: 300px; min-height: 0; border-inline-end: 1px solid var(--axc-border-ffffff14); }
+.is-over .ov-e-catalogue { position: absolute; inset: 0 auto 0 0; z-index: 12; background: var(--axc-plain-14141c); box-shadow: 0 0 40px var(--axc-plain-00000080); transition: opacity 0.12s; }
+.is-over .ov-e-catalogue.is-away { opacity: 0; pointer-events: none; }
+.ov-e-search { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 14px 14px 10px; }
+.ov-e-search .ws-input { box-sizing: border-box; width: 100%; }
+.ov-e-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ov-e-list { flex: 1 1 0; min-height: 0; padding: 0 8px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
+.ov-e-list ul { margin: 0; padding: 0; list-style: none; }
+.ov-e-group { display: flex; justify-content: space-between; margin: 0; padding: 12px 8px 4px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
+.ov-e-pick { display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: start; cursor: grab; touch-action: pan-y; }
+.ov-e-pick:hover { background: var(--axc-plain-ffffff0a); }
+.ov-e-list .ov-e-pick:focus-visible { outline-offset: -2px; }
+.ov-e-pick.is-placed { cursor: pointer; }
+.ov-e-pick.is-placed :is(.ov-e-kind, .ov-e-name) { color: var(--axc-plain-9090a8); }
+.ov-e-kind, .ov-e-mark { display: inline-flex; flex: none; width: 14px; height: 20px; align-items: center; justify-content: center; color: var(--axc-plain-9a9ab0); }
+.is-placed .ov-e-mark { color: var(--axc-plain-59d46d); }
+.ov-e-words { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ov-e-name { color: var(--axc-plain-e0e0f0); font-weight: 600; }
+.ov-e-about { color: var(--axc-plain-9090a8); font-size: 12px; line-height: 17px; }
+.ov-e-none { margin: 0; padding: 20px 8px; color: var(--axc-plain-9090a8); text-align: center; }
+
+/* The grid: a place in columns and rows is a part of the widget's own width and so many pixels, so nothing is measured. Its
+   rows of 40 px and spaces of 12 are in edit/use-drag.ts too. */
+.ov-e-board { position: relative; min-height: 160px; reading-flow: source-order; user-select: none; }
+.ov-e-slot, .ov-e-landing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% + 12px) * var(--w) / 12 - 12px);
+  height: calc(var(--h) * 40px - 12px);
+  border-radius: 10px;
+  transform: translate(calc((100% + 12px) * var(--x) / var(--w)), calc(var(--y) * 40px));
+}
+.ov-e-slot { reading-order: var(--order); cursor: grab; touch-action: pan-y; transition: transform 0.16s, translate 0.16s; }
+.ov-e-slot.is-held { z-index: 9; opacity: 0.95; box-shadow: 0 14px 34px var(--axc-plain-00000080); cursor: grabbing; transition: none; }
+.ov-e-slot.is-new { animation: ov-e-pop 0.9s; }
+@keyframes ov-e-pop { 0%, 60% { box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.6); } }
+.ov-e-still, .ov-e-still > .ov-w-card { height: 100%; }
+/* The button that removes it is where the one that opens its tab was. */
+.ov-e-still .ov-w-head { padding-inline-end: 40px; }
+.ov-e-still .ov-w-head > .ov-w-link { display: none; }
+.ov-e-slot:hover .ov-w-card, .ov-e-slot.is-held .ov-w-card { border-color: rgb(from var(--accent) r g b / 0.6); }
+.ov-e-landing { box-sizing: border-box; border: 2px dashed rgb(from var(--accent) r g b / 0.7); background: rgb(from var(--accent) r g b / 0.08); transition: transform 0.16s; }
+/* With a finger the grid scrolls from the card, and the widget is moved by its head. */
+.ov-e-grip { position: absolute; inset: 0 0 auto; height: 40px; touch-action: none; }
+.ov-e-remove { position: absolute; top: 7px; right: 7px; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--axc-border-ffffff24); border-radius: 6px; background: var(--axc-plain-18181f); color: var(--axc-plain-d0d0e0); cursor: pointer; }
+.ov-e-remove:hover { color: var(--axc-plain-e36a78); }
+.ov-e-corner { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; touch-action: none; }
+.ov-e-corner::after { position: absolute; right: 6px; bottom: 6px; width: 8px; height: 8px; border: solid var(--axc-border-9090a8); border-width: 0 2px 2px 0; border-radius: 0 0 3px; content: ''; }
+.ov-e-slot:is(:hover, :focus-within) .ov-e-corner::after { border-color: var(--accent); }
+.ov-e-empty { display: flex; align-items: center; justify-content: center; height: 160px; padding: 0 20px; border: 2px dashed var(--axc-border-ffffff24); border-radius: 10px; color: var(--axc-plain-9090a8); text-align: center; }
+/* One from the catalogue, beside the pointer. */
+.ov-e-ghost { position: absolute; top: 10px; left: 12px; z-index: 20; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--axc-plain-18181f); box-shadow: 0 10px 26px var(--axc-plain-00000080); color: var(--axc-plain-e0e0f0); font-weight: 600; pointer-events: none; }
+.ov-e-ghost[hidden] { display: none; }
+
+/* The question which projects it is for. */
+.ov-e-scopes { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ov-e-scopes > legend { margin-bottom: 8px; padding: 0; }
+.ov-e-scope { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.ov-e-scope > input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.ov-e-warning { margin: 12px 0 0; color: var(--axc-plain-e8b04a); }
+.ov-e-common { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-w-ring, .ov-w-skeleton { animation: none; }
+  .ov-w-time { animation-duration: 0s; }
+  .ov-e-slot, .ov-e-landing, .is-over .ov-e-catalogue { transition: none; }
+  /* What was added stands out all the same, without a movement: it is lit, and then is not. */
+  .ov-e-slot.is-new { animation-timing-function: step-end; }
+}

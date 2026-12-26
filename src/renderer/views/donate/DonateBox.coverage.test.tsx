@@ -12,12 +12,12 @@ const openExternal = vi.fn();
 beforeEach(() => {
   localStorage.clear();
   openExternal.mockReset();
-  (window as unknown as { api: unknown }).api = { openExternal };
+  Object.assign(window, { api: { openExternal } });
 });
 afterEach(() => {
   cleanup();
   document.body.replaceChildren();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('buildDonateBox makes a box of its own, without an X', () => {

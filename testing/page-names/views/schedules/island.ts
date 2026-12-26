@@ -13,13 +13,14 @@ import { showScheduleDialog } from '../../../../src/renderer/views/schedules/Sch
 import type { ScheduleDialogOptions } from '../../../../src/renderer/views/schedules/ScheduleDialog';
 import { showSquadDialog, squadDialogHtml, squadMembersHtml, squadRequest } from '../../../../src/renderer/views/schedules/squad-dialog';
 import type { SquadProject } from '../../../../src/renderer/views/schedules/squad-dialog';
+import { pageWindow } from '../../publish';
 
 type Target = Record<string, unknown>;
 
 const on = (target: Target) => (name: string, value: unknown): void => { target[name] = value; };
 
 /** schedules.js's globals. */
-export function installSchedules(target: Target = window as unknown as Target): void {
+export function installSchedules(target: Target = pageWindow()): void {
   const publish = on(target);
   publish('loadSchedules', () => loadSchedules());
   publish('scheduleById', (id: string) => scheduleById(id));
@@ -42,7 +43,7 @@ export function installSchedules(target: Target = window as unknown as Target): 
 }
 
 /** squad-dialog.js's globals. */
-export function installSquad(target: Target = window as unknown as Target): void {
+export function installSquad(target: Target = pageWindow()): void {
   const publish = on(target);
   publish('squadMembersHtml', (presetId: string, chosen?: Record<string, string>) => squadMembersHtml(presetId, chosen));
   publish('squadDialogHtml', (project: SquadProject) => squadDialogHtml(project));
@@ -50,7 +51,7 @@ export function installSquad(target: Target = window as unknown as Target): void
   publish('showSquadDialog', (project: SquadProject) => showSquadDialog(project));
 }
 
-export function installSchedulesIsland(target: Target = window as unknown as Target): void {
+export function installSchedulesIsland(target: Target = pageWindow()): void {
   installSchedules(target);
   installSquad(target);
 }

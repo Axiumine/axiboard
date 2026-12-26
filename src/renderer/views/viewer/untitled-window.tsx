@@ -14,6 +14,7 @@ import type { EditorView } from '@codemirror/view';
 import { createViewerToolbar } from './viewer-toolbar';
 import { platformIsMac } from '../../terminal/platform';
 import { readViewerFontStep } from './viewer-panel';
+import { present } from '../../../common/present';
 
 /** A place in the text, 1-based. */
 export interface TextPlace { line: number; column: number }
@@ -75,7 +76,7 @@ class UntitledEditor {
 
   /** The window is the file's: its editor takes the place of this one. */
   private leave(filePath: string): void {
-    const at = cursorOf(this.view as EditorView);
+    const at = cursorOf(present(this.view, 'editor'));
     for (const stop of this.stops) stop();
     unmountIsland(this.host, { sync: true });
     this.toolbar.el.remove();
@@ -90,7 +91,7 @@ class UntitledEditor {
   private bindToolbar(): void {
     const { saveBtn, findBtn, copyContentBtn } = this.toolbar;
     saveBtn?.addEventListener('click', this.save);
-    findBtn?.addEventListener('click', () => { editor.openSearch(this.view as EditorView); });
+    findBtn?.addEventListener('click', () => { editor.openSearch(present(this.view, 'editor')); });
     copyContentBtn?.addEventListener('click', () => {
       void window.api.writeClipboard(this.text());
       this.toolbar.flashCopyContent();

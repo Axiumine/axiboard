@@ -6,7 +6,7 @@
 // (testing/page-names/README.md). Functions go out under their own names; the values the other scripts read by bare name
 // go on window (PROJECT_WINDOW_RUN, PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, GIT_STATUS_TTL_MS), the elements
 // `projectViewer` and `mainEl` as getters (looked up when read) and `workingHeaderHeight` as an accessor of the module's variable.
-import { GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit, folderModeText, folderSettingsText, loadProjectGit } from '../../../../src/renderer/views/project-page/folder-git';
+import { GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit, folderSettingsText, loadProjectGit } from '../../../../src/renderer/views/project-page/folder-git';
 import { folderChipHtml, folderChipLabelHtml, projectWindowHeaderHtml, tabWithWindow } from '../../../../src/renderer/views/project-page/markup-strings';
 import { renderOverview, renderOverviewBody, renderPlanMeta } from '../../../../src/renderer/views/project-page/overview-page';
 import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, openProjectTabWindow, renderGitCompareWindow, renderGitFileWindow, showProjectWindow, switchProjectWindowTab } from '../../../../src/renderer/views/project-page/project-window';
@@ -19,6 +19,8 @@ import {
 import { buildCardSessionRow, buildTrackCard, cardSessionKey, sessionsOfTrack } from '../../../../src/renderer/views/project-page/TrackCard';
 
 import { installProjectWindow } from './project-window';
+import { pageWindow } from '../../publish';
+import { keysOf } from '../../../must';
 
 /** The functions the first half defined, by their global names. */
 export const PROJECT_SHELL_FUNCTIONS = {
@@ -28,7 +30,7 @@ export const PROJECT_SHELL_FUNCTIONS = {
   onSessionShown, onMessagesShown, onTaskLogShown, enterWorking, syncWorkingHeaderHeight, leaveWorking,
   showProjectTab, showProjectOverview,
   // Folder git state.
-  folderGit, folderBranch, folderChipLabel, folderChipLabelHtml, folderModeText, folderSettingsText,
+  folderGit, folderBranch, folderChipLabel, folderChipLabelHtml, folderSettingsText,
   folderChipHtml, bindDetachButtons, loadProjectGit, applyGitStatus,
   // The page.
   renderOverview, renderPlanMeta, renderOverviewBody,
@@ -53,10 +55,10 @@ export const PROJECT_SHELL_GLOBALS: readonly string[] = [
   'PROJECT_WINDOW_RUN', 'projectViewer', 'mainEl', 'workingHeaderHeight',
 ];
 
-export function installProjectShell(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectShell(target: Record<string, unknown> = pageWindow()): void {
   // project-window.js: the window's own constants.
   installProjectWindow(target);
-  for (const name of Object.keys(PROJECT_SHELL_FUNCTIONS) as ProjectShellFunctionName[]) {
+  for (const name of keysOf(PROJECT_SHELL_FUNCTIONS)) {
     target[name] = PROJECT_SHELL_FUNCTIONS[name];
   }
   for (const [name, value] of Object.entries(PROJECT_SHELL_VALUES)) {

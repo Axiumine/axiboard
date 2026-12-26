@@ -23,6 +23,10 @@ import type {
   CbmCaller, GraphError, GraphProject, GraphUsageAnswer, GraphUsageOptions, GraphUsageService, ListedGraph, OwnedGraph, ReindexResult, RemoveResult,
 } from './graph-usage-types';
 import type { IpcMainLike } from './ipc/handler-types';
+import { codeOf, fieldsOf, messageOf, isList } from '../common/unknown-values';
+
+// This file stays CommonJS (see graph-usage-types.d.ts).
+declare const module: { exports: unknown };
 
 type Exists = (p: string) => boolean;
 
@@ -33,7 +37,7 @@ const NOT_A_PROJECTS = 'This graph is not of a project\'s folder';
 // Where a computer puts disks and cloud drives that can be away for a while.
 const VOLUMES = [/^\/Volumes\/[^/]+/, /^\/mnt\/[^/]+/, /^\/(?:run\/)?media\/[^/]+\/[^/]+/, /^\/.+\/Library\/CloudStorage\/[^/]+/];
 
-const messageOf = (err: unknown): string => (err as Error).message;
+const isText = (value: unknown): value is string => typeof value === 'string';
 
 function realOrResolved(p: string): string {
   try { return realpathSync(p); } catch { return resolve(p); }
@@ -82,15 +86,21 @@ function ownGraphs(
     .sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
 }
 
+/** A graph of CBM's answer, with the fields of it that are what they should be. */
+function listedGraph(value: unknown): ListedGraph {
+  const { name, root_path: folder, size_bytes: bytes } = fieldsOf(value);
+  return { name: isText(name) ? name : '', ...(isText(folder) ? { root_path: folder } : {}), ...(typeof bytes === 'number' ? { size_bytes: bytes } : {}) };
+}
+
 /** Every graph CBM has, with its size. */
 async function listGraphs(client: CbmCaller): Promise<ListedGraph[]> {
   const out: ListedGraph[] = [];
   for (let offset = 0; ; offset = out.length) {
     // include_details is what CBM 0.12 called detail: 'stats'; the client sends the one its CBM knows.
-    const page = await client.call('list_projects', { limit: PAGE, offset, detail: 'stats', include_details: true }) as { projects?: ListedGraph[]; has_more?: boolean } | null;
-    const graphs = page?.projects ?? [];
+    const page = fieldsOf(await client.call('list_projects', { limit: PAGE, offset, detail: 'stats', include_details: true }));
+    const graphs = (isList(page.projects) ? page.projects : []).map(listedGraph);
     out.push(...graphs);
-    if (!page?.has_more || !graphs.length) return out;
+    if (!page.has_more || !graphs.length) return out;
   }
 }
 
@@ -125,7 +135,7 @@ class GraphUsage implements GraphUsageService {
 
   /** Delete the graphs of these names that are (still) in `state`, the one the user was shown. */
   async remove(state: unknown, names: unknown): Promise<RemoveResult> {
-    if (!STATES.has(state) || !Array.isArray(names) || !names.length || !names.every(name => typeof name === 'string')) {
+    if (!STATES.has(state) || !isList(names) || !names.length || !names.every(isText)) {
       return { ok: false, error: 'Pick the graphs to delete' };
     }
     let current: OwnedGraph[];
@@ -163,7 +173,7 @@ class GraphUsage implements GraphUsageService {
       this.graphs = await this.list();
       this.error = null;
     } catch (err) {
-      this.error = { code: (err as { code?: string }).code ?? null, message: messageOf(err) };
+      this.error = { code: codeOf(err) ?? null, message: messageOf(err) };
     }
     this.measuredAt = this.now();
   }

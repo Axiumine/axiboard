@@ -3,13 +3,15 @@
 // The types of factory-wiring.ts: what main.ts hands over (its own state, by name) and the outside world the factory
 // reaches through (git, gh, the usage endpoint, the shell), which the tests replace.
 import type Database from 'better-sqlite3';
+import type { PowerSaveBlocker } from 'electron';
 import type { Sink } from '../broadcast';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { MachineReading } from '../factory/engine-types';
-import type { SafeStorageLike } from './factory-opencode';
+import type { SecretBox } from '../secret-box';
 import type { GitOutput } from '../factory/git-run';
 import type { GraphDeps } from '../factory/graph';
 import type { GraphServerDeps } from '../factory/graph-server';
+import type { FactoryQueue } from '../merge-queue/engine';
 import type { ModelsDeps } from '../factory/openrouter-models';
 import type { createGithub } from '../factory/github';
 import type { Wrappers } from '../ipc/handler-types';
@@ -49,6 +51,8 @@ export interface FactoryWiringDeps {
   setSetting: (key: string, value: unknown) => void;
   /** The app's one session with codebase-memory-mcp (cbm-client.ts): the factory asks it for the graphs of its worktrees, and the graph server for what the runs read. */
   cbm: { call: GraphDeps['client']['call']; request: GraphServerDeps['cbm']['request']; refresh: () => { path: string; ok: boolean } | null };
+  /** merge-queue/service.ts: a job of a repository whose queue is on lands through it. */
+  queue?: FactoryQueue;
   /** knowledge.ts: the name and the state of the graph the Node Knowledge tab keeps for a folder. */
   knowledge: { settingsFor: (projectId: string) => { names: Partial<Record<string, string>>; indexed: Partial<Record<string, true>> } };
 }
@@ -72,7 +76,7 @@ export interface FactoryIo {
   platform: string;
   /** The load and the free memory of the computer (factory/machine.ts). */
   machine: () => MachineReading;
-  /** shell-run.ts runThroughShell. */
+  /** low-priority.ts runAtLowPriority. */
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;
   /** The variables of this process (PATH tells where `claude` is). */
@@ -82,8 +86,10 @@ export interface FactoryIo {
   newId: () => string;
   /** The global fetch: OpenRouter's model list and the quota of its key. */
   fetch: ModelsDeps['fetch'];
-  /** Electron's safeStorage, got when it is first used (a lazy require of electron). */
-  safeStorage: () => SafeStorageLike;
+  /** The app's secret box, got when it is first used (app-secrets.ts: a lazy require of electron). */
+  secrets: () => SecretBox;
+  /** What keeps the computer awake (factory-awake.ts: a lazy require of electron). */
+  powerSaveBlocker: () => Pick<PowerSaveBlocker, 'start' | 'stop'>;
   /** What the code graph asks of the disk. */
   statfs: GraphDeps['statfs'];
   exists: GraphDeps['exists'];

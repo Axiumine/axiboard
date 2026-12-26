@@ -6,12 +6,18 @@
 // runs the store on the real one.
 const { DatabaseSync } = require('node:sqlite');
 
+/**
+ * The stand-in passes for better-sqlite3's Database: it has the part of it the stores call, not the whole.
+ * @returns {value is import('better-sqlite3').Database}
+ */
+const standsIn = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'exec' in value && 'prepare' in value && 'transaction' in value;
+
 function memoryDatabase() {
   const db = new DatabaseSync(':memory:', { allowUnknownNamedParameters: true });
-  return {
-    exec: sql => db.exec(sql),
-    prepare: sql => db.prepare(sql),
-    transaction: fn => (...args) => {
+  const memory = {
+    exec: (/** @type {string} */ sql) => db.exec(sql),
+    prepare: (/** @type {string} */ sql) => db.prepare(sql),
+    transaction: (/** @type {(...args: unknown[]) => unknown} */ fn) => (/** @type {unknown[]} */ ...args) => {
       db.exec('BEGIN');
       try {
         const result = fn(...args);
@@ -23,6 +29,8 @@ function memoryDatabase() {
       }
     },
   };
+  if (!standsIn(memory)) throw new TypeError('the stand-in lacks a part of the database');
+  return memory;
 }
 
 module.exports = { memoryDatabase };

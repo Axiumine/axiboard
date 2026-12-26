@@ -43,15 +43,18 @@ export function Schedules({ items, store, now }: Readonly<{ items: Schedule[]; s
   if (!items.length) return <div className="act-empty-list">There are no pipeline schedules.</div>;
   return (
     <Table heads={['Description', 'Runs', 'Next run', 'Last pipeline', '']} columns={SCHEDULE_COLUMNS}>
-      {items.map(schedule => (
+      {items.map((schedule) => {
+        const last = schedule.lastPipeline;
+        return (
         <Row key={schedule.id} columns={SCHEDULE_COLUMNS}>
           <span><strong>{schedule.description}</strong> <span className="act-branch">{schedule.ref.replace(/^refs\/(?:heads|tags)\//, '')}</span>{schedule.active ? null : <span className="act-nav-tag"> inactive</span>}<br /><span className="act-subtle">Owner: {schedule.owner ? <Who person={schedule.owner} /> : 'nobody'}</span></span>
           <span className="act-mono" title={schedule.timezone}>{schedule.cron}</span>
           <span>{schedule.active && schedule.nextRunAt ? relative(schedule.nextRunAt, now) || schedule.nextRunAt : 'not planned'}</span>
-          <span>{schedule.lastPipeline ? <button type="button" className="act-link" data-act="open-pipeline" onClick={() => store.go({ kind: 'pipeline', id: schedule.lastPipeline?.id as number })}><Status status={schedule.lastPipeline.status} size={12} /> #{schedule.lastPipeline.id}</button> : 'none yet'}</span>
+          <span>{last ? <button type="button" className="act-link" data-act="open-pipeline" onClick={() => store.go({ kind: 'pipeline', id: last.id })}><Status status={last.status} size={12} /> #{last.id}</button> : 'none yet'}</span>
           <ScheduleActions schedule={schedule} store={store} />
         </Row>
-      ))}
+        );
+      })}
     </Table>
   );
 }
@@ -108,15 +111,18 @@ export function Deployments({ items, store, now }: Readonly<{ items: Deployment[
   if (!items.length) return <div className="act-empty-list">There are no deployments here.</div>;
   return (
     <Table heads={['Environment', 'Ref', 'Job', 'When', '']} columns={DEPLOYMENT_COLUMNS}>
-      {items.map(deployment => (
+      {items.map((deployment) => {
+        const { jobId, pipelineId } = deployment;
+        return (
         <Row key={deployment.id} columns={DEPLOYMENT_COLUMNS}>
           <span><Status status={deployment.status} size={12} /> {deployment.environment}</span>
           <span><span className="act-branch">{deployment.ref}</span> <span className="act-mono act-subtle">{shortSha(deployment.sha)}</span></span>
-          <span>{deployment.jobId === null ? <span className="act-subtle">none</span> : <button type="button" className="act-link" data-act="open-job" onClick={() => store.go({ kind: 'job', id: deployment.jobId as number })}>{deployment.jobName ?? `#${deployment.jobId}`}</button>}</span>
+          <span>{jobId === null ? <span className="act-subtle">none</span> : <button type="button" className="act-link" data-act="open-job" onClick={() => store.go({ kind: 'job', id: jobId })}>{deployment.jobName ?? `#${jobId}`}</button>}</span>
           <span className="act-subtle"><Dotted parts={[relative(deployment.updatedAt ?? deployment.createdAt, now), deployment.user && <Who person={deployment.user} />]} /></span>
-          <span>{deployment.pipelineId === null ? null : <button type="button" className="act-link" data-act="open-pipeline" onClick={() => store.go({ kind: 'pipeline', id: deployment.pipelineId as number })}>Pipeline #{deployment.pipelineId}</button>}</span>
+          <span>{pipelineId === null ? null : <button type="button" className="act-link" data-act="open-pipeline" onClick={() => store.go({ kind: 'pipeline', id: pipelineId })}>Pipeline #{pipelineId}</button>}</span>
         </Row>
-      ))}
+        );
+      })}
     </Table>
   );
 }

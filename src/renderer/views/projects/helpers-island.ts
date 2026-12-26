@@ -5,6 +5,7 @@
 // projectHelpers() (sidebar, sessions-tab, session-overview*, the shell, project-files-view...), and the state the
 // file declared with const/let through projectsUi(). (Their names on a test page, and the state tables on window, are
 // testing/page-names/views/projects/helpers-island.ts.)
+import { lateBound } from '../../state/late-bound';
 import type { HelpersEnv } from './env';
 import { createHoverPreview } from './hover-preview';
 import { createProjectHelpers, sessionRowViewsOf } from './helpers';
@@ -26,11 +27,9 @@ let pageEnv: HelpersEnv | null = null;
  */
 export function setPageHelpersEnv(env: HelpersEnv): void { pageEnv = env; }
 
-const lazyEnv: HelpersEnv = new Proxy({} as HelpersEnv, {
-  get(_target, name) {
-    if (!pageEnv) throw new ReferenceError('the project helpers environment is not installed');
-    return (pageEnv as unknown as Record<string | symbol, unknown>)[name];
-  },
+const lazyEnv: HelpersEnv = lateBound<HelpersEnv>(() => {
+  if (!pageEnv) throw new ReferenceError('the project helpers environment is not installed');
+  return pageEnv;
 });
 
 let installed: AllProjectHelpers | null = null;

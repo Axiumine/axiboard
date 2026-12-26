@@ -6,7 +6,9 @@
 // ICONS global.
 const { build } = require('esbuild');
 
+/** @type {Record<string, string>} */
 const entries = JSON.parse(process.argv[2]);
+/** @type {string[]} */
 const worldIcons = JSON.parse(process.argv[3]);
 
 // ui/icons.ts as the page's ICONS and PICONS globals, read when used.
@@ -23,6 +25,7 @@ const SHIM = [
   "",
 ].join('\n');
 
+/** @type {import('esbuild').Plugin} */
 const worldIconsPlugin = {
   name: 'world-icons',
   setup(b) {
@@ -31,7 +34,11 @@ const worldIconsPlugin = {
   },
 };
 
+/** @type {(e: unknown) => e is { message?: unknown }} */
+const hasMessage = (e) => typeof e === 'object' && e !== null && 'message' in e;
+
 (async () => {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const [name, contents] of Object.entries(entries)) {
     const result = await build({
@@ -44,4 +51,4 @@ const worldIconsPlugin = {
     out[name] = result.outputFiles[0].text;
   }
   process.stdout.write(JSON.stringify(out));
-})().catch(err => { process.stderr.write(String((err && err.message) || err)); process.exit(1); });
+})().catch((/** @type {unknown} */ err) => { process.stderr.write(String((hasMessage(err) && err.message) || err)); process.exit(1); });

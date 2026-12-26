@@ -13,6 +13,7 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
+import { golden, piconsSource } from '../../../../testing/golden-api';
 import '../../../../testing/pull-requests-page-setup';
 import { pointFreshPageFrom } from '../../../../testing/pull-requests-page';
 import { test, vi } from 'vitest';
@@ -22,10 +23,10 @@ import * as repoTabsModule from '../worktrees/repo-tabs';
 import { installGitGraphDialogsIn } from '../git-graph/dialogs/legacy-page';
 import { createRequire } from 'node:module';
 import { Fragment, createElement } from 'react';
+import { unchecked } from '../../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
+const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -40,11 +41,6 @@ const PROJECT2 = { id: 'p2', name: 'demo-shop', root: REPO, folders: [{ path: RE
 const SCRIPTS = [
   'session-config.js', 'utils.js', 'repo-colors.js', 'repo-selection.js', 'purify.min.js',
 ];
-
-/** PICONS, which projects-view.js declared: the typed dictionary of src/renderer/ui/icons.ts as a script of the page (R20a). */
-function piconsSource(): string {
-  return require('../../../../testing/r20a-islands-classic.js').r20aGlobalsScript(['PICONS']) as string;
-}
 
 // --- What GitHub (through main) answers ---
 
@@ -162,13 +158,13 @@ async function openView(results: Results, project: typeof PROJECT, localStorage:
   (await import('../../../../testing/page-names/views/pull-requests/island')).installPullRequestsIsland();
   // The fresh modules' page seams follow the env's window.
   await pointFreshPageFrom();
-  await legacy.run((win: Record<string, unknown> & { document: Document }) => {
+  await legacy.run((win) => {
     const body = win.document.createElement('div');
     body.id = 'git-workspace-view';
     win.document.body.appendChild(body);
-    (win.renderProjectPullRequestsTab as (p: unknown, b: Element) => void)(project, body);
+    unchecked<{ renderProjectPullRequestsTab(p: unknown, b: Element): void }>(win).renderProjectPullRequestsTab(project, body);
   });
-  return legacy as View;
+  return unchecked<View>(legacy);
 }
 
 function maybe(view: View, selector: string): string | null {
@@ -218,7 +214,7 @@ function scenario(
       await drive(view, snap, menus);
       if (view.errors.length) throw view.errors[0];
     } finally {
-      await (view as unknown as { unmount(): Promise<void> }).unmount();
+      await (unchecked<{ unmount(): Promise<void> }>(view)).unmount();
     }
     golden.matchGolden(`list-flow-${name}`, { steps }, { dir: GOLDENS });
   });
@@ -267,7 +263,10 @@ scenario('refresh', {}, async (view, snap) => {
   await view.tick(300);
   snap('refreshed');
   await view.tick(61_000);
-  await view.run((win) => { (win as unknown as Window).dispatchEvent(new (win as unknown as { Event: typeof Event }).Event('focus')); });
+  await view.run((win) => {
+    const page = unchecked<Window & typeof globalThis>(win);
+    page.dispatchEvent(new page.Event('focus'));
+  });
   await view.tick(0);
   snap('window focused a minute later: read again');
 });
@@ -351,7 +350,7 @@ scenario('prompt', {}, async (view, snap, menus) => {
   await view.click('#pr-prompt');
   snap('prompt menu');
   await view.click('#pr-prompt');
-  await pick(view, menus, (menus.last || []).find(i => typeof i.label === 'string')?.label as string);
+  await pick(view, menus, String((menus.last || []).find(i => typeof i.label === 'string')?.label));
   snap('first prompt copied');
 });
 

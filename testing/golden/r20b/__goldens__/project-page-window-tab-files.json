@@ -76,7 +76,9 @@
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"todos\" type=\"button\">Todos</button>",
         "          <button aria-current=\"page\" class=\"active ws-window-tab-btn\" data-window-tab=\"files\" type=\"button\">Files</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"git\" type=\"button\">Git</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"queue\" type=\"button\">Queue</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"factory\" type=\"button\">Factory</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",
@@ -106,6 +108,30 @@
       ],
       "calls": [
         {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/demo/alpha/CLAUDE.md"
@@ -127,6 +153,17 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "tabWindowReady",
+          "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],

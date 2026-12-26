@@ -9,6 +9,8 @@ import type { SearchView, SymbolState } from './explore-state';
 import { KnNames, KnSource, KnSymbolPanel } from './symbol';
 import * as StateModule from './state';
 import { at, knowledgeHarness, project, settle } from './knowledge.scenarios';
+import { pick } from '../../../../testing/dom-query';
+import type { Outline } from '../../../../shared/src/knowledge-model';
 
 const h = knowledgeHarness();
 const P = project();
@@ -17,7 +19,7 @@ const snippet = (extra: Record<string, unknown> = {}) => ({
   qn: 'x.a', name: 'a', label: 'Function', file: '/work/api/src/a.ts', start: 4, end: 9, source: 'one\ntwo\n', sourceMode: 'full',
   callers: 2, callees: 0, callerNames: ['up', 'up2'], calleeNames: [], ...extra,
 });
-const outline = (items: unknown[]) => ({ file: 'src/a.ts', items, total: items.length, hasMore: false, nextOffset: null, docs: [] });
+const outline = (items: Outline['items']): Outline => ({ file: 'src/a.ts', items, total: items.length, hasMore: false, nextOffset: null, docs: [] });
 const d = (symbol: Partial<SymbolState> | null): SearchView => ({
   kind: 'symbols', query: '', label: '', meaning: false, namePattern: '', filePattern: '', regex: false, results: null, loading: false, error: null,
   symbol: symbol ? { qn: 'x.a', data: null, loading: false, error: null, outline: null, ...symbol } : null,
@@ -41,7 +43,7 @@ describe('the source and the names', () => {
     const { container } = render(<KnNames names={names} kind="out" onName={onName} />);
     expect(container.querySelectorAll('.kn-sym-link')).toHaveLength(40);
     expect(container.querySelectorAll('.kn-arrow')).toHaveLength(39);
-    fireEvent.click(container.querySelector('[data-kn-name="n3"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-name="n3"]'));
     expect(onName).toHaveBeenCalledWith('n3');
   });
 });
@@ -66,7 +68,7 @@ describe('the panel', () => {
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'y.a');
     const view = d({ error: 'x' });
     const closing = panel(view);
-    fireEvent.click(closing.container.querySelector('[data-kn-act="close-symbol"]') as HTMLElement);
+    fireEvent.click(pick(closing.container, '[data-kn-act="close-symbol"]'));
     expect(view.symbol).toBeNull();
     expect(redraw).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +102,7 @@ describe('the panel', () => {
     const view = d({ data: snippet(), outline: outline([
       { qn: 'x.a', name: 'a', label: 'Function', file: null, start: 4, end: null },
       { qn: 'x.b', name: 'b', label: null, file: null, start: null, end: null },
-    ]) as never });
+    ]) });
     const { container } = panel(view);
     expect(container.querySelector('.kn-symbol-where')?.textContent).toBe('src/a.ts:4-9');
     expect(container.querySelector('.kn-label')?.textContent).toBe('Function');
@@ -119,7 +121,7 @@ describe('the panel', () => {
     expect(where({ start: null, end: null })).toBe('src/a.ts');
     expect(where({ file: null })).toBe('');
     expect(where({ file: '/elsewhere/b.ts', start: null })).toBe('/elsewhere/b.ts');
-    const bare = panel(d({ data: snippet({ label: null, sourceMode: 'outline' }), outline: outline([]) as never })).container;
+    const bare = panel(d({ data: snippet({ label: null, sourceMode: 'outline' }), outline: outline([]) })).container;
     expect(bare.querySelector('.kn-symbol-title + .kn-label')).toBeNull();
     expect(bare.querySelector('.kn-src-no')?.textContent).toBe('1');
     expect(bare.querySelector('.kn-outline')).toBeNull();
@@ -130,11 +132,11 @@ describe('the panel', () => {
     const files = vi.spyOn(StateModule, 'knOpenInFiles').mockImplementation(() => Promise.resolve());
     const open = vi.spyOn(ExploreState, 'knOpenSymbolPanel').mockImplementation(() => undefined);
     const { container } = panel(d({ data: snippet() }));
-    fireEvent.click(container.querySelector('[data-kn-act="trace-symbol"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-act="trace-symbol"]'));
     expect(trace).toHaveBeenCalledWith(P, '/work/api', 'x.a', 'a');
-    fireEvent.click(container.querySelector('[data-kn-act="open-symbol"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-act="open-symbol"]'));
     expect(files).toHaveBeenCalledWith(P, '/work/api', '/work/api/src/a.ts', 4);
-    fireEvent.click(container.querySelector('[data-kn-name="up2"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-name="up2"]'));
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'up2');
   });
 });

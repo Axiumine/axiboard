@@ -8,13 +8,15 @@ import { openSessions, pendingSessions, sessionBusyState, attentionSessions, res
 import { overviewPage, ovScopes, ovState } from '../src/renderer/views/overview/overview';
 import { gridCards } from '../src/renderer/views/grid/grid-view';
 import { overviewLeftOut, overviewSearchKept, setOverviewSearch } from '../src/renderer/views/overview/panel';
+import { must, byName } from './must';
+import { partly, unchecked } from './stand-in';
 
 const hoisted = vi.hoisted(() => ({
   // A stand-in module: the names given, and a no-op function for any other name a neighbour imports (the real module is
   // never loaded: its imports lead back to the overview, and they would bind to the real one).
   over: (extra: Record<string, unknown>): Record<string, unknown> => new Proxy(extra, {
-    get(target, key: string | symbol) {
-      if (key in target) return target[key as string];
+    get(target, key: string | symbol): unknown {
+      if (key in target) return Reflect.get(target, key);
       if (typeof key === 'symbol' || key === 'then' || key === '__esModule') return undefined;
       const stub = vi.fn();
       target[key] = stub;
@@ -159,7 +161,7 @@ const isCards = (node: Element): boolean => node.classList.contains('ov-cards');
 
 /** Installs the geometry and the missing browser parts once per test file. */
 export function installBrowserParts(): void {
-  const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+  const proto = byName(HTMLElement.prototype);
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const list = this.closest('.ov-cards');
     if (this.classList.contains('ov-card') && list) {
@@ -176,11 +178,11 @@ export function installBrowserParts(): void {
   Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.classList.contains('ov-group-header') ? 28 : 0; } });
   const realStyle = window.getComputedStyle.bind(window);
   vi.spyOn(window, 'getComputedStyle').mockImplementation((node: Element, pseudo?: string | null) => (isCards(node)
-    ? ({ paddingLeft: '8px', paddingRight: '8px', paddingTop: '8px', paddingBottom: '8px' } as CSSStyleDeclaration)
+    ? partly<CSSStyleDeclaration>({ paddingLeft: '8px', paddingRight: '8px', paddingTop: '8px', paddingBottom: '8px' })
     : realStyle(node, pseudo)));
   proto.scrollIntoView = vi.fn();
   proto.setPointerCapture = vi.fn();
-  (document as unknown as Record<string, unknown>).elementsFromPoint = vi.fn(() => []);
+  byName(document).elementsFromPoint = vi.fn(() => []);
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
   vi.stubGlobal('CSS', { escape: (text: string) => text });
@@ -231,9 +233,9 @@ export function openTerminal(session: DemoSession, closed = false): HTMLElement 
   const input = document.createElement('textarea');
   input.className = 'xterm-helper-textarea';
   element.appendChild(input);
-  (document.getElementById('terminals') as HTMLElement).appendChild(element);
+  must(document.getElementById('terminals')).appendChild(element);
   sessionMap().set(session.sessionId, session);
-  openSessions.set(session.sessionId, { session, element, closed, terminal: { focus: vi.fn(() => input.focus()) } } as never);
+  openSessions.set(session.sessionId, unchecked({ session, element, closed, terminal: { focus: vi.fn(() => input.focus()) } }));
   return element;
 }
 
@@ -245,12 +247,12 @@ export function setState(id: string, next: DemoState): void {
   if (next === 'attention') attentionSessions.add(id); else attentionSessions.delete(id);
   if (next === 'ready') responseReadySessions.add(id); else responseReadySessions.delete(id);
   const entry = openSessions.get(id);
-  if (entry) (entry as unknown as { closed: boolean }).closed = next === 'stopped';
+  if (entry) Object.assign(entry, { closed: next === 'stopped' });
 }
 
 /** The folders list the page reads (app.cachedAllProjects), rebuilt from the sessions known. */
 export function syncFolders(): void {
-  const all = [...sessionMap().values()] as unknown as DemoSession[];
+  const all = unchecked<DemoSession[]>([...sessionMap().values()]);
   const paths = [...new Set(all.map(session => session.projectPath))];
   app.cachedAllProjects = paths.map(projectPath => ({ projectPath, folder: projectPath.replace(/\//g, '-'), sessions: all.filter(s => s.projectPath === projectPath) }));
 }
@@ -284,7 +286,7 @@ export function resetWorld(): void {
   responseReadySessions.clear();
   app.activePtyIds = new Set();
   app.cachedAllProjects = [];
-  app.cachedProjectTreeAll = { projects: PROJECTS.map(project => ({ ...project })) };
+  app.cachedProjectTreeAll = { projects: PROJECTS.map(project => ({ ...project, root: project.path, sessions: [] })) };
   app.activeSessionId = null;
   app.activeTab = 'sessions';
   app.visibleSessionCount = 10;
@@ -310,12 +312,12 @@ export function resetWorld(): void {
   hoisted.launchGroupOf.mockReturnValue({ key: 'none', label: 'None' });
   hoisted.ui.selectedProjectId = null;
   hoisted.helpers.projectForSession.mockImplementation((session: unknown) => {
-    const path = (session as { projectPath?: string }).projectPath ?? '';
+    const path = unchecked<{ projectPath?: string }>(session).projectPath ?? '';
     const project = PROJECTS.find(item => path === item.path || path.startsWith(`${item.path}/`));
     return project ? { project } : null;
   });
   hoisted.sessionMenuItems.mockImplementation((session: unknown) => [
-    { label: 'Split', splitItem: true }, { label: `Rename ${(session as DemoSession).sessionId}` }, { label: 'Star session' },
+    { label: 'Split', splitItem: true }, { label: `Rename ${unchecked<DemoSession>(session).sessionId}` }, { label: 'Pin session' },
   ]);
 }
 

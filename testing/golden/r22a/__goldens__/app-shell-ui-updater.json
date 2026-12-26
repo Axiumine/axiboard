@@ -4,9 +4,9 @@
       "step": "checking",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -88,15 +88,15 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "up to date, for 3 s",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -117,15 +117,15 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "failed, for 5 s",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -155,15 +155,15 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "available, but this version was put off: no toast",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -187,15 +187,15 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "available: the toast",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -230,7 +230,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "Download downloads it, and the toast goes",
@@ -253,15 +253,15 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "downloading",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -282,15 +282,15 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "ready: the toast",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -325,7 +325,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Later hides it and remembers the version",
@@ -350,7 +350,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Restart installs",
@@ -373,7 +373,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     }
   ]
 }

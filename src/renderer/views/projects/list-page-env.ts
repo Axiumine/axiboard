@@ -14,7 +14,7 @@ import { app, el, responseReadySessions, searchExcluded, sessionMap } from '../.
 import { persistTerminalSession } from '../../terminal/terminal-manager';
 import { showContextMenu } from '../../ui/context-menu';
 import { showPromptDialog } from '../../ui/prompt-dialog';
-import { showNewSessionDialog, showResumeSessionDialog } from '../dialogs/dialogs';
+import { showContinueDialog, showNewSessionDialog, showResumeSessionDialog } from '../dialogs/dialogs';
 import { showNewSessionPopover } from '../dialogs/new-session-popover';
 import { forkSession, launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { openProjectNote } from '../files/note-panel';
@@ -43,91 +43,79 @@ import type { ListEnv } from './list-env';
 import { sessionRowViews } from './list-env';
 import { launchNewSession as launchNewSessionChain, openSession as openSessionChain } from '../../app/shell/open-session';
 
-type Fn = (...args: never[]) => unknown;
-
-// The functions below are typed `never`: assignable to the ListEnv member they stand for (the
-// signature is the env's; the module that defines it checks its own).
-
 /** A ListEnv function: `target` is read when it is called (the modules import each other in cycles). */
-const call = (target: () => Fn): never =>
-  ((...args: unknown[]) => (target() as (...a: unknown[]) => unknown)(...args)) as never;
-
-/** The project helpers' method `name`. */
-const helper = (name: string): never => call(() => (projectHelpers() as unknown as Record<string, Fn>)[name]!);
-
-/** The flows' function `name`. */
-const flow = (name: string): never => call(() => (projectFlows() as unknown as Record<string, Fn>)[name]!);
+const call = <A extends unknown[], R>(target: () => (...args: A) => R) => (...args: A): R => target()(...args);
 
 export const pageListEnv: ListEnv = {
   // State of the app shell and the page.
   get projectsContent() { return el('projectsContent'); },
-  get projectViewer() { return projectViewerEl() as HTMLElement; },
+  get projectViewer() { return projectViewerEl(); },
   get terminalHeader() { return el('terminalHeader') ?? undefined; },
   get searchInput() { return el<HTMLInputElement>('searchInput'); },
   get searchMatchIds() { return app.searchMatchIds; },
   get searchExcluded() { return searchExcluded; },
-  get cachedProjectTree() { return app.cachedProjectTree as never; },
-  get cachedProjectTreeAll() { return app.cachedProjectTreeAll as never; },
-  get cachedProjects() { return app.cachedProjects as never; },
-  get cachedAllProjects() { return app.cachedAllProjects as never; },
+  get cachedProjectTree() { return app.cachedProjectTree; },
+  get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
+  get cachedProjects() { return app.cachedProjects; },
+  get cachedAllProjects() { return app.cachedAllProjects; },
   get showArchived() { return app.showArchived; },
   get visibleSessionCount() { return app.visibleSessionCount; },
   get sessionMaxAgeDays() { return app.sessionMaxAgeDays; },
   get activeSessionId() { return app.activeSessionId; },
-  get sessionMap() { return sessionMap() as never; },
+  get sessionMap() { return sessionMap(); },
   get responseReadySessions() { return responseReadySessions; },
   get projectsUi() { return projectsUi(); },
   get PROJECT_WINDOW_TAB_LABELS() { return PROJECT_WINDOW_TAB_LABELS; },
   // theme/app-theme.ts publishes AppTheme on window and exports no accessor.
-  get AppTheme() { return (window as unknown as { AppTheme?: { paint(element: Element): void } }).AppTheme; },
+  get AppTheme() { return window.AppTheme; },
   get SessionRow() { return sessionRowViews().SessionRow; },
   get ArchivedSection() { return sessionRowViews().ArchivedSection; },
   // The project helpers (views/projects/helpers.ts, session-launches.ts).
-  projectSessionsAll: helper('projectSessionsAll'),
-  sessionState: helper('sessionState'),
-  groupState: helper('groupState'),
-  runningTasksFor: helper('runningTasksFor'),
-  findTreeProject: helper('findTreeProject'),
-  markButtonHtml: helper('markButtonHtml'),
-  stateDot: helper('stateDot'),
-  projectDotState: helper('projectDotState'),
-  buildSessionRow: helper('buildSessionRow'),
-  buildArchivedSection: helper('buildArchivedSection'),
-  archivedSessionsOf: helper('archivedSessionsOf'),
-  currentProjectTree: helper('currentProjectTree'),
-  saveProjectsUi: helper('saveProjectsUi'),
-  projectForSession: helper('projectForSession'),
-  selectedProject: helper('selectedProject'),
-  updateProjectStatusDots: helper('updateProjectStatusDots'),
-  setProjectTab: helper('setProjectTab'),
-  rememberProjectOverview: helper('rememberProjectOverview'),
-  trackColors: helper('trackColors'),
-  launchFromTrack: helper('launchFromTrack'),
-  launchTargetFor: helper('launchTargetFor'),
-  currentLaunchIndex: helper('currentLaunchIndex'),
-  launchGroupOf: helper('launchGroupOf'),
-  get launchMenuItems() { return projectHelpers().launchMenuItems as ListEnv['launchMenuItems']; },
-  sessionTitle: helper('sessionTitle'),
-  toggleArchiveSession: helper('toggleArchiveSession'),
+  projectSessionsAll: (...args) => projectHelpers().projectSessionsAll(...args),
+  sessionState: (...args) => projectHelpers().sessionState(...args),
+  groupState: (...args) => projectHelpers().groupState(...args),
+  runningTasksFor: (...args) => projectHelpers().runningTasksFor(...args),
+  findTreeProject: (...args) => projectHelpers().findTreeProject(...args),
+  markButtonHtml: (...args) => projectHelpers().markButtonHtml(...args),
+  stateDot: (...args) => projectHelpers().stateDot(...args),
+  projectDotState: (...args) => projectHelpers().projectDotState(...args),
+  buildSessionRow: (...args) => projectHelpers().buildSessionRow(...args),
+  buildArchivedSection: (...args) => projectHelpers().buildArchivedSection(...args),
+  archivedSessionsOf: (...args) => projectHelpers().archivedSessionsOf(...args),
+  currentProjectTree: (...args) => projectHelpers().currentProjectTree(...args),
+  saveProjectsUi: (...args) => projectHelpers().saveProjectsUi(...args),
+  projectForSession: (...args) => projectHelpers().projectForSession(...args),
+  selectedProject: (...args) => projectHelpers().selectedProject(...args),
+  updateProjectStatusDots: (...args) => projectHelpers().updateProjectStatusDots(...args),
+  setProjectTab: (...args) => projectHelpers().setProjectTab(...args),
+  rememberProjectOverview: (...args) => projectHelpers().rememberProjectOverview(...args),
+  trackColors: (...args) => projectHelpers().trackColors(...args),
+  launchFromTrack: (...args) => projectHelpers().launchFromTrack(...args),
+  launchTargetFor: (...args) => projectHelpers().launchTargetFor(...args),
+  currentLaunchIndex: (...args) => projectHelpers().currentLaunchIndex(...args),
+  launchGroupOf: (...args) => projectHelpers().launchGroupOf(...args),
+  get launchMenuItems() { return projectHelpers().launchMenuItems; },
+  sessionTitle: (...args) => projectHelpers().sessionTitle(...args),
+  toggleArchiveSession: (...args) => projectHelpers().toggleArchiveSession(...args),
   pathBasename: call(() => pathBasename),
   isPathInside: call(() => isPathInside),
   // The project flows (views/project-flows/flows.ts).
-  projectSnoozedKey: flow('projectSnoozedKey'),
-  armProjectWakeTimer: flow('armProjectWakeTimer'),
-  isProjectSnoozed: flow('isProjectSnoozed'),
-  snoozeMenuItems: flow('snoozeMenuItems'),
-  stopAllInProject: flow('stopAllInProject'),
-  toggleProjectDone: flow('toggleProjectDone'),
-  removeProjectFlow: flow('removeProjectFlow'),
-  runningWorkInProject: flow('runningWorkInProject'),
-  anyRunningWork: flow('anyRunningWork'),
-  promptNewTrack: flow('promptNewTrack'),
-  renameProjectFlow: flow('renameProjectFlow'),
-  renameTrackFlow: flow('renameTrackFlow'),
-  toggleTrackDone: flow('toggleTrackDone'),
-  deleteTrackFlow: flow('deleteTrackFlow'),
-  renameSessionFlow: flow('renameSessionFlow'),
-  attachFolderFlow: flow('attachFolderFlow'),
+  projectSnoozedKey: (...args) => projectFlows().projectSnoozedKey(...args),
+  armProjectWakeTimer: (...args) => projectFlows().armProjectWakeTimer(...args),
+  isProjectSnoozed: (...args) => projectFlows().isProjectSnoozed(...args),
+  snoozeMenuItems: (...args) => projectFlows().snoozeMenuItems(...args),
+  stopAllInProject: (...args) => projectFlows().stopAllInProject(...args),
+  toggleProjectDone: (...args) => projectFlows().toggleProjectDone(...args),
+  removeProjectFlow: (...args) => projectFlows().removeProjectFlow(...args),
+  runningWorkInProject: (...args) => projectFlows().runningWorkInProject(...args),
+  anyRunningWork: (...args) => projectFlows().anyRunningWork(...args),
+  promptNewTrack: (...args) => projectFlows().promptNewTrack(...args),
+  renameProjectFlow: (...args) => projectFlows().renameProjectFlow(...args),
+  renameTrackFlow: (...args) => projectFlows().renameTrackFlow(...args),
+  toggleTrackDone: (...args) => projectFlows().toggleTrackDone(...args),
+  deleteTrackFlow: (...args) => projectFlows().deleteTrackFlow(...args),
+  renameSessionFlow: (...args) => projectFlows().renameSessionFlow(...args),
+  attachFolderFlow: (...args) => projectFlows().attachFolderFlow(...args),
   // The rest of the page, from the modules that define them.
   sessionEventTime: call(() => sessionEventTime),
   fileContent: call(() => fileContent),
@@ -145,18 +133,19 @@ export const pageListEnv: ListEnv = {
   showRememberedProjectView: call(() => showRememberedProjectView),
   // The mouse's back button: main window only (see env.ts).
   get noteScreen() { return noteScreenOfThisWindow(); },
-  get splitMenuItems() { return splitMenuItems as ListEnv['splitMenuItems']; },
+  get splitMenuItems() { return splitMenuItems; },
   splitLayouts: call(() => splitLayouts),
   // The openers (reveal.ts): a by-name call from the detached sidebar brings the main window forward first.
   launchTerminalSession: call(() => withReveal('launchTerminalSession', launchTerminalSession)),
   forkSession: call(() => withReveal('forkSession', forkSession)),
   showJsonlViewer: call(() => withReveal('showJsonlViewer', showJsonlViewer)),
+  showContinueDialog: call(() => withReveal('showContinueDialog', showContinueDialog)),
   resolveDefaultSessionOptions: call(() => resolveDefaultSessionOptions),
   // The owners' chains, which the project and session windows wrap (wrapLaunchNewSession, wrapOpenSession).
-  launchNewSession: call(() => launchNewSessionChain as never),
-  openSession: call(() => openSessionChain as never),
+  launchNewSession: call(() => launchNewSessionChain),
+  openSession: call(() => openSessionChain),
   // The owner's chain: a project window wraps it to relay to the main window (wrapSelectSession).
-  selectSession: call(() => selectSession as never),
+  selectSession: call(() => selectSession),
   showNewSessionDialog: call(() => showNewSessionDialog),
   openProjectTabWindow: call(() => openProjectTabWindow),
   showSquadDialog: call(() => showSquadDialog),

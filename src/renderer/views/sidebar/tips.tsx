@@ -16,6 +16,7 @@ import { mountIsland } from '../../app/mount';
 import { ICONS } from '../../ui/icons';
 import { svgElements } from '../../ui/Icon';
 import { useGlobalEvent } from './owner-document';
+import { nodeOf } from '../../ui/event-target';
 
 const SHOW_AFTER_MS = 350;
 const HIDE_AFTER_MS = 200;
@@ -88,7 +89,7 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
     const enter = () => clearTimeout(hideTimer.current);
     const leave = () => handlers.current.hideSoon();
     const focusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget as Node | null;
+      const next = nodeOf(event.relatedTarget);
       if (!el.contains(next) && next !== current.current) handlers.current.hideSoon();
     };
     el.addEventListener('mouseenter', enter);
@@ -103,7 +104,7 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
 
   useLayoutEffect(() => {
     const removers: (() => void)[] = [];
-    const on = (el: HTMLElement, type: string, fn: (event: Event) => void) => {
+    const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (event: HTMLElementEventMap[K]) => void) => {
       el.addEventListener(type, fn);
       removers.push(() => el.removeEventListener(type, fn));
     };
@@ -125,13 +126,13 @@ export function SidebarTips({ strip }: { strip: HTMLElement }) {
       // Keyboard focus shows the name too (and reaches the window button with Tab).
       on(tab, 'focus', () => { if (tab.matches(':focus-visible')) handlers.current.show(tab); });
       on(tab, 'blur', (event) => {
-        if (!tip.current?.contains((event as FocusEvent).relatedTarget as Node | null)) handlers.current.hideSoon();
+        if (!tip.current?.contains(nodeOf(event.relatedTarget))) handlers.current.hideSoon();
       });
     }
     return () => { for (const remove of removers) remove(); };
   }, [strip]);
 
-  useGlobalEvent('document', 'keydown', (event) => { if ((event as KeyboardEvent).key === 'Escape' && current.current) hide(); });
+  useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => { if (event.key === 'Escape' && current.current) hide(); });
   useGlobalEvent('window', 'blur', hide);
   useGlobalEvent('window', 'resize', hide);
 

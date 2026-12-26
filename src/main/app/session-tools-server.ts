@@ -6,9 +6,11 @@
 // ends, a token and, for Claude, a config file (session-mcp-config.ts).
 
 import type { DbModule, MainSession, McpGraphArg, SessionTools } from '../main-types';
+import { isClientSession } from '../external/client-id';
 import type { createMcpHttpServer } from '../session-control-mcp';
 import type { ControlTokens } from '../session-control-tokens';
 import { newLaunchId, removeLaunchFiles, removeSessionMcpFiles, sessionMcpOptions, withoutToken } from '../session-mcp-config';
+import { isWhole, messageIn } from '../../common/unknown-values';
 
 export interface SessionToolsServerDeps {
   server: Pick<ReturnType<typeof createMcpHttpServer>, 'start' | 'stop' | 'url'>;
@@ -34,7 +36,8 @@ const PORT_KEY = 'agentSessions:port';
 // OpenCode does not get its tools when it starts.
 export const CLIS_WITH_TOOLS = new Set(['claude', 'codex']);
 
-const isPort = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 65535;
+const isPort = (value: unknown): value is number => isWhole(value) && value >= 1 && value <= 65535;
+const isText = (value: unknown): value is string => typeof value === 'string';
 
 export class SessionToolsServer {
   /**
@@ -113,7 +116,7 @@ export class SessionToolsServer {
     if (!kept) return;
     const open = [...activeSessions].flatMap(([id, session]) => [id, session.realSessionId, session.tools?.launchId]);
     try {
-      removeSessionMcpFiles(mcpDir(), [...kept, ...open] as string[]);
+      removeSessionMcpFiles(mcpDir(), [...kept, ...open].filter(isText));
     } catch (err) {
       log.error('[session-control] could not remove the files of ended sessions', err);
     }
@@ -129,12 +132,14 @@ export class SessionToolsServer {
    *                 and the token is known by its hash, so that neither depends
    *                 on the session's id, which may change. Codex has no file
    *
+   * One that an app outside Axiboard asked for never has them (external/).
+   *
    * Nothing here may keep a session from starting. After an error, what was made
    * is undone, and it starts without the tools.
    */
-  readonly giveTools = (sessionId: string, { harnessId, projectPath, graph }: { harnessId: string; projectPath: string; graph: NonNullable<McpGraphArg> }) => {
+  readonly giveTools = (sessionId: string, { harnessId, projectPath, graph, launch }: { harnessId: string; projectPath: string; graph: NonNullable<McpGraphArg>; launch?: unknown }) => {
     const { db, log, server, settingsFor, tokens } = this.deps;
-    if (!CLIS_WITH_TOOLS.has(harnessId)) return null;
+    if (!CLIS_WITH_TOOLS.has(harnessId) || isClientSession(launch, db.getMeta(sessionId))) return null;
     const made = { issuing: false }; // also when the new token fails: it may have replaced the old one
     let token: string | null = null;
     try {
@@ -145,7 +150,7 @@ export class SessionToolsServer {
       token = tokens.issue(sessionId);
       return { ...this.optionsFor(sessionId, { harnessId, url, token, graph }), token, proxyBypass };
     } catch (err) {
-      log.error(`[session-control] ${sessionId} starts without Axiboard's tools: ${withoutToken((err as Error).message, token)}`);
+      log.error(`[session-control] ${sessionId} starts without Axiboard's tools: ${withoutToken(messageIn(err), token)}`);
     }
     try {
       if (made.issuing) db.setControlTokenHash(sessionId, null);
@@ -161,7 +166,7 @@ export class SessionToolsServer {
     const dir = this.deps.mcpDir();
     const launchId = harnessId === 'claude' ? newLaunchId(dir, sessionId) : null;
     // The file comes last: nothing after it can fail.
-    const { env, ...options } = sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId: launchId as string });
+    const { env, ...options } = sessionMcpOptions({ harnessId, url, token, graph, dir, sessionId: launchId ?? '' });
     return { options, env, tools: { launchId, tokenHash } };
   }
 

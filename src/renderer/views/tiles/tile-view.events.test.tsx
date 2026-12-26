@@ -3,6 +3,7 @@
 // What happens to the split from outside: the Split and Open in new window buttons of #terminal-header, a session that gets
 // another id, a process that exits, and what installTileView listens to.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
 vi.mock('../../app/shell/core', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/core']);
@@ -23,13 +24,14 @@ vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.sc
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
 import { app, openSessions, sessionMap, setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/state';
-import { addSession, fns, resetWorld } from './tile-view.scenarios';
+import { addSession, fns, pickFirst, resetWorld } from './tile-view.scenarios';
 import {
   installTileHeaderButtons, installTileView, onTileProcessExited, popOutFromHeader, refreshTileHeaderButtons, rekeyTile, syncTileLayout,
   tileHeaderSession, tileHeaderSessionAway, tileState, tileStore,
 } from './tile-view';
 import * as view from './tile-view';
 import type { TileNode } from './tile-layout-model';
+import { must } from '../../../../testing/must';
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5, a, b });
@@ -47,14 +49,13 @@ const button = (id: string): HTMLButtonElement => {
   return found;
 };
 type ApiName = 'onSessionDetected' | 'onSessionForked' | 'onProcessExited' | 'onCliBusyState';
-type Api = Record<ApiName, ReturnType<typeof vi.fn>>;
-const win = window as unknown as { api?: Api };
+type Api = Record<ApiName, Mock<(listener: (...args: unknown[]) => void) => void>>;
 
 beforeEach(() => { resetWorld(view); });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
   history.replaceState({}, '', '/');
 });
 
@@ -62,7 +63,7 @@ describe('the buttons of #terminal-header', () => {
   it('installs Split, Open in new window and More beside Stop, once, hidden until a session shows', () => {
     installTileHeaderButtons();
     installTileHeaderButtons();
-    const controls = document.getElementById('terminal-header-controls') as HTMLElement;
+    const controls = must(document.getElementById('terminal-header-controls'));
     expect([...controls.children].map(child => child.id)).toEqual(['terminal-split-btn', 'terminal-popout-btn', 'terminal-stop-btn', 'terminal-more-btn']);
     expect([button('terminal-split-btn').hidden, button('terminal-popout-btn').hidden, button('terminal-more-btn').hidden]).toEqual([true, true, true]);
     expect(button('terminal-split-btn').getAttribute('aria-label')).toBe('Split');
@@ -84,7 +85,7 @@ describe('the buttons of #terminal-header', () => {
     installTileHeaderButtons();
     addSession('S1');
     app.activeSessionId = 'S1';
-    (document.getElementById('terminal-header-id') as HTMLElement).textContent = 'changed';
+    must(document.getElementById('terminal-header-id')).textContent = 'changed';
     await vi.waitFor(() => expect(button('terminal-split-btn').hidden).toBe(false));
     view.unmountTileView();
     tileState.headerSplit = null;
@@ -102,7 +103,7 @@ describe('the buttons of #terminal-header', () => {
     refreshTileHeaderButtons();
     expect([button('terminal-split-btn').hidden, button('terminal-more-btn').hidden, button('terminal-popout-btn').hidden]).toEqual([false, false, false]);
     expect(button('terminal-popout-btn').title).toBe('Open in new window');
-    const away = addSession('S2', { shadow: {} });
+    const away = addSession('S2', { shadow: true });
     app.activeSessionId = 'S2';
     refreshTileHeaderButtons();
     expect(button('terminal-popout-btn').title).toBe('Show window');
@@ -149,7 +150,7 @@ describe('the buttons of #terminal-header', () => {
     await vi.waitFor(() => expect(fns.splitSession).toHaveBeenCalledWith('S1', { scope: 'main' }));
     fns.splitKindItems.mockImplementation((_session, start) => [{ label: 'Kind', onClick: () => start({ runtime: 'codex' }) }]);
     button('terminal-split-btn').click();
-    (fns.showContextMenu.mock.calls.at(-1)?.[0] as { onClick(): void }[])[0]?.onClick();
+    pickFirst();
     await vi.waitFor(() => expect(fns.splitSession).toHaveBeenCalledWith('S1', { scope: 'main', kind: { runtime: 'codex' } }));
   });
 
@@ -169,7 +170,7 @@ describe('the buttons of #terminal-header', () => {
 
   it('Open in new window shows the window a session has already', () => {
     popOutFromHeader();
-    addSession('S1', { shadow: {} });
+    addSession('S1', { shadow: true });
     app.activeSessionId = 'S1';
     popOutFromHeader();
     expect(fns.showSessionWindow).toHaveBeenCalledWith('S1');
@@ -184,7 +185,7 @@ describe('rekeyTile', () => {
     tileState.focusedId = 'B';
     tileState.zoomedId = 'B';
     const entry = openSessions.get('B');
-    openSessions.set('B2', entry as never);
+    openSessions.set('B2', must(entry));
     sessionMap().set('B2', { sessionId: 'B2' });
     rekeyTile('B', 'B2');
     expect(tileState.rekeys.get('B')).toBe('B2');
@@ -209,6 +210,7 @@ describe('rekeyTile', () => {
     layoutOf(['A', 'B']);
     app.activeSessionId = 'A';
     addSession('Z', { open: false });
+    addSession('B2'); // the shell has re-keyed the list of sessions when the layout follows
     rekeyTile('B', 'B2');
     expect(fns.showTerminalHeader).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'A' }));
   });
@@ -252,6 +254,16 @@ describe('onTileProcessExited', () => {
     expect(forget).toHaveBeenCalledWith('B');
   });
 
+  it('in a session\'s window it leaves this window\'s layout only: the others are not its to change', () => {
+    setSessionWindowInfo({ sessionId: 'A' });
+    layoutOf(['A', 'B', 'C']);
+    sessionMap().delete('B');
+    const forget = vi.spyOn(tileStore(), 'forget');
+    onTileProcessExited('B', { onScreen: true, focused: false });
+    expect(forget).not.toHaveBeenCalled();
+    setSessionWindowInfo(null);
+  });
+
   it('a stopped session keeps its pane, and the live pane beside it takes the focus when it was in focus on screen', () => {
     layoutOf(['A', 'B']);
     openSessions.delete('B');
@@ -291,35 +303,39 @@ describe('onTileProcessExited', () => {
 });
 
 describe('installTileView', () => {
-  const api = (): Api => ({
-    onSessionDetected: vi.fn(), onSessionForked: vi.fn(), onProcessExited: vi.fn(), onCliBusyState: vi.fn(),
-  });
-  const handler = (name: ApiName): ((...args: unknown[]) => void) => (win.api as Api)[name].mock.calls.at(-1)?.[0] as (...args: unknown[]) => void;
+  let heard: Api;
+  /** Puts a window.api with the listeners the view asks for on the page. */
+  const listening = (): Api => {
+    heard = { onSessionDetected: vi.fn(), onSessionForked: vi.fn(), onProcessExited: vi.fn(), onCliBusyState: vi.fn() };
+    Object.assign(window, { api: heard });
+    return heard;
+  };
+  const handler = (name: ApiName): ((...args: unknown[]) => void) => must(heard[name].mock.calls.at(-1))[0];
 
   it('listens to nothing on a page without the api, or in a project window', () => {
     installTileView();
-    win.api = api();
+    const api = listening();
     history.replaceState({}, '', '/?projectWindow=p1');
     installTileView();
     view.tileViewCalls.tileStore();
     expect(fns.registerKeys).not.toHaveBeenCalled();
-    expect(win.api.onProcessExited).not.toHaveBeenCalled();
+    expect(api.onProcessExited).not.toHaveBeenCalled();
   });
 
   it('listens to the window state of the shell as well, and to a page address that cannot be read', () => {
-    win.api = api();
+    const api = listening();
     setProjectWindowInfo({ id: 'p' });
     installTileView();
-    expect(win.api.onProcessExited).not.toHaveBeenCalled();
+    expect(api.onProcessExited).not.toHaveBeenCalled();
     resetWorld(view);
     vi.stubGlobal('URLSearchParams', function Broken() { throw new Error('no address'); });
     installTileView();
-    expect(win.api.onProcessExited).toHaveBeenCalledTimes(1);
+    expect(api.onProcessExited).toHaveBeenCalledTimes(1);
   });
 
   it('re-keys on a detected or forked session, after the shell has dealt with the event', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
-    win.api = api();
+    listening();
     installTileView();
     layoutOf(['A', 'B']);
     handler('onSessionDetected')('B', 'B2');
@@ -333,7 +349,7 @@ describe('installTileView', () => {
 
   it('reads what was on screen when a process exits, and deals with it afterwards', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
-    win.api = api();
+    listening();
     installTileView();
     layoutOf(['A', 'B']);
     tileState.focusedId = 'B';
@@ -345,7 +361,7 @@ describe('installTileView', () => {
 
   it('paints the pane of a session that turns busy', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
-    win.api = api();
+    listening();
     installTileView();
     layoutOf(['A', 'B']);
     handler('onCliBusyState')('Outside');
@@ -356,9 +372,9 @@ describe('installTileView', () => {
   });
 
   it('registers the focus keys, which move the focus, and puts the header buttons in when the page is loaded', () => {
-    win.api = api();
+    listening();
     installTileView();
-    const binding = fns.registerKeys.mock.calls[0]?.[0] as { id: string; handler(e: KeyboardEvent): void };
+    const [binding] = must(fns.registerKeys.mock.calls[0]);
     expect(binding.id).toBe('tile-view');
     layoutOf(['A', 'B']);
     const key = new KeyboardEvent('keydown', { key: 'ArrowRight', ctrlKey: true, altKey: true, cancelable: true });

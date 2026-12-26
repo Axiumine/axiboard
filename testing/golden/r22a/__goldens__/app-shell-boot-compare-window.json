@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",
@@ -50,9 +50,9 @@
       "window": "project p1",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders · 1 project</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders · 1 project</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -174,7 +174,7 @@
       },
       "title": "Alpha · Compare",
       "bodyClass": "project-window",
-      "pendingTimers": 5
+      "pendingTimers": 6
     }
   ]
 }

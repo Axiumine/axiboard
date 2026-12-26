@@ -5,10 +5,13 @@ import { expect, test } from '@jest/globals';
 import { agentGraphNote, chooseFolder, folderLabel, impactArgs, linkableFolders, worktreeNote } from '@/knowledge/model';
 import { KNOWLEDGE_VIEWS, parseKnowledgeView, parseTab, PROJECT_TABS } from '@/projects/tabs';
 
-test('the project page has Node Knowledge after Git and Factory, and Env right before Settings', () => {
+test('the project page has the queue between Git and Factory, then Activity and Node Knowledge, and Env right before Settings', () => {
   const keys = PROJECT_TABS.map((t) => t.key);
-  expect(keys.indexOf('factory')).toBe(keys.indexOf('git') + 1);
-  expect(keys.indexOf('knowledge')).toBe(keys.indexOf('factory') + 1);
+  expect(keys.indexOf('queue')).toBe(keys.indexOf('hg') + 1);
+  expect(keys.indexOf('factory')).toBe(keys.indexOf('queue') + 1);
+  expect(keys.indexOf('hg')).toBe(keys.indexOf('git') + 1);
+  expect(keys.indexOf('activity')).toBe(keys.indexOf('factory') + 1);
+  expect(keys.indexOf('knowledge')).toBe(keys.indexOf('activity') + 1);
   expect(keys.indexOf('env')).toBe(keys.indexOf('knowledge') + 1);
   expect(keys.indexOf('settings')).toBe(keys.indexOf('env') + 1);
   expect(parseTab('knowledge')).toBe('knowledge');

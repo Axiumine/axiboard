@@ -13,6 +13,7 @@ import {
 } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo, Item } from './changes-model';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 
@@ -183,7 +184,7 @@ test('discarding asks first, with the name of a folder, then discards the files 
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('src');
   expect(calls[0]).toEqual(['discard', store.project.id, '/r', ['src/a.ts', 'src/b.ts']]);
   await gitDiscard(store, repo, null);
-  expect(calls.find(call => call[0] === 'discard' && (call[3] as string[]).includes('other.ts'))).toBeDefined();
+  expect(calls.find(call => call[0] === 'discard' && (unchecked<string[]>(call[3])).includes('other.ts'))).toBeDefined();
 });
 
 test('discarding a single file names no folder; nothing to discard, a busy list or a no leaves everything alone', async () => {
@@ -323,7 +324,7 @@ test('a side the lists do not know has no file to stage, and no place to land th
   const { store, state } = setup();
   api();
   const repo = repoOf([change('a.ts')]);
-  expect(rowMenuItems(store, repo, 'nowhere' as never, { path: 'a.ts', dir: false }, icons).map(entry => entry.label)).not.toContain('Stage Changes');
-  await gitStageFiles(store, repo, [change('a.ts')], true, { side: 'nowhere' as never, change: change('a.ts') });
+  expect(rowMenuItems(store, repo, unchecked<never>('nowhere'), { path: 'a.ts', dir: false }, icons).map(entry => entry.label)).not.toContain('Stage Changes');
+  await gitStageFiles(store, repo, [change('a.ts')], true, { side: unchecked<never>('nowhere'), change: change('a.ts') });
   expect(state.selectionHint.get('/r')).toEqual({ side: 'nowhere', path: 'a.ts', index: 0 });
 });

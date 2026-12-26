@@ -5,17 +5,21 @@ import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import type { Rename } from '@/components/project/actions';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
-import { GitTab } from '@/components/project/tabs/GitTab';
+import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
 import { EnvTab } from '@/components/project/tabs/EnvTab';
+import { ActivityTab } from '@/components/project/tabs/ActivityTab';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 import { KnowledgeTab } from '@/components/project/tabs/KnowledgeTab';
 import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
+import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { TextPrompt } from '@/components/TextPrompt';
+import { useProjectVisit } from '@/overview/visit';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
 import { colors } from '@/theme';
 import { WINDOW_TABS, type WindowTab } from '@/windows/window-spec';
+import { useWindowTabs } from '@/windows/WindowTabs';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 /**
@@ -32,6 +36,8 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   const [rename, setRename] = useState<Rename | null>(null);
   const [visited, setVisited] = useState<WindowTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
+  const tabs = useWindowTabs(projectId);
+  useProjectVisit(project ? projectId : null);
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   const run = async (method: RemoteMethod, params: unknown[], after?: () => void) => {
     try { await act(method, params); after?.(); } catch (err: any) { Alert.alert('That did not work', err.message); }
@@ -43,14 +49,17 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   }
 
   const bodies: Record<WindowTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
+    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabs} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
     git: <GitTab project={project} active={tab === 'git'} />,
+    hg: <HgTab project={project} active={tab === 'hg'} />,
     factory: <FactoryTab project={project} active={tab === 'factory'} />,
+    activity: <ActivityTab project={project} active={tab === 'activity'} />,
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
+    queue: <QueueTab project={project} active={tab === 'queue'} />,
     // Another tab chosen from here shows in this window; Session stays in the main one.
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={(next) => { if (next !== 'session') onTab(next); }} />,
   };

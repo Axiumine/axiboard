@@ -12,6 +12,7 @@ import type { GitEditSession } from './edit-mode';
 import { storeFor, tabState } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo, Item } from './changes-model';
+import { unchecked } from '../../../../testing/stand-in';
 
 type Api = Record<string, unknown>;
 
@@ -26,7 +27,7 @@ let n = 0;
 interface Viewer { host: HTMLElement; base: string; content: string; path: string; options: { onDocChange(): void }; text: string; focused: number }
 let viewers: Viewer[];
 /** The nth viewer the module made. */
-const viewerAt = (index: number): Viewer => viewers.at(index) as Viewer;
+const viewerAt = (index: number): Viewer => unchecked<Viewer>(viewers.at(index));
 
 function setup() {
   const body = document.createElement('div');
@@ -83,12 +84,12 @@ afterEach(() => {
   pageDeps.gitGraphRefreshAfterCommit = original.refresh;
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
-  delete (window as { cmSetText?: unknown }).cmSetText;
+  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
+  delete (unchecked<{ cmSetText?: unknown }>(window)).cmSetText;
   vi.useRealTimers();
 });
 
-const sessionOf = (state: ReturnType<typeof tabState>, path = 'a.ts') => state.editors.get(`/r\0${path}`) as GitEditSession;
+const sessionOf = (state: ReturnType<typeof tabState>, path = 'a.ts') => unchecked<GitEditSession>(state.editors.get(`/r\0${path}`));
 
 test('starting an edit opens the file on disk in the editor, shows it, and focuses it', async () => {
   const { store, state } = setup();
@@ -235,7 +236,7 @@ test('a file that changed on disk is overwritten when the user agrees, and left 
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“a.ts” changed on disk');
   expect(calls.filter(call => call[0] === 'save')).toHaveLength(1);
   expect(alerts.alertOnTarget).not.toHaveBeenCalled();
-  (window as unknown as { api: Api }).api.saveProjectGitEditFile = (...args: unknown[]) => {
+  (unchecked<{ api: Api }>(window)).api.saveProjectGitEditFile = (...args: unknown[]) => {
     calls.push(['save', ...args]);
     return Promise.resolve(args[4] === null ? { ok: true, version: 'forced' } : { ok: false, code: 'CHANGED' });
   };
@@ -250,7 +251,7 @@ test('a file with no name in its path is named by the path when asking', async (
   await gitStartEdit(store, repo, item(''));
   const edit = sessionOf(state, '');
   viewerAt(0).text = 'edited';
-  (window as unknown as { api: Api }).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
+  (unchecked<{ api: Api }>(window)).api.saveProjectGitEditFile = () => Promise.resolve({ ok: false, code: 'CHANGED' });
   confirm.mockResolvedValueOnce(false);
   await gitSaveEdit(store, repo, item(''), edit);
   expect(JSON.stringify(confirm.mock.calls[0])).toContain('“” changed on disk');

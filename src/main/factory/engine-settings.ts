@@ -13,7 +13,7 @@ import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
-const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
+const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'breaker', 'providerConsents', 'opencodeOffered'];
 
 /** The longest login of GitHub (an app's has `[bot]` after it). */
 const MAX_LOGIN = 39;
@@ -49,7 +49,9 @@ const REVOKE: Partial<Record<string, (settings: FactorySettings) => FactorySetti
 const TYPED: ReadonlySet<string> = new Set(['merge', 'unprotected']);
 
 function without(settings: FactorySettings, key: keyof FactorySettings): FactorySettings {
-  return Object.fromEntries(Object.entries(settings).filter(([name]) => name !== key)) as unknown as FactorySettings;
+  const rest = { ...settings };
+  Reflect.deleteProperty(rest, key);
+  return rest;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -156,7 +158,8 @@ function withoutProvider(settings: FactorySettings, provider: StageProvider): Pa
 
 /** The models left when the stages that ran on `provider` in `before` lose theirs: a model chosen for a provider means nothing elsewhere. */
 function modelsWithout(before: FactorySettings, provider: StageProvider): Pick<FactorySettings, 'providerModels'> {
-  const kept = Object.entries(before.providerModels ?? {}).filter(([stage]) => before.providers?.[stage as ProviderStage] !== provider);
+  const providers = new Map(Object.entries({ ...before.providers }));
+  const kept = Object.entries(before.providerModels ?? {}).filter(([stage]) => providers.get(stage) !== provider);
   return kept.length === 0 ? {} : { providerModels: Object.fromEntries(kept) };
 }
 
@@ -183,10 +186,14 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
   const { store, now, emit } = ctx.deps;
   const settings = store.settings(projectId);
   const { [provider]: given, ...others } = settings.providerConsents ?? {};
+  // The consent for OpenCode says what its builder may do: only one given now, not one repeated, covers the builder.
+  if (provider === 'opencode' && (!on || given === undefined)) delete others.opencodeBuilder;
   if (on) {
     const problem = providerProblem(ctx, settings, provider);
     if (problem !== null) return { error: problem };
-    store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
+    const at = given ?? now().toISOString();
+    const builder = provider === 'opencode' && given === undefined ? { opencodeBuilder: at } : {};
+    store.saveSettings(projectId, { ...settings, providerConsents: { ...others, ...builder, [provider]: at } });
   } else {
     store.saveSettings(projectId, { ...without(settings, 'providerModels'), providerConsents: others, providers: withoutProvider(settings, provider), ...modelsWithout(settings, provider) });
     interruptProviderStages(ctx, settings, projectId, provider);

@@ -24,6 +24,7 @@ function describeJobAction(job: FactoryJob, action: HumanAction): string {
     case 'answer':
       return `Answer the question of ${name} with this text, and the job goes on:\n${action.text}`;
     case 'feedback':
+      if (job.stage === 'build') return `Send a message to the builder of ${name}, which is at work: it stops, reads this text and goes on in the same round:\n${action.text}`;
       return `Send feedback to ${name}: the builder works on its branch again, in a new round, with this text as its first priority:\n${action.text}`;
     case 'retry':
       return `Run again the stage of ${name} that did not finish.`;

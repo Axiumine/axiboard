@@ -2,7 +2,7 @@ name: Visual baselines
 
 # Makes the pictures of e2e/visual.spec.ts on the runner the release compares them on, and keeps them as the
 # "visual-baselines" artifact: put its files in e2e/visual.spec.ts-snapshots/ and commit them. Run it from the Actions
-# tab when a screen changes on purpose, or when a screen has no picture yet (the release skips it until it has one).
+# tab when a screen changes on purpose, or when a screen has no picture yet (the release stops on it until it has one).
 
 on:
   workflow_dispatch:
@@ -38,6 +38,8 @@ jobs:
       - name: Build
         env:
           GH_TOKEN: ${{ github.token }}
+          # The pictures do not need git-mq, which would take a Rust toolchain to compile.
+          AXIBOARD_SKIP_GIT_MQ: "1"
         run: npx electron-builder --linux dir --x64 --publish never
 
       - name: Pictures

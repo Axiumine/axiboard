@@ -6,11 +6,12 @@ import { describe, expect, test, vi } from 'vitest';
 import { domHtml } from '../../../../testing/issues-kit';
 import { PICONS } from '../../ui/icons';
 import { Empty, Icon, Label, NoticeLine, Reading, StateBadge, Svg, stateMark } from './parts';
+import { instance } from '../../../../testing/must';
 
 describe('Svg and Icon', () => {
   test('Svg puts the markup in a hidden span of the given class', () => {
     const { container } = render(<Svg className="iss-icon x" html="<svg data-t='1'></svg>" />);
-    const span = container.firstElementChild as HTMLElement;
+    const span = instance(container.firstElementChild, HTMLElement);
     expect(span.className).toBe('iss-icon x');
     expect(span.getAttribute('aria-hidden')).toBe('true');
     expect(span.querySelector('svg[data-t="1"]')).not.toBeNull();

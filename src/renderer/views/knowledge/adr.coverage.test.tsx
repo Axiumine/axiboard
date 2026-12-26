@@ -8,17 +8,18 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { KnowledgeAdr, knMarkdownHtml } from './adr';
 import * as Overlay from '../../ui/overlay-target';
 import { at, knowledgeHarness, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const h = knowledgeHarness();
-const w = window as unknown as Record<string, unknown>;
 
 afterEach(() => {
-  for (const name of ['marked', 'DOMPurify', 'createCodeEditor', 'cmGetText']) Reflect.deleteProperty(w, name);
+  for (const name of ['marked', 'DOMPurify', 'createCodeEditor', 'cmGetText']) Reflect.deleteProperty(window, name);
 });
 
 /** The decision record the folder has: what `get` and `outline` answer. */
 function record(content: unknown, outline: unknown = { headings: [{ heading: '## Context', level: 2 }] }): void {
-  h.answers.knowledgeAdr = (_project, _folder, args) => ((args as { mode: string }).mode === 'get' ? { content } : outline);
+  h.answers.knowledgeAdr = (_project, _folder, args) => (fieldsOf(args).mode === 'get' ? { content } : outline);
 }
 
 describe('reading the record', () => {
@@ -33,8 +34,8 @@ describe('reading the record', () => {
 
   test('a record that has text shows its headings and its Markdown; an error is told as text', async () => {
     record('# Title\n\nSome <b>text</b>.');
-    w.marked = { parse: (text: string) => `<p>${text}</p>` };
-    w.DOMPurify = { sanitize: (html: string) => html.replace(/<b>|<\/b>/g, '') };
+    Reflect.set(window, 'marked', { parse: (text: string) => `<p>${text}</p>` });
+    Reflect.set(window, 'DOMPurify', { sanitize: (html: string) => html.replace(/<b>|<\/b>/g, '') });
     const view = renderKnowledgeView(KnowledgeAdr);
     await settle();
     expect(view.container.querySelector('.kn-adr-toc-item')?.textContent).toBe('Context');
@@ -82,12 +83,12 @@ describe('the Markdown of a record', () => {
     expect(knMarkdownHtml(null)).toBe('<pre></pre>');
     expect(knMarkdownHtml(undefined)).toBe('<pre></pre>');
     expect(knMarkdownHtml(0)).toBe('<pre>0</pre>');
-    w.marked = { parse: (text: string) => `<p>${text}</p>` };
+    Reflect.set(window, 'marked', { parse: (text: string) => `<p>${text}</p>` });
     expect(knMarkdownHtml(null)).toBe('<pre></pre>');
-    w.DOMPurify = { sanitize: (html: string) => `[${html}]` };
+    Reflect.set(window, 'DOMPurify', { sanitize: (html: string) => `[${html}]` });
     expect(knMarkdownHtml('x')).toBe('[<p>x</p>]');
     expect(knMarkdownHtml(0)).toBe('[<p></p>]');
-    Reflect.deleteProperty(w, 'marked');
+    Reflect.deleteProperty(window, 'marked');
     expect(knMarkdownHtml('x')).toBe('[<pre>x</pre>]');
   });
 });
@@ -99,12 +100,12 @@ describe('writing the record', () => {
     await settle();
     return view;
   }
-  const edit = (c: HTMLElement) => { act(() => { (c.querySelector('[data-kn-act="edit"]') as HTMLElement).click(); }); };
+  const edit = (c: HTMLElement) => { act(() => { pick(c, '[data-kn-act="edit"]').click(); }); };
 
   test('Edit opens a textarea with the record, the size is counted, over the limit Save is off, Cancel goes back', async () => {
     const view = await opened('# Hello');
     edit(view.container);
-    const area = view.container.querySelector<HTMLTextAreaElement>('[data-kn-field="draft"]') as HTMLTextAreaElement;
+    const area = pickOf(view.container, '[data-kn-field="draft"]', HTMLTextAreaElement);
     expect(area.value).toBe('# Hello');
     expect(view.container.querySelector('[data-kn-bytes]')?.textContent).toBe('7 / 8,000 bytes');
     fireEvent.change(area, { target: { value: 'é'.repeat(4001) } });
@@ -112,13 +113,13 @@ describe('writing the record', () => {
     expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(true);
     fireEvent.change(area, { target: { value: 'short' } });
     expect(view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]')?.disabled).toBe(false);
-    act(() => { (view.container.querySelector('[data-kn-act="cancel"]') as HTMLElement).click(); });
+    act(() => { pick(view.container, '[data-kn-act="cancel"]').click(); });
     expect(view.container.querySelector('.kn-adr-body')).not.toBeNull();
   });
 
   test('an empty record is started from the template', async () => {
     const view = await opened('  ');
-    act(() => { (view.container.querySelector('[data-kn-act="start"]') as HTMLElement).click(); });
+    act(() => { pick(view.container, '[data-kn-act="start"]').click(); });
     expect(view.container.querySelector<HTMLTextAreaElement>('[data-kn-field="draft"]')?.value).toMatch(/^# Architecture decisions/);
   });
 
@@ -127,20 +128,20 @@ describe('writing the record', () => {
     vi.spyOn(Overlay, 'alertOnTarget').mockImplementation((text) => { alerts.push(String(text)); });
     const view = await opened('# Old');
     edit(view.container);
-    fireEvent.change(view.container.querySelector('[data-kn-field="draft"]') as HTMLElement, { target: { value: '# New' } });
-    h.answers.knowledgeAdr = (_p, _f, args) => ((args as { mode: string }).mode === 'update' ? { error: 'too big' } : { content: '# New' });
-    const save = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
+    fireEvent.change(pick(view.container, '[data-kn-field="draft"]'), { target: { value: '# New' } });
+    h.answers.knowledgeAdr = (_p, _f, args) => (fieldsOf(args).mode === 'update' ? { error: 'too big' } : { content: '# New' });
+    const save = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
     await act(async () => { save.click(); await Promise.resolve(); });
     await settle();
     expect(alerts).toEqual(['too big']);
     expect(save.disabled).toBe(true);
     expect(view.container.querySelector('[data-kn-field="draft"]')).not.toBeNull();
-    h.answers.knowledgeAdr = (_p, _f, args) => ((args as { mode: string }).mode === 'update' ? { ok: true } : { content: '# New' });
-    const again = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
+    h.answers.knowledgeAdr = (_p, _f, args) => (fieldsOf(args).mode === 'update' ? { ok: true } : { content: '# New' });
+    const again = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
     again.disabled = false;
     await act(async () => { again.click(); await Promise.resolve(); });
     await settle();
-    expect(h.calls.filter(c => (c[1][2] as { mode: string }).mode === 'update').map(c => c[1][2])).toEqual([
+    expect(h.calls.filter(c => fieldsOf(c[1][2]).mode === 'update').map(c => c[1][2])).toEqual([
       { mode: 'update', content: '# New' }, { mode: 'update', content: '# New' },
     ]);
     expect(view.container.querySelector('[data-kn-field="draft"]')).toBeNull();
@@ -151,19 +152,19 @@ describe('writing the record', () => {
     type Options = { doc: string; language: string; wrap: boolean; onChange: () => void };
     function fakeEditor() {
       const made: { host: HTMLElement; options: Options; focus: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }[] = [];
-      w.createCodeEditor = (host: HTMLElement, options: Options) => {
+      Reflect.set(window, 'createCodeEditor', (host: HTMLElement, options: Options) => {
         const focus = vi.fn();
         const destroy = vi.fn();
         made.push({ host, options, focus, destroy });
         return { focus, destroy };
-      };
+      });
       return made;
     }
 
     test('it is made once with the record, takes the focus, and its text is the draft', async () => {
       const made = fakeEditor();
       let text = '# Old';
-      w.cmGetText = () => text;
+      Reflect.set(window, 'cmGetText', () => text);
       const view = await opened('# Old');
       edit(view.container);
       expect(made).toHaveLength(1);
@@ -180,7 +181,7 @@ describe('writing the record', () => {
       const view = await opened('# Old');
       edit(view.container);
       const host = at(made, 0).host;
-      const save = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
+      const save = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
       const clicked = vi.fn();
       save.addEventListener('click', clicked);
       expect(made[0]?.destroy).not.toHaveBeenCalled();
@@ -196,7 +197,7 @@ describe('writing the record', () => {
       const view = await opened('# Old');
       edit(view.container);
       const host = at(made, 0).host;
-      const save = view.container.querySelector<HTMLButtonElement>('[data-kn-act="save"]') as HTMLButtonElement;
+      const save = pickOf(view.container, '[data-kn-act="save"]', HTMLButtonElement);
       const clicked = vi.fn((e: Event) => { e.stopPropagation(); });
       save.addEventListener('click', clicked);
       host.dispatchEvent(new Event('cm-save'));

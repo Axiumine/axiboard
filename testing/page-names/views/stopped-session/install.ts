@@ -5,8 +5,9 @@
 import {
   hideStoppedSession, loadEarlierMessages, selectSession, showStoppedSession, stoppedSessionShown, syncStoppedSession,
 } from '../../../../src/renderer/views/stopped-session/stopped-session';
+import { pageWindow } from '../../publish';
 
-export function installStoppedSession(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installStoppedSession(target: Record<string, unknown> = pageWindow()): void {
   target.selectSession = selectSession;
   target.stoppedSessionShown = stoppedSessionShown;
   target.showStoppedSession = showStoppedSession;

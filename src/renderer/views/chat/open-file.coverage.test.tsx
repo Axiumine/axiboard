@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { showContextMenu, placeMenu, alertOnTarget, openFileInPanel } = vi.hoisted(() => ({
-  showContextMenu: vi.fn<(...args: unknown[]) => unknown>(),
+  showContextMenu: vi.fn<(items: MenuItem[], at: { x: number; y: number }) => unknown>(),
   placeMenu: vi.fn<(...args: unknown[]) => void>(),
   alertOnTarget: vi.fn<(...args: unknown[]) => void>(),
   openFileInPanel: vi.fn<(...args: unknown[]) => void>(),
@@ -16,15 +16,16 @@ vi.mock('../files/file-panel', () => ({ openFileInPanel }));
 vi.mock('./session-source', () => ({ fileContextOf: (id: string) => ({ cwd: `/work/${id}`, projectRoot: null, folders: [] }) }));
 
 import { openFileRef } from './open-file';
+import { must } from '../../../../testing/must';
 
 type MenuItem = { head?: string; label?: string; hint?: string; onClick?: () => void };
 const resolveTerminalFiles = vi.fn();
 
 beforeEach(() => {
-  (window as unknown as { api: unknown }).api = { resolveTerminalFiles };
+  Object.assign(window, { api: { resolveTerminalFiles } });
 });
 afterEach(() => {
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   for (const fn of [showContextMenu, placeMenu, alertOnTarget, openFileInPanel, resolveTerminalFiles]) fn.mockReset();
 });
 
@@ -70,7 +71,7 @@ describe('openFileRef', () => {
     const menu = { el: true };
     showContextMenu.mockReturnValue(menu);
     await openFileRef('s1', 'x.ts', { x: 40, y: 50 });
-    const [items, at] = showContextMenu.mock.calls[0] as [MenuItem[], { x: number; y: number }];
+    const [items, at] = must(showContextMenu.mock.calls[0]);
     expect(at).toEqual({ x: 40, y: 50 });
     expect(placeMenu).toHaveBeenCalledWith(menu, { x: 40, y: 50 });
     expect(items.map((i) => [i.head, i.label, i.hint])).toEqual([

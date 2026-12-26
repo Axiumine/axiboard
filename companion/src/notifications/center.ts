@@ -28,8 +28,8 @@ export type CenterAlert = SessionAlert & { sent?: UserNotification };
 
 /** A notification of the center as the computer announces it (session-alert). */
 export function alertOf(item: UserNotification): CenterAlert {
-  const { id, sessionId, title, body, session, lastAt } = item;
-  const alert = { sessionId, kind: 'attention' as const, title, at: lastAt, notificationId: id };
+  const { id, sessionId, title, body, session, lastAt, setup } = item;
+  const alert = { sessionId, kind: 'attention' as const, title, at: lastAt, notificationId: id, ...(setup ? { setup } : {}) };
   return item.kind === 'sent' ? { ...alert, body: sentSummary(body, item.files ?? []), sent: item } : { ...alert, body: body || session };
 }
 

@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { ctxOf, flush, makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { HeadExtra, World } from '../../../../../testing/gitlab-issues-kit';
 import { Composer } from './Composer';
+import { callsOf, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -15,14 +17,14 @@ afterEach(tearDownWorld);
 function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(makeCtl(), { head: headExtra });
   const view = render(<Composer ctx={ctx} />);
-  const box = (): HTMLTextAreaElement => view.container.querySelector('textarea') as HTMLTextAreaElement;
+  const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
   const buttons = (): (string | null)[] => [...view.container.querySelectorAll('[data-editor-act]')].map(button => button.textContent);
   return { ...view, ctx, box, buttons };
 }
 
 const type = (box: HTMLTextAreaElement, value: string): void => { fireEvent.change(box, { target: { value } }); };
 const press = async (name: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name })); await flush(); };
-const kinds = (): string[] => world.api.editGitlabIssue.mock.calls.map(call => (call[2] as { kind: string }).kind);
+const kinds = (): string[] => callsOf(world.api.editGitlabIssue).map(call => (unchecked<{ kind: string }>(call[2])).kind);
 
 describe('its buttons', () => {
   test.each([
@@ -99,7 +101,7 @@ describe('what the buttons do', () => {
   });
 
   test('the Preview draws the text with the page\'s parser', async () => {
-    const page = window as unknown as Record<string, unknown>;
+    const page = unchecked<Record<string, unknown>>(window);
     page.marked = { parse: (text: string) => `<p>seen: ${text}</p>` };
     page.DOMPurify = DOMPurify(window);
     const { box, container } = draw();

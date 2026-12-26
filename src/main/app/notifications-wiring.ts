@@ -3,13 +3,16 @@
 // The notification center (notification-center.ts) and Send (sent-center.ts),
 // put together from what main.ts has: the database, the paired devices and
 // their connections, the system's dialogs. Registers what the windows ask of
-// them, and gives back what a phone may call. The center itself is made with
-// the sessions' alerts (session-alert-wiring.ts), which need each other.
+// them, and gives back what a phone may call and what an agent sends with. The
+// center itself is made with the sessions' alerts (session-alert-wiring.ts),
+// which need each other.
 
 import type Database from 'better-sqlite3';
 import type { UserNotification } from '../../../shared/src/notifications-model';
+import { DESKTOP } from '../../../shared/src/send-model';
 import { registerSent, type SentIpcDeps } from '../ipc/sent';
 import type { IpcMainLike } from '../ipc/handler-types';
+import type { DeviceSends } from '../manage/device-tools';
 import { NotificationCenter, NotificationStore, registerNotifications } from '../notification-center';
 import type { NotificationCenterDeps, NotificationCenterLike } from '../notification-center-types';
 import type { createRemoteAuth } from '../remote-auth';
@@ -47,7 +50,9 @@ export function createNotifications(ipcMain: IpcMainLike, { db, sentDir, desktop
   });
   registerNotifications(ipcMain, center);
   registerSent(ipcMain, { sent, files, ...page });
+  const agentSends: DeviceSends = { targets: () => sent.targets(DESKTOP), send: (callerId, outgoing) => sent.sendFromAgent(callerId, outgoing) };
   return {
+    agentSends,
     createCenter: (deps: Omit<NotificationCenterDeps, 'store'>): NotificationCenterLike => {
       made = new NotificationCenter({ ...deps, store });
       return made;

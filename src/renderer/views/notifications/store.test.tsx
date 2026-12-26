@@ -5,9 +5,10 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { NotificationPage, UserNotification } from '../../../../shared/src/notifications-model';
 import { NotificationsStore } from './store';
+import { partly } from '../../../../testing/stand-in';
 
 const NOTHING: NotificationPage = { items: [], counts: { unread: 0, read: 0, archived: 0 }, more: false };
-const one = { id: 1, lastAt: 5 } as UserNotification;
+const one = partly<UserNotification>({ id: 1, lastAt: 5 });
 const api = {
   getNotifications: vi.fn(() => Promise.resolve(NOTHING)),
   moveAllNotifications: vi.fn(),
@@ -16,7 +17,7 @@ const api = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 
 test('with nothing in the box there is nothing older to show and nothing to move', async () => {

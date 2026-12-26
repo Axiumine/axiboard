@@ -5,14 +5,10 @@
 // click looks again before anything opens them.
 import { alertOnTarget } from '../../ui/overlay-target';
 import type { GroupModel, RowModel } from './FilesList';
+import type { DraftAnswer } from '../../../common/ipc/files-answers';
 
 /** A file with unsaved changes (main's file-drafts.ts, list-drafts). */
-export interface Draft {
-  filePath: string;
-  updatedAt: number;
-  exists: boolean;
-  unreachable?: boolean;
-}
+export type Draft = DraftAnswer;
 
 export const fileBaseName = (filePath: string): string => filePath.split(/[\\/]/).pop() || filePath;
 

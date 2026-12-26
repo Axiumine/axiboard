@@ -7,8 +7,9 @@ import { withReveal } from '../../../../src/renderer/views/sidebar/reveal';
 import {
   currentPlan, hideAllViewers, hidePlanViewer, hideViewerPanels, loadPlans, markActivePlan, openPlan, setPlansSearchMatch,
 } from '../../../../src/renderer/views/plans/controller';
+import { pageWindow } from '../../publish';
 
-export function installPlans(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installPlans(target: Record<string, unknown> = pageWindow()): void {
   target.loadPlans = loadPlans;
   target.setPlansSearchMatch = setPlansSearchMatch;
   target.markActivePlan = markActivePlan;

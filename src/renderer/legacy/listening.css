@@ -1,0 +1,88 @@
+/* The sign that the microphone is open (listening.html): a pill at the bottom
+   of the screen, as wide as its words, a circle while it only waits for the
+   app's name. Its window is a little larger, and see-through. */
+
+html,
+.listening-window {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+#listening {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.listening {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 16px);
+  min-height: 40px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid var(--axc-border-ffffff14);
+  border-radius: 20px;
+  background: var(--axc-plain-1a1a26);
+  color: var(--axc-plain-e0e0f0);
+  box-shadow: 0 2px 8px var(--axc-plain-00000059-3);
+  font-family: var(--ui-font, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+
+.listening:hover {
+  border-color: var(--axc-border-8088ff);
+}
+
+.listening-words {
+  overflow-wrap: anywhere;
+}
+
+.listening-words:empty {
+  display: none;
+}
+
+.listening:has(.listening-words:empty) {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+}
+
+.listening-voice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 18px;
+  height: 22px;
+}
+
+.listening-voice i {
+  width: 4px;
+  height: calc(4px + 18px * var(--level) * var(--size));
+  border-radius: 2px;
+  background: var(--axc-plain-8088ff);
+  transition: height 90ms linear;
+}
+
+.listening-voice[data-writing="true"] {
+  opacity: 0.5;
+}
+
+.listening[data-problem="true"] .listening-voice i {
+  background: var(--axc-plain-ff6b6b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listening-voice i {
+    height: 10px;
+    transition: none;
+  }
+}

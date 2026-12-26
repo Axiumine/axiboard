@@ -9,6 +9,7 @@ import {
   IMPROVER,
   IMPROVER_INTRO,
   TEMPLATES,
+  VOICE_TRY,
   addressesText,
   desktopVersionText,
   harnessHelp,
@@ -72,8 +73,10 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'computer': return sources.computer ? computerRows(sources.computer) : [];
     case 'application':
     case 'notifications':
+    case 'features':
     case 'agents':
-    case 'editor': return sources.global ? catalogRows(tab, sources.global) : [];
+    case 'voice':
+    case 'editor': return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : [])] : [];
     case 'knowledge': return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
     case 'improver': return sources.improver ? improverRows(sources.improver) : [];
     default: return [];

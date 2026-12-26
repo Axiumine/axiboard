@@ -17,13 +17,20 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { LEGACY_SCRIPTS, NOW, PAGE_STUBS, SCENARIOS, playScenario } from './transcript.fixtures';
-import type { Env } from './transcript.fixtures';
+import type { Golden } from '../types';
+
+/** What the harness can normalize: HTML text, a node of the page, or nothing. */
+const isHtmlInput = (v: unknown): v is string | Node | null | undefined => v === null || v === undefined || typeof v === 'string' || (typeof v === 'object' && 'nodeType' in v);
+function htmlInput(v: unknown): string | Node | null | undefined {
+  if (!isHtmlInput(v)) throw new TypeError('not a node or HTML text');
+  return v;
+}
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 // Without the legacy files (removed by R15 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(legacyOrClassic(legacyDir, 'jsonl-viewer.js'));
 
@@ -34,11 +41,11 @@ for (const [name, make] of Object.entries(SCENARIOS)) {
     const scenario = make();
     const legacy = await golden.loadLegacy({
       html: page(), results: scenario.results, time: NOW,
-      beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+      beforeScripts: env => {
         new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
       },
     });
-    const steps = await playScenario(legacy as Env, scenario, element => golden.normalizeHtml(element));
+    const steps = await playScenario(legacy, scenario, element => golden.normalizeHtml(htmlInput(element)));
     golden.expectGolden(name, { steps }, { dir: path.join(__dirname, '__goldens__') });
     legacy.close();
   });

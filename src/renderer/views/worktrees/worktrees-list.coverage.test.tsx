@@ -15,6 +15,7 @@ import {
   wtTabRepos, wtTime,
 } from './worktrees-list';
 import type { LiveSession, Worktree, WorktreeRepo, WorktreesState } from './worktrees-list';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -98,9 +99,9 @@ describe('running sessions as menu items', () => {
   });
 
   test('the sessions that want you come first, then the most recent; an icon that is missing is empty', () => {
-    vi.spyOn(pageDeps, 'sessionTitle').mockImplementation(s => `title ${(s as LiveSession).sessionId}`);
-    vi.spyOn(pageDeps, 'sessionActivity').mockImplementation(s => ((s as LiveSession).sessionId === 'b' ? 'attention' : 'idle'));
-    const icon = vi.spyOn(pageDeps, 'cliIcon').mockImplementation(() => undefined as unknown as string);
+    vi.spyOn(pageDeps, 'sessionTitle').mockImplementation(s => `title ${s.sessionId}`);
+    vi.spyOn(pageDeps, 'sessionActivity').mockImplementation(s => (s.sessionId === 'b' ? 'attention' : 'idle'));
+    const icon = vi.spyOn(pageDeps, 'cliIcon').mockImplementation(() => unchecked<string>(undefined));
     const items = wtRunningSessionItems([
       session('a', { modified: '2026-01-01T00:00:00Z' }),
       session('c', { modified: '2026-01-02T00:00:00Z' }),
@@ -132,7 +133,7 @@ describe('the list model', () => {
   });
 
   test('no repositories at all is its own state, and a state with none at all too', () => {
-    expect(wtListModel(null, {} as WorktreesState)).toEqual({ kind: 'no-repositories' });
+    expect(wtListModel(null, partly<WorktreesState>({}))).toEqual({ kind: 'no-repositories' });
   });
 
   test('a filter the combo does not know leaves no match, with or without a query', () => {

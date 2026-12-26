@@ -7,6 +7,8 @@
 import { spawn as spawnProcess } from 'child_process';
 import type { ChildProcess, ChildProcessByStdio, SpawnOptions } from 'child_process';
 import type { Readable, Writable } from 'stream';
+import { narrowed } from '../common/narrow';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 import type { RunSpec } from './prompt-improver-runners';
 import { shellArgs, quoteArgvForShell, envSourcePrefix, isPosixShell } from './shell-profiles';
 import { endTree } from './kill-tree';
@@ -22,6 +24,11 @@ export interface Launch {
 
 /** One run through the shell. */
 export interface ShellRun extends Omit<RunSpec, 'env'> {
+  /**
+   * The command as the user would type it, in place of `binary` and `args`: the shell reads the program's name itself, so
+   * an alias or a function of it counts, as when a session starts (open-terminal.ts). Never with a text from outside.
+   */
+  typed?: string;
   stdin?: string;
   cwd?: string;
   env?: NodeJS.ProcessEnv;
@@ -45,9 +52,34 @@ type PipedChild = ChildProcessByStdio<Writable, Readable, Readable>;
 
 type Spawn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
 
+interface ShellRunDeps {
+  spawn?: Spawn;
+  platform?: string;
+  /** Hears of the process once there is one (low-priority.ts). */
+  started?: (pid: number) => void;
+}
+
 const MAX_OUTPUT = 4 * 1024 * 1024;
 const KILL_AFTER_MS = 2000;
 const SETTLE_AFTER_MS = 2000;
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isPiped = (child: unknown): child is PipedChild => !!(fieldsOf(child).stdin && fieldsOf(child).stdout && fieldsOf(child).stderr);
+
+/** How the command is started, with what is left out filled in; without a shell it cannot be. */
+function launchOf(launch: Launch | null | undefined): Required<Launch> {
+  const { shell, extraArgs = [], envFiles = [], accountPrefix = '' } = launch || {};
+  return { shell: narrowed(shell, isText, 'a shell to run the command in'), extraArgs, envFiles, accountPrefix };
+}
+
+/** The shell of a run, and what it is given to run. */
+function commandOf({ binary, args, typed, launch }: ShellRun): { shell: string; argv: string[] } {
+  const { shell, extraArgs, envFiles, accountPrefix } = launchOf(launch);
+  const isPosix = isPosixShell(shell);
+  const before = isPosix ? `${envSourcePrefix(shell, envFiles)}${accountPrefix}` : '';
+  const cmd = typed ?? `${isPosix ? 'exec ' : ''}${quoteArgvForShell(shell, [binary, ...args])}`;
+  return { shell, argv: shellArgs(shell, before + cmd, extraArgs) };
+}
 
 /**
  * Runs `binary args` through the user's shell like a session's command:
@@ -55,22 +87,21 @@ const SETTLE_AFTER_MS = 2000;
  * Resolves `{ code, stdout, stderr, timedOut, cancelled }`; `onKill` gets a
  * function that stops the run (its whole process group on macOS and Linux).
  */
-export function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?: string } = {}): Promise<ShellResult> {
-  const { spawn = spawnProcess, platform = process.platform } = deps;
-  const { binary, args, stdin, cwd, env, timeoutMs, onKill, onStdout } = spec;
-  const { shell, extraArgs = [], envFiles = [], accountPrefix = '' } = spec.launch || {};
+export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform = process.platform, started: hear }: ShellRunDeps = {}): Promise<ShellResult> {
+  const { stdin, cwd, env, timeoutMs, onKill, onStdout } = spec;
   return new Promise<ShellResult>((resolve) => {
-    let cmd = quoteArgvForShell(shell as string, [binary, ...args]);
-    if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell as string, envFiles)}${accountPrefix}exec ${cmd}`;
-    let child: PipedChild;
+    const { shell, argv } = commandOf(spec);
+    let started: ChildProcess;
     try {
-      child = spawn(shell as string, shellArgs(shell as string, cmd, extraArgs), {
+      started = spawn(shell, argv, {
         cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: platform !== 'win32', windowsHide: true,
-      }) as PipedChild;
+      });
     } catch (err) {
-      resolve({ code: -1, stdout: '', stderr: (err as Error).message, timedOut: false, cancelled: false });
+      resolve({ code: -1, stdout: '', stderr: messageOf(err), timedOut: false, cancelled: false });
       return;
     }
+    if (started.pid) hear?.(started.pid);
+    const child = narrowed(started, isPiped, 'a child process with three pipes');
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -84,7 +115,7 @@ export function runThroughShell(spec: ShellRun, deps: { spawn?: Spawn; platform?
       // The whole tree: the CLI is not the shell. A tree that keeps its pipes after SIGKILL does not keep the run.
       if (!ending) ending = endTree(child, { platform, spawn, graceMs: KILL_AFTER_MS, settleMs: SETTLE_AFTER_MS, onGiveUp: () => finish(-1) });
     };
-    const timer = (timeoutMs as number) > 0 ? setTimeout(() => kill('timeout'), timeoutMs) : null;
+    const timer = timeoutMs !== undefined && timeoutMs > 0 ? setTimeout(() => kill('timeout'), timeoutMs) : null;
     if (onKill) onKill(() => kill('cancel'));
     child.stdout.on('data', (d: Buffer | string) => {
       const text = String(d);

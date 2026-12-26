@@ -9,6 +9,7 @@
 // panel); the window has its pin there too. Its goldens
 // (testing/golden/r3/__goldens__/web-*.json) pin it.
 import * as React from 'react';
+import { present } from '../../../common/present';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { OverlayPortal } from '../../ui/overlay-target';
 import { setupWindowPin } from '../../ui/tool-window';
@@ -38,10 +39,14 @@ export function webPageCanShow(url: unknown): url is string {
 }
 
 type WebApi = { openExternal?: (url: string) => void; writeClipboard?: (text: string) => void; openWebWindow?: (url: string, title: string) => void };
-const api = (): WebApi | undefined => (window as unknown as { api?: WebApi }).api;
+const api = (): WebApi | undefined => window.api;
 
 /** Electron's <webview>, as far as the page drives it. */
 type WebView = HTMLElement & { canGoBack(): boolean; canGoForward(): boolean; goBack(): void; goForward(): void; reload(): void; stop(): void };
+/** A <webview>'s methods are Electron's, there once it is on the page: its tag is what can be checked. */
+const isWebView = (el: HTMLElement): el is WebView => el.localName === 'webview';
+/** As utils do for blur: an element that can take the focus. */
+const canFocus = (el: Element): el is Element & { focus(): void } => 'focus' in el && typeof el.focus === 'function';
 type WebEvent = Event & { url?: string; isMainFrame?: boolean; title?: string; errorCode?: number; errorDescription?: string; validatedURL?: string; details?: { reason?: string } };
 
 /** What a page that did not open says. */
@@ -106,13 +111,13 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
     if (viewRef.current) return;
     container.classList.add('web-page');
     // The session first, before the source: a webview takes them as it attaches.
-    const view = document.createElement('webview') as WebView;
+    const view = present([document.createElement('webview')].find(isWebView), 'webview');
     view.className = 'web-page-view';
     view.setAttribute('partition', WEB_PAGE_PARTITION);
     // window.open and target=_blank reach main, which sends them to the browser.
     view.setAttribute('allowpopups', '');
     view.setAttribute('src', url);
-    body.current!.prepend(view);
+    present(body.current, 'page body').prepend(view);
     viewRef.current = view;
     let ready = false;
     const setAddress = (next: string | undefined) => {
@@ -142,7 +147,7 @@ export function WebPage({ container, url, title = '', inWindow = false, onClose 
     handle?.({ view, get url() { return current.current; }, focus: () => view.focus() });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const view = () => viewRef.current!;
+  const view = () => present(viewRef.current, 'webview');
   const hideError = () => setError(null);
   const btn = (act: string, label: string, icon: React.ReactNode, onClick: () => void, disabled = false) => (
     <button type="button" className={`web-page-btn${act === 'copy' && copied ? ' is-done' : ''}`} data-act={act} title={label} aria-label={label} disabled={disabled} onClick={onClick}>{icon}</button>
@@ -199,7 +204,7 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
     return null;
   }
   for (const open of [...openPanels]) open();
-  const opener = activeElementInPage() as HTMLElement | null;
+  const opener = activeElementInPage();
   // The panel's React root is an element of its own, never in the page: the overlay is portalled to the end of the body.
   const root = document.createElement('div');
   let panel: HTMLDivElement | null = null;
@@ -218,14 +223,14 @@ export function openWebPagePanel({ url, title = '' }: { url?: string; title?: st
     openPanels.delete(close);
     stopKeys?.();
     unmountIsland(root, { sync: true });
-    if (opener && typeof opener.focus === 'function' && containsInPage(opener)) opener.focus();
+    if (opener && canFocus(opener) && containsInPage(opener)) opener.focus();
   }
   openPanels.add(close);
-  stopKeys = listenOnBothWindows('document', 'keydown', onKey as (event: Event) => void, { capture: true });
+  stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
   let page: WebPageHandle | null = null;
   mountIsland(root, (
     <OverlayPortal kind="dialog">
-      <WebPagePanel url={url!} title={title} onClose={close} handle={(h) => { page = h; }} panelRef={(el) => { panel = el; }} />
+      <WebPagePanel url={url} title={title} onClose={close} handle={(h) => { page = h; }} panelRef={(el) => { panel = el; }} />
     </OverlayPortal>
   ), { sync: true });
   (panel as HTMLDivElement | null)?.focus();

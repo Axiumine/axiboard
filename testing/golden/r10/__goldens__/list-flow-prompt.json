@@ -355,7 +355,9 @@
           "args": [
             "p1",
             "/home/user/demo-shop",
-            {}
+            {
+              "maxAge": 60000
+            }
           ]
         }
       ]

@@ -18,12 +18,13 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { createWorktreeActions, wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import type { WtPageDeps } from './page-deps';
-import { pagePart, pointPage } from '../../../../testing/worktrees-page';
+import { pagePart, pointPageLoosely } from '../../../../testing/worktrees-page';
 import type { WtActionProject, WtActions, WtApiResult, WtDialogOptions, WtTabState } from './worktrees-actions';
 import type { Worktree, WorktreeRepo, WtNotice } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import type { LaunchTarget } from '../projects/types';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -54,47 +55,47 @@ interface World {
 }
 
 const world: World = {
-  trace: [], apiCalls: [], responses: {}, dialogAnswer: true, stateOf: () => ({} as WtTabState),
+  trace: [], apiCalls: [], responses: {}, dialogAnswer: true, stateOf: () => partly<WtTabState>({}),
   active: { projectId: null, tab: 'git', view: 'worktrees' }, sessionOptions: null,
 };
 
 const clone = <T,>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T);
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true }) as string;
-const stateView = (state: WtTabState) => clone({ ...state, rows: undefined });
+const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
+const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
 const gitTabStates = new Map<string, { selectedRepo: string | null }>();
 const gitGraphStates = new Map<string, { selectedRepo: string | null; selectedHash: string | null; detailsData: unknown; repositories: unknown }>();
 
 function installPage(missing: string[] = []) {
-  const set = (name: string, fn: (...args: never[]) => unknown) => {
+  const set = (name: keyof WtPageDeps, fn: (...args: never[]) => unknown) => {
     if (missing.includes(name)) Reflect.deleteProperty(window, name); else Reflect.set(window, name, fn);
     // The twin reads the page through the view's seams (page-deps.ts).
-    pointPage(name as keyof WtPageDeps, fn as never);
+    pointPageLoosely(name, fn);
     if (name === 'gitTabState' || name === 'gitGraphState' || name === 'gitGraphSaveUiPrefs') pagePart(name, !missing.includes(name));
   };
   set('selectedProject', () => (world.active.projectId ? { id: world.active.projectId } : null));
   set('projectTab', () => world.active.tab);
   set('projectGitView', () => world.active.view);
-  set('launchTargetFor', ((project: { id: string }) => ({ projectId: project.id, projectPath: '/work/demo', trackId: 't1' })) as never);
-  set('launchTerminalSession', ((target: unknown) => { world.trace.push(['launchTerminalSession', clone(target)]); return 'terminal-started'; }) as never);
-  set('resolveDefaultSessionOptions', (async (target: unknown) => {
+  set('launchTargetFor', (project: { id: string }) => ({ projectId: project.id, projectPath: '/work/demo', trackId: 't1' }));
+  set('launchTerminalSession', (target: unknown) => { world.trace.push(['launchTerminalSession', clone(target)]); return 'terminal-started'; });
+  set('resolveDefaultSessionOptions', async (target: unknown) => {
     world.trace.push(['resolveDefaultSessionOptions', clone(target)]);
     return clone(world.sessionOptions) ?? { runtime: 'claude', worktree: true, worktreeName: 'wt-1', model: 'fast' };
-  }) as never);
-  set('launchNewSession', ((target: unknown, options: unknown) => { world.trace.push(['launchNewSession', clone(target), clone(options)]); return 'session-started'; }) as never);
-  set('setProjectGitView', ((project: { id: string }, view: string) => { world.trace.push(['setProjectGitView', project.id, view]); }) as never);
-  set('setProjectTab', ((project: { id: string }, tab: string) => { world.trace.push(['setProjectTab', project.id, tab]); }) as never);
-  set('showProjectTab', ((project: { id: string }, tab: string) => { world.trace.push(['showProjectTab', project.id, tab]); }) as never);
+  });
+  set('launchNewSession', (target: unknown, options: unknown) => { world.trace.push(['launchNewSession', clone(target), clone(options)]); return 'session-started'; });
+  set('setProjectGitView', (project: { id: string }, view: string) => { world.trace.push(['setProjectGitView', project.id, view]); });
+  set('setProjectTab', (project: { id: string }, tab: string) => { world.trace.push(['setProjectTab', project.id, tab]); });
+  set('showProjectTab', (project: { id: string }, tab: string) => { world.trace.push(['showProjectTab', project.id, tab]); });
   set('renderOverview', () => { world.trace.push(['renderOverview']); });
-  set('gitTabState', ((id: string) => {
+  set('gitTabState', (id: string) => {
     if (!gitTabStates.has(id)) gitTabStates.set(id, { selectedRepo: null });
     return gitTabStates.get(id);
-  }) as never);
-  set('gitGraphState', ((id: string) => {
+  });
+  set('gitGraphState', (id: string) => {
     if (!gitGraphStates.has(id)) gitGraphStates.set(id, { selectedRepo: '/work/demo/other', selectedHash: 'abc', detailsData: { x: 1 }, repositories: [1] });
     return gitGraphStates.get(id);
-  }) as never);
-  set('gitGraphSaveUiPrefs', ((id: string, state: unknown) => { world.trace.push(['gitGraphSaveUiPrefs', id, clone(state)]); }) as never);
+  });
+  set('gitGraphSaveUiPrefs', (id: string, state: unknown) => { world.trace.push(['gitGraphSaveUiPrefs', id, clone(state)]); });
 }
 
 function installApi(missing: string[] = []) {
@@ -105,13 +106,14 @@ function installApi(missing: string[] = []) {
   const api: Record<string, unknown> = { platform: 'linux' };
   for (const name of names) {
     if (missing.includes(name)) continue;
-    api[name] = (...args: unknown[]) => {
+    api[name] = (...args: unknown[]): unknown => {
       const projectId = typeof args[0] === 'string' ? args[0] : world.active.projectId;
       const state = projectId ? world.stateOf(projectId) : null;
       const slot = document.querySelector('#wt-notice');
       world.apiCalls.push({ name, args: clone(args), notice: clone(state?.notice ?? null), slot: slot ? norm(slot) : null });
       const response = world.responses[name];
-      if (typeof response === 'function') return (response as (...a: unknown[]) => unknown)(...args);
+      const answered: unknown = typeof response === 'function' ? Reflect.apply(response, undefined, args) : response;
+      if (typeof response === 'function') return answered;
       if (response instanceof Error) throw response;
       return response;
     };
@@ -126,18 +128,18 @@ interface LegacyFns {
   wtTabState(id: string): WtTabState;
   wtSetNotice(project: WtActionProject, notice: unknown): void;
   wtReload(project: WtActionProject, options?: { notice?: boolean }): Promise<void>;
-  wtLaunchTarget(project: WtActionProject, wt: Worktree): unknown;
+  wtLaunchTarget(project: WtActionProject, wt: Worktree): LaunchTarget;
   wtStartSession(project: WtActionProject, wt: Worktree, runtime: string): Promise<unknown>;
   wtOpenFolder(project: WtActionProject, p: string): Promise<void>;
   wtCopyPath(project: WtActionProject, p: string): Promise<void>;
   wtOpenInGitTab(project: WtActionProject, folder: unknown): void;
   wtOpenInGitGraph(project: WtActionProject, folder: unknown): void;
   wtToggleGroup(project: WtActionProject, repo: WorktreeRepo): void;
-  wtAttach(project: WtActionProject, wt: Worktree): Promise<unknown>;
-  wtDetach(project: WtActionProject, repo: WorktreeRepo, wt: Worktree): Promise<unknown>;
-  wtUnlock(project: WtActionProject, wt: Worktree): Promise<unknown>;
-  wtRepair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<unknown>;
-  wtRepairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<unknown>;
+  wtAttach(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null>;
+  wtDetach(project: WtActionProject, repo: WorktreeRepo, wt: Worktree): Promise<WtApiResult | null>;
+  wtUnlock(project: WtActionProject, wt: Worktree): Promise<WtApiResult | null>;
+  wtRepair(project: WtActionProject, repo: WorktreeRepo, paths: string[]): Promise<WtApiResult | null>;
+  wtRepairMoved(project: WtActionProject, repo: WorktreeRepo): Promise<WtApiResult | null>;
   homeDir(): string;
 }
 
@@ -168,7 +170,7 @@ function loadLegacy(): LegacyFns {
   Reflect.set(window, '__recordPaint', recordPaint);
   Reflect.set(window, '__dialogAnswer', () => world.dialogAnswer);
   window.eval(program);
-  return (window as unknown as { __legacy: LegacyFns }).__legacy;
+  return unchecked<LegacyFns>(Reflect.get(window, '__legacy')); // the global the eval'd script sets
 }
 
 function recordDialog(options: WtDialogOptions) {
@@ -192,10 +194,10 @@ let legacyFns: LegacyFns | null = null;
 function legacyImpl(l: LegacyFns): Impl {
   return {
     actions: {
-      setNotice: l.wtSetNotice, reload: l.wtReload, launchTarget: l.wtLaunchTarget as never, startSession: l.wtStartSession,
+      setNotice: l.wtSetNotice, reload: l.wtReload, launchTarget: l.wtLaunchTarget, startSession: l.wtStartSession,
       openFolder: l.wtOpenFolder, copyPath: l.wtCopyPath, openInGitTab: l.wtOpenInGitTab, openInGitGraph: l.wtOpenInGitGraph,
-      toggleGroup: l.wtToggleGroup, attach: l.wtAttach as never, detach: l.wtDetach as never, unlock: l.wtUnlock as never,
-      repair: l.wtRepair as never, repairMoved: l.wtRepairMoved as never,
+      toggleGroup: l.wtToggleGroup, attach: l.wtAttach, detach: l.wtDetach, unlock: l.wtUnlock,
+      repair: l.wtRepair, repairMoved: l.wtRepairMoved,
     },
     api: l.wtApi, tabState: l.wtTabState, homeDir: l.homeDir,
   };

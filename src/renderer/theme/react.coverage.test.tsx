@@ -9,8 +9,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import * as AppThemes from '../../../shared/src/app-themes';
 import { need } from '../../../testing/need-value';
 import { Painted, RawColors, ThemeProvider, useAccent, useAppTheme, useFont, useFonts, usePainter, useTheme } from './react';
+import { byName } from '../../../testing/must';
 
-const win = window as unknown as Record<string, unknown>;
+const win = byName(window);
 const theme = need(AppThemes.getAppTheme('dark-modern'), 'theme');
 
 afterEach(() => {

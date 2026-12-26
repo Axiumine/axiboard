@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
 import type { WtFormOptions, WtFormUi } from './WtFormDialog';
 
-const shell = vi.hoisted(() => ({ stand: null as null | ((options: unknown) => Promise<unknown>) }));
+const shell = vi.hoisted(() => ({ stand: null as null | ((options: WtFormOptions) => Promise<unknown>) }));
 vi.mock('./WtFormDialog', async (importActual) => {
   const actual = await importActual<typeof import('./WtFormDialog')>();
   return { ...actual, wtFormDialog: (options: WtFormOptions) => (shell.stand ? shell.stand(options) : actual.wtFormDialog(options)) };
@@ -20,7 +20,7 @@ import type { Worktree, WorktreeRepo } from './worktrees-list';
 
 const project = { id: 'cov-small' };
 const repo: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 const wt = (over: Partial<Worktree> = {}): Worktree => ({ path: '/code/app.worktrees/fix', exists: true, branch: 'fix', ...over });
 
 let tab: WtDialogTabState;
@@ -54,7 +54,7 @@ const cancel = (): void => { fireEvent.click(pickOf(HTMLButtonElement, '.add-pro
 function standIn(dialog: HTMLElement): { ready(): void; submit(): Promise<unknown>; options(): WtFormOptions } {
   let seen: WtFormOptions | null = null;
   const ui: WtFormUi = { dialog, confirmBtn: document.createElement('button'), setError: () => {}, setConfirm: () => {} };
-  shell.stand = (options) => { seen = options as WtFormOptions; return Promise.resolve(null); };
+  shell.stand = (options) => { seen = options; return Promise.resolve(null); };
   return {
     ready: () => { must(seen).onReady?.(ui); },
     submit: async () => await must(seen).submit(ui),

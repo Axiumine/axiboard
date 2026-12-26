@@ -38,12 +38,6 @@ interface MenuItem {
   onClick?: () => void;
 }
 
-/** What openPlan reads back. */
-interface PlanFile {
-  content: string;
-  filePath: string;
-}
-
 // The plan shown in the viewer (read by nav-back.js through the window accessors install.ts defines).
 let currentPlanContent = '';
 let currentPlanFilename = '';
@@ -76,7 +70,7 @@ export const currentPlan = {
 /** Load the plans and draw the tab. A new visit starts without a search. */
 export async function loadPlans(): Promise<void> {
   plansSearchMatch = null;
-  const loaded = (await window.api.getPlans()) as Plan[] | null | undefined;
+  const loaded = await window.api.getPlans();
   replaceCachedPlans(loaded || []);
   // A project or folder filter that names none of the plans any more goes.
   const pruned = prunePlanFilters(prefs(), planFilterChoices(page.cachedPlans()));
@@ -175,7 +169,7 @@ export function planFilterMenuItems(): MenuItem[] {
 export function showPlanFilterMenu(): void {
   const filterBtn = byIdInPage('plans-filter-btn');
   if (!filterBtn) return;
-  const menu = showContextMenu(planFilterMenuItems() as Parameters<typeof showContextMenu>[0], { anchor: filterBtn }) as unknown as MenuHandle;
+  const menu: MenuHandle = showContextMenu(planFilterMenuItems(), { anchor: filterBtn });
   filterBtn.setAttribute('aria-expanded', 'true');
   const remove = menu.remove;
   menu.remove = () => {
@@ -271,7 +265,8 @@ export function renderPlans(): void {
   };
   if (all.length === 0) return empty('No plans found in ~/.claude/plans/');
   const now = Date.now();
-  const searched = plansSearchMatch ? all.filter(plan => plansSearchMatch!.has(planKey(plan))) : all;
+  const match = plansSearchMatch;
+  const searched = match ? all.filter(plan => match.has(planKey(plan))) : all;
   const shown = sortPlans(filterPlans(searched, p, now), p.sort);
   if (shown.length === 0) {
     const filtered = activePlanFilterCount(p) > 0;
@@ -292,12 +287,12 @@ export function markActivePlan(filename: string): void {
 function showAdoptMenu(plan: Plan, active: PlanProject[], anchor: HTMLElement): void {
   showContextMenu([{ head: 'Adopt into project' }, ...active.map(p => ({
     label: p.name, onClick: () => { void adoptPlanInto(p, plan); },
-  }))] as Parameters<typeof showContextMenu>[0], { anchor });
+  }))], { anchor });
 }
 
 /** The plan's phases are added at the end of the project's plan (main turns the plan-mode plan into phases). */
 export async function adoptPlanInto(project: PlanProject, plan: Plan): Promise<void> {
-  const result = (await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename))) as { ok?: boolean; phases?: number; error?: string } | null | undefined;
+  const result = await (plan.dir ? window.api.adoptPlan(project.id, plan.filename, { dir: plan.dir }) : window.api.adoptPlan(project.id, plan.filename));
   if (result?.error) { alertOnTarget(result.error); return; }
   const phases = result?.phases ?? 0;
   if (confirmOnTarget(`Adopted into ${project.name}: ${phases} ${phases === 1 ? 'phase' : 'phases'} added to its plan.\n\nOpen the project?`)) {
@@ -315,7 +310,7 @@ export async function openPlan(plan: Plan): Promise<void> {
   // Mark active in sidebar
   markActivePlan(planKey(plan));
 
-  const result = (await (plan.dir ? window.api.readPlan(plan.filename, plan.dir) : window.api.readPlan(plan.filename))) as PlanFile;
+  const result = await (plan.dir ? window.api.readPlan(plan.filename, plan.dir) : window.api.readPlan(plan.filename));
   currentPlanContent = result.content;
   currentPlanFilePath = result.filePath;
   currentPlanFilename = planKey(plan);

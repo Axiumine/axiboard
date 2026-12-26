@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProjectActions } from '@/components/project/ProjectActions';
+import { useFolderSettingsSupported, openFolderSettings } from '@/settings/folder';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { useMinute, useProjectTree } from '@/projects/queries';
 import { groupHasActions, groupSize, newSessionParams, sessionsToArchive } from '@/sessions/group-actions';
@@ -86,8 +87,8 @@ async function archiveAll(sessions: Session[]) {
 
 /**
  * The ⋯ of a group: a project's own menu, or a folder's new session, its
- * project and "Archive all sessions…". The desktop's folder tasks, schedules,
- * folder settings and Hide worktree are not offered to the phone.
+ * project, its settings and "Archive all sessions…". The desktop's folder
+ * tasks, schedules and Hide worktree are not offered to the phone.
  */
 export function GroupMenu({ group, sessions, inProject, onClose }: {
   group: ListGroup | null;
@@ -99,6 +100,7 @@ export function GroupMenu({ group, sessions, inProject, onClose }: {
   const now = useMinute();
   const tree = useProjectTree();
   const projects = tree.data?.projects || [];
+  const canSetFolder = useFolderSettingsSupported();
   const project = group?.kind === 'project' ? projects.find((p) => p.id === group.projectId) ?? null : null;
 
   const options: SheetOption[] = [];
@@ -110,6 +112,7 @@ export function GroupMenu({ group, sessions, inProject, onClose }: {
     if (holder && !inProject) {
       options.push({ label: `Open ${holder.name}`, hint: 'project', onPress: () => router.push({ pathname: '/project/[id]', params: { id: holder.id } }) });
     }
+    if (canSetFolder) options.push({ label: 'Folder settings', onPress: () => openFolderSettings(path) });
     const archive = sessionsToArchive(sessions, path);
     if (archive.length) {
       options.push({

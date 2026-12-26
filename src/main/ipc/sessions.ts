@@ -14,24 +14,28 @@ interface IpcMainLike {
 }
 
 import type { BrowserWindow, IpcMainEvent } from 'electron';
+import type { MessageSearch } from '../message-search';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
-import type { TranscriptEntry } from '../transcript-reader';
+import type { SideQuestionEntry } from '../side-questions';
+import type { TrustedLaunch } from '../remote-launch';
 import type { TranscriptReads } from '../transcript-reads';
 import type Database from 'better-sqlite3';
 import { register as registerSessionLaunches } from './session-launches';
+import { isList, messageIn } from '../../common/unknown-values';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
   exited?: boolean;
   stopRequested?: boolean;
   runtime?: string;
-  pty: { kill(): void };
+  projectPath: string;
+  pty: { pid?: number | null; kill(): void; relabel?(labels: Record<string, string>): void };
 }
 
 /** A session's row in the cache, as these handlers read it. */
 interface CachedSession {
   runtime?: string;
-  summary?: string;
+  summary?: string | null;
 }
 
 /** What OpenCode's service answers when it stopped a session's agent (opencode-tools.js). */
@@ -52,17 +56,21 @@ export interface SessionsDeps {
   getCachedSession(sessionId: string): CachedSession | null | undefined;
   log: { error(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
+  /** First and Last, on the search worker (message-search.ts). */
+  messageSearch: MessageSearch;
   messageWindows: {
-    searchMessageWindows(query: unknown, options: MessageWindowOptions, db: MessageWindowDb): Array<string | undefined>;
     lastMessageText(windows: MessageWindows, max?: number): string;
     parseMessageWindows(row: MessageWindowRow | null | undefined): MessageWindows;
   };
   notifyRendererProjectsChanged(scope?: string): void;
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
+  /** The Task Manager's way out of a process tree (process-monitor.ts). */
+  processMonitor: { stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }> };
   searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
-  sideQuestions(sessionId: string): TranscriptEntry[];
+  sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
-  sessionLauncher: { launch(spec: object): unknown };
+  /** For a paired device alone (remote-api.ts): the window opens its sessions with open-terminal. */
+  sessionLauncher: { launch(spec: object, trusted: TrustedLaunch): unknown };
   sessionNotices: { publish(notices: unknown): void };
   sessionsReady: Promise<unknown>;
   sessionStates(activeSessions: Map<string, ActiveSession>): unknown;
@@ -83,31 +91,59 @@ async function readOf(ctx: SessionsDeps, sessionId: string, read: (row: CachedSe
   try {
     return await read(row);
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: messageIn(err) };
   }
+}
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+
+/**
+ * Closes a session's terminal, and sees that nothing it started is left (stopTree): a child that ignores the hangup would
+ * outlive the session. Answers once the terminal is closed; what is left of the tree is seen to after. An OpenCode session
+ * only has its terminal closed: its agent runs in a service that other sessions share, which may be a child of this one.
+ */
+function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } | Promise<{ ok: true }> {
+  const { pid } = session.pty;
+  if (!pid || pid <= 1 || session.runtime === 'opencode') {
+    session.pty.kill();
+    return { ok: true };
+  }
+  return new Promise((resolve, reject) => {
+    const hangUp = (): void => {
+      try {
+        if (!session.exited) session.pty.kill();
+        resolve({ ok: true });
+      } catch (err) {
+        reject(new Error(messageIn(err)));
+      }
+    };
+    ctx.processMonitor.stopTree(pid, hangUp).then(
+      (result) => { if (!result.ok) ctx.log.error('[stop-session]', result.error); },
+      (err: unknown) => { reject(new Error(messageIn(err))); },
+    );
+  });
 }
 
 export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: search ---
   ipcMain.handle('search-session-ids', (_event: unknown, query: unknown, sessionIds: unknown) => {
     const { dbModule } = ctx;
-    if (typeof query !== 'string' || !Array.isArray(sessionIds) || sessionIds.some(id => typeof id !== 'string')) return [];
+    if (typeof query !== 'string' || !isList(sessionIds) || !sessionIds.every(isText)) return [];
     return dbModule.searchSessionIds(query, sessionIds);
   });
 
   ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
-    const { dbModule, messageWindows } = ctx;
     if (typeof query !== 'string') return [];
-    if (options?.which === 'all') return dbModule.searchSessionBodyIds(query);
-    return messageWindows.searchMessageWindows(query, options || {}, dbModule);
+    if (options?.which === 'all') return ctx.dbModule.searchSessionBodyIds(query);
+    return ctx.messageSearch.search(query, options || {});
   });
 
   // The last message of each session asked for, cut at 300 characters: { [id]: text }.
   ipcMain.handle('get-session-previews', (_event: unknown, sessionIds: unknown) => {
     const { dbModule, messageWindows } = ctx;
-    if (!Array.isArray(sessionIds) || sessionIds.some(id => typeof id !== 'string')) return {};
+    if (!isList(sessionIds) || !sessionIds.every(isText)) return {};
     const previews: Record<string, string> = {};
     for (const row of dbModule.getMessageWindows(sessionIds)) {
       previews[row.sessionId] = messageWindows.lastMessageText(messageWindows.parseMessageWindows(row), 300);
@@ -137,17 +173,14 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     if (!session || session.exited) return { ok: false, error: 'not running' };
     session.stopRequested = true;
     const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
-    if (!stopping) {
-      session.pty.kill();
-      return { ok: true };
-    }
+    if (!stopping) return closeSession(ctx, session);
     const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
     return stopping.then((agent) => {
       closeTerminal();
       if (!agent) return { ok: true };
       if (agent.stopped) return { ok: true, automations: agent.automations };
       return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true, automations: agent.automations };
-    }, (err) => {
+    }, (err: unknown) => {
       log.error('[opencode] could not stop a session through its service', err);
       closeTerminal();
       return { ok: false, error: STOP_NOT_CONFIRMED, unconfirmed: true };
@@ -168,7 +201,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // (pinned-order.js), from the sidebar or a phone.
   ipcMain.handle('set-pinned-order', (_event: unknown, sessionIds: unknown) => {
     const { notifyRendererProjectsChanged, setPinnedOrder } = ctx;
-    if (!Array.isArray(sessionIds) || !sessionIds.every(id => typeof id === 'string')) return { error: 'The order is a list of sessions' };
+    if (!isList(sessionIds) || !sessionIds.every(isText)) return { error: 'The order is a list of sessions' };
     setPinnedOrder(sessionIds);
     notifyRendererProjectsChanged('sessions');
     return { ok: true };
@@ -195,11 +228,11 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return { text, truncated };
   }));
 
-  // The entries written since `cursor` (from the previous call: a byte offset, or
-  // a database CLI's own position), so a client following a live session does
-  // not re-read the whole transcript.
-  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined) => readOf(ctx, sessionId, async (row) => {
-    const read = await ctx.transcripts.since(row, cursor || 0);
+  // The entries written since `cursor` (from the previous call: a byte offset, or a database CLI's own position), so a client that
+  // follows a live session does not re-read it all. More than an answer may hold: the tail below in their place, with `reset`, to
+  // start over from. `maxBytes`, here and in the next two, is the size of an answer to a device (remote-api.ts); the window has none.
+  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
+    const read = await ctx.transcripts.since(row, cursor || 0, maxBytes);
     return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };
   }));
 
@@ -207,14 +240,14 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // all of it would take seconds to decrypt and lay out on a phone. `earlier`
   // says how many messages are left out, `before` where the entries start (for
   // read-session-before); `cursor` follows on as above.
-  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number) => readOf(ctx, sessionId, async (row) => {
-    const tail = await ctx.transcripts.tail(row, count);
+  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
+    const tail = await ctx.transcripts.tail(row, count, maxBytes);
     return { ...tail, entries: [...tail.entries, ...ctx.sideQuestions(sessionId)] };
   }));
 
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.
-  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, before: number, count: number) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, before, count)));
+  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, ...page: [before: number, count: number, maxBytes?: number]) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, ...page)));
 
   // Busy, waiting-for-the-user and starting, for every live PTY at once.
   ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));
@@ -234,7 +267,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     sessionAlerts.refresh();
   });
 
-  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}));
+  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}, { origin: 'phone' }));
 
   // --- IPC: archive-session ---
   ipcMain.handle('archive-session', (_event: unknown, sessionId: string, archived: unknown) => {

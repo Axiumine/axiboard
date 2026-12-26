@@ -11,13 +11,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 type Session = { cli: string; isShell: boolean; running: boolean; cwd?: string; activity: 'busy' | 'attention' | 'idle' };
 let session: Session;
 vi.mock('./session-source', () => ({
-  useChatSession: () => session,
+  useChatSession: () => session, sessionRuntime: () => 'claude',
   fileContextOf: () => ({ cwd: '/work', projectRoot: null, folders: [] }),
 }));
 // The message viewer's text path with the real marked and sanitizer (the page's registry is the window's here).
 vi.mock('../transcript/text', async () => {
   const { sanitizeMarkdownHtml } = await import('../../ui/markdown-html');
-  return { renderJsonlText: (text: string) => sanitizeMarkdownHtml(marked.parse(text) as string) };
+  return { renderJsonlText: (text: string) => sanitizeMarkdownHtml(marked.parse(text, { async: false })) };
 });
 vi.mock('../../genui/GenUiView', () => ({
   GenUiView: ({ source, onSend }: { source: string; onSend?: (text: string) => void }) => (
@@ -31,6 +31,8 @@ vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) =>
 
 import { ChatPanel } from './ChatPanel';
 import { chatEventHub } from './chat-test-events';
+import { instance, must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 type Api = Record<string, ReturnType<typeof vi.fn>>;
 let api: Api;
@@ -79,19 +81,19 @@ beforeEach(() => {
     onTerminalNotification: on('notice'),
     onProcessExited: on('exit'),
     onSessionDetected: on('detected'),
-    sendInput: vi.fn(),
+    sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
     writeClipboard: vi.fn(() => Promise.resolve()),
     openExternal: vi.fn(() => Promise.resolve()),
     resolveTerminalFiles: vi.fn(() => Promise.resolve([{ filePath: '/work/src/app.ts', line: 12 }])),
   };
-  (window as unknown as { api: Api }).api = api;
+  Object.assign(window, { api: api });
   openGenUiDialog.mockClear();
   openFileInPanel.mockClear();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete (window as unknown as { api?: Api }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 const mount = (props: Partial<React.ComponentProps<typeof ChatPanel>> = {}) => {
@@ -166,18 +168,18 @@ describe('ChatPanel rows', () => {
     expect((await screen.findByRole('button', { name: /Read 1 file, ran 1 command/i })).getAttribute('aria-expanded')).toBe('false');
   });
 
-  test('a plan without an answer waits for approval only while the session waits', async () => {
+  test('a plan without an answer waits for approval while the session runs, also once it was looked at', async () => {
     api.readSessionTail.mockResolvedValue({
       entries: [message('assistant', [call('p', 'ExitPlanMode', { plan: '# Do it\n\nSteps', planFilePath: '/Users/someone/.claude/plans/do.md' })])],
       cursor: 1,
     });
-    session.activity = 'attention';
+    session.activity = 'idle';
     mount();
     expect(await screen.findByText('Waiting for your approval')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Read here' }));
     expect(screen.getAllByText('Steps').length).toBeGreaterThan(0);
     cleanup();
-    session.activity = 'idle';
+    session.running = false;
     mount();
     await screen.findByText('Do it');
     expect(screen.queryByText('Waiting for your approval')).toBeNull();
@@ -442,26 +444,24 @@ describe('find (Ctrl+F)', () => {
   }
   const highlights = new Map<string, FakeHighlight>();
   const marked = (name: string) => (highlights.get(name)?.ranges || []).map((r) => r.toString());
-  const win = window as unknown as { CSS?: unknown; Highlight?: unknown };
-  let savedCss: unknown;
+  const savedCss: unknown = Reflect.get(window, 'CSS');
 
   beforeEach(() => {
     highlights.clear();
-    savedCss = win.CSS;
     Object.defineProperty(window, 'CSS', { value: { highlights }, configurable: true, writable: true });
-    win.Highlight = FakeHighlight;
+    Reflect.set(window, 'Highlight', FakeHighlight);
     // jsdom lays nothing out: the chat counts as on screen.
-    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(partly<DOMRectList>({ length: 1 }));
   });
   afterEach(() => {
     vi.restoreAllMocks();
     Object.defineProperty(window, 'CSS', { value: savedCss, configurable: true, writable: true });
-    delete win.Highlight;
+    Reflect.deleteProperty(window, 'Highlight');
   });
 
-  const bar = () => document.querySelector('.chat-find-bar') as HTMLElement;
-  const field = () => within(bar()).getByRole('textbox', { name: 'Find in conversation' }) as HTMLInputElement;
-  const count = () => bar().querySelector('.terminal-search-count')!.textContent;
+  const bar = () => must(document.querySelector<HTMLElement>('.chat-find-bar'));
+  const field = () => instance(within(bar()).getByRole('textbox', { name: 'Find in conversation' }), HTMLInputElement);
+  const count = () => must(bar().querySelector('.terminal-search-count')).textContent;
   const openFind = (target: Element = document.body) => fireEvent.keyDown(target, { key: 'f', ctrlKey: true });
   const search = (value: string) => fireEvent.change(field(), { target: { value } });
   const option = (name: string) => within(bar()).getByRole('button', { name });
@@ -504,7 +504,7 @@ describe('find (Ctrl+F)', () => {
     search('fix(');
     await waitFor(() => expect(count()).toBe('Invalid'));
     expect(bar()).toHaveClass('is-invalid');
-    expect(bar().querySelector('.terminal-search-count')!.getAttribute('title')).toMatch(/Unterminated group/);
+    expect(must(bar().querySelector('.terminal-search-count')).getAttribute('title')).toMatch(/Unterminated group/);
   });
 
   test('a match in a folded tool inside a folded group is counted, and going to it opens both', async () => {

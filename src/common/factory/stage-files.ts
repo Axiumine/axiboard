@@ -13,7 +13,7 @@ import type {
   ReviewOutput,
   SpecOutput,
 } from './outputs';
-import type { ReviewerRole, WorkItem } from './types';
+import type { WorkItem } from './types';
 
 const NONE = 'None.';
 
@@ -109,8 +109,8 @@ function buildFile(out: BuildOutput, round: number): string {
   return document([`STATUS: ${out.status}`], out.summary, sections);
 }
 
-/** One reviewer's verdict and findings. */
-function reviewFile(role: ReviewerRole, out: ReviewOutput): string {
+/** One reviewer's verdict and findings; `role` is a reviewer, or the engine's own name for what it asks the builder to put right. */
+function reviewFile(role: string, out: ReviewOutput): string {
   const findings = out.findings.map(
     (finding) => `${finding.where}: ${finding.problem}\n   Fix: ${finding.fix}`,
   );

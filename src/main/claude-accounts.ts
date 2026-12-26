@@ -18,6 +18,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 /** The account of ~/.claude, with CLAUDE_CONFIG_DIR unset. */
 export const DEFAULT_ACCOUNT = 'default';
@@ -72,10 +73,11 @@ export function createClaudeAccounts({ getSetting, setSetting, home = os.homedir
 
   const savedDirs = (): string[] => {
     const saved = getSetting(DIRS_KEY);
-    return Array.isArray(saved) ? saved.filter((dir): dir is string => typeof dir === 'string' && path.isAbsolute(dir)) : [];
+    return isList(saved) ? saved.filter((dir): dir is string => typeof dir === 'string' && path.isAbsolute(dir)) : [];
   };
 
   const dirOf = (id: string): string => (id === DEFAULT_ACCOUNT ? defaultDir : id);
+  const accountsByFolder = (): Record<string, unknown> => fieldsOf(getSetting(BY_FOLDER_KEY));
 
   /** The ids of every known account whose folder is there, the default one first, each folder once. */
   function ids(): string[] {
@@ -138,8 +140,7 @@ export function createClaudeAccounts({ getSetting, setSetting, home = os.homedir
   /** Stop using a folder; its files stay. */
   function forget(id: string): void {
     setSetting(DIRS_KEY, savedDirs().filter(dir => dir !== id));
-    const byFolder = (getSetting(BY_FOLDER_KEY) || {}) as Record<string, string>;
-    setSetting(BY_FOLDER_KEY, Object.fromEntries(Object.entries(byFolder).filter(([, used]) => used !== id)));
+    setSetting(BY_FOLDER_KEY, Object.fromEntries(Object.entries(accountsByFolder()).filter(([, used]) => used !== id)));
   }
 
   /**
@@ -168,7 +169,7 @@ export function createClaudeAccounts({ getSetting, setSetting, home = os.homedir
         fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
       }
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageOf(err) };
     }
     return { ok: true, ...remember(dir) };
   }
@@ -201,13 +202,13 @@ export function createClaudeAccounts({ getSetting, setSetting, home = os.homedir
 
   /** The account the last session of a folder used, for what must be decided before the next one starts. */
   function lastUsedIn(cwd: string | null | undefined): string {
-    const id = cwd ? ((getSetting(BY_FOLDER_KEY) || {}) as Record<string, string>)[cwd] : null;
+    const id = cwd ? accountsByFolder()[cwd] : null;
     return has(id) ? id : fallback();
   }
 
   function noteUsed(cwd: string | null | undefined, id: string): void {
     if (!cwd || lastUsedIn(cwd) === id) return;
-    setSetting(BY_FOLDER_KEY, { ...(getSetting(BY_FOLDER_KEY) || {}) as Record<string, string>, [cwd]: id });
+    setSetting(BY_FOLDER_KEY, { ...accountsByFolder(), [cwd]: id });
   }
 
   /** One of each account's files or folders (`of` gives it), each place once: accounts may share it by a link. */

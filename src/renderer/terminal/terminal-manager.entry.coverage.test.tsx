@@ -31,8 +31,11 @@ import type { TerminalSession } from './terminal-manager';
 import { setPageGpu } from './terminal-gpu';
 import { DEFAULT_TERMINAL_THEME, setTerminalTheme } from './terminal-themes';
 import type { GpuBudget } from './terminal-gpu';
+import type { FakeLink } from '../../../testing/terminal-world';
 
-const win = window as unknown as { AppTheme?: unknown };
+/** The test's window, kept: some tests stub the global away. */
+const win: object = window;
+
 let gpuCalls: string[];
 
 function install(results: Record<string, unknown> = {}) {
@@ -107,7 +110,7 @@ describe('the terminal that is made', () => {
 
   test('a terminal under an app theme takes its colours and keeps text readable', () => {
     const palette = { background: '#101010', foreground: '#eee' };
-    win.AppTheme = { terminalPalette: () => palette, color: (value: string, property: string) => `themed(${value},${property})` };
+    Reflect.set(win, 'AppTheme', { terminalPalette: () => palette, color: (value: string, property: string) => `themed(${value},${property})` });
     setTerminalTheme(palette);
     try {
       const { entry, terminal } = make();
@@ -224,7 +227,7 @@ describe('the find bar', () => {
   });
 
   test('the match colours follow the app theme when the terminal does', () => {
-    win.AppTheme = { terminalPalette: () => ({ background: '#101010' }), color: (value: string, property: string) => `themed(${value},${property})` };
+    Reflect.set(win, 'AppTheme', { terminalPalette: () => ({ background: '#101010' }), color: (value: string, property: string) => `themed(${value},${property})` });
     const { entry } = make();
     act(() => entry.openSearchBar());
     fireEvent.change(need(entry.element.querySelector<HTMLInputElement>('.terminal-find-host input'), 'find field'), { target: { value: 'x' } });
@@ -239,7 +242,7 @@ describe('the find bar', () => {
 });
 
 describe('links in the output', () => {
-  const handlerOf = (terminal: FakeTerminal) => need(terminal.options.linkHandler as { activate(event: unknown, uri: string): Promise<void>; hover(event: unknown, uri: string): Promise<void>; leave(): void }, 'link handler');
+  const handlerOf = (terminal: FakeTerminal) => need(terminal.options.linkHandler, 'link handler');
   const event = { clientX: 50, clientY: 60 };
 
   test('a web address opens in the browser', async () => {
@@ -324,10 +327,10 @@ describe('links in the output', () => {
     const text = 'Shown: axiboard-ui://aB3dE6gH9j';
     const cell = () => ({ chars: '', getWidth: () => 1, getChars() { return this.chars; } });
     const line = { isWrapped: false, length: 60, getCell: (x: number, c = cell()) => { c.chars = text[x] ?? ''; return c; } };
-    terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell } as never;
+    terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell };
     terminal.cols = 60;
-    const genUi = need(terminal.linkProviders.at(1), 'show_ui provider') as { provideLinks(y: number, callback: (links: { activate(e: unknown, t: string): void }[] | undefined) => void): void };
-    let links: { activate(e: unknown, t: string): void }[] | undefined;
+    const genUi = need(terminal.linkProviders.at(1), 'show_ui provider');
+    let links: FakeLink[] | undefined;
     genUi.provideLinks(1, found => { links = found; });
     need(links?.at(0), 'link').activate({}, 'x');
     expect(askedOf('openGenUiDialog')).toEqual([[{ id: 'aB3dE6gH9j', sessionId: 's1' }]]);
@@ -341,12 +344,12 @@ describe('the file references of the output', () => {
     const text = 'see src/app.ts:3 now';
     const cell = () => ({ chars: '', getWidth: () => 1, getChars() { return this.chars; } });
     const line = { isWrapped: false, length: 40, getCell: (x: number, c = cell()) => { c.chars = text[x] ?? ''; return c; } };
-    terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell } as never;
+    terminal.buffer.active = { viewportY: 0, baseY: 0, length: 1, getLine: (y: number) => (y === 0 ? line : undefined), getNullCell: cell };
     terminal.cols = 40;
     entry.session = { ...entry.session, sessionId: 'moved' };
-    const files = need(terminal.linkProviders.at(0), 'file provider') as { provideLinks(y: number, callback: (links: { text: string; activate(e: unknown): unknown }[]) => void): Promise<void> };
-    let links: { text: string; activate(e: unknown): unknown }[] = [];
-    await files.provideLinks(1, found => { links = found; });
+    const files = need(terminal.linkProviders.at(0), 'file provider');
+    let links: FakeLink[] = [];
+    await files.provideLinks(1, found => { links = found ?? []; });
     expect(links.map(link => link.text)).toEqual(['src/app.ts:3']);
     await need(links.at(0), 'link').activate({ clientX: 1, clientY: 1 });
     expect(askedOf('openFileInPanel')).toEqual([['moved', '/work/src/app.ts', { filePath: '/work/src/app.ts', line: 3 }]]);

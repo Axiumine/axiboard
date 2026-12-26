@@ -127,7 +127,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
   };
   const nothing = () => {};
-  const context = vm.createContext({
+  const context = vm.createContext({ ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: require(srcPaths.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     // The app's start calls app/start-theme.ts.
     require: name => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name), process, path,
@@ -175,7 +175,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
     lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
     buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
+    getHandler: nothing, places: {}, agentSends: {}, claudeAccounts: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(), ipcMain: { handle: nothing }, isLooking: () => false, listPendingDiffs: () => [], sessionWindows: { windowFor: () => null },
 
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
@@ -190,16 +190,16 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing, stop: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
     projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,
-    populateCacheViaWorker: nothing, appUpdates: { start: nothing }, factory: { start: nothing, stop: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
+    populateCacheViaWorker: nothing, appUpdates: { start: nothing }, factory: { start: nothing, stop: nothing }, mergeQueue: { start: nothing, stop: nothing }, maintenance: { start: nothing }, stopsWithTheApp: session => !session.exited && !session.pty?.detach, BrowserWindow: {},
 
     // Before it quits
     unsavedClose: { mayQuit(event) { const may = !unkept.length || app.closeAnyway; if (!may) { event.preventDefault(); } return may; } },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
-    remoteTunnels: { stop: nothing }, remoteServer: { stop() { steps.push('remote access stops'); } },
+    remoteTunnels: { stop: nothing }, voice: { speech: { dispose: nothing }, listening: { start: nothing, dispose: nothing }, leaving: { begin: nothing } }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
     lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
@@ -574,7 +574,7 @@ test('only one place starts the server, and the events are connected while main.
   const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
   assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('\nconst sessionTools = new (')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made outside a function');
   const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(') + wiring + server;
-  assert.doesNotMatch(tools, /ipcMain|emit\(|remoteLocalMethods|webContents/, 'nothing for a window or a phone');
+  assert.doesNotMatch(tools, /remoteLocalMethods|webContents/, 'nothing for a phone; the window has the changes of sessions and what open_in_axiboard shows');
 });
 
 test("what the user types reaches the terminal and holds a squad's wake; the window asks for a session's squad story", () => {
@@ -669,20 +669,20 @@ async function startWholeApp(root, home) {
   const ipcMain = { handle() {}, on() {} };
   registry.install(ipcMain);
   const captured = {};
-  const context = vm.createContext({
+  const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: load('public/settings-model'), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
-    path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions, userNotifications: { send: (...sent) => ({ sent }) },
+    path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions, userNotifications: { send: (...sent) => ({ sent }) }, agentSends: { targets: () => ['devices of Send'] },
     // Read by wireSessionPty's getter on each chunk (app/wire-session-pty.ts); called only for a plain terminal's prompt marks, which no session has here.
     sendTerminalBusy: () => { throw new ReferenceError('sendTerminalBusy is not defined'); },
     app: { getVersion: () => '1.2.3', getPath: () => path.join(home, 'user-data') },
     ...db, dbModule: db, projects, buildProjectsFromCache,
-    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
+    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) }, isLooking: () => false, listPendingDiffs: () => [],
     ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
     ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
     ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'),
-    ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
+    ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId, ...require(path.join(root, 'testing', 'activity-stubs.js')).activityContext(load, quiet),
     createSessionControl(deps) {
       captured.deps = deps;
       return load('session-control').createSessionControl(deps);
@@ -705,11 +705,11 @@ async function startWholeApp(root, home) {
     BrowserWindow: { fromWebContents: () => { throw new ReferenceError('BrowserWindow is not defined'); } },
     shellEnv: { terminalEnvLaunch: () => { throw new ReferenceError('shellEnv is not defined'); } },
     createTerminalActivity: () => ({ feedData: () => null }), startTerminalActivitySweep: quiet,
-    terminalFanout: { feed: quiet }, sessionWindows: { takeOwnership: quiet, reattach: quiet },
+    terminalFanout: { feed: quiet }, sessionWindows: { takeOwnership: quiet, reattach: quiet, windowFor: () => null },
     knowledge: { sessionLaunch: () => ({}), sessionEnded: quiet },
     createProjectWorktree: async (...args) => ({ error: 'This app makes no worktrees.', args }),
     claudeTrust: load('claude-trust'),
-    sessionsReady: Promise.resolve(), mainWindow: {}, appIsQuitting: false, hcEngine: null, cleanPtyEnv: {},
+    sessionsReady: Promise.resolve(), mainWindow: {}, appIsQuitting: false, hcEngine: null, sessionBegan: () => {}, cleanPtyEnv: {},
     pty: {
       spawn(file, args, options) {
         const terminal = {
@@ -829,7 +829,7 @@ function onWholeApp(body) {
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
     assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
-      'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
+      'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'usage', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);
     assert.equal(deps.launcher, app.read('sessionLauncher'));
@@ -844,7 +844,7 @@ test('the core gets the app\'s own functions', () => {
     // The Worktrees tab's own: the new folder is attached and trusted as one the user makes there.
     const spec = { repoPath: folders.app, mode: 'new', branch: 'feat/x', attach: true };
     assert.deepEqual(plain(await deps.createWorktree('p1', spec)), { error: 'This app makes no worktrees.', args: ['p1', spec] });
-    /* The notification centre (app/session-alert-wiring.ts). */ assert.deepEqual(plain(deps.notify('s1', { kind: 'agent', title: 'Tests pass', body: '' })), { sent: ['s1', { kind: 'agent', title: 'Tests pass', body: '' }] });
+    /* The notification centre (app/session-alert-wiring.ts). */ assert.deepEqual(plain(deps.notify('s1', { kind: 'agent', title: 'Tests pass', body: '' })), { sent: ['s1', { kind: 'agent', title: 'Tests pass', body: '' }] }); /* Send, for the agents. */ assert.deepEqual(deps.app.devices.targets(), ['devices of Send']);
     assert.equal(deps.squads, app.read('sessionTools.squads'));
     // The squads' files are in the data folder.
     const { file } = deps.squads.post({ squadId: 'sq', from: 'lead', to: 'owner', subject: 'S', body: 'B' });

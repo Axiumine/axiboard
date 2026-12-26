@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // R23g: @xterm/addon-search as a stand-in over the page's global (testing/xterm-globals.js says why): `new SearchAddon(...)` makes the page's, as the bare name did.
-const read = name => (typeof window !== 'undefined' && window[name] !== undefined ? window[name] : globalThis.eval('typeof ' + name + " === 'undefined' ? undefined : " + name));
+/** @type {(name: string) => import('./types').PageNamespace} */
+const read = name => (typeof window !== 'undefined' && Reflect.get(window, name) !== undefined ? Reflect.get(window, name) : globalThis.eval('typeof ' + name + " === 'undefined' ? undefined : " + name));
+/** @type {() => import('./types').PageGlobal} */
 const pageSearchAddon = () => (read("SearchAddon") || {})["SearchAddon"];
+/** @type {import('./types').Constructing} */
+const reflect = Reflect;
 export const SearchAddon = new Proxy(function () {}, {
-  construct(_target, args) { return Reflect.construct(pageSearchAddon(), args); },
+  construct(_target, /** @type {unknown[]} */ args) { return reflect.construct(pageSearchAddon(), args); },
   get(_target, key) { const real = pageSearchAddon(); return real == null ? undefined : real[key]; },
 });

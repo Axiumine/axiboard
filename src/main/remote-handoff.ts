@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// "Continue in…" for a paired phone: what the window shows before it starts (plan-continuation), and the start
+// (continue-session). The computer chooses the folder, the project and the first part of the prompt from the old session,
+// writes the copy of its conversation and names it as the one continued: a phone says which session, with what CLI and
+// options, and the instructions.
+
+import { DEFAULT_INSTRUCTIONS, composeContinuationPrompt } from '../common/handoff-prompt';
+import type { HandoffPlan } from '../common/ipc/handoff-answers';
+import { allow, isLaunchRuntime } from './remote-api';
+import { fields, isPlainObject, isString, type Check } from './remote-checks';
+import type { LaunchResult, LaunchSpec, TrustedLaunch } from './remote-launch';
+
+export interface ContinuationDeps {
+  plan(sessionId: string): Promise<HandoffPlan | { error: string }>;
+  write(sessionId: string): Promise<{ path: string } | { error: string }>;
+  launch(spec: LaunchSpec, trusted: TrustedLaunch): Promise<LaunchResult>;
+}
+
+interface Continuation {
+  runtime: string;
+  options: Record<string, unknown>;
+  instructions: string;
+}
+
+const isId = isString(200);
+const isCli: Check = value => value !== 'terminal' && isLaunchRuntime(value);
+const isContinuation = fields({ runtime: isCli, options: isPlainObject, instructions: isString(4000) }, ['runtime', 'options', 'instructions']);
+
+async function start(deps: ContinuationDeps, sessionId: string, { runtime, options, instructions }: Continuation): Promise<LaunchResult> {
+  const plan = await deps.plan(sessionId);
+  if ('error' in plan) return plan;
+  const written = await deps.write(sessionId);
+  if ('error' in written) return written;
+  // In the old session's folder: a new worktree would not have its uncommitted changes.
+  const own = Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'worktree' && key !== 'worktreeName'));
+  return deps.launch({
+    mode: 'new', runtime, options: own, projectPath: plan.projectPath,
+    ...(plan.projectId ? { projectId: plan.projectId } : {}), ...(plan.trackId ? { trackId: plan.trackId } : {}),
+    initialPrompt: composeContinuationPrompt(plan.head, instructions),
+  }, { continueFrom: sessionId, origin: 'phone' });
+}
+
+export function offerContinuation(deps: ContinuationDeps): void {
+  allow('plan-continuation', [isId], {
+    run: async (_client: unknown, sessionId: string) => {
+      const plan = await deps.plan(sessionId);
+      return 'error' in plan ? plan : { ...plan, instructions: DEFAULT_INSTRUCTIONS };
+    },
+  });
+  allow('continue-session', [isId, isContinuation], { run: (_client: unknown, sessionId: string, spec: Continuation) => start(deps, sessionId, spec) });
+}

@@ -40,7 +40,8 @@ function moreMenu(ctx: MrCtx, card: CardData, anchor: Element): void {
   const link = card.noteId === null ? ctx.head.url : `${ctx.head.url}#note_${card.noteId}`;
   const items: MenuEntry[] = [{ label: 'Copy link', icon: PICONS.link(13), onClick: () => { void window.api.writeClipboard(link); } }];
   if (card.mine || (card.noteId === null && ctx.head.canMerge)) items.push({ label: 'Edit', onClick: () => { ctx.detail.editing = card.key; ctx.ctl.bump(); } });
-  if (card.noteId !== null && card.mine) items.push({ sep: true }, { label: 'Delete', danger: true, onClick: () => { void deleteNote(ctx, card.noteId as number); } });
+  const { noteId } = card;
+  if (noteId !== null && card.mine) items.push({ sep: true }, { label: 'Delete', danger: true, onClick: () => { void deleteNote(ctx, noteId); } });
   showContextMenu(items, { anchor });
 }
 

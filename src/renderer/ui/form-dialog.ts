@@ -11,6 +11,9 @@
 import { escapeHtml } from './utils';
 import { placeOverlay } from './overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
+import { present } from '../../common/present';
+import { elementOf } from './event-target';
+import { saidOr } from '../views/git-graph/view-values';
 
 export interface FormDialogOptions {
   title: string;
@@ -62,8 +65,17 @@ export function isSubmitKey(e: KeyboardEvent, modifierEnterOnly = false): boolea
   // noinspection JSDeprecatedSymbols
   if (e.isComposing || e.keyCode === 229) return false;
   if (modifierEnterOnly && !(e.metaKey || e.ctrlKey)) return false;
-  const target = e.target as HTMLElement | null;
+  const target = elementOf(e.target);
   return !(target && target.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey));
+}
+
+/** Whether `el` is a field whose text can be selected: by what it has, a detached window's classes are not this one's. */
+const canSelect = (el: Element): el is Element & { select(): void } => 'select' in el && typeof el.select === 'function';
+
+/** The focus on `el`, with its text selected when it has one. */
+export function focusAndSelect(el: HTMLElement): void {
+  el.focus();
+  if (canSelect(el)) el.select();
 }
 
 export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
@@ -91,7 +103,7 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
   // While the primary action runs every field and button is disabled and the
   // primary button spins; when it fails the dialog shows the error and is
   // enabled again, so it can be retried.
-  const primaryBtn = dialog.querySelector('.gg-dialog-primary') as HTMLButtonElement;
+  const primaryBtn = present(dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'), 'primary button');
   const primaryHtml = escapeHtml(primaryLabel);
   let disabledWhileBusy: (HTMLInputElement | HTMLButtonElement)[] = [];
   function setBusy(on: boolean) {
@@ -116,7 +128,7 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
     try {
       await onSubmit();
     } catch (err) {
-      if (!closed) showError(err && (err as Error).message ? (err as Error).message : String(err));
+      if (!closed) showError(saidOr(err, String(err)));
     } finally {
       if (!closed) {
         setBusy(false);
@@ -139,22 +151,22 @@ export function openFormDialog(options: FormDialogOptions): FormDialogHandle {
       void submit();
     }
   }
-  const stopKeys = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true });
+  const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
 
-  const cancelBtn = dialog.querySelector('.gg-dialog-cancel') as HTMLButtonElement | null;
+  const cancelBtn = dialog.querySelector<HTMLButtonElement>('.gg-dialog-cancel');
   if (cancelBtn) cancelBtn.onclick = () => { if (busy && onBusyCancel) onBusyCancel(); else cancel(); };
   primaryBtn.onclick = () => { void submit(); };
 
   const toFocus = dialog.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
-  if (toFocus) { toFocus.focus(); if ((toFocus as HTMLInputElement).select) (toFocus as HTMLInputElement).select(); }
+  if (toFocus) focusAndSelect(toFocus);
 
   function showError(message: string) {
-    const err = dialog.querySelector('.gg-dialog-error') as HTMLElement;
+    const err = present(dialog.querySelector<HTMLElement>('.gg-dialog-error'), 'error line');
     err.textContent = message;
     err.hidden = false;
   }
   function hideError() {
-    const err = dialog.querySelector('.gg-dialog-error') as HTMLElement;
+    const err = present(dialog.querySelector<HTMLElement>('.gg-dialog-error'), 'error line');
     err.textContent = '';
     err.hidden = true;
   }
@@ -196,10 +208,10 @@ export function confirmDestructive(message: string): Promise<boolean> {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') { e.stopPropagation(); finish(false); }
     }
-    const stopKeys = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true });
-    const cancelBtn = dialog.querySelector('.add-project-cancel-btn') as HTMLButtonElement;
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
+    const cancelBtn = present(dialog.querySelector<HTMLButtonElement>('.add-project-cancel-btn'), 'Cancel');
     cancelBtn.onclick = () => finish(false);
-    (dialog.querySelector('.add-project-add-btn') as HTMLButtonElement).onclick = () => finish(true);
+    present(dialog.querySelector<HTMLButtonElement>('.add-project-add-btn'), 'Continue').onclick = () => finish(true);
     cancelBtn.focus();
   });
 }

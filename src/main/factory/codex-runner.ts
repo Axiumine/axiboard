@@ -191,6 +191,7 @@ async function runCodexStage(spec: AgentStageSpec, deps: CodexRunnerDeps): Promi
   const shell = await deps.run(shellRun(spec, deps, codexArgs(spec, context), (chunk) => {
     live.push(chunk);
     log(chunk);
+    spec.onOutput?.(chunk);
   }));
   const fromStream = createCodexReader();
   fromStream.push(shell.stdout);

@@ -21,6 +21,16 @@
           ]
         },
         {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -45,6 +55,24 @@
           ]
         },
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
@@ -57,6 +85,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         },
         {
@@ -189,7 +224,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 18
     },
     {
       "step": "Cmd+Shift+] and [, Cmd+Arrows: the session navigation (two sessions: they cycle)",
@@ -464,7 +499,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 41
+      "pendingTimers": 42
     },
     {
       "step": "keys that are not shortcuts, or have a modifier too many or too few",
@@ -501,7 +536,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 41
+      "pendingTimers": 42
     },
     {
       "step": "Cmd+Shift+G twice: the Session Overview, and back",
@@ -524,6 +559,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "setFrontSession",
@@ -563,6 +605,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -576,7 +625,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 48
+      "pendingTimers": 49
     },
     {
       "step": "in the sidebar search box: Cmd+Arrows move its cursor (not shortcuts), Cmd+Shift+[ and Cmd+Shift+G still are",
@@ -645,6 +694,13 @@
           "args": []
         },
         {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
+        },
+        {
           "method": "setFrontSession",
           "args": [
             "a1"
@@ -681,6 +737,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -774,7 +837,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 59
+      "pendingTimers": 60
     },
     {
       "step": "in another text field (a textarea): the same",
@@ -840,6 +903,13 @@
           "args": []
         },
         {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
+        },
+        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -876,6 +946,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -969,7 +1046,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 70
+      "pendingTimers": 71
     },
     {
       "step": "a key a terminal already handled (e._handled) is left alone",
@@ -999,7 +1076,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 70
+      "pendingTimers": 71
     }
   ]
 }

@@ -5,6 +5,7 @@
 import { cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { showScheduleCalendar } from './ScheduleCalendar';
+import { must } from '../../../../testing/must';
 
 // Tuesday 15 December 2026, 10:00.
 const NOW = new Date(2026, 11, 15, 10, 0, 0).getTime();
@@ -25,8 +26,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const cell = (key: string): HTMLElement => document.querySelector(`[data-day="${key}"]`) as HTMLElement;
+const el = (id: string): HTMLElement => must(document.getElementById(id));
+const cell = (key: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-day="${key}"]`));
 const rows = (): string[] => [...document.querySelectorAll('.sc-row')].map(r => r.textContent);
 
 function open(extra: Partial<Parameters<typeof showScheduleCalendar>[0]> = {}) {
@@ -96,7 +97,7 @@ test('the arrows move by month, choosing the first day or today, and Today comes
 test('a task chosen from the list closes the calendar and is given to the caller', () => {
   const onOpen = open();
   fireEvent.click(cell('2026-12-24'));
-  fireEvent.click([...document.querySelectorAll('.sc-row')].at(1) as Element);
+  fireEvent.click(must([...document.querySelectorAll('.sc-row')].at(1)));
   expect(document.querySelector('.schedule-calendar')).toBeNull();
   expect(onOpen).toHaveBeenCalledTimes(1);
   expect(onOpen).toHaveBeenCalledWith(SCHEDULES[0]);
@@ -120,7 +121,7 @@ test('Close and Escape take the calendar off the page; other keys do not', () =>
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(document.querySelector('.schedule-calendar')).toBeNull();
   open();
-  fireEvent.click(document.querySelector('.new-session-cancel-btn') as HTMLElement);
+  fireEvent.click(must(document.querySelector<HTMLElement>('.new-session-cancel-btn')));
   expect(document.querySelector('.schedule-calendar')).toBeNull();
 });
 

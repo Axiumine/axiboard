@@ -16,8 +16,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { isSubmitKey } from './form-dialog';
+import { focusAndSelect, isSubmitKey } from './form-dialog';
 import { useOverlayTarget } from './overlay-target';
+import { saidOr } from '../views/git-graph/view-values';
 
 export interface FormDialogProps {
   title: string;
@@ -77,7 +78,7 @@ export function FormDialog(props: FormDialogProps): ReactElement {
     try {
       await onSubmit();
     } catch (err) {
-      if (!state.current.closed) setError(err && (err as Error).message ? (err as Error).message : String(err));
+      if (!state.current.closed) setError(saidOr(err, String(err)));
     } finally {
       if (!state.current.closed) {
         setBusy(false);
@@ -113,7 +114,7 @@ export function FormDialog(props: FormDialogProps): ReactElement {
 
   useEffect(() => {
     const el = dialog.current?.querySelector<HTMLElement>(focusSelector || 'input,select,textarea');
-    if (el) { el.focus(); if ((el as HTMLInputElement).select) (el as HTMLInputElement).select(); }
+    if (el) focusAndSelect(el);
     // The focus is given once, when the dialog opens.
   }, []); // eslint-disable-line
 

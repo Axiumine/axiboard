@@ -12,7 +12,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { SentFile } from '../../shared/src/notifications-model';
 import type { FileChunk, SentUploadAnswer } from '../../shared/src/remote/dto-files';
+import { messageOf } from '../common/unknown-values';
 import { SENT_PIECE_BYTES, fileProblem } from '../../shared/src/send-model';
+import { freeBytesOf } from './disk-free';
 import { checkEntryName } from './file-management';
 import { FinishedUploads, UPLOAD_INTERRUPTED, dropPart, moveIntoPlace, partFile, readPiece, writePiece } from './file-pieces';
 
@@ -80,11 +82,6 @@ function prepareAll(db: Database.Database) {
 
 const sentFileOf = ({ id, name, size, gone }: FileRow): SentFile => ({ id, name, size, ...(gone ? { gone: true } : {}) });
 
-function freeBytesOf(dir: string): number {
-  const { bavail, bsize } = fs.statfsSync(dir);
-  return bavail * bsize;
-}
-
 export class SentFiles {
   readonly #db: Database.Database;
   readonly #dir: string;
@@ -128,7 +125,7 @@ export class SentFiles {
       this.#finished.keep(upload, answer);
       return answer;
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageOf(err) };
     }
   }
 
@@ -224,7 +221,7 @@ export class SentFiles {
       fs.rmSync(this.#place(id), { force: true });
       return true;
     } catch (err) {
-      this.#log.warn('[sent-files] a file could not be removed, it stays for the next sweep', id, (err as Error).message);
+      this.#log.warn('[sent-files] a file could not be removed, it stays for the next sweep', id, messageOf(err));
       return false;
     }
   }

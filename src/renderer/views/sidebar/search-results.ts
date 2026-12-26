@@ -18,7 +18,7 @@ export function sessionTitleMatches(session: SidebarSession | null | undefined, 
 }
 
 /** The search's matches: the index's hits, plus every session whose title matches. */
-export function searchMatchesWithTitles(hitIds: Iterable<string>, folders: { sessions?: SidebarSession[] }[] | null | undefined, query: unknown): Set<string> {
+export function searchMatchesWithTitles(hitIds: Iterable<string, unknown, unknown>, folders: { sessions?: SidebarSession[] }[] | null | undefined, query: unknown): Set<string> {
   const ids = new Set(hitIds);
   for (const folder of folders || []) {
     for (const session of folder.sessions || []) {

@@ -30,6 +30,17 @@ test('denies a matching Bash command using the Claude hook response', () => {
   });
 });
 
+const powershell = command => JSON.stringify({ tool_name: 'PowerShell', tool_input: { command } });
+
+test('denies a PowerShell command by the rules of its shell, in any case, and after a byte order mark', () => {
+  for (const input of [powershell('REMOVE-ITEM build -recurse'), '\uFEFF' + powershell('git reset --hard')]) {
+    assert.equal(JSON.parse(run(input)).hookSpecificOutput.permissionDecision, 'deny', input);
+  }
+  assert.equal(run(powershell('Remove-Item a.txt -Force')), '');
+  assert.equal(run(bash('REMOVE-ITEM build -recurse')), '', 'the same words in Bash are not a command of its rules');
+  assert.equal(run('{"tool_name":"PowerShell","tool_input":{}}'), '');
+});
+
 test('ignores other tools, allowed commands, and malformed input', () => {
   for (const input of ['{"tool_name":"Read"}', 'not JSON', 'null', '{"tool_name":"Bash"}', bash('git status')]) {
     assert.equal(run(input), '');
@@ -57,7 +68,7 @@ test('a rule that is not a regular expression is skipped: the others hold, and o
   assert.equal(run(bash('git status'), [file]), '', 'a file with no rule that compiles holds nothing');
 });
 
-test('denies Bash without disclosing diagnostics when the rules cannot be loaded', t => {
+test('denies Bash and PowerShell without disclosing diagnostics when the rules cannot be loaded', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-rules-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const file of [path.join(dir, 'missing.txt'), dir]) {
@@ -67,6 +78,7 @@ test('denies Bash without disclosing diagnostics when the rules cannot be loaded
       permissionDecision: 'deny',
       permissionDecisionReason: 'Axiboard could not load the command rules for this session.',
     } });
+    assert.equal(run(powershell('Get-ChildItem'), [file]), run(input, [file]));
     assert.equal(run('invalid input', [file]), '');
   }
 });

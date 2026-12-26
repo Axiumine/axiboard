@@ -1,0 +1,207 @@
+/* The frame that is there while Axiboard has the mouse and the keyboard
+   (screen-control.html): a card in a corner of the screen, as large as its
+   window but for its shadow. */
+
+html,
+.screen-control-window {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+#screen-control {
+  height: 100%;
+}
+
+.screen-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  height: calc(100% - 8px);
+  margin: 4px;
+  padding: 10px 14px 12px;
+  border: 2px solid var(--axc-border-8088ff);
+  border-radius: 14px;
+  background: var(--axc-plain-1a1a26);
+  color: var(--axc-plain-e0e0f0);
+  box-shadow: 0 1px 4px var(--axc-plain-00000059-3);
+  font-family: var(--ui-font, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.35;
+  user-select: none;
+}
+
+.screen-control[data-doing="paused"] {
+  border-color: var(--axc-border-f08098);
+}
+
+.screen-control header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.screen-control-app {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-control-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-control > * {
+  flex: none;
+}
+
+.screen-control p {
+  margin: 0;
+}
+
+.screen-control-step,
+.screen-control-sent {
+  overflow: hidden;
+  color: var(--axc-plain-c8c8dc);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What it does now, in three lines at most: the names of the buttons it uses are of other apps. */
+.screen-control-doing {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* What it asks about: all of it can be read, and the yes is always there under it. */
+.screen-control > .screen-control-asks {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.screen-control-question {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.screen-control-question > * {
+  flex: none;
+}
+
+.screen-control-may {
+  color: var(--axc-plain-f08098);
+}
+
+.screen-control-text {
+  padding: 5px 8px;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.screen-control-seen {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Which window it is, beside all of it in small. */
+.screen-control-where {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.screen-control-where p {
+  flex: 1;
+  min-width: 0;
+}
+
+.screen-control-where .screen-control-picture {
+  flex: none;
+}
+
+.screen-control-where .screen-control-place {
+  width: 10px;
+  height: 10px;
+  margin: -7px 0 0 -7px;
+}
+
+.screen-control-picture {
+  position: relative;
+  max-width: 100%;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.screen-control-picture img {
+  display: block;
+  width: 100%;
+}
+
+/* Around the place, in two colours, so that it is seen on any window. */
+.screen-control-place {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid var(--axc-border-f08098);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--axc-plain-1a1a26);
+}
+
+.screen-control .screen-control-asks button {
+  flex: none;
+  border-color: var(--axc-border-8088ff);
+}
+
+.screen-control footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.screen-control button {
+  flex: 1;
+  padding: 5px 0;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 8px;
+  background: var(--axc-plain-ffffff0f);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.screen-control button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.screen-control button:hover:not(:disabled) {
+  background: var(--axc-plain-ffffff1a);
+}
+
+.screen-control .screen-control-stop {
+  border-color: var(--axc-border-f08098);
+  color: var(--axc-plain-f08098);
+}

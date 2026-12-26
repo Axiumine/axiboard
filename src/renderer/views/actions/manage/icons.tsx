@@ -45,7 +45,8 @@ export interface StateInfo { bucket: string; label: string; a11y: string }
 
 /** actStateIcon: a state's icon, coloured by its bucket, with its words for a screen reader. */
 export function StateIcon({ state, size = 14 }: { state: StateInfo; size?: number }): React.ReactElement {
-  const icon = BUCKET_ICONS[state.bucket as Bucket] || BUCKET_ICONS.queued;
+  const icons: Partial<Record<string, (size: number) => React.ReactElement>> = BUCKET_ICONS;
+  const icon = icons[state.bucket] || BUCKET_ICONS.queued;
   return (
     <span className={`act-state act-state--${state.bucket}`} title={state.label} role="img" aria-label={state.a11y || state.label}>{icon(size)}</span>
   );

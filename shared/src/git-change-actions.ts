@@ -11,13 +11,27 @@
 // indexStatus, worktreeStatus }, paths relative to the repository's root.
 // A target is { path, dir } for a file or a folder row, or null for every change.
 //
+// Its questions and its note name Git, or Mercurial when asked (`vcs`: its
+// Changes list is the same one).
+//
 // Shared with the phone app (@axiboard/shared) and required by
 // git.js in main: no DOM, no Node.
+import type { Vcs } from './vcs-id';
+
 /** One entry of the desktop's parsePorcelain(), as get-project-git-info sends it. */
 type PorcelainChange = { path: string; status: string; code?: string; indexStatus?: string; worktreeStatus?: string };
 /** A file or folder row; null stands for every change. */
 type ChangeTarget = { path: string; dir: boolean };
 type Question = { title: string; detail: string; confirm: string };
+/** How a question is worded: what the computer calls its Trash, and which version control it names (Git's by default). */
+type Wording = { trash?: string; vcs?: Vcs };
+
+const NAMES: Record<Vcs, { tool: string; ignore: string; restored: string }> = {
+  git: { tool: 'Git', ignore: '.gitignore', restored: 'staged or committed' },
+  hg: { tool: 'Mercurial', ignore: '.hgignore', restored: 'committed' },
+};
+// Git's for anything else, so a caller that passes on an argument of its own (map's index) is asked as before.
+const namesOf = (vcs: unknown) => NAMES[vcs === 'hg' ? 'hg' : 'git'];
 
 const norm = (p: string | null | undefined): string => String(p || '').replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
 const baseName = (p: string): string => norm(p).split('/').pop() || norm(p);
@@ -110,7 +124,8 @@ function ignorePattern(path: string, isDir: boolean): string {
  * folder's name for a folder row (none for one file or for everything), `left`
  * how many folders (discardLeft()) it leaves as they are.
  */
-function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: string | null, { trash = 'Trash', left = 0 }: { trash?: string; left?: number } = {}): Question {
+function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: string | null, { trash = 'Trash', left = 0, vcs = 'git' }: Wording & { left?: number } = {}): Question {
+  const { tool, restored } = namesOf(vcs);
   const list = targets || [];
   const fresh = list.filter(isUntracked).length;
   const tracked = list.length - fresh;
@@ -121,18 +136,18 @@ function discardQuestion(targets: PorcelainChange[] | null | undefined, name?: s
     if (fresh) {
       return {
         title: `Move “${file}” to the ${trash}?`,
-        detail: [`It is not tracked by Git, so discarding it moves it to the ${trash}.`, ...note].join(' '),
+        detail: [`It is not tracked by ${tool}, so discarding it moves it to the ${trash}.`, ...note].join(' '),
         confirm: `Move to ${trash}`,
       };
     }
     return {
       title: `Discard the changes in “${file}”?`,
-      detail: ['It goes back to its last staged or committed version. This cannot be undone.', ...note].join(' '),
+      detail: [`It goes back to its last ${restored} version. This cannot be undone.`, ...note].join(' '),
       confirm: 'Discard Changes',
     };
   }
   const parts: string[] = [];
-  if (tracked) parts.push(`${plural(tracked, 'file')} ${tracked === 1 ? 'goes' : 'go'} back to the last staged or committed version; this cannot be undone.`);
+  if (tracked) parts.push(`${plural(tracked, 'file')} ${tracked === 1 ? 'goes' : 'go'} back to the last ${restored} version; this cannot be undone.`);
   if (fresh) parts.push(`${plural(fresh, 'untracked file')} ${fresh === 1 ? 'goes' : 'go'} to the ${trash}.`);
   return {
     title: `Discard the changes in ${plural(list.length, 'file')}${name ? ` in “${name}”` : ''}?`,
@@ -148,7 +163,8 @@ type DiscardPlan = { paths: string[]; left: number; question: Question };
  * The paths a Discard sends, the number of folders it leaves as they are, and the question to ask first; null when
  * it would discard nothing. `folded`: the list of changes is the short one (the folder-entry rule of discardTargets()).
  */
-function discardPlan(changes: PorcelainChange[] | null | undefined, target: ChangeTarget | null, folded?: boolean, trash = 'Trash'): DiscardPlan | null {
+function discardPlan(changes: PorcelainChange[] | null | undefined, target: ChangeTarget | null, folded?: boolean, words: string | Wording = {}): DiscardPlan | null {
+  const wording: Wording = typeof words === 'object' ? words : { trash: words };
   const targets = discardTargets(changes, target, folded);
   if (!targets.length) return null;
   const left = discardLeft(changes, target, folded).length;
@@ -156,18 +172,19 @@ function discardPlan(changes: PorcelainChange[] | null | undefined, target: Chan
     // The files the question counted, not whatever the folder holds by the time main runs.
     paths: targets.map(change => change.path),
     left,
-    question: discardQuestion(targets, target?.dir ? baseName(target.path) : null, { trash, left }),
+    question: discardQuestion(targets, target?.dir ? baseName(target.path) : null, { ...wording, left }),
   };
 }
 
-/** The question before Add to .gitignore and Remove from Git. */
-function untrackQuestion(name: string, isDir: boolean): Question {
+/** The question before Add to .gitignore and Remove from Git (.hgignore, Mercurial). */
+function untrackQuestion(name: string, isDir: boolean, vcs: Vcs = 'git'): Question {
+  const { tool, ignore } = namesOf(vcs);
   return {
-    title: `Add “${name}” to .gitignore and remove it from Git?`,
+    title: `Add “${name}” to ${ignore} and remove it from ${tool}?`,
     detail: isDir
-      ? 'The files in it stay on disk. Git stops tracking them: the removal is staged and goes into your next commit.'
-      : 'The file stays on disk. Git stops tracking it: the removal is staged and goes into your next commit.',
-    confirm: 'Add and Remove from Git',
+      ? `The files in it stay on disk. ${tool} stops tracking them: the removal is staged and goes into your next commit.`
+      : `The file stays on disk. ${tool} stops tracking it: the removal is staged and goes into your next commit.`,
+    confirm: `Add and Remove from ${tool}`,
   };
 }
 
@@ -213,10 +230,10 @@ function canEdit(change: PorcelainChange | null | undefined): boolean {
 }
 
 /** What the editor of `change` compares its text with, in words, shown above it in edit mode. */
-function editNote(change: PorcelainChange | null | undefined): string {
+function editNote(change: PorcelainChange | null | undefined, vcs: Vcs = 'git'): string {
   if (change && isUntracked(change)) return 'Not tracked yet: all of it is new. Saved edits stay unstaged.';
   if (change && isConflicted(change)) return 'In conflict: marked is what you change from here. Saved edits stay unstaged.';
-  return 'Marked is what differs from the staged copy. Saved edits are left to stage.';
+  return `Marked is what differs from the ${vcs === 'hg' ? 'last commit' : 'staged copy'}. Saved edits are left to stage.`;
 }
 
 export type { PorcelainChange, ChangeTarget, Question, IgnoredFolder, DiscardPlan };

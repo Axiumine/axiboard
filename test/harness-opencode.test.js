@@ -484,9 +484,9 @@ test('a new session is started on the id Axiboard chose, with its first prompt',
   assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: true, options: null }), ['--session', 'ses_x']);
 });
 
-test('a resumed session is opened by id, and a first prompt is not sent again', () => {
-  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: false, options: { initialPrompt: 'again' } }),
-    ['--session', 'ses_x']);
+test('a resumed session is opened by id, with its next message when it is given one', () => {
+  assert.deepEqual(opencode.buildLaunchArgs({ sessionId: 'ses_x', isNew: false, options: { initialPrompt: 'Go on' } }),
+    ['--session', 'ses_x', '--prompt', 'Go on']);
 });
 
 test('skipping permissions is OpenCode\'s --auto; Claude-only options are ignored', () => {

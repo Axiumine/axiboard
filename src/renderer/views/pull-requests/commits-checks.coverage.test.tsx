@@ -9,6 +9,7 @@ import type { Mock } from 'vitest';
 import { Checks, CheckDot, Commits, When } from './commits-checks';
 import type { ChecksLive, CommitsLive } from './commits-checks';
 import type { Check, Commit } from './commits-checks-helpers';
+import { first } from '../../../../testing/must';
 
 const ICONS = { chevronRight: () => '<i></i>', globe: () => '<i data-i="globe"></i>', check: () => '<i></i>', x: () => '<i></i>', clock: () => '<i></i>' };
 const NOW = new Date('2026-01-10T12:00:00Z');
@@ -17,7 +18,7 @@ const commit = (n: number, extra: Partial<Commit> = {}): Commit => ({ oid: `oid$
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-const el = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const el = (selector: string): HTMLElement => first(document, selector);
 
 type LiveMocks = { [K in keyof CommitsLive]: Mock<CommitsLive[K]> };
 

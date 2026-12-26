@@ -10,7 +10,16 @@
 import type * as React from 'react';
 import * as AM from '../../../../../shared/src/actions-model';
 import { pageDeps } from '../page-deps';
-import type { DispatchForm, Entry, Notice, Page, Project, Rate, RepoData, Repository, Run, RunsAnswer, TabState, Workflow, WorkflowFile } from './types';
+import type { DispatchForm, Entry, Notice, Page, Project, Rate, RepoData, Repository, RunsAnswer, TabState, Workflow, WorkflowFile } from './types';
+import { reasonOf } from '../../../../common/unknown-values';
+import { kept } from '../kept';
+import { dropOldest } from '../run/store';
+import { askMain } from '../api-call';
+
+/** The sidebar's Management entries (their data-act) and the page each opens. */
+export const MANAGE_NAV: ReadonlyMap<string | undefined, Page> = new Map<string | undefined, Page>([
+  ['nav-pending', { kind: 'pending' }], ['nav-caches', { kind: 'caches' }], ['nav-runners', { kind: 'runners' }], ['nav-deployments', { kind: 'deployments' }],
+]);
 
 export const ACT_LIST_POLL_MS = 30_000;
 export const ACT_RUN_POLL_MS = 5_000;
@@ -31,14 +40,9 @@ export interface Answer {
 let actSeq = 0;
 
 /** Call a preload method; a missing one or a throw comes back as { error }. */
-export async function actApi(name: string, ...args: unknown[]): Promise<Answer> {
-  const fn = (window.api as unknown as Record<string, ((...a: unknown[]) => unknown) | undefined> | undefined)?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
-  try {
-    return ((await fn(...args)) as Answer | null | undefined) || { error: 'No answer from Axiboard.' };
-  } catch (err) {
-    return { error: (err as Error)?.message || String(err) };
-  }
+export function actApi<T = object>(name: string, ...args: unknown[]): Promise<Answer & T>;
+export function actApi(name: string, ...args: unknown[]): Promise<unknown> {
+  return askMain(name, args, reasonOf);
 }
 
 export function actEntry<T>(): Entry<T> {
@@ -92,11 +96,11 @@ export function actPollDelay(data: RepoData, { focused = true } = {}): number | 
   let delay: number | null = null;
   if (page.kind === 'runs') delay = ACT_LIST_POLL_MS;
   else if (page.kind === 'run' || page.kind === 'job') {
-    const entry = data.extra.get(`run:${page.runId}@${page.attempt || ''}`) as Entry<{ run: Run; jobs: { status?: string | null }[] }> | undefined;
+    const entry = kept(data.extra, `run:${page.runId}@${page.attempt || ''}`);
     const run = entry?.data?.run;
-    const job = page.kind === 'job' ? (data.extra.get(`job:${page.jobId}`) as Entry<{ job: { status?: string | null } }> | undefined)?.data?.job : null;
+    const job = page.kind === 'job' ? kept(data.extra, `job:${page.jobId}`)?.data?.job : null;
     if ((run && AM.runStillGoing(run, entry?.data?.jobs)) || (job && AM.isActive(job.status))) delay = ACT_RUN_POLL_MS;
-  } else if (page.kind === 'deployments') delay = ACT_LIST_POLL_MS;
+  } else if (page.kind === 'deployments' || page.kind === 'pending') delay = ACT_LIST_POLL_MS;
   if (delay !== null && !focused) delay = Math.max(delay, ACT_BACKGROUND_POLL_MS);
   return delay;
 }
@@ -107,6 +111,9 @@ export interface PageHooks {
   /** A click on a `data-act` the tab does not know: the run and Management pages' own. */
   click?(controller: ActionsTabController, target: HTMLElement, event: React.MouseEvent): void;
 }
+
+/** `maxAge`: a list the app has had for no longer than this will do. */
+interface ReadOptions { quiet?: boolean; maxAge?: number }
 
 export class ActionsTabController {
   readonly state: TabState;
@@ -203,7 +210,7 @@ export class ActionsTabController {
     if (state.repositories && !stale) {
       this.ready = true;
       this.paint();
-      this.ensureLoaded();
+      this.ensureLoaded({ maxAge: ACT_STALE_MS });
       this.schedule();
       return;
     }
@@ -214,7 +221,7 @@ export class ActionsTabController {
       if (!this.mounted) return;
       this.ready = true;
       this.paint();
-      this.ensureLoaded();
+      this.ensureLoaded({ maxAge: ACT_STALE_MS });
       this.schedule();
     });
   }
@@ -345,7 +352,7 @@ export class ActionsTabController {
     }
   }
 
-  async loadRuns({ quiet = false } = {}): Promise<void> {
+  async loadRuns({ quiet = false, ...age }: ReadOptions = {}): Promise<void> {
     const current = this.current();
     if (!current) return;
     const { repo, data } = current;
@@ -357,14 +364,14 @@ export class ActionsTabController {
     entry.loading = true;
     if (!quiet) this.paintMain();
     const workflowId = data.page.kind === 'runs' ? data.page.workflowId || null : null;
-    const result = await actApi('getActionsRuns', this.project.id, repo.path, actRemoteOpts(data, {
-      workflowId, page: data.pageNo, perPage: 25, query: data.query.trim(),
+    const result = await actApi<RunsAnswer>('getActionsRuns', this.project.id, repo.path, actRemoteOpts(data, {
+      workflowId, page: data.pageNo, perPage: 25, query: data.query.trim(), ...age,
     }));
     if (entry.request !== request) return;
     entry.loading = false;
     if (Array.isArray(result.remotes)) data.remotes = result.remotes;
     if (result.ok) {
-      entry.data = result as unknown as RunsAnswer;
+      entry.data = result;
       entry.error = null;
       entry.loadedAt = Date.now();
       if (result.rate) data.rate = result.rate;
@@ -374,7 +381,7 @@ export class ActionsTabController {
       if (quiet && entry.data) this.setNotice({ kind: 'error', text: result.error || '' });
     }
     // Keep the map small: the pages read last stay.
-    while (data.runs.size > 40) data.runs.delete(data.runs.keys().next().value as string);
+    dropOldest(data.runs, 40);
     if (this.state.selectedRepo === repo.path && data.page.kind === 'runs' && actRunsKey(data) === key) this.paintMain();
     this.schedule();
   }
@@ -388,9 +395,9 @@ export class ActionsTabController {
     if (!entry) { entry = actEntry<DispatchForm>(); data.dispatch.set(key, entry); }
     if (entry.loading || (entry.data && Date.now() - entry.loadedAt < ACT_STALE_MS)) return;
     entry.loading = true;
-    const result = await actApi('getActionsDispatchForm', this.project.id, repoPath, actRemoteOpts(data, { workflowId: workflow.id }));
+    const result = await actApi<DispatchForm>('getActionsDispatchForm', this.project.id, repoPath, actRemoteOpts(data, { workflowId: workflow.id }));
     entry.loading = false;
-    if (result.ok) { entry.data = result as unknown as DispatchForm; entry.loadedAt = Date.now(); } else { entry.error = result.error ?? null; }
+    if (result.ok) { entry.data = result; entry.loadedAt = Date.now(); } else { entry.error = result.error ?? null; }
     if (data.page.kind === 'runs' && String(data.page.workflowId) === String(workflow.id)) this.paintMain();
   }
 
@@ -403,20 +410,20 @@ export class ActionsTabController {
     if (!entry) { entry = actEntry<WorkflowFile>(); data.files.set(key, entry); }
     entry.loading = true;
     this.paintMain();
-    const result = await actApi('getActionsWorkflowFile', this.project.id, repo.path, actRemoteOpts(data, { path: filePath, ref }));
+    const result = await actApi<WorkflowFile>('getActionsWorkflowFile', this.project.id, repo.path, actRemoteOpts(data, { path: filePath, ref }));
     entry.loading = false;
-    if (result.ok) { entry.data = result as unknown as WorkflowFile; entry.error = null; } else { entry.error = result.error ?? null; entry.errorCode = result.code || null; }
-    if (data.page.kind === 'file' && data.page.path === filePath && data.page.ref === ref) this.paintMain();
+    if (result.ok) { entry.data = result; entry.error = null; } else { entry.error = result.error ?? null; entry.errorCode = result.code || null; }
+    if (data.page.kind === 'run' ? data.page.tab === 'workflow' : data.page.kind === 'file' && data.page.path === filePath && data.page.ref === ref) this.paintMain(); // a run's tab shows it too
   }
 
-  /** What the page on screen needs, read now. */
-  loadPage({ quiet = false } = {}): void {
+  /** What the page on screen needs, read now; for the runs, a list the app has had for no longer than `maxAge` will do. */
+  loadPage({ quiet = false, ...age }: ReadOptions = {}): void {
     const current = this.current();
     if (!current || current.repo.git === false) return;
     const { repo, data } = current;
     const page = data.page;
     if (page.kind === 'runs') {
-      void this.loadRuns({ quiet });
+      void this.loadRuns({ quiet, ...age });
       if (page.workflowId) void this.loadDispatchInfo(repo.path, page.workflowId);
     } else if (page.kind === 'file') {
       void this.loadFile(page.path, page.ref);
@@ -425,13 +432,13 @@ export class ActionsTabController {
     }
   }
 
-  /** Read the workflows (when never read, or long ago) and the page on screen. */
-  ensureLoaded(): void {
+  /** Read the workflows (when never read, or long ago) and the page on screen, whose runs may be `maxAge` old. */
+  ensureLoaded(age: Pick<ReadOptions, 'maxAge'> = {}): void {
     const current = this.current();
     if (!current || current.repo.git === false) return;
     const { repo, data } = current;
     if (!data.workflows.loading && (!data.workflows.data || Date.now() - data.workflows.loadedAt > 5 * ACT_STALE_MS)) void this.loadWorkflows(repo.path);
-    this.loadPage({ quiet: true });
+    this.loadPage({ quiet: true, ...age });
   }
 
   refresh({ notice = false } = {}): void {

@@ -19,12 +19,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { GLOBAL_NAMES, NOW, SCENARIOS, createWorld, plainValue } from './project-flows.fixtures';
 import type { Driver, Started } from './project-flows.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const FIRST = 'async function promptNewTrack(';
 const LAST = '// --- "Sessions start in" select';
 // Without the flows in projects-view.js (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
@@ -41,6 +42,15 @@ function flowsBlock(): string {
   return text.slice(from, text.indexOf(LAST, from));
 }
 
+type Fn = (...args: unknown[]) => unknown;
+const isFn = (v: unknown): v is Fn => typeof v === 'function';
+/** The page's global function `name`, which is `value`. */
+function pageFn(value: unknown, name: string): Fn {
+  if (!isFn(value)) throw new TypeError(`${name} is not a function`);
+  return value;
+}
+const isCheckable = (el: Element | null): el is HTMLInputElement => el !== null && 'checked' in el;
+
 const PAGE = '<!doctype html><html><body><script src="session-config.js"></script><script src="utils.js"></script><script src="snooze.js"></script></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
@@ -48,7 +58,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const legacy = await golden.loadLegacy({
       html: PAGE, results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true },
     });
-    const win = legacy.window as unknown as Record<string, unknown> & Window;
+    const win = legacy.window;
     const world = createWorld(legacy.document);
     // The other scripts' globals: live views of the world, so a scenario can swap a member.
     for (const key of GLOBAL_NAMES) Object.defineProperty(win, key, { get: () => world[key], configurable: true });
@@ -59,29 +69,30 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
       world,
       async call(fn, ...args) {
         let out: unknown;
-        await legacy.run(() => { out = (win[fn] as (...a: unknown[]) => unknown)(...args); });
+        await legacy.run(() => { out = Reflect.apply(pageFn(win[fn], fn), win, args); });
         return out;
       },
       async start(fn, ...args): Promise<Started> {
         const box: Started = { done: Promise.resolve() };
-        await legacy.run(() => { box.done = Promise.resolve((win[fn] as (...a: unknown[]) => unknown)(...args)); });
+        await legacy.run(() => { box.done = Promise.resolve(Reflect.apply(pageFn(win[fn], fn), win, args)); });
         return box;
       },
-      click: (sel) => legacy.click(sel),
-      input: (sel, value) => legacy.input(sel, value),
-      keydown: (sel, key) => legacy.keydown(sel, key),
-      check: (sel, on) => legacy.run((w: Window) => {
-        const el = w.document.querySelector(sel) as HTMLInputElement;
+      click: async (sel) => { await legacy.click(sel); },
+      input: async (sel, value) => { await legacy.input(sel, value); },
+      keydown: async (sel, key) => { await legacy.keydown(sel, key); },
+      check: (sel, on) => legacy.run(w => {
+        const el = w.document.querySelector(sel);
+        if (!isCheckable(el)) throw new TypeError(`${sel} has no checked state`);
         el.checked = on;
-        el.dispatchEvent(new (w as unknown as { Event: typeof Event }).Event('change', { bubbles: true }));
+        el.dispatchEvent(new w.Event('change', { bubbles: true }));
       }),
-      focusWindow: () => legacy.run((w: Window) => { w.dispatchEvent(new (w as unknown as { Event: typeof Event }).Event('focus')); }),
+      focusWindow: () => legacy.run(w => { w.dispatchEvent(new w.Event('focus')); }),
       tick: (ms) => legacy.tick(ms),
-      now: () => (win.Date as unknown as { now(): number }).now(),
+      now: () => win.Date.now(),
       settle: () => golden.settle(),
       snap(label, extra) {
-        const active = legacy.document.activeElement as HTMLElement | null;
-        const overlays = Array.from(legacy.document.querySelectorAll('.add-project-overlay')) as Element[];
+        const active = legacy.document.activeElement;
+        const overlays = Array.from(legacy.document.querySelectorAll('.add-project-overlay'));
         steps.push({
           label,
           html: overlays.map((el) => golden.normalizeHtml(el)),

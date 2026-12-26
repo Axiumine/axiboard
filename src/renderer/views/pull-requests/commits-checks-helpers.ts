@@ -98,8 +98,9 @@ export function formatRelative(date: Date, now: Date = new Date()): string {
  * the page has no Git Graph's (pageHas.relativeTimes, false only in tests).
  */
 export function relative(iso: string | null | undefined, now: Date = new Date()): string {
-  const date = new Date(iso as string);
-  if (!iso || Number.isNaN(date.getTime())) return '';
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
   if (pageHas.relativeTimes) return formatRelative(date, now);
   return date.toISOString().slice(0, 10);
 }
@@ -118,8 +119,9 @@ export function duration(start: string | null | undefined, end: string | null | 
 
 /** The custom properties of a label's colours on the dark page (prdLabelStyle), in order. */
 export function labelStyleVars(color: string | null | undefined): [string, string][] {
-  const hex = /^[0-9a-f]{6}$/i.test(color || '') ? (color as string) : '8a8aa0';
-  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  const hex = color && /^[0-9a-f]{6}$/i.test(color) ? color : '8a8aa0';
+  const channel = (at: number): number => parseInt(hex.slice(at, at + 2), 16);
+  const r = channel(0), g = channel(2), b = channel(4);
   const light = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   const mix = light < 0.55 ? 0.5 : 0.1;
   const text = [r, g, b].map(v => Math.round(v + (255 - v) * mix));
@@ -128,6 +130,11 @@ export function labelStyleVars(color: string | null | undefined): [string, strin
     ['--label-border', `rgba(${r},${g},${b},0.45)`],
     ['--label-text', `rgb(${text.join(',')})`],
   ];
+}
+
+/** A label's colours as a style object, for React. */
+export function labelStyleObject(color: string | null | undefined): Record<string, string> {
+  return Object.fromEntries(labelStyleVars(color));
 }
 
 /** A label's colours as the style attribute's text (prdLabelStyle). */
@@ -150,14 +157,14 @@ export const CHECK_WORDS: Readonly<Record<string, string>> = { pass: 'Successful
 
 /** The word a bucket has as a tooltip ("" for one it does not know). */
 export function checkWord(bucket: string): string {
-  return Object.prototype.hasOwnProperty.call(CHECK_WORDS, bucket) ? (CHECK_WORDS[bucket] as string) : '';
+  return (Object.hasOwn(CHECK_WORDS, bucket) ? CHECK_WORDS[bucket] : undefined) ?? '';
 }
 
 const CHECK_ICON_NAMES: Readonly<Record<string, string>> = { pass: 'check', fail: 'x', pending: 'clock', skipped: 'chevronRight', cancelled: 'x' };
 
 /** The name of the icon a check's bucket shows (prdCheckIcon). */
 export function checkIconName(bucket: string): string {
-  return Object.prototype.hasOwnProperty.call(CHECK_ICON_NAMES, bucket) ? (CHECK_ICON_NAMES[bucket] as string) : 'clock';
+  return (Object.hasOwn(CHECK_ICON_NAMES, bucket) ? CHECK_ICON_NAMES[bucket] : undefined) ?? 'clock';
 }
 
 /** 'ok' | 'fail' | 'wait', or null when a state has no dot (prdCheckDot). */

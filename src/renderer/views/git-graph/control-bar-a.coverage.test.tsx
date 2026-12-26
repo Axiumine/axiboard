@@ -25,19 +25,22 @@ vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGrap
 import { pageDeps } from './page-deps';
 import {
   GitGraphCommitButton, GitGraphControlBar, GitGraphHeadBranches, GitGraphProjectFolderButton, gitGraphBranchesLabel, gitGraphHeadName,
-  gitGraphHeadUpstream,
+  gitGraphHeadUpstream, gitGraphRunNetworkAction,
 } from './control-bar';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
+import { first, must } from '../../../../testing/must';
+import { firstOf } from '../../../../testing/git-graph/kit';
+import { stateWith } from '../../../../testing/git-graph/state-with';
 
 const original = { ...pageDeps };
-const project = { id: 'p1' } as unknown as GgProject;
+const project: GgProject = { id: 'p1' };
 const SHOP = { path: '/work/shop', git: true, label: 'Shop', colorKey: 'shop' };
 const API = { path: '/work/api', git: true };
 
-const stateOf = (extra: Record<string, unknown> = {}): GgState => ({
-  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], remotes: [], slices: new Map(), branchSelection: 'all', rows: [], ...extra,
-}) as unknown as GgState;
+const stateOf = (extra: object = {}): GgState => stateWith({
+  repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], remotes: [], branchSelection: 'all', rows: [], showRemoteBranches: false, refSort: undefined, ...extra,
+});
 
 const multiState = (extra: Record<string, unknown> = {}): GgState => stateOf({
   repositories: [SHOP, API], selectedRepos: [SHOP.path, API.path],
@@ -47,7 +50,7 @@ const multiState = (extra: Record<string, unknown> = {}): GgState => stateOf({
 
 function withTab(state: GgState, ui: React.ReactElement, body: HTMLElement = document.body.appendChild(document.createElement('div'))) {
   const ctx = { project, state, body, draw: 1 };
-  return { ctx, body, ...render(<GgDrawContext.Provider value={ctx as never}>{ui}</GgDrawContext.Provider>) };
+  return { ctx, body, ...render(<GgDrawContext.Provider value={ctx}>{ui}</GgDrawContext.Provider>) };
 }
 
 beforeEach(() => {
@@ -102,7 +105,7 @@ test('the chip of the checked-out branch has a Pull when it tracks a remote, and
   const { container } = render(<GitGraphHeadBranches project={project} state={state} />);
   expect(container.querySelector('.gg-head-branch')?.getAttribute('title')).toBe('Checked out: main');
   expect(container.querySelector('.gg-head-pull')?.getAttribute('title')).toBe('Pull origin/main into main');
-  fireEvent.click(container.querySelector('.gg-head-pull') as HTMLElement);
+  fireEvent.click(first(container, '.gg-head-pull'));
   expect(mocks.api).not.toHaveBeenCalled();
   expect(render(<GitGraphHeadBranches project={project} state={stateOf()} />).container.textContent).toBe('');
 });
@@ -110,19 +113,18 @@ test('the chip of the checked-out branch has a Pull when it tracks a remote, and
 test('with a tab around it Pull runs the action on that repository, and it is off while another action runs', () => {
   const state = stateOf({ headBranchName: 'main', refs: { heads: [{ name: 'main', isHead: true, upstream: 'origin/main' }] } });
   const view = withTab(state, <GitGraphHeadBranches project={project} state={state} />);
-  fireEvent.click(view.container.querySelector('.gg-head-pull') as HTMLElement);
+  fireEvent.click(first(view.container, '.gg-head-pull'));
   expect(mocks.api).toHaveBeenCalledWith('runGitGraphAction', 'p1', SHOP.path, 'pullCurrentBranch', { expectedBranch: 'main' });
   expect(mocks.paint).toHaveBeenCalled();
   view.unmount();
-  (state as unknown as { progress: unknown }).progress = { actionId: 'x', text: '' };
+  state.progress = { actionId: 'x', text: '' };
   const busy = withTab(state, <GitGraphHeadBranches project={project} state={state} />);
-  expect((busy.container.querySelector('.gg-head-pull') as HTMLButtonElement).disabled).toBe(true);
+  expect(firstOf(busy.container, '.gg-head-pull', HTMLButtonElement).disabled).toBe(true);
 });
 
 test('several repositories each get a chip in their colour, named after the repository, a missing slice being no branch', () => {
   const state = multiState();
-  (state.slices.get(SHOP.path) as unknown as Record<string, unknown>).headBranchName = 'main';
-  (state.slices.get(SHOP.path) as unknown as Record<string, unknown>).refs = { heads: [{ name: 'main', isHead: true, upstream: 'origin/main' }] };
+  Object.assign(must(state.slices.get(SHOP.path)), { headBranchName: 'main', refs: { heads: [{ name: 'main', isHead: true, upstream: 'origin/main' }] } });
   const { container } = render(<GitGraphHeadBranches project={project} state={state} />);
   const chips = container.querySelectorAll('.gg-head-branch');
   expect(chips).toHaveLength(1);
@@ -138,17 +140,17 @@ test('the Init Git button is offered while the project folder is not a repositor
   expect(render(<GitGraphProjectFolderButton state={stateOf({ projectFolder: { git: true } })} />).container.textContent).toBe('');
   const plain = render(<GitGraphProjectFolderButton state={stateOf({ projectFolder: { git: false, path: '/p' } })} />);
   expect(plain.container.querySelector('#gg-project-git-btn')?.textContent).toBe('Init Git in project folder');
-  fireEvent.click(plain.container.querySelector('#gg-project-git-btn') as HTMLElement);
+  fireEvent.click(first(plain.container, '#gg-project-git-btn'));
   expect(mocks.init).not.toHaveBeenCalled();
   const state = stateOf({ projectFolder: { git: false, path: '/p' }, projectFolderError: 'denied' });
   const view = withTab(state, <GitGraphProjectFolderButton state={state} />);
   expect(view.container.querySelector('.gg-project-git-error')?.textContent).toBe('Git init failed: denied');
-  fireEvent.click(view.container.querySelector('#gg-project-git-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-project-git-btn'));
   expect(mocks.init).toHaveBeenCalledWith(project, state, view.body);
   const busy = stateOf({ projectFolder: { git: false, path: '/p' }, projectFolderBusy: true });
   const running = withTab(busy, <GitGraphProjectFolderButton state={busy} />);
   expect(running.container.querySelectorAll('#gg-project-git-btn').item(0).textContent).toBe('Initializing…');
-  fireEvent.click(running.container.querySelector('#gg-project-git-btn') as HTMLElement);
+  fireEvent.click(first(running.container, '#gg-project-git-btn'));
   expect(mocks.init).toHaveBeenCalledTimes(1);
 });
 
@@ -156,18 +158,18 @@ test('the Commit button is there with staged files, names them and the repositor
   expect(render(<GitGraphCommitButton state={stateOf()} />).container.textContent).toBe('');
   const one = render(<GitGraphCommitButton state={stateOf({ stagedCount: 1 })} />);
   expect(one.container.querySelector('#gg-commit-btn')?.getAttribute('title')).toBe('Commit the 1 staged file of Shop');
-  fireEvent.click(one.container.querySelector('#gg-commit-btn') as HTMLElement);
+  fireEvent.click(first(one.container, '#gg-commit-btn'));
   expect(pageDeps.openCommitDialog).not.toHaveBeenCalled();
   const state = stateOf({ stagedCount: 3 });
   const view = withTab(state, <GitGraphCommitButton state={state} />);
   expect(view.container.querySelector('#gg-commit-btn')?.getAttribute('title')).toBe('Commit the 3 staged files of Shop');
-  fireEvent.click(view.container.querySelector('#gg-commit-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-commit-btn'));
   expect(pageDeps.openCommitDialog).toHaveBeenCalledWith({ projectId: 'p1', repoPath: SHOP.path });
   const nameless = stateOf({ stagedCount: 2, selectedRepo: null });
   expect(render(<GitGraphCommitButton state={nameless} />).container.querySelector('#gg-commit-btn')?.getAttribute('title')).toBe('Commit the 2 staged files');
   const noRepo = stateOf({ stagedCount: 2, selectedRepo: '/gone', repositories: undefined });
   const other = withTab(noRepo, <GitGraphCommitButton state={noRepo} />);
-  fireEvent.click(other.container.querySelector('#gg-commit-btn') as HTMLElement);
+  fireEvent.click(first(other.container, '#gg-commit-btn'));
   expect(pageDeps.openCommitDialog).toHaveBeenCalledTimes(1);
 });
 
@@ -176,18 +178,18 @@ test('the bar\'s buttons act on the tab: Find, Settings, Fetch with the reposito
   const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
   expect(view.container.querySelector('#gg-branches-btn')?.textContent).toContain('Branches: Show All');
   expect(view.container.querySelector('#gg-refresh-btn')?.classList.contains('gg-spin')).toBe(true);
-  fireEvent.click(view.container.querySelector('#gg-find-btn') as HTMLElement);
-  expect((state as unknown as { findOpen: boolean }).findOpen).toBe(true);
+  fireEvent.click(first(view.container, '#gg-find-btn'));
+  expect(state.findOpen).toBe(true);
   expect(mocks.paint).toHaveBeenCalledWith(project, state, view.body);
-  fireEvent.click(view.container.querySelector('#gg-settings-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-settings-btn'));
   expect(mocks.toggleSettings).toHaveBeenCalledWith(project, state, view.body);
-  fireEvent.click(view.container.querySelector('#gg-fetch-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-fetch-btn'));
   expect(mocks.api).toHaveBeenCalledWith('runGitGraphAction', 'p1', SHOP.path, 'fetchAllRemotes', { prune: true, pruneTags: false });
-  fireEvent.click(view.container.querySelector('#gg-refresh-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-refresh-btn'));
   expect(mocks.load).toHaveBeenCalledWith(project, state, view.body, { reset: true });
-  fireEvent.click(view.container.querySelector('#gg-terminal-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-terminal-btn'));
   expect(pageDeps.launchTerminalSession).toHaveBeenCalledWith({ projectPath: SHOP.path, projectId: 'p1' });
-  fireEvent.click(view.container.querySelector('#gg-select-menu-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-select-menu-btn'));
   expect(pageDeps.showContextMenu).toHaveBeenCalledWith([{ label: 'x' }], { anchor: view.container.querySelector('#gg-select-menu-btn') });
 });
 
@@ -196,12 +198,22 @@ test('a bar of a tab with no remote has no Fetch, fetches with no prune by defau
   const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
   expect(view.container.querySelector('#gg-fetch-btn')).toBeNull();
   expect(view.container.querySelector('#gg-refresh-btn')?.classList.contains('gg-spin')).toBe(false);
-  fireEvent.click(view.container.querySelector('#gg-terminal-btn') as HTMLElement);
+  fireEvent.click(first(view.container, '#gg-terminal-btn'));
   expect(pageDeps.launchTerminalSession).not.toHaveBeenCalled();
   const fetching = stateOf({ remotes: [{ name: 'origin' }] });
   const second = withTab(fetching, <GitGraphControlBar project={project} state={fetching} />);
   fireEvent.click(second.container.querySelectorAll('#gg-fetch-btn').item(0));
   expect(mocks.api).toHaveBeenCalledWith('runGitGraphAction', 'p1', SHOP.path, 'fetchAllRemotes', { prune: false, pruneTags: false });
+});
+
+test('while a pull or a fetch runs Fetch is off, and a second one does not start; Refresh stays on', () => {
+  const state = stateOf({ remotes: [{ name: 'origin' }] });
+  state.progress = { actionId: 'pullCurrentBranch', text: 'Running…', folderPath: SHOP.path };
+  const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
+  expect(view.container.querySelector<HTMLButtonElement>('#gg-fetch-btn')?.disabled).toBe(true);
+  expect(view.container.querySelector<HTMLButtonElement>('#gg-refresh-btn')?.disabled).toBe(false);
+  gitGraphRunNetworkAction(project, state, view.body, 'fetchAllRemotes', {});
+  expect(mocks.api).not.toHaveBeenCalled();
 });
 
 test('drawn with no tab around it the bar\'s buttons do nothing', () => {
@@ -210,5 +222,5 @@ test('drawn with no tab around it the bar\'s buttons do nothing', () => {
   for (const button of container.querySelectorAll('button')) fireEvent.click(button);
   expect(mocks.api).not.toHaveBeenCalled();
   expect(mocks.load).not.toHaveBeenCalled();
-  expect((container.querySelector('#gg-branches-menu') as HTMLElement).style.display).toBe('none');
+  expect(first(container, '#gg-branches-menu').style.display).toBe('none');
 });

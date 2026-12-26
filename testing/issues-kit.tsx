@@ -81,7 +81,7 @@ export function setUpWorld(): World {
     openWebWindow: answering(undefined),
     openExternal: answering(undefined),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   const repositories: IssuesRepository[] = [{ path: PATH }];
   const deps = { startMenu: vi.fn(), openHere: vi.fn(), saveRemote: vi.fn() };
   Object.assign(pageDeps, {

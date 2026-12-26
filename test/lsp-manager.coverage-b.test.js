@@ -234,7 +234,7 @@ test('stopAll waits for every server to exit, or gives up after the time it was 
   assert.equal(stubborn.manager.list().length, 1, 'it did not exit, but the app does not wait for it');
   const defaults = makeManager();
   await openFor(defaults, 1);
-  defaults.manager.stopAll();
+  void defaults.manager.stopAll();
   assert.ok(defaults.timers.some((timer) => timer.ms === GRACE_MS * 2 + 500));
 });
 
@@ -270,7 +270,7 @@ test('list gives each session with its window, server, folder, state and open do
 test('what the client sends to a session that is stopping is dropped', async () => {
   const rig = makeManager();
   const sessionId = await openFor(rig, 1);
-  rig.manager.close(1, sessionId);
+  void rig.manager.close(1, sessionId);
   const before = rig.children[0].received.length;
   rig.manager.fromClient(1, sessionId, rpc({ method: 'textDocument/didOpen', params: { textDocument: { uri: 'u' } } }));
   await tick();

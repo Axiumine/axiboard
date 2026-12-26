@@ -5,7 +5,7 @@
 // from the system's own dialog shown here, never from the renderer. Every handler first checks the folder against
 // the project (gitlab-common.ts).
 
-import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import type { BrowserWindow, Shell, WebContents } from 'electron';
 import { ciFile, runForm } from '../gitlab/pipeline-files';
 import { detail } from '../gitlab/pipeline-detail';
 import { edit } from '../gitlab/pipeline-edits';
@@ -18,13 +18,13 @@ import { rec } from '../gitlab/pipelines-common';
 import type { Failed } from '../gitlab/pipelines-common';
 import { folderChecker, remoteOf } from './gitlab-common';
 import type { GitlabDeps } from './gitlab-common';
-import type { IpcMainLike, Wrappers } from './handler-types';
+import type { Dialogs, IpcMainLike, Wrappers } from './handler-types';
 
 /** What the downloads need besides the project: the system's dialogs, the window that asked, the file manager. */
 export interface PipelinesDeps extends GitlabDeps {
-  dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
+  dialog: Pick<Dialogs, 'showOpenDialog' | 'showSaveDialog'>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  mainWindow: BrowserWindow;
+  mainWindow: BrowserWindow | null;
   shell: Pick<Shell, 'showItemInFolder'>;
 }
 

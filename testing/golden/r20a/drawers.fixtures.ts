@@ -9,17 +9,19 @@
 // (src/renderer/views/projects/drawers.golden.test.tsx) must match them. Made-up demo data only.
 import { EMPTY, HOME, NOW } from './list-world';
 import type { Driver, Scenario } from './list-world';
+import { need } from '../../need-value';
+import { dataOf, element, jsonList, jsonOrNull } from '../read';
 
 type Json = Record<string, unknown>;
 const ui = (d: Driver): Json => d.world.projectsUi;
-const project = (d: Driver, id: string): Json => d.world.cachedProjectTreeAll.projects.find(p => p.id === id) as Json;
-const ids = (list: unknown): unknown => (list as Json[]).map(s => s.sessionId);
-const groupsOf = (groups: unknown): unknown => (groups as Json[]).map(g => ({ key: g.key, title: g.title, color: g.color, ids: ids(g.sessions), plus: g.plus, done: g.done, unlimited: g.unlimited, ordered: g.ordered, track: (g.track as Json | null)?.id }));
+const project = (d: Driver, id: string): Json => need(d.world.cachedProjectTreeAll.projects.find(p => p.id === id), `project ${id}`);
+const ids = (list: unknown): unknown => jsonList(list).map(s => s.sessionId);
+const groupsOf = (groups: unknown): unknown => jsonList(groups).map(g => ({ key: g.key, title: g.title, color: g.color, ids: ids(g.sessions), plus: g.plus, done: g.done, unlimited: g.unlimited, ordered: g.ordered, track: jsonOrNull(g.track)?.id }));
 const launchers = (d: Driver): void => {
-  const sessions = project(d, 'p3').sessions as Json[];
-  sessions[1].launchedBy = 'alpha';
-  sessions[2].launchedBy = 'beta';
-  sessions[3].launchedBy = 'alpha';
+  const sessions = jsonList(project(d, 'p3').sessions);
+  need(sessions[1]).launchedBy = 'alpha';
+  need(sessions[2]).launchedBy = 'beta';
+  need(sessions[3]).launchedBy = 'alpha';
 };
 
 export const SCENARIOS: Record<string, Scenario> = {
@@ -96,7 +98,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       ui(d).expandedProjects = { p3: true };
       await d.call('renderProjectList');
       await d.settle();
-      const rowIds = (value: unknown): unknown => (value as Array<{ dataset: { sessionId: string } }>).map(r => r.dataset.sessionId);
+      const rowIds = (value: unknown): unknown => jsonList(value).map(r => dataOf(r).sessionId);
       const page = d.world.projectViewer.ownerDocument.createElement('div');
       page.innerHTML = '<div class="pane-session" data-session-id="x1"></div><div class="tcard-session" data-session-id="x2"></div><div class="pane-session"></div>';
       d.world.projectViewer.appendChild(page);
@@ -110,7 +112,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('no selected project', { rows: rowIds(await d.call('workingSessionNavRows')) });
       ui(d).working = false;
       d.world.activeSessionId = 'o1';
-      d.world.sessionMap.set('o1', (d.world.cachedProjects[0].sessions as Json[])[0]);
+      d.world.sessionMap.set('o1', need(jsonList(need(d.world.cachedProjects[0]).sessions)[0]));
       d.snap('a session outside every project: the No project list is closed', { rows: rowIds(await d.call('projectsTabNavRows')) });
       await d.click('#proj-sec-other');
       d.snap('and open', { rows: rowIds(await d.call('projectsTabNavRows')) });
@@ -129,7 +131,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       const changed = await d.call('replaceDrawerContent', el, next('<i>other</i><u>two</u>'));
       d.snap('changed', { changed, html: el.innerHTML });
       const painted: string[] = [];
-      d.world.AppTheme = { paint: (target) => { painted.push((target as HTMLElement).innerHTML); (target as HTMLElement).insertAdjacentHTML('beforeend', '<s>themed</s>'); } };
+      d.world.AppTheme = { paint: (target) => { painted.push(element(target).innerHTML); element(target).insertAdjacentHTML('beforeend', '<s>themed</s>'); } };
       const themed = await d.call('replaceDrawerContent', el, next('<i>other</i><u>two</u>'));
       d.snap('painted with the app theme before the two are compared', { themed, painted, html: el.innerHTML });
     },
@@ -149,7 +151,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         inside: await d.call('trackCwdLabel', shop, { cwd: `${HOME}/shop/app/ui` }),
         missing: await d.call('trackCwdLabel', shop, undefined),
       });
-      d.snap('the project-less stand-in', { groups: ((await d.call('sessionsWithoutProject')) as Json[]).length });
+      d.snap('the project-less stand-in', { groups: jsonList(await d.call('sessionsWithoutProject')).length });
     },
   },
   'select-project': {
@@ -157,7 +159,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     async run(d) {
       document_terminals(d);
       d.world.activeSessionId = 'a1';
-      d.world.sessionMap.set('a1', ((project(d, 'p1').tracks as Json[])[0].sessions as Json[])[0]);
+      d.world.sessionMap.set('a1', need(jsonList(need(jsonList(project(d, 'p1').tracks)[0]).sessions)[0]));
       await d.call('renderProjectList');
       await d.call('selectProject', 'p1');
       d.snap('the open session belongs to the project: it stays', { active: d.world.activeSessionId, ...terminalState(d) });

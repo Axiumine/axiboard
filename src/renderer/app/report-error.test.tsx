@@ -3,20 +3,21 @@
 // The page's errors in the log (report-error.ts): what an entry says, that a page with no log channel or a channel
 // that throws still survives, and the two window listeners that report what nothing caught.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
+import { dropApi, setApi } from '../../../testing/apptest-window';
 import { installErrorReports, reportError } from './report-error';
 
-const w = window as unknown as { api?: { reportPageError?: (entry: unknown) => void } };
 let sent: unknown[];
-let consoleError: ReturnType<typeof vi.spyOn>;
+let consoleError: MockInstance<typeof console.error>;
 
 beforeEach(() => {
   sent = [];
-  w.api = { reportPageError: (entry) => { sent.push(entry); } };
+  setApi({ reportPageError: (entry) => { sent.push(entry); } });
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  delete w.api;
+  dropApi();
   vi.restoreAllMocks();
 });
 
@@ -41,11 +42,11 @@ describe('reportError', () => {
   });
 
   test('a page with no log channel, or one that throws, still gets to the console and goes on', () => {
-    delete w.api;
+    dropApi();
     expect(() => reportError('script', new Error('a'))).not.toThrow();
-    w.api = {};
+    setApi({});
     expect(() => reportError('script', new Error('b'))).not.toThrow();
-    w.api = { reportPageError: () => { throw new Error('channel closed'); } };
+    setApi({ reportPageError: () => { throw new Error('channel closed'); } });
     expect(() => reportError('script', new Error('c'))).not.toThrow();
     expect(consoleError).toHaveBeenCalledWith('[page] the error could not be sent to the log', expect.objectContaining({ message: 'channel closed' }));
   });

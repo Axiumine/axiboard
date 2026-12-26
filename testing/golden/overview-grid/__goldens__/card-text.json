@@ -1,0 +1,83 @@
+{
+  "ready": {
+    "html": [
+      "<section aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\" title=\"4 open\">4 open</span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div class=\"ov-w-lines\" style=\"-webkit-line-clamp: 7\">",
+      "      <p class=\"is-strong\">What it is for</p>",
+      "      <p>Move the checkout to the new payment service 🚀 and keep every order that is on its way as it was and keep every order that is on its way as it was and keep every order that is on its way as it was an</p>",
+      "      <p>Never write to the live database from here.</p>",
+      "    </div>",
+      "    <p class=\"ov-w-note\" title=\"A line under the content\">A line under the content</p>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "failed over the last": {
+    "html": [
+      "<section aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\" title=\"4 open · as of 14:05\">",
+      "      4 open",
+      "      <span class=\"ov-w-time\">· as of 14:05</span>",
+      "    </span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div class=\"ov-w-lines\" style=\"-webkit-line-clamp: 6\">",
+      "      <p class=\"is-strong\">What it is for</p>",
+      "      <p>Move the checkout to the new payment service 🚀 and keep every order that is on its way as it was and keep every order that is on its way as it was and keep every order that is on its way as it was an</p>",
+      "      <p>Never write to the live database from here.</p>",
+      "    </div>",
+      "    <div class=\"ov-w-trouble\" title=\"GitHub can be read again from 14:52: its limit of requests is used up.\">",
+      "      <div class=\"ov-w-trouble-line\">",
+      "        <span aria-hidden=\"true\" class=\"is-warn ov-w-mark\">",
+      "          <i data-icon=\"trouble\"></i>",
+      "        </span>",
+      "        <span class=\"ov-w-text\">Could not read the pull requests</span>",
+      "        <button class=\"ov-w-link\" type=\"button\">Retry</button>",
+      "      </div>",
+      "      <p class=\"ov-w-why\">GitHub can be read again from 14:52: its limit of requests is used up.</p>",
+      "    </div>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "a part failed": {
+    "html": [
+      "<section aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\" title=\"4+ open · some as of 14:05\">",
+      "      4+ open",
+      "      <span class=\"ov-w-time\">· some as of 14:05</span>",
+      "    </span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div class=\"ov-w-lines\" style=\"-webkit-line-clamp: 7\">",
+      "      <p class=\"is-strong\">What it is for</p>",
+      "      <p>Move the checkout to the new payment service 🚀 and keep every order that is on its way as it was and keep every order that is on its way as it was and keep every order that is on its way as it was an</p>",
+      "      <p>Never write to the live database from here.</p>",
+      "    </div>",
+      "    <div class=\"ov-w-trouble\" title=\"shop-api: GitHub can be read again from 14:52: its limit of requests is used up.\">",
+      "      <div class=\"ov-w-trouble-line\">",
+      "        <span aria-hidden=\"true\" class=\"is-warn ov-w-mark\">",
+      "          <i data-icon=\"trouble\"></i>",
+      "        </span>",
+      "        <span class=\"ov-w-text\">1 of 3 repositories could not be read</span>",
+      "        <button class=\"ov-w-link\" type=\"button\">Retry</button>",
+      "      </div>",
+      "      <p class=\"ov-w-hidden\">shop-api: GitHub can be read again from 14:52: its limit of requests is used up.</p>",
+      "    </div>",
+      "  </div>",
+      "</section>"
+    ]
+  }
+}

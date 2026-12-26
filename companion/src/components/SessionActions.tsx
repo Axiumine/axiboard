@@ -7,6 +7,9 @@ import { Alert } from 'react-native';
 import { cleanDisplayName, sessionState, sessionTitle, type Session } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { request, useConnection } from '@/store/connection';
+import { useCanOpenWindows } from '@/windows/open';
+import { openSessionWindow } from '@/windows/session-windows';
+import { useSessionExtras } from './session-extras/useSessionExtras';
 import { Sheet, type SheetOption } from './Sheet';
 import { TextPrompt } from './TextPrompt';
 
@@ -23,28 +26,34 @@ async function run(action: Promise<unknown>) {
 }
 
 /** The actions for one session, from a long press on its row. */
-export function SessionActions({ session, onClose, extra = [], trailing = [] }: {
+export function SessionActions({ session, onClose, extra = [], trailing = [], inWindow = false }: {
   session: Session | null;
   onClose: () => void;
   /** Options of the screen it is opened from, first in the list. */
   extra?: SheetOption[];
   /** Options of the screen it is opened from, last in the list. */
   trailing?: SheetOption[];
+  /** Opened from the session's own window. */
+  inWindow?: boolean;
 }) {
+  const canOpenWindows = useCanOpenWindows() && !inWindow;
   const live = useConnection((s) => (session ? s.live[session.sessionId] : undefined));
   const unread = useConnection((s) => !!session && s.notices.ready.has(session.sessionId));
   const [renaming, setRenaming] = useState<Session | null>(null);
   const [moving, setMoving] = useState<Session | null>(null);
   const running = sessionState(live) !== 'idle';
+  const extras = useSessionExtras(session, running);
 
   const options: SheetOption[] = [...extra];
   if (session) {
     const id = session.sessionId;
+    if (canOpenWindows && !session.archived) options.push({ label: 'Open in new window', onPress: () => openSessionWindow(id) });
     options.push({ label: 'Rename…', onPress: () => setRenaming(session) });
     options.push({ label: session.starred ? 'Unpin' : 'Pin', onPress: () => run(request('toggle-star', [id])) });
     if (session.type !== 'terminal') options.push({ label: 'Move to project…', onPress: () => setMoving(session) });
     // The desktop answers with its new marks (session-notices-changed).
     if (session.type !== 'terminal') options.push({ label: unread ? 'Mark as read' : 'Mark as unread', onPress: () => run(request(unread ? 'mark-read' : 'mark-unread', [id])) });
+    options.push(...extras.options);
     if (running) {
       options.push({
         label: 'Stop', destructive: true,
@@ -85,6 +94,7 @@ export function SessionActions({ session, onClose, extra = [], trailing = [] }: 
         }}
       />
       <MovePicker session={moving} onClose={() => setMoving(null)} />
+      {extras.dialogs}
     </>
   );
 }

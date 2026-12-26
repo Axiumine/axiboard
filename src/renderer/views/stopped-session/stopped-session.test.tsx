@@ -8,6 +8,8 @@ vi.mock('../../app/shell/activity', async () => (await import('./stopped-session
 vi.mock('../../app/shell/open-session', async () => (await import('./stopped-session.scenarios')).openSessionModule);
 vi.mock('../../app/shell/state', async () => (await import('./stopped-session.scenarios')).stateModule);
 vi.mock('../dialogs/dialogs', async () => (await import('./stopped-session.scenarios')).dialogsModule);
+const overview = vi.hoisted(() => ({ isUnsaved: false, leave: vi.fn<() => Promise<boolean>>() }));
+vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: () => overview.isUnsaved, leaveOverview: overview.leave }));
 vi.mock('../projects/menus-items', async () => (await import('./stopped-session.scenarios')).menusModule);
 vi.mock('../transcript/viewer', async () => (await import('./stopped-session.scenarios')).viewerModule);
 
@@ -15,6 +17,7 @@ import {
   hideStoppedSession, resetStoppedSession, loadEarlierMessages, resumeStoppedSession, selectSession, showStoppedSession, stoppedSessionShown,
   syncStoppedSession, wrapSelectSession,
 } from './stopped-session';
+import type { SessionReadAnswer } from '../../../common/ipc/types';
 
 beforeEach(() => {
   resetPanelPage(resetStoppedSession);
@@ -82,6 +85,14 @@ describe('selectSession', () => {
     expect(m.openSession.mock.calls.at(0)?.[0]).toMatchObject({ sessionId: 's2' });
   });
 
+  test.each([[true, 1], [false, 0]])('an Overview that is not saved is asked about before the session takes its place (leaves: %s)', async (leaves, opened) => {
+    overview.isUnsaved = true;
+    overview.leave.mockResolvedValue(leaves);
+    await selectSession(stopped({ type: 'terminal' }));
+    overview.isUnsaved = false;
+    expect(m.openSession).toHaveBeenCalledTimes(opened);
+  });
+
   test('a wrapper goes around the pick', async () => {
     const seen: string[] = [];
     wrapSelectSession(current => async (session) => { seen.push(session.sessionId); await current(session); });
@@ -133,6 +144,13 @@ describe('showStoppedSession', () => {
     api.readSessionTail.mockRejectedValue(new Error('no answer'));
     await showStoppedSession(stopped({ sessionId: 's2' }));
     expect(m.setBodyMessage).toHaveBeenLastCalledWith('Error loading messages: no answer');
+  });
+
+  test('a read that fails with no message shows no messages and says nothing', async () => {
+    api.readSessionTail.mockRejectedValue('offline');
+    await showStoppedSession(stopped());
+    expect(m.renderEntries).toHaveBeenCalledWith([]);
+    expect(m.setBodyMessage).not.toHaveBeenCalled();
   });
 
   test('an answer for a view that is no longer current is dropped', async () => {
@@ -310,7 +328,7 @@ describe('loadEarlierMessages', () => {
     await loadEarlierMessages(10);
     expect(api.readSessionBefore).not.toHaveBeenCalled();
     await shown();
-    let finish: (value: unknown) => void = () => {};
+    let finish: (value: SessionReadAnswer) => void = () => {};
     api.readSessionBefore.mockReturnValueOnce(new Promise((done) => { finish = done; }));
     const first = loadEarlierMessages(10);
     await loadEarlierMessages(10);

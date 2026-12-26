@@ -76,7 +76,7 @@
       "title": "",
       "tileScope": "main",
       "activeSessionId": null,
-      "focus": "button.session-popout-back.tile-resume-btn",
+      "focus": "button.session-popout-show.tile-resume-btn",
       "entries": {
         "S1": {
           "shadow": true,
@@ -113,7 +113,7 @@
       "title": "",
       "tileScope": "main",
       "activeSessionId": null,
-      "focus": "button.session-popout-back.tile-resume-btn",
+      "focus": "button.session-popout-show.tile-resume-btn",
       "entries": "= the step before",
       "state": "= the step before",
       "storage": "= the step before",
@@ -228,7 +228,7 @@
       "title": "",
       "tileScope": "main",
       "activeSessionId": null,
-      "focus": "button.session-popout-back.tile-resume-btn",
+      "focus": "button.session-popout-show.tile-resume-btn",
       "entries": "= the step before",
       "state": "= the step before",
       "storage": "= the step before",

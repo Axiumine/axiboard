@@ -3,6 +3,7 @@
 // What the equivalence test's harness reads off the elements whose colours scripts set: where each is, its style, fill and stroke.
 import { describe, expect, test } from 'vitest';
 import { THEMES, inlineColors } from './inline-paint.harness';
+import { unchecked } from '../../../testing/stand-in';
 
 describe('inlineColors', () => {
   test('names an element by its tag and classes, with its style, fill and stroke', () => {
@@ -19,7 +20,7 @@ describe('inlineColors', () => {
     noClass.setAttribute('style', '--repo-color: red');
     const bare = { getAttribute: (name: string) => (name === 'style' ? 'color: red' : null), hasAttribute: () => false, tagName: 'CIRCLE', style: undefined };
     const bareWithoutStyle = { ...bare, getAttribute: () => null };
-    const container = { querySelectorAll: () => [noClass, bare, bareWithoutStyle] } as unknown as ParentNode;
+    const container = unchecked<ParentNode>({ querySelectorAll: () => [noClass, bare, bareWithoutStyle] });
     expect(inlineColors(container)).toEqual(['span | style=--repo-color: red;', 'circle | style=color: red', 'circle | style=']);
   });
 

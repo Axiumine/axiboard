@@ -3,7 +3,7 @@
 // list-render.ts, the cases the golden scenarios of the list do not reach: asking for the model of no container, updating a row the
 // model does not have, a row that is not the rendered list's, a detached render in the app's own colours, and a list drawn with no tree.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { byId, must } from '../../../../testing/must';
+import { byId, callArg } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
@@ -24,10 +24,12 @@ vi.mock('./ProjectList', () => ({
   ProjectList: ({ model }: { model: { entries: Array<{ kind: string }> } }) => <div id="list-stub">{model.entries.map(entry => entry.kind).join(',')}</div>,
   SearchSessionRow: () => null,
 }));
-vi.mock('../../theme/react', () => ({ RawColors: ({ children }: { children: unknown }) => <div className="raw-colors">{children as never}</div> }));
+vi.mock('../../theme/react', () => ({ RawColors: ({ children }: { children: unknown }) => <div className="raw-colors">{unchecked(children)}</div> }));
 
 import { batchListUpdates, bindProjectList, commitList, commitListModel, liveRowId, listModel, renderDetached, renderProjectList, updateListRow } from './list-render';
 import type { ListModel } from './ProjectList';
+import type { RowData } from './list-rows';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const { env, model, rows } = bags;
 let content: HTMLElement;
@@ -39,9 +41,9 @@ beforeEach(() => {
   document.body.replaceChildren();
   content = document.createElement('div');
   document.body.append(content);
-  env.projectsContent = content as never;
-  env.searchMatchIds = null as never;
-  env.projectsUi = { searchDrawerOverride: new Map(), snoozedOpen: false, doneOpen: false } as never;
+  Object.assign(env, { projectsContent: content });
+  Object.assign(env, { searchMatchIds: null });
+  Object.assign(env, { projectsUi: { searchDrawerOverride: new Map<string, boolean>(), snoozedOpen: false, doneOpen: false } });
   env.currentProjectTree.mockReturnValue(null);
   rows.projectListGroups.mockReturnValue({ starred: [], active: [], snoozed: [], done: [] });
   model.sessionsWithoutProject.mockReturnValue([]);
@@ -60,9 +62,9 @@ describe('listModel', () => {
   test('commitListModel draws the model again, and does nothing when there is no container or no model', () => {
     commitListModel();
     expect(content.textContent).toBe('');
-    commitList(content, { ...emptyModel(), entries: [{ kind: 'toolbar' }] } as unknown as ListModel);
+    commitList(content, partly<ListModel>({ ...emptyModel(), entries: [{ kind: 'toolbar' }] }));
     expect(byId('list-stub').textContent).toBe('toolbar');
-    env.projectsContent = null as never;
+    Object.assign(env, { projectsContent: null });
     commitListModel();
   });
 });
@@ -76,7 +78,7 @@ describe('updateListRow and liveRowId', () => {
 
   test('a row of the model is updated and the list is drawn again', () => {
     const made = emptyModel();
-    made.rows.set('p1', { id: 'p1', name: 'Alpha' } as never);
+    made.rows.set('p1', partly<RowData>({ id: 'p1', name: 'Alpha' }));
     commitList(content, made);
     expect(updateListRow('p1', data => ({ name: data.name + '!' }))).toBe(true);
     expect(made.rows.get('p1')).toMatchObject({ name: 'Alpha!' });
@@ -84,14 +86,14 @@ describe('updateListRow and liveRowId', () => {
 
   test('updates made in a batch draw the list once, at the end', () => {
     const made = emptyModel();
-    made.rows.set('p1', { id: 'p1', name: 'Alpha' } as never);
-    made.entries = [{ kind: 'row', id: 'p1' }] as never;
+    made.rows.set('p1', partly<RowData>({ id: 'p1', name: 'Alpha' }));
+    made.entries = unchecked([{ kind: 'row', id: 'p1' }]);
     commitList(content, made);
     batchListUpdates(() => {
       updateListRow('p1', () => ({ name: 'Beta' }));
       updateListRow('p1', () => ({ name: 'Gamma' }));
       expect(byId('list-stub').textContent).toBe('row');
-      made.entries = [] as never;
+      made.entries = unchecked([]);
       expect(byId('list-stub').textContent).toBe('row');
     });
     expect(byId('list-stub').textContent).toBe('');
@@ -100,9 +102,9 @@ describe('updateListRow and liveRowId', () => {
 
   test('a batch that changed nothing, or one inside another, draws nothing by itself', () => {
     const made = emptyModel();
-    made.rows.set('p1', { id: 'p1', name: 'Alpha' } as never);
+    made.rows.set('p1', partly<RowData>({ id: 'p1', name: 'Alpha' }));
     commitList(content, made);
-    made.entries = [{ kind: 'row', id: 'p1' }] as never;
+    made.entries = unchecked([{ kind: 'row', id: 'p1' }]);
     expect(batchListUpdates(() => batchListUpdates(() => 'inner'))).toBe('inner');
     expect(byId('list-stub').textContent).toBe('');
     batchListUpdates(() => batchListUpdates(() => updateListRow('p1', () => ({}))));
@@ -111,7 +113,7 @@ describe('updateListRow and liveRowId', () => {
 
   test('a row is live when it is in the list, is its project\'s row, and the model has it', () => {
     const made = emptyModel();
-    made.rows.set('p1', { id: 'p1' } as never);
+    made.rows.set('p1', partly<RowData>({ id: 'p1' }));
     commitList(content, made);
     const row = (id: string, projectId = id): HTMLElement => {
       const element = document.createElement('div');
@@ -125,7 +127,7 @@ describe('updateListRow and liveRowId', () => {
     expect(liveRowId(row('other', 'p1'))).toBeNull();
     expect(liveRowId(document.createElement('div'))).toBeNull();
     expect(liveRowId(null)).toBeNull();
-    env.projectsContent = null as never;
+    Object.assign(env, { projectsContent: null });
     expect(liveRowId(row('proj-p1', 'p1'))).toBeNull();
   });
 });
@@ -142,7 +144,7 @@ describe('renderDetached', () => {
 
 describe('renderProjectList', () => {
   test('does nothing in a page without the list', () => {
-    env.projectsContent = null as never;
+    Object.assign(env, { projectsContent: null });
     renderProjectList();
     expect(env.currentProjectTree).not.toHaveBeenCalled();
   });
@@ -157,7 +159,7 @@ describe('renderProjectList', () => {
 
   test('forgets the marks of a drag among the Starred rows only', () => {
     renderProjectList();
-    const forgets = must(reset.mock.calls[0])[0] as (group: string) => boolean;
+    const forgets = unchecked<(group: string) => boolean>(callArg(reset, 0, 0));
     expect([forgets('starred'), forgets('pinned:p1')]).toEqual([true, false]);
   });
 });

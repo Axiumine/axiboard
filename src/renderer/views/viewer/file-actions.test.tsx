@@ -19,6 +19,8 @@ import {
 import type { FileActionChange, FileEntry, FileMenuItem } from './file-actions';
 import { clearViewerHooks } from './editor-tabs.scenarios';
 import { setViewerPageHooks } from './page-hooks';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const api = {
   platform: 'linux',
@@ -159,7 +161,7 @@ describe('fileEntryMenuItems', () => {
     expect(nth(items, 1).label).toBe('Open folder');
     item(items, 'Copy path').onClick?.();
     item(items, 'Copy relative path').onClick?.();
-    expect(api.writeClipboard.mock.calls).toEqual([['/repo/src'], ['src']]);
+    expect(callsOf(api.writeClipboard)).toEqual([['/repo/src'], ['src']]);
   });
 
   test('reveals and opens through the main process and says nothing when it works', async () => {
@@ -167,7 +169,7 @@ describe('fileEntryMenuItems', () => {
     const items = fileEntryMenuItems('/repo', entry({ type: 'directory' }));
     await nth(items, 1).onClick?.();
     await item(items, 'Reveal in File Manager').onClick?.();
-    expect(api.manageProjectEntry.mock.calls).toEqual([['/repo', 'src/a.ts', 'open-folder', undefined], ['/repo', 'src/a.ts', 'reveal', undefined]]);
+    expect(callsOf(api.manageProjectEntry)).toEqual([['/repo', 'src/a.ts', 'open-folder', undefined], ['/repo', 'src/a.ts', 'reveal', undefined]]);
     expect(ui.alerts).toEqual([]);
   });
 
@@ -255,7 +257,7 @@ describe('bindFileEntryMenu', () => {
       expect(down.defaultPrevented).toBe(false);
     }
     expect(ui.positions).toEqual([{ x: 12, y: 34 }, { anchor: row }, { anchor: row }]);
-    expect((ui.menus[0] as FileMenuItem[])[0]).toEqual({ head: 'a.ts' });
+    expect((unchecked<FileMenuItem[]>(ui.menus[0]))[0]).toEqual({ head: 'a.ts' });
     row.remove();
   });
 });

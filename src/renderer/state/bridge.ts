@@ -50,13 +50,17 @@ export function bridge(): SbBridge | undefined {
   return window.__ax;
 }
 
-/** The ObservableValue named `name`, made with `initial` the first time. */
-export function stateValue<T>(name: string, initial: T): ObservableValue<T> {
+/**
+ * The ObservableValue named `name`, made with `initial` the first time. One map keeps the values of every type, which
+ * the compiler cannot express: the overload says which one a name holds.
+ */
+export function stateValue<T>(name: string, initial: T): ObservableValue<T>;
+export function stateValue(name: string, initial: unknown): ObservableValue<unknown> {
   const ax = installBridge();
-  let value = ax.state.values.get(name) as ObservableValue<T> | undefined;
+  let value = ax.state.values.get(name);
   if (!value) {
-    value = new ObservableValue<T>(initial);
-    ax.state.values.set(name, value as ObservableValue<unknown>);
+    value = new ObservableValue<unknown>(initial);
+    ax.state.values.set(name, value);
   }
   return value;
 }

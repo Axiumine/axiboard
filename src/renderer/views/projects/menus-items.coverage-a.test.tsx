@@ -17,8 +17,10 @@ import type { ListEnv } from './list-env';
 import { askRepoMode } from './menus-ask';
 import { attachFolderAsk, lastAttachedFolder, newSessionItems, projectMenuItems, projectTabMenuItem, showNewSessionMenu, stopAllMenuItems, terminalLaunchItems } from './menus-items';
 import type { PProject, PTrack } from './types';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
 
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra }) as unknown as PProject;
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
 const target = { projectId: 'p1', projectPath: '/demo/shop' };
 
 /** The stand-in's mocks by name. */
@@ -41,13 +43,13 @@ function makeEnv(values: Record<string, unknown> = {}): { env: ListEnv; m: Mocks
     }
     return made.get(name);
   };
-  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: (name) => get(name) as Mock };
+  return { env: new Proxy<ListEnv>(partly<ListEnv>({}), { get: (_t, name) => get(name) }), m: (name) => unchecked<Mock>(get(name)) };
 }
 
 /** Calls every handler of the rows, their submenus and their side buttons; answers how many it called. */
 function clickAll(items: ReadonlyArray<MenuItem | { sep?: boolean; head?: string }>): number {
   let count = 0;
-  for (const item of items as MenuItem[]) {
+  for (const item of unchecked<MenuItem[]>(items)) {
     if (typeof item.onClick === 'function') {
       item.onClick();
       count++;
@@ -56,7 +58,7 @@ function clickAll(items: ReadonlyArray<MenuItem | { sep?: boolean; head?: string
       item.side.onClick();
       count++;
     }
-    if (Array.isArray(item.submenu)) count += clickAll(item.submenu as MenuItem[]);
+    if (Array.isArray(item.submenu)) count += clickAll(unchecked<MenuItem[]>(item.submenu));
   }
   return count;
 }
@@ -68,7 +70,7 @@ const at = (items: readonly MenuItem[], index: number): MenuItem => {
   return item;
 };
 
-const labels = (items: ReadonlyArray<unknown>): string[] => (items as MenuItem[]).map(item => item.label ?? (item as { head?: string }).head ?? '---');
+const labels = (items: ReadonlyArray<unknown>): string[] => (unchecked<MenuItem[]>(items)).map(item => item.label ?? (unchecked<{ head?: string }>(item)).head ?? '---');
 
 let m: Mocks;
 let restore: ListEnv;
@@ -79,7 +81,7 @@ beforeEach(() => {
   const made = makeEnv();
   m = made.m;
   restore = setListEnv(made.env);
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -102,7 +104,7 @@ describe('the new session menu', () => {
   });
 
   test('several accounts: the project\'s own first, then each other, then a new one', async () => {
-    claudeAccounts.set([{ id: 'a', label: '~/.claude' }, { id: 'b', label: '~/.claude-work' }] as never);
+    claudeAccounts.set(unchecked([{ id: 'a', label: '~/.claude' }, { id: 'b', label: '~/.claude-work' }]));
     const items = newSessionItems(project({ claudeConfigDir: 'a' }), null);
     expect(labels(items).slice(0, 4)).toEqual(['Claude', 'Claude', 'Claude, new account…', 'Codex']);
     expect(items[0]?.hint).toBe('~/.claude');
@@ -116,7 +118,7 @@ describe('the new session menu', () => {
   });
 
   test('several accounts, none of them the project\'s own: the first row says automatic', () => {
-    claudeAccounts.set([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }] as never);
+    claudeAccounts.set(unchecked([{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]));
     const items = newSessionItems(project(), null);
     expect(items[0]?.hint).toBe('automatic');
     expect(items[1]?.hint).toBe('A');
@@ -124,15 +126,15 @@ describe('the new session menu', () => {
   });
 
   test('terminalLaunchItems has a row for each folder, the project\'s own with no hint', () => {
-    const items = terminalLaunchItems(project({ folders: [{ path: '/demo/docs' }] }), target as never);
+    const items = terminalLaunchItems(project({ folders: [{ path: '/demo/docs' }] }), unchecked(target));
     expect(items.map(item => item.hint)).toEqual(['', 'in demo/docs']);
   });
 
   test('the menu of a project offers its open tracks, each with the same rows', () => {
-    const open = { id: 't1', name: 'Build', status: 'active' } as unknown as PTrack;
-    const done = { id: 't2', name: 'Old', status: 'done' } as unknown as PTrack;
+    const open = partly<PTrack>({ id: 't1', name: 'Build', status: 'active' });
+    const done = partly<PTrack>({ id: 't2', name: 'Old', status: 'done' });
     showNewSessionMenu(project({ tracks: [open, done] }), null, null);
-    const shown = m('showContextMenu').mock.calls[0] as [MenuItem[], { anchor: unknown }];
+    const shown = unchecked<[MenuItem[], { anchor: unknown }]>(callsOf(m('showContextMenu'))[0]);
     const names = labels(shown[0]);
     expect(names.slice(-3)).toEqual(['---', 'In a track', 'Build']);
     expect(names).not.toContain('Old');
@@ -140,7 +142,7 @@ describe('the new session menu', () => {
 
     m('showContextMenu').mockClear();
     showNewSessionMenu(project({ tracks: undefined }), null, document.body);
-    const plain = m('showContextMenu').mock.calls[0] as [MenuItem[], { anchor: unknown }];
+    const plain = unchecked<[MenuItem[], { anchor: unknown }]>(callsOf(m('showContextMenu'))[0]);
     expect(labels(plain[0])).not.toContain('In a track');
     expect(plain[1]).toEqual({ anchor: document.body });
   });
@@ -175,7 +177,7 @@ describe('attaching a folder', () => {
   test('repositories are asked about once; the answer goes to them, the plain folders stay in place', async () => {
     api.browseFolders.mockResolvedValue(['/demo/repo', '/demo/plain']);
     api.getFolderGitStatus.mockImplementation((path: string) => Promise.resolve(path === '/demo/repo' ? { git: true, branch: 'main' } : { git: false }));
-    (askRepoMode as ReturnType<typeof vi.fn>).mockResolvedValue('worktree');
+    (vi.mocked(askRepoMode)).mockResolvedValue('worktree');
     const p = project();
     await attachFolderAsk(p);
     expect(askRepoMode).toHaveBeenCalledWith(['/demo/repo'], { git: true, branch: 'main' });
@@ -186,14 +188,14 @@ describe('attaching a folder', () => {
   test('cancelling the question attaches nothing', async () => {
     api.browseFolders.mockResolvedValue(['/demo/repo']);
     api.getFolderGitStatus.mockResolvedValue({ git: true });
-    (askRepoMode as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (vi.mocked(askRepoMode)).mockResolvedValue(null);
     await attachFolderAsk(project());
     expect(m('attachFolderFlow')).not.toHaveBeenCalled();
   });
 });
 
 describe('Stop all', () => {
-  const running = (sessions: number, tasks: number, busy?: number): unknown => ({ sessions: new Array(sessions).fill(0), tasks: new Array(tasks).fill(0), busy: busy === undefined ? undefined : new Array(busy).fill(0) });
+  const running = (sessions: number, tasks: number, busy?: number): unknown => ({ sessions: new Array<number>(sessions).fill(0), tasks: new Array<number>(tasks).fill(0), busy: busy === undefined ? undefined : new Array<number>(busy).fill(0) });
 
   test('nothing running, no row', () => {
     m('anyRunningWork').mockReturnValue(false);

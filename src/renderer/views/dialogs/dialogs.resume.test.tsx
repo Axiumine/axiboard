@@ -12,56 +12,59 @@ vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
 
 import { showResumeSessionDialog } from './dialogs';
 import type { LaunchSession } from './session-launch';
+import { must } from '../../../../testing/must';
 
 const api = { getEffectiveSettings: vi.fn() };
-const session = { sessionId: 's1', projectPath: '/work/p', runtime: 'claude', summary: 'New session' } as unknown as LaunchSession;
+const session: LaunchSession = { sessionId: 's1', projectPath: '/work/p', runtime: 'claude', summary: 'New session' };
+
+const resumeSpy = () => vi.fn<(session: LaunchSession, options: Record<string, unknown>) => void>();
 
 /** The control of the form with this label. */
 function control(label: string): HTMLInputElement | HTMLSelectElement {
-  return document.querySelector(`[aria-label="${label}"]`) as HTMLInputElement | HTMLSelectElement;
+  return must(document.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${label}"]`));
 }
 
 /** Opens the dialog and presses Resume: the options it hands to `resumeWith`. */
 async function resumed(): Promise<Record<string, unknown>> {
-  const resumeWith = vi.fn();
+  const resumeWith = resumeSpy();
   await showResumeSessionDialog(session, resumeWith);
-  (document.querySelector('.new-session-start-btn') as HTMLButtonElement).click();
+  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
   expect(resumeWith).toHaveBeenCalledOnce();
-  return (resumeWith.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+  return must(resumeWith.mock.calls[0])[1];
 }
 
 beforeEach(() => {
   // The folder's defaults: a form that opens with them for what the launch chose is the bug.
   api.getEffectiveSettings.mockReset().mockResolvedValue({ model: '', effort: '', permissionMode: null });
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
 });
 
 afterEach(() => {
   document.body.innerHTML = '';
   launches.clear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('opens with the model, the effort and the permission the launch chose, and resumes with them', async () => {
   launches.set('s1', { options: { model: 'sonnet', effort: 'high', permissionMode: 'plan', projectId: 'proj1', runtime: 'claude' }, started: true });
-  const resumeWith = vi.fn();
+  const resumeWith = resumeSpy();
   await showResumeSessionDialog(session, resumeWith);
   expect(control('Model').value).toBe('sonnet');
   expect(control('Effort').value).toBe('high');
-  (document.querySelector('.new-session-start-btn') as HTMLButtonElement).click();
-  const picked = (resumeWith.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
+  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
+  const picked = must(resumeWith.mock.calls[0])[1];
   expect(picked).toMatchObject({ model: 'sonnet', effort: 'high', permissionMode: 'plan' });
 });
 
 test('hands over what the user changed over what the launch chose', async () => {
   launches.set('s1', { options: { model: 'sonnet', effort: 'high' }, started: true });
-  const resumeWith = vi.fn();
+  const resumeWith = resumeSpy();
   await showResumeSessionDialog(session, resumeWith);
   const model = control('Model');
   model.value = 'opus';
   model.dispatchEvent(new Event('input', { bubbles: true }));
-  (document.querySelector('.new-session-start-btn') as HTMLButtonElement).click();
-  expect((resumeWith.mock.calls[0] as unknown[])[1]).toMatchObject({ model: 'opus', effort: 'high' });
+  (must(document.querySelector<HTMLButtonElement>('.new-session-start-btn'))).click();
+  expect(must(resumeWith.mock.calls[0])[1]).toMatchObject({ model: 'opus', effort: 'high' });
 });
 
 test('opens with the defaults of the folder for a session with no launch, and for the settings its launch left out', async () => {

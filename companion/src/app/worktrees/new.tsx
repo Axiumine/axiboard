@@ -8,6 +8,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { FolderBrowser } from '@/components/worktrees/FolderBrowser';
 import { Chips, Code, ErrorText, Field, formStyles, Hint, Label, PrimaryButton, SelectRow, SwitchRow } from '@/components/form';
 import { joinPath } from '@/files/computer-path';
+import { vcsOf } from '@/git/vcs';
 import { act } from '@/projects/queries';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
@@ -33,6 +34,7 @@ export default function NewWorktreeScreen() {
 
   const [repoPath, setRepoPath] = useState<string | null>(repoParam || null);
   const current = repos.find((r) => r.mainPath === repoPath) || repos[0];
+  const hg = vcsOf(projectId) === 'hg';
   const [mode, setMode] = useState<CreateMode>('new');
   const [branch, setBranch] = useState('');
   const [startPoint, setStartPoint] = useState('');
@@ -138,7 +140,7 @@ export default function NewWorktreeScreen() {
     return (
       <View style={formStyles.center}>
         <Stack.Screen options={{ title: 'New worktree' }} />
-        <Text style={formStyles.empty}>This project has no git repository to make a worktree in.</Text>
+        <Text style={formStyles.empty}>This project has no {hg ? 'Mercurial' : 'git'} repository to make a worktree in.</Text>
       </View>
     );
   }
@@ -164,7 +166,8 @@ export default function NewWorktreeScreen() {
         )}
 
         <Label>Check out</Label>
-        <Chips items={CREATE_MODES} selected={mode} onSelect={(m) => { setMode(m); setError(''); }} />
+        {/* Mercurial has no remote branches. */}
+        <Chips items={hg ? CREATE_MODES.filter((item) => item.key !== 'remote') : CREATE_MODES} selected={mode} onSelect={(m) => { setMode(m); setError(''); }} />
         {branches.error ? <ErrorText>{(branches.error as Error).message || 'Could not read the branches.'}</ErrorText> : null}
 
         {mode === 'new' ? (

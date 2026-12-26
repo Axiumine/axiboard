@@ -18,6 +18,8 @@ import path from 'path';
 import * as pr from './pull-requests';
 import * as actions from './actions';
 import { checkChangeParams } from './pull-request-edits';
+import type { GhResult } from './pull-requests';
+import { isList, isObject, isWhole } from '../common/unknown-values';
 
 /** What this module uses of the actions model, shared with the renderer. */
 interface ActionsModel {
@@ -71,13 +73,13 @@ const MAX_INPUTS_SIZE = 65535;
 
 // --- Checks of the fields ---
 
-const isId = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
+const isId = (v: unknown): v is number => isWhole(v) && Number.isSafeInteger(v) && v > 0;
 const isBool: Check = v => typeof v === 'boolean';
-const isWorkflow: Check = v => (Number.isSafeInteger(v) && (v as number) > 0) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
+const isWorkflow: Check = v => isId(v) || (typeof v === 'string' && /^[A-Za-z0-9._-]{1,200}\.ya?ml$/.test(v));
 const isRef: Check = v => typeof v === 'string' && !/^[0-9a-f]{40}$/.test(v) && actions.isRef(v);
 const isComment: Check = v => typeof v === 'string' && v.length <= MAX_COMMENT;
-const listOf = (check: Check): Check => v => Array.isArray(v) && v.length > 0 && v.length <= MAX_LIST && v.every(check);
-const oneOf = (...values: string[]): Check => v => values.includes(v as string);
+const listOf = (check: Check): Check => v => isList(v) && v.length > 0 && v.length <= MAX_LIST && v.every(check);
+const oneOf = (...values: string[]): Check => v => values.some(value => value === v);
 // A runner's custom label: what GitHub takes (letters, digits, - _ . : and no spaces).
 const isLabel: Check = v => typeof v === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(v);
 const isCacheKey: Check = v => typeof v === 'string' && v.length > 0 && v.length <= 512 && !/[\x00-\x1f\x7f]/.test(v);
@@ -85,8 +87,8 @@ const isCacheRef: Check = v => typeof v === 'string' && /^refs\/(heads|tags|pull
 
 /** The "Run workflow" inputs: at most 25 names GitHub takes, each value a string, 65,535 characters together. */
 export function isInputs(v: unknown): boolean {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-  const inputs = v as Record<string, unknown>;
+  if (!isObject(v) || isList(v)) return false;
+  const inputs = v;
   const keys = Object.keys(inputs);
   if (keys.length > AM.MAX_INPUTS) return false;
   if (!keys.every(k => /^[A-Za-z_][A-Za-z0-9_-]{0,99}$/.test(k) && typeof inputs[k] === 'string')) return false;
@@ -194,7 +196,7 @@ export const KINDS: Record<string, Kind> = {
     method: 'DELETE',
     path: (p, repo) => (p.cacheId
       ? `repos/${repo}/actions/caches/${p.cacheId}`
-      : `repos/${repo}/actions/caches?key=${encodeURIComponent(p.key as string)}${p.ref ? `&ref=${encodeURIComponent(p.ref)}` : ''}`),
+      : `repos/${repo}/actions/caches?key=${encodeURIComponent(String(p.key))}${p.ref ? `&ref=${encodeURIComponent(p.ref)}` : ''}`),
     done: p => (p.cacheId ? 'Cache deleted.' : 'The caches with that key are deleted.'),
   },
   'runner-remove': {
@@ -205,7 +207,7 @@ export const KINDS: Record<string, Kind> = {
   },
   'runner-labels': {
     // The runner's custom labels, all of them: GitHub replaces the set.
-    fields: { runnerId: isId, labels: (v: unknown) => Array.isArray(v) && v.length <= MAX_LIST && v.every(isLabel) },
+    fields: { runnerId: isId, labels: (v: unknown) => isList(v) && v.length <= MAX_LIST && v.every(isLabel) },
     method: 'PUT',
     path: (p, repo) => `repos/${repo}/actions/runners/${p.runnerId}/labels`,
     body: p => ({ labels: p.labels }),
@@ -236,7 +238,7 @@ export function editFailure(kind: unknown, failure: Failure): Failure {
 async function restWrite(target: pr.ParsedRemote, method: string, apiPath: string, body: unknown): Promise<Failure | { ok: true; json: Record<string, unknown> | null }> {
   const args = ['api', '--hostname', target.host, '--method', method, apiPath];
   if (body) args.push('--input', '-');
-  let result;
+  let result: GhResult;
   try {
     result = await pr.run(args, { input: body ? JSON.stringify(body) : null, timeoutMs: pr.ACTION_TIMEOUT_MS });
   } catch (err) {
@@ -257,7 +259,7 @@ export const RUN_WAIT = { tries: 8, delayMs: 1500 };
 async function runReadable(target: pr.ParsedRemote, repo: string, runId: number): Promise<boolean> {
   for (let i = 0; i < RUN_WAIT.tries; i++) {
     if (i) await new Promise(resolve => setTimeout(resolve, RUN_WAIT.delayMs));
-    let result;
+    let result: GhResult;
     try {
       result = await pr.run(['api', '--hostname', target.host, `repos/${repo}/actions/runs/${runId}`, '--jq', '.id'], { timeoutMs: pr.ACTION_TIMEOUT_MS });
     } catch {
@@ -273,7 +275,7 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
   const checked = checkParams(params);
   if ('error' in checked) return { error: checked.error, code: 'bad-request' };
   const { spec, fields } = checked;
-  const { target, failure } = await actions.withTarget(dir, (params.remote as string | undefined) || null);
+  const { target, failure } = await actions.withTarget(dir, String(params.remote || '') || null);
   if (failure) return failure;
   const repo = `${target.owner}/${target.repo}`;
   const answer = await restWrite(target, spec.method, spec.path(fields, repo), spec.body ? spec.body(fields) : null);
@@ -282,9 +284,10 @@ export async function edit(dir: string, params: Record<string, unknown> = {}): P
   const result: { ok: true; kind: unknown; message: string; url?: string | null; runId?: number } = { ok: true, kind: params.kind, message: spec.done(fields) };
   // "Run workflow" answers with the run it started (GitHub, since 2026-02).
   // A run GitHub still cannot read is left out: the view shows the list instead.
-  if (params.kind === 'dispatch' && answer.json && Number.isSafeInteger(answer.json.workflow_run_id)) {
+  const runId = answer.json?.workflow_run_id;
+  if (params.kind === 'dispatch' && answer.json && isWhole(runId) && Number.isSafeInteger(runId)) {
     result.url = typeof answer.json.html_url === 'string' ? answer.json.html_url : null;
-    if (await runReadable(target, repo, answer.json.workflow_run_id as number)) result.runId = answer.json.workflow_run_id as number;
+    if (await runReadable(target, repo, runId)) result.runId = runId;
   }
   return result;
 }
@@ -311,7 +314,7 @@ export async function downloadArtifact(dir: string, { remote = null, runId, name
   if (failure) return failure;
   const into = path.join(destDir, folderName(name));
   if (fs.existsSync(into)) return { error: `${path.basename(into)} is already there. Choose another folder or move it first.`, code: 'exists' };
-  let result;
+  let result: GhResult;
   try {
     result = await pr.run(['run', 'download', String(runId), '-R', pr.repoArg(target), `--name=${name}`, '--dir', into], { timeoutMs: 10 * 60_000 });
   } catch (err) {
@@ -329,17 +332,17 @@ export async function saveLog(dir: string, { remote = null, jobId = null, runId 
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return { error: 'Not a file', code: 'bad-request' };
   if (jobId !== null) {
     if (!isId(jobId)) return { error: 'Not a job', code: 'bad-request' };
-    const log = await actions.jobLog(dir, { remote, jobId }) as Failure | { ok: true; text: string; truncated: boolean };
-    if (!log.ok) return log;
+    const log = await actions.jobLog(dir, { remote, jobId });
+    if (!('ok' in log) || !log.ok) return log;
     await fs.promises.writeFile(filePath, log.text);
     return { ok: true, path: filePath, message: log.truncated ? 'Saved the end of the job\'s log (the app keeps the last 2 MB).' : 'Saved the job\'s log.' };
   }
   if (!isId(runId)) return { error: 'Not a workflow run', code: 'bad-request' };
-  if (attempt !== null && !(Number.isInteger(attempt) && (attempt as number) >= 1 && (attempt as number) <= 100)) return { error: 'Not an attempt', code: 'bad-request' };
+  if (attempt !== null && !(isWhole(attempt) && attempt >= 1 && attempt <= 100)) return { error: 'Not an attempt', code: 'bad-request' };
   const { target, failure } = await actions.withTarget(dir, remote);
   if (failure) return failure;
   const logsPath = `repos/${target.owner}/${target.repo}/actions/runs/${runId}${attempt ? `/attempts/${attempt}` : ''}/logs`;
-  let result;
+  let result: GhResult<Buffer>;
   try {
     result = await pr.run(['api', '--hostname', target.host, logsPath], { timeoutMs: 5 * 60_000, binary: true });
   } catch (err) {
@@ -352,4 +355,20 @@ export async function saveLog(dir: string, { remote = null, jobId = null, runId 
   }
   await fs.promises.writeFile(filePath, result.stdout);
   return { ok: true, path: filePath, message: 'Saved the run\'s log archive.' };
+}
+
+/** An artifact into `filePath`, as the zip GitHub keeps (a paired device takes one file, not the unpacked folder). */
+export async function saveArtifactZip(dir: string, { remote = null, artifactId, filePath }: { remote?: string | null; artifactId: unknown; filePath: string }) {
+  if (!isId(artifactId)) return { error: 'Not an artifact', code: 'bad-request' };
+  const { target, failure } = await actions.withTarget(dir, remote);
+  if (failure) return failure;
+  let result: GhResult<Buffer>;
+  try {
+    result = await pr.run(['api', '--hostname', target.host, `repos/${target.owner}/${target.repo}/actions/artifacts/${artifactId}/zip`], { timeoutMs: 10 * 60_000, binary: true });
+  } catch (err) {
+    return actions.reword(pr.thrownFailure(err));
+  }
+  if (result.code !== 0) return actions.reword(pr.ghFailure({ ...result, stdout: result.stdout.toString('utf8') }, target), 'GitHub no longer has this artifact (it may have expired), or your account cannot see it.');
+  await fs.promises.writeFile(filePath, result.stdout);
+  return { ok: true, path: filePath, message: 'Saved the artifact.' };
 }

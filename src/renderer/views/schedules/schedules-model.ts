@@ -15,8 +15,10 @@
 // It imports what it calls (loadProjects, showContextMenu, PICONS, the
 // schedule-time functions, launchNewSession: its owner's chain, which the
 // project and session windows wrap).
+import type { Schedule, ScheduleLaunch } from '../../../common/ipc/p3-answers';
 import { launchNewSession } from '../../app/shell/open-session';
 import { loadProjects } from '../../app/shell/projects';
+import { optionalApi } from '../../state/optional-api';
 import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/menu-model';
 import { PICONS } from '../../ui/icons';
@@ -26,6 +28,8 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, describeTiming, nextDueAt } from './schedule-time-globals';
 import { showScheduleCalendar } from './ScheduleCalendar';
 import { showScheduleDialog } from './ScheduleDialog';
+
+export type { Schedule, ScheduleLaunch };
 
 export interface ScheduleTrack {
   id: string;
@@ -41,37 +45,6 @@ export interface ScheduleProject {
   tracks?: ScheduleTrack[];
   schedules?: Schedule[];
   [key: string]: unknown;
-}
-
-/** A schedule row (main's schedules.json), as far as the renderer reads it. */
-export interface Schedule {
-  id: string;
-  name: string;
-  prompt?: string;
-  every?: string;
-  atHour?: number | null;
-  atMinute?: number | null;
-  weekday?: number | null;
-  cron?: string | null;
-  runAt?: string | null;
-  enabled?: boolean;
-  catchUp?: boolean;
-  projectId?: string | null;
-  trackId?: string | null;
-  cwd?: string | null;
-  cli?: string | null;
-  sourceFile?: string | null;
-  lastRunAt?: string | null;
-  sessionConfig?: Record<string, Record<string, unknown>>;
-  [key: string]: unknown;
-}
-
-/** What main sends when a schedule is due (and resolve-schedule-launch answers). */
-export interface ScheduleLaunch {
-  error?: string;
-  schedule?: Schedule;
-  target?: { projectPath: string; [key: string]: unknown };
-  runtime?: string;
 }
 
 /** One row of a context menu, as showContextMenu() reads it. */
@@ -108,10 +81,8 @@ let cachedSchedules: Schedule[] = [];
  */
 export const scheduleCalls = {
   launchNewSession: (target: NonNullable<ScheduleLaunch['target']>, options: Record<string, unknown>, behavior: { focus?: boolean }): Promise<unknown> =>
-    launchNewSession(target as never, options, behavior),
+    launchNewSession(target, options, behavior),
 };
-
-const picons = (): Record<string, (size?: number) => string> => PICONS as unknown as Record<string, (size?: number) => string>;
 
 export async function loadSchedules(): Promise<Schedule[]> {
   try {
@@ -136,6 +107,9 @@ export function schedulesForProject(project: ScheduleProject | null | undefined)
   return cachedSchedules.filter(s => s.projectId === project?.id);
 }
 
+const trackDone = (schedule: Schedule, project: ScheduleProject | null): boolean =>
+  !!schedule.trackId && project?.tracks?.find(t => t.id === schedule.trackId)?.status === 'done';
+
 /**
  * Why a schedule is not firing, in words, or '' when it is. Mirrors
  * projects.js schedulePausedReason so the dropdown and main agree.
@@ -143,11 +117,8 @@ export function schedulesForProject(project: ScheduleProject | null | undefined)
 export function schedulePauseLabel(schedule: Schedule, project: ScheduleProject | null = null): string {
   if (!schedule.enabled) return 'off';
   if (project?.status === 'done') return 'paused: project done';
-  if (schedule.trackId && project) {
-    const track = (project.tracks || []).find(t => t.id === schedule.trackId);
-    if (track?.status === 'done') return 'paused: track done';
-  }
-  return '';
+  if (trackDone(schedule, project)) return 'paused: track done';
+  return schedule.conditionsOff ? 'paused: conditions are off' : '';
 }
 
 export function scheduleNextRunLabel(schedule: Schedule, project: ScheduleProject | null = null): string {
@@ -170,6 +141,26 @@ export function scheduleLastRunLabel(schedule: Schedule): string {
   return Number.isFinite(at) ? formatDate(new Date(at)) : 'never';
 }
 
+/** "10:15", with the date when it was not today. */
+function checkTime(at: string): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = date.toDateString() === new Date().toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
+  return `${day}${time}`;
+}
+
+/** "Last check 10:15: nothing new". */
+const lastCheckLabel = ({ at, text }: { at: string; text: string }): string => `Last check ${checkTime(at)}: ${text}`;
+
+/** Why it did not start, check by check, the latest first. */
+function showSkips({ name, skips = [] }: Schedule): void {
+  const lines = skips.map(({ at, text, times }) => {
+    const many = times > 1 ? ' (' + String(times) + ' checks in a row)' : '';
+    return `${checkTime(at)}: ${text}${many}`;
+  });
+  alertOnTarget(`“${name}” did not start:\n\n${lines.join('\n')}`);
+}
+
 // --- Launching ---
 
 /** Start the session for a schedule main says is due. Never steals focus. */
@@ -177,7 +168,7 @@ export async function launchScheduledSession(launch: ScheduleLaunch | null | und
   if (!launch || launch.error || !launch.schedule || !launch.target) return;
   const { schedule, target, runtime } = launch;
   const runtimeId = runtime || 'claude';
-  const defaults = await window.api.getEffectiveSettings(target.projectPath) as Record<string, unknown> | null;
+  const defaults = await window.api.getEffectiveSettings(target.projectPath);
   const options = SessionConfig.resolveOptions(runtimeId, defaults, schedule.sessionConfig?.[runtimeId] || {});
   options.runtime = runtimeId;
   options.initialPrompt = schedule.prompt;
@@ -189,20 +180,20 @@ export async function launchScheduledSession(launch: ScheduleLaunch | null | und
 }
 
 export async function runScheduleNow(schedule: Schedule): Promise<void> {
-  const launch = await window.api.resolveScheduleLaunch(schedule.id) as ScheduleLaunch | null | undefined;
+  const launch = await window.api.resolveScheduleLaunch(schedule.id);
   if (launch?.error) { alertOnTarget(launch.error); return; }
   await launchScheduledSession(launch);
 }
 
 export async function toggleScheduleEnabled(schedule: Schedule): Promise<void> {
-  const result = await window.api.updateSchedule(schedule.id, { enabled: !schedule.enabled }) as { error?: string } | null | undefined;
+  const result = await window.api.updateSchedule(schedule.id, { enabled: !schedule.enabled });
   if (result?.error) alertOnTarget(result.error);
   else await refreshSchedules();
 }
 
 export async function deleteScheduleFlow(schedule: Schedule): Promise<void> {
   if (!confirmOnTarget(`Delete the scheduled task “${schedule.name}”?\n\nSessions it already started are kept.`)) return;
-  const result = await window.api.deleteSchedule(schedule.id) as { error?: string } | null | undefined;
+  const result = await window.api.deleteSchedule(schedule.id);
   if (result?.error) alertOnTarget(result.error);
   else await refreshSchedules();
 }
@@ -227,22 +218,24 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
       const paused = schedulePauseLabel(s, project);
       items.push({
         label: s.name,
-        icon: picons().clock!(13),
+        icon: PICONS.clock(13),
         muted: !!paused,
         hint: paused || scheduleNextRunLabel(s, project),
         submenu: [
           { head: describeTiming(s) },
-          { label: 'Edit…', icon: picons().pencil!(13), onClick: () => showScheduleDialog({ schedule: s, project }) },
-          { label: 'Run now', icon: picons().play!(13), onClick: () => runScheduleNow(s) },
-          { label: s.enabled ? 'Turn off' : 'Turn on', icon: picons().check!(13), onClick: () => toggleScheduleEnabled(s) },
+          ...(s.lastCheck && !s.conditionsOff ? [{ head: lastCheckLabel(s.lastCheck) }] : []),
+          ...(s.skips ? [{ label: 'Skipped starts…', icon: PICONS.clock(13), onClick: () => showSkips(s) }] : []),
+          { label: 'Edit…', icon: PICONS.pencil(13), onClick: () => showScheduleDialog({ schedule: s, project }) },
+          { label: 'Run now', icon: PICONS.play(13), onClick: () => runScheduleNow(s) },
+          { label: s.enabled ? 'Turn off' : 'Turn on', icon: PICONS.check(13), onClick: () => toggleScheduleEnabled(s) },
           { sep: true },
-          { label: 'Delete…', icon: picons().trash!(13), danger: true, onClick: () => deleteScheduleFlow(s) },
+          { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => deleteScheduleFlow(s) },
         ],
       });
     }
     items.push({ sep: true });
   }
-  items.push({ label: 'New scheduled task…', icon: picons().plus!(13), onClick: () => showScheduleDialog({ ...place, project }) });
+  items.push({ label: 'New scheduled task…', icon: PICONS.plus(13), onClick: () => showScheduleDialog({ ...place, project }) });
   return items;
 }
 
@@ -277,7 +270,7 @@ export function showProjectScheduleMenu(project: ScheduleProject, anchor: Elemen
     items.push(...rows.filter(r => !r.head && !(r.label && r.label.startsWith('New scheduled'))).filter(r => !r.sep));
   }
   items.push({ sep: true });
-  items.push({ label: 'New scheduled task…', icon: picons().plus!(13), onClick: () => showScheduleDialog({ projectId: project.id, trackId: null, project }) });
+  items.push({ label: 'New scheduled task…', icon: PICONS.plus(13), onClick: () => showScheduleDialog({ projectId: project.id, trackId: null, project }) });
   items.push(calendarItem(schedules, project.name || 'this project', project));
   showContextMenu(items as MenuEntry[], { anchor });
 }
@@ -311,17 +304,24 @@ export function scheduleChipHtml(session: ScheduledSession | null | undefined, {
   const at = Date.parse(session.scheduledAt || '');
   const when = Number.isFinite(at) ? new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
   const title = `Started by the scheduled task “${name}”` + (Number.isFinite(at) ? ` at ${new Date(at).toLocaleString()}` : '');
-  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeHtml(title)}">${picons().clock!(11)}</span>`;
-  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${picons().clock!(9)}${escapeHtml(name)}${when ? ` · ${escapeHtml(when)}` : ''}</span>`;
+  if (compact) return `<span class="pane-tag pane-tag--schedule pane-tag--icon" title="${escapeHtml(title)}">${PICONS.clock(11)}</span>`;
+  return `<span class="pane-tag pane-tag--schedule" title="${escapeHtml(title)}">${PICONS.clock(9)}${escapeHtml(name)}${when ? ` · ${escapeHtml(when)}` : ''}</span>`;
 }
 
 // --- Wiring ---
+
+/** Settings › Features › Conditions pauses tasks: read the list again when it is switched. */
+export function followConditionsSwitch(): void {
+  optionalApi()?.onGlobalSettingsChanged?.(({ changed }) => {
+    if (changed?.includes('scheduleConditions')) void refreshSchedules();
+  });
+}
 
 /** Start the session of every schedule main says is due (call once, when the page installs). */
 export function subscribeScheduleDue(): void {
   if (typeof window !== 'undefined' && window.api?.onScheduleDue) {
     window.api.onScheduleDue((launch) => {
-      launchScheduledSession(launch as ScheduleLaunch, { unattended: true }).catch(err => console.error('[schedule] launch failed', err));
+      launchScheduledSession(launch, { unattended: true }).catch((err: unknown) => console.error('[schedule] launch failed', err));
     });
   }
 }

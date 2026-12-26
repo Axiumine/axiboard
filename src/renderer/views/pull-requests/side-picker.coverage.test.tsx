@@ -7,6 +7,8 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { closeOpenSidePicker, openPrSidePicker } from './side-picker';
 import type { PickItem, SidePickerOptions } from './side-picker';
+import { queryOf } from '../../../../testing/test-dom';
+import { unchecked } from '../../../../testing/stand-in';
 
 const settle = () => act(async () => { await new Promise<void>((resolve) => { setTimeout(resolve, 0); }); });
 
@@ -32,7 +34,7 @@ function open(overrides: Partial<SidePickerOptions> = {}) {
 }
 
 const options = (): string[] => [...document.querySelectorAll('.pr-side-menu input[data-key]')].map(i => i.getAttribute('data-key') ?? '');
-const filter = (): HTMLInputElement => document.querySelector('.pr-side-search') as HTMLInputElement;
+const filter = (): HTMLInputElement => queryOf(document, '.pr-side-search', HTMLInputElement);
 const body = (): string => document.querySelector('.pr-side-options')?.textContent ?? '';
 
 describe('what it reads', () => {
@@ -41,7 +43,7 @@ describe('what it reads', () => {
     await settle();
     expect(body()).toBe('Could not be read.');
     closeOpenSidePicker();
-    open({ read: () => Promise.resolve(undefined as unknown as { ok: boolean }) });
+    open({ read: () => Promise.resolve(unchecked<{ ok: boolean }>(undefined)) });
     await settle();
     expect(body()).toBe('Could not be read.');
   });
@@ -95,7 +97,7 @@ describe('what it lists', () => {
     const { closed } = open({ side: 'assignees', read: () => Promise.resolve({ ok: true, items: [{ id: 'a1', login: 'dev-two', name: 'Dev Two' }, { id: 'a2', login: 'dev-three' }] }) });
     await settle();
     expect(document.querySelector('.pr-side-options')?.textContent).toContain('Dev Two');
-    const [first, second] = [...document.querySelectorAll<HTMLInputElement>('.pr-side-menu input[data-key]')] as [HTMLInputElement, HTMLInputElement];
+    const [first, second] = unchecked<[HTMLInputElement, HTMLInputElement]>([...document.querySelectorAll<HTMLInputElement>('.pr-side-menu input[data-key]')]);
     act(() => { fireEvent.click(first); fireEvent.click(second); fireEvent.click(first); });
     closeOpenSidePicker();
     expect(closed).toEqual([['a2']]);
@@ -129,10 +131,10 @@ describe('closing', () => {
   test('an event that reaches it after it closed does not close it again', async () => {
     const heard: EventListener[] = [];
     const add = document.addEventListener.bind(document);
-    vi.spyOn(document, 'addEventListener').mockImplementation(((type: string, listener: EventListener, options?: unknown) => {
+    vi.spyOn(document, 'addEventListener').mockImplementation(unchecked<typeof document.addEventListener>((type: string, listener: EventListener, options?: unknown) => {
       if (type === 'keydown') heard.push(listener);
-      add(type, listener, options as AddEventListenerOptions);
-    }) as typeof document.addEventListener);
+      add(type, listener, unchecked<AddEventListenerOptions>(options));
+    }));
     const { closed } = open();
     await settle();
     closeOpenSidePicker();

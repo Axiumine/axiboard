@@ -4,7 +4,7 @@
 // its title and CLI, its live state and its marks. Which sessions the Sessions
 // tab lists, and how, is view.ts.
 
-import type { Folder, LiveState, Session } from '@axiboard/shared/remote/dto';
+import type { ContextUsage, Folder, LiveState, Session } from '@axiboard/shared/remote/dto';
 
 // The desktop's answers, in the remote contract (@axiboard/shared/remote/dto).
 export type { Folder, LiveState, Session };
@@ -111,6 +111,20 @@ export function rowState(sessionId: string, live: LiveState | undefined, notices
   return state;
 }
 
+/** A context as the computer sends it (a state's `context`, or the session-context event); none for anything else. */
+function contextOf(raw: any): ContextUsage | undefined {
+  if (typeof raw?.tokens !== 'number') return undefined;
+  return { tokens: raw.tokens, window: typeof raw.window === 'number' ? raw.window : null };
+}
+
+/** The value the computer sent for a session's context, or took back. The same map when the row reads the same. */
+function applyContext(live: Record<string, LiveState>, id: string, current: LiveState, raw: unknown): Record<string, LiveState> {
+  const context = contextOf(raw);
+  const before = current.context;
+  if (before?.tokens === context?.tokens && before?.window === context?.window) return live;
+  return { ...live, [id]: { ...current, context } };
+}
+
 /**
  * The live states from get-session-states. A session that was working and
  * still is keeps the start the phone saw; one found working has none.
@@ -121,6 +135,10 @@ export function liveFromStates(states: any[], previous: Record<string, LiveState
     const state: LiveState = { busy: !!s.busy, attention: !!s.attention, exited: !!s.exited, starting: !!s.starting, subagents: !!s.subagents };
     const before = previous[s.sessionId];
     if (state.busy && before?.busy && before.busySince !== undefined) state.busySince = before.busySince;
+    // The computer keeps the last value of a session that ended: a row that is not running shows none.
+    const context = state.exited ? undefined : contextOf(s.context);
+    if (context) state.context = context;
+    if (s.quiet && !state.exited) state.quiet = s.quiet;
     live[s.sessionId] = state;
   }
   return live;
@@ -148,8 +166,15 @@ export function applyLiveEvent(live: Record<string, LiveState>, event: string, a
       if (args[2] === 'attention') return { ...live, [id]: { ...current, attention: true } };
       // Answered on the computer, or dropped there.
       return args[2] === 'answered' && live[id] ? { ...live, [id]: { ...current, attention: false } } : live;
+    case 'session-quiet': {
+      if (!live[id]) return live;
+      const { quiet: _quiet, ...rest } = current;
+      return { ...live, [id]: args[1] ? { ...rest, quiet: args[1] } : rest };
+    }
+    case 'session-context':
+      return applyContext(live, id, current, args[1]);
     case 'process-exited':
-      return { ...live, [id]: { ...current, exited: true, busy: false, attention: false, busySince: undefined, subagents: false } };
+      return { ...live, [id]: { ...current, exited: true, busy: false, attention: false, busySince: undefined, subagents: false, context: undefined } };
     case 'session-detected':
     case 'session-forked': {
       const [oldId, newId] = args;

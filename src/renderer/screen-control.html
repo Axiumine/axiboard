@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axiboard is using the screen</title>
+  <!-- The app's colours, as variables the sheets draw from (scripts/css-vars). -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="app-font.css">
+  <link rel="stylesheet" href="screen-control.css">
+  <!-- The app theme, accent and fonts (src/renderer/theme): its own rules after the app's sheets, then, before the first paint, the theme. -->
+  <link rel="stylesheet" href="app-theme.css">
+  <script src="theme-boot.js"></script>
+</head>
+<!-- Axiboard has the mouse and the keyboard (src/main/screen-control/frame-window.ts): what it does with them, and how to end it. -->
+<body class="screen-control-window">
+  <div id="screen-control"></div>
+  <script type="module" src="./islands/screen-control.tsx"></script>
+</body>
+</html>

@@ -21,8 +21,9 @@ import { fileURLToPath } from 'node:url';
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'main', 'harnesses', 'commands');
 export const HASH_FILE = join(dir, 'parser-hash.generated.json');
 
-const source = (stem) => ['.ts', '.js'].map((ext) => join(dir, stem + ext)).find((f) => existsSync(f));
-const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+const source = (/** @type {string} */ stem) => ['.ts', '.js'].map((ext) => join(dir, stem + ext)).find((f) => existsSync(f));
+/** @type {(file: string | undefined) => string} */
+const read = (file) => readFileSync(String(file), 'utf8').replace(/\r\n/g, '\n');
 
 /** { <cli>: sha256(markdown + <cli>) } for every CLI module of the folder. */
 export function computeParserHashes() {
@@ -30,12 +31,13 @@ export function computeParserHashes() {
   const clis = [...new Set(readdirSync(dir).filter((f) => /\.(ts|js)$/.test(f)).map((f) => f.replace(/\.(ts|js)$/, '')))]
     .filter((cli) => !['index', 'markdown', 'types'].includes(cli))
     .sort();
+  /** @type {Record<string, string>} */
   const hashes = {};
   for (const cli of clis) hashes[cli] = createHash('sha256').update(String(markdown + read(source(cli)))).digest('hex');
   return hashes;
 }
 
-export const serialize = (hashes) => `${JSON.stringify(hashes, null, 2)}\n`;
+export const serialize = (/** @type {Record<string, string>} */ hashes) => `${JSON.stringify(hashes, null, 2)}\n`;
 
 /**
  * The command line: write the file, or with --check only compare. Returns the exit code.

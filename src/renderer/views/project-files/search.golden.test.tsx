@@ -11,12 +11,13 @@ process.env.TZ = 'UTC';
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { escapeAttr, escapeHtml } from '../../ui/utils';
 import * as TextSearch from '../../../../shared/src/text-search';
 import * as search from './search';
 import { PROJECT_FILES_SEARCH_GLOBALS, PROJECT_FILES_SEARCH_VALUES, installProjectFilesSearch as publishSearchNames } from '../../../../testing/page-names/views/project-files/search-island';
 import { installProjectFilesSearch } from './search-island';
+import { golden } from '../../../../testing/golden-api';
+import { byId, first, instance, must, invoke } from '../../../../testing/must';
 
 // R23e: the view imports what it read as page globals; the world's stand-ins on window stand for them.
 vi.mock('./files-tab', async () => {
@@ -31,18 +32,15 @@ vi.mock('../files-common/paths', async (a) => ({ ...(await a()) as object, ...(a
 vi.mock('../projects/helpers', async (a) => ({ ...(await a()) as object, ...(await import('../../../../testing/window-forward')).callsToWindow(['pathBasename']) }));
 vi.mock('../viewer/file-actions', async (a) => ({ ...(await a()) as object, ...(await import('../../../../testing/window-forward')).callsToWindow(['projectEntryPath']) }));
 vi.mock('../project-page/routing', async (a) => ({ ...(await a()) as object, ...(await import('../../../../testing/window-forward')).callsToWindow(['showProjectTab']) }));
-vi.mock('../project-page/shell-state', async (a) => ({ ...(await a()) as object, projectViewerEl: () => ((window as unknown as Record<string, unknown>).projectViewer as HTMLElement | null | undefined) ?? null }));
+vi.mock('../project-page/shell-state', async (a) => ({ ...(await a()) as object, projectViewerEl: (): unknown => Reflect.get(window, 'projectViewer') ?? null }));
 vi.mock('../projects/helpers-island', async (a) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await a() as Record<string, unknown>));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r13a/__goldens__');
 
-type Fn = (...args: never[]) => unknown;
-type Target = Record<string, Fn> & { SICONS: Record<string, (size?: number) => string>; PRESERVE_CASE_ICON: string; FILES_SEARCH_PAGE: number; FILES_SEARCH_DEBOUNCE_MS: number; SEARCH_OPTION_KEYS: string[] };
+type Target = typeof search;
 type Json = Record<string, unknown>;
-const w = window as unknown as Record<string, unknown>;
+const w: Record<string, unknown> = Object.assign(window, Object.fromEntries<unknown>([]));
 
 // --- Helpers ---
 
@@ -50,27 +48,28 @@ let calls: unknown[][] = [];
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value === undefined ? null : value)) as T;
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 const tick = async (ms: number) => { vi.advanceTimersByTime(ms); await flush(); };
-const norm = (node: Node | null) => (node ? golden.normalizeHtml(node, { inner: true }) as string : null);
-const normHtml = (html: string) => (html ? golden.normalizeHtml(html) as string : '');
-const call = (m: Target, name: string, ...args: unknown[]) => (m[name] as unknown as (...a: unknown[]) => unknown)(...args);
+const norm = (node: Node | null) => (node ? golden.normalizeHtml(node, { inner: true }) : null);
+const normHtml = (html: string) => (html ? golden.normalizeHtml(html) : '');
+const call = (m: Target, name: string, ...args: unknown[]): unknown => invoke(m, name, ...args);
 
 // --- The page around the view: stand-ins for what other files give it (they record) ---
 
 interface Project { id: string; root: string; name?: string }
-const uiStore = new Map<string, Json>();
+type Ui = Json & { root: string; roots: Map<string, Json> };
+const uiStore = new Map<string, Ui>();
 let menus: { label?: string; onClick?: () => unknown }[][] = [];
 let apiAnswers: Record<string, (...args: unknown[]) => unknown> = {};
 let confirmAnswer = true;
 let sideViews = new Map<string, string>();
 
-function filesUi(project: Project): Json {
+function filesUi(project: Project): Ui {
   let ui = uiStore.get(project.id);
   if (!ui) { ui = { root: project.root, roots: new Map<string, Json>() }; uiStore.set(project.id, ui); }
   return ui;
 }
-function currentFilesRoot(project: Project): string { return filesUi(project).root as string; }
+function currentFilesRoot(project: Project): string { return filesUi(project).root; }
 function filesState(project: Project, root: string = currentFilesRoot(project)): Json {
-  const roots = filesUi(project).roots as Map<string, Json>;
+  const { roots } = filesUi(project);
   let state = roots.get(root);
   if (!state) { state = { root, expanded: new Set(), selected: null }; roots.set(root, state); }
   return state;
@@ -117,7 +116,7 @@ function setPage(opts: { platform?: string } = {}) {
       calls.push([name, ...clone(args)]);
       const answer = apiAnswers[name];
       const value = answer ? answer(...args) : name === 'searchProjectFiles' ? SEARCH_RESULT() : { ok: true };
-      return value instanceof Promise ? value : Promise.resolve(value);
+      return Promise.resolve(value); // the same promise when the answer already is one
     };
   }
   w.api = api;
@@ -127,11 +126,11 @@ function setPage(opts: { platform?: string } = {}) {
 /** The Files tab around the view: #project-viewer > .ws-body--files > #ws-search. */
 function mountView(project: Project) {
   document.body.innerHTML = `<div id="project-viewer"><div class="ws-body ws-body--files"><div id="ws-search" class="ws-search" data-root="${project.root}"></div><div id="ws-files-list"><div class="ws-file-row" tabindex="0"></div></div></div></div>`;
-  const viewer = document.getElementById('project-viewer') as HTMLElement;
+  const viewer = byId('project-viewer');
   w.projectViewer = viewer;
-  const body = viewer.querySelector('.ws-body--files') as HTMLElement;
+  const body = first(viewer, '.ws-body--files');
   Object.defineProperty(body, 'offsetParent', { value: viewer, configurable: true });
-  return { viewer, body, container: viewer.querySelector('#ws-search') as HTMLElement };
+  return { viewer, body, container: first(viewer, '#ws-search') };
 }
 
 // --- Fixtures ---
@@ -158,8 +157,8 @@ function type(el: HTMLInputElement, value: string) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 const focusOf = () => {
-  const a = document.activeElement as HTMLElement | null;
-  return a && a !== document.body ? { tag: a.tagName, cls: a.className, key: a.dataset.key || null } : null;
+  const a = document.activeElement;
+  return a && a !== document.body ? { tag: a.tagName, cls: a.className, key: a.getAttribute('data-key') || null } : null;
 };
 
 describe('Project Files search goldens', () => {
@@ -169,7 +168,7 @@ describe('Project Files search goldens', () => {
     setPage();
     installProjectFilesSearch();
     publishSearchNames();
-    target = search as unknown as Target;
+    target = search;
   });
   afterAll(() => {
     document.removeEventListener('keydown', search.onFilesSearchShortcut, true);
@@ -204,7 +203,7 @@ describe('Project Files search goldens', () => {
   const open = (m: Target, state: Json = {}, page: Parameters<typeof setPage>[0] = {}) => {
     const project = setPage(page);
     const scene = mountView(project);
-    const s = call(m, 'filesSearchState', project, project.root) as Json;
+    const s = m.filesSearchState(project, project.root);
     Object.assign(s, state);
     return { project, ...scene, s, root: project.root };
   };
@@ -228,8 +227,8 @@ describe('Project Files search goldens', () => {
     out.counts = [undefined, null, {}, { files: [] }, SEARCH_RESULT(), { files: [{ matches: [] }, { matches: [1, 2, 3] }] }].map(r => call(m, 'searchCounts', r));
     out.toggle = [
       call(m, 'searchToggleHtml', 'matchCase', 'Match "Case" <x>', '<i>icon</i>', true), call(m, 'searchToggleHtml', 'wholeWord', 'Whole', 'W', false),
-    ].map(h => normHtml(h as string));
-    out.action = [call(m, 'searchActionButton', 'dismiss', 'Dismiss', '<i>x</i>'), call(m, 'searchActionButton', 'replace-file', 'Replace "All" <in> File', 'R')].map(h => normHtml(h as string));
+    ].map(h => normHtml(String(h)));
+    out.action = [call(m, 'searchActionButton', 'dismiss', 'Dismiss', '<i>x</i>'), call(m, 'searchActionButton', 'replace-file', 'Replace "All" <in> File', 'R')].map(h => normHtml(String(h)));
     setPage();
     const base = { replace: '', showReplace: false, query: 'Hello', isRegex: false, matchCase: false, wholeWord: false, preserveCase: false };
     const matches = [
@@ -248,17 +247,17 @@ describe('Project Files search goldens', () => {
   t('state-and-remember', (m) => {
     const project = setPage();
     const out: Json = {};
-    const first = call(m, 'filesSearchState', project, '/work/shop') as Json;
-    out.first = { ...first, collapsed: [...(first.collapsed as Set<string>)], timer: first.timer };
+    const first = m.filesSearchState(project, '/work/shop');
+    out.first = { ...first, collapsed: [...first.collapsed], timer: first.timer };
     out.same = call(m, 'filesSearchState', project, '/work/shop') === first;
     Object.assign(first, QUERY, { results: { files: [] }, error: 'x', notice: 'n' });
     call(m, 'rememberSearch', project, first);
     out.lastSearch = clone(filesUi(project).lastSearch);
-    const other = call(m, 'filesSearchState', project, '/work/api') as Json;
-    out.carried = { ...other, collapsed: [...(other.collapsed as Set<string>)] };
+    const other = m.filesSearchState(project, '/work/api');
+    out.carried = { ...other, collapsed: [...other.collapsed] };
     out.otherIsNew = other !== first;
     const empty = { id: 'p2', root: '/e' };
-    const fresh = call(m, 'filesSearchState', empty, '/e') as Json;
+    const fresh = m.filesSearchState(empty, '/e');
     out.freshPending = fresh.pending;
     const second = { id: 'p3', root: '/f' };
     call(m, 'rememberSearch', second, { query: '', replace: 'r', zzz: 1 });
@@ -299,17 +298,17 @@ describe('Project Files search goldens', () => {
     const log: unknown[] = [];
     call(m, 'openFilesSearch', project);
     const ui = filesUi(project);
-    const s = call(m, 'filesSearchState', project, project.root) as Json;
+    const s = m.filesSearchState(project, project.root);
     log.push({ step: 'open', view: ui.view, root: ui.root, focusOnRender: s.focusOnRender, pending: s.pending, include: s.include, showDetails: s.showDetails, showReplace: s.showReplace, calls: clone(calls) });
     calls = [];
     call(m, 'renderFilesSearch', project, project.root, body.querySelector('#ws-search'));
     log.push(snap('rendered', body.querySelector('#ws-search'), { focusOnRender: s.focusOnRender }));
     call(m, 'focusFilesSearch', body);
-    log.push({ step: 'focus', focus: focusOf(), selection: [(document.activeElement as HTMLInputElement).selectionStart, (document.activeElement as HTMLInputElement).selectionEnd] });
+    log.push({ step: 'focus', focus: focusOf(), selection: [instance(document.activeElement, HTMLInputElement).selectionStart, instance(document.activeElement, HTMLInputElement).selectionEnd] });
     call(m, 'focusFilesSearch', document.createElement('div'));
     // Find in Folder: another root, an include, the replace field.
     call(m, 'openFilesSearch', project, { root: '/work/api', include: 'src/lib', replace: true });
-    const api = call(m, 'filesSearchState', project, '/work/api') as Json;
+    const api = m.filesSearchState(project, '/work/api');
     log.push({ step: 'find-in-folder', view: ui.view, root: ui.root, include: api.include, showDetails: api.showDetails, showReplace: api.showReplace, pending: api.pending, focusOnRender: api.focusOnRender, calls: clone(calls) });
     calls = [];
     // An empty include clears it and keeps the details as they were.
@@ -319,10 +318,10 @@ describe('Project Files search goldens', () => {
     Object.assign(api, { query: 'Hello' });
     call(m, 'rememberSearch', project, api);
     call(m, 'openFilesSearch', project, { root: '/work/lib' });
-    const lib = call(m, 'filesSearchState', project, '/work/lib') as Json;
+    const lib = m.filesSearchState(project, '/work/lib');
     log.push({ step: 'carried', query: lib.query, pending: lib.pending, include: lib.include });
     call(m, 'openFilesSearch', project, { include: 'x' });
-    log.push({ step: 'include-with-query', include: (call(m, 'filesSearchState', project, '/work/lib') as Json).include, pending: (call(m, 'filesSearchState', project, '/work/lib') as Json).pending });
+    log.push({ step: 'include-with-query', include: (m.filesSearchState(project, '/work/lib')).include, pending: (m.filesSearchState(project, '/work/lib')).pending });
     return log;
   });
 
@@ -332,7 +331,7 @@ describe('Project Files search goldens', () => {
     const { container, project, root, s } = open(m);
     const log: unknown[] = [];
     call(m, 'renderFilesSearch', project, root, container);
-    const input = container.querySelector('.ws-search-input') as HTMLInputElement;
+    const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     type(input, 'H');
     await tick(200);
     type(input, 'Hello');
@@ -393,19 +392,19 @@ describe('Project Files search goldens', () => {
     const second = deferred();
     const answers = [first, second];
     apiAnswers = { searchProjectFiles: () => answers.shift()?.promise };
-    const a = call(m, 'runFilesSearch', project, root, container) as Promise<unknown>;
+    const a = call(m, 'runFilesSearch', project, root, container);
     log.push(snap('first-running', container, { running: s.running, request: s.request }));
-    const b = call(m, 'runFilesSearch', project, root, container) as Promise<unknown>;
+    const b = call(m, 'runFilesSearch', project, root, container);
     second.resolve({ ok: true, files: [{ path: 'second.txt', matches: [M(1, 0, 'Hello', '', '')] }] });
     await b;
     log.push(snap('second-done', container, { running: s.running }));
     first.resolve({ ok: true, files: [{ path: 'first.txt', matches: [M(1, 0, 'Hello', '', '')] }] });
     await a;
-    log.push(snap('first-ignored', container, { running: s.running, files: (s.results as { files: { path: string }[] }).files.map(f => f.path) }));
+    log.push(snap('first-ignored', container, { running: s.running, files: must(s.results?.files).map(f => f.path) }));
     // The view is drawn again while a search runs: the result goes to the one on screen.
     const late = deferred();
     apiAnswers = { searchProjectFiles: () => late.promise };
-    const c = call(m, 'runFilesSearch', project, root, container) as Promise<unknown>;
+    const c = call(m, 'runFilesSearch', project, root, container);
     const fresh = document.createElement('div');
     fresh.id = 'ws-search';
     fresh.dataset.root = root;
@@ -418,7 +417,7 @@ describe('Project Files search goldens', () => {
     // Neither copy is on screen: nothing is painted.
     const gone = deferred();
     apiAnswers = { searchProjectFiles: () => gone.promise };
-    const d = call(m, 'runFilesSearch', project, root, fresh) as Promise<unknown>;
+    const d = call(m, 'runFilesSearch', project, root, fresh);
     viewer.innerHTML = '';
     gone.resolve(SEARCH_RESULT());
     await d;
@@ -432,15 +431,15 @@ describe('Project Files search goldens', () => {
     const { container, project, root, s } = open(m, { query: 'Hello' }, { platform: 'darwin' });
     const log: unknown[] = [];
     call(m, 'renderFilesSearch', project, root, container);
-    const optBtn = (opt: string) => container.querySelector(`.ws-search-opt[data-opt="${opt}"]`) as HTMLElement;
+    const optBtn = (opt: string) => first(container, `.ws-search-opt[data-opt="${opt}"]`);
     for (const opt of ['matchCase', 'wholeWord', 'isRegex', 'matchCase']) {
       optBtn(opt).click();
       await tick(0);
       log.push(snap(`click-${opt}`, container, { remembered: clone(filesUi(project).lastSearch) }));
     }
     // Shortcuts on the Mac: Option+Command+letter.
-    const form = container.querySelector('.ws-search-form') as HTMLElement;
-    const input = container.querySelector('.ws-search-input') as HTMLInputElement;
+    const form = first(container, '.ws-search-form');
+    const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     const presses: [string, string, KeyboardEventInit][] = [
       ['KeyC', 'c', { altKey: true, metaKey: true }], ['KeyW', 'w', { altKey: true, metaKey: true }], ['KeyR', 'r', { altKey: true, metaKey: true }],
       ['KeyP', 'p', { altKey: true, metaKey: true }], ['KeyC', 'c', { altKey: true }], ['KeyC', 'c', { metaKey: true }], ['KeyC', 'c', { altKey: true, metaKey: true, ctrlKey: true }],
@@ -449,15 +448,15 @@ describe('Project Files search goldens', () => {
     for (const [code, k, init] of presses) {
       const prevented = key(input, k, { code, ...init });
       await tick(0);
-      pressed.push({ code, init, prevented, on: [...container.querySelectorAll('.ws-search-opt.on')].map(b => (b as HTMLElement).dataset.opt || 'all'), calls: clone(calls) });
+      pressed.push({ code, init, prevented, on: [...container.querySelectorAll<HTMLElement>('.ws-search-opt.on')].map(b => b.dataset.opt || 'all'), calls: clone(calls) });
       calls = [];
     }
     log.push({ label: 'mac-shortcuts', pressed });
     // Include and exclude fields.
     container.querySelector<HTMLElement>('.ws-search-details-toggle')?.click();
     log.push(snap('details-open', container, { showDetails: s.showDetails, focus: focusOf() }));
-    const include = container.querySelector('.ws-search-include') as HTMLInputElement;
-    const exclude = container.querySelector('.ws-search-exclude') as HTMLInputElement;
+    const include = instance(container.querySelector('.ws-search-include'), HTMLInputElement);
+    const exclude = instance(container.querySelector('.ws-search-exclude'), HTMLInputElement);
     type(include, 'src/**');
     type(exclude, 'dist');
     await tick(299);
@@ -469,7 +468,7 @@ describe('Project Files search goldens', () => {
     log.push({ label: 'other-key-in-exclude', calls: clone(calls) });
     // The Replace field repaints the results without searching.
     container.querySelector<HTMLElement>('.ws-search-replace-toggle')?.click();
-    const replace = container.querySelector('.ws-replace-input') as HTMLInputElement;
+    const replace = instance(container.querySelector('.ws-replace-input'), HTMLInputElement);
     log.push(snap('replace-open', container, { focus: focusOf(), showReplace: s.showReplace }));
     calls = [];
     type(replace, 'World');
@@ -492,7 +491,7 @@ describe('Project Files search goldens', () => {
     const { container, project, root, s } = open(m, { query: 'Hello', showReplace: true });
     const log: unknown[] = [];
     call(m, 'renderFilesSearch', project, root, container);
-    const input = container.querySelector('.ws-search-input') as HTMLInputElement;
+    const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     const presses: [string, string, KeyboardEventInit][] = [
       ['KeyC', 'c', { altKey: true }], ['KeyW', 'w', { altKey: true }], ['KeyR', 'r', { altKey: true }], ['KeyP', 'p', { altKey: true }],
       ['KeyC', 'c', { altKey: true, ctrlKey: true }], ['KeyC', 'c', { metaKey: true }], ['KeyX', 'x', { altKey: true }],
@@ -529,24 +528,24 @@ describe('Project Files search goldens', () => {
     await call(m, 'runFilesSearch', project, root, container);
     await flush();
     log.push(snap('results', container));
-    const input = container.querySelector('.ws-search-input') as HTMLInputElement;
+    const input = instance(container.querySelector('.ws-search-input'), HTMLInputElement);
     const items = () => [...container.querySelectorAll<HTMLElement>('.ws-search-results [tabindex="0"]')];
     log.push({ label: 'down-from-box', prevented: key(input, 'ArrowDown'), focus: focusOf() });
     const trail: unknown[] = [];
-    const press = (k: string, init: KeyboardEventInit = {}) => { const prevented = key(document.activeElement as HTMLElement, k, init); trail.push({ k, init, prevented, focus: focusOf() }); };
+    const press = (k: string, init: KeyboardEventInit = {}) => { const prevented = key(must(document.activeElement), k, init); trail.push({ k, init, prevented, focus: focusOf() }); };
     press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('ArrowDown');
     press('ArrowUp'); press('ArrowUp');
     log.push({ label: 'arrows', trail, count: items().length });
     // Left/Right on a file row folds it.
     items()[0].focus();
     press('ArrowLeft');
-    log.push(snap('folded-by-arrow', container, { collapsed: [...(s.collapsed as Set<string>)], focus: focusOf() }));
+    log.push(snap('folded-by-arrow', container, { collapsed: [...s.collapsed], focus: focusOf() }));
     press('ArrowRight');
-    log.push(snap('unfolded-by-arrow', container, { collapsed: [...(s.collapsed as Set<string>)] }));
+    log.push(snap('unfolded-by-arrow', container, { collapsed: [...s.collapsed] }));
     press('Enter');
-    log.push(snap('enter-on-file', container, { collapsed: [...(s.collapsed as Set<string>)] }));
+    log.push(snap('enter-on-file', container, { collapsed: [...s.collapsed] }));
     items()[0].click();
-    log.push(snap('click-file', container, { collapsed: [...(s.collapsed as Set<string>)] }));
+    log.push(snap('click-file', container, { collapsed: [...s.collapsed] }));
     items()[0].click();
     // ArrowUp from the first row returns to the box.
     items()[0].focus();
@@ -556,22 +555,22 @@ describe('Project Files search goldens', () => {
     items()[1].focus();
     const quiet: unknown[] = [];
     for (const [k, init] of [['a', {}], ['ArrowLeft', {}], ['ArrowRight', {}], ['Backspace', {}], [' ', {}]] as [string, KeyboardEventInit][]) {
-      const prevented = key(document.activeElement as HTMLElement, k, init);
+      const prevented = key(must(document.activeElement), k, init);
       await flush();
       quiet.push({ k, prevented, calls: clone(calls) });
       calls = [];
     }
     log.push({ label: 'match-keys', quiet });
     // Collapse All, then expand all, through the head's handlers.
-    const handlers = call(m, 'filesSearchHeadHandlers', project, root, document.querySelector('.ws-body--files')) as Record<string, () => void>;
+    const handlers = m.filesSearchHeadHandlers(project, root, first(document, '.ws-body--files'));
     log.push({ handlers: Object.keys(handlers) });
     handlers['search-collapse']();
-    log.push(snap('collapse-all', container, { collapsed: [...(s.collapsed as Set<string>)] }));
+    log.push(snap('collapse-all', container, { collapsed: [...s.collapsed] }));
     handlers['search-collapse']();
-    log.push(snap('expand-all', container, { collapsed: [...(s.collapsed as Set<string>)] }));
+    log.push(snap('expand-all', container, { collapsed: [...s.collapsed] }));
     s.results = null;
     handlers['search-collapse']();
-    log.push({ label: 'collapse-without-results', collapsed: [...(s.collapsed as Set<string>)] });
+    log.push({ label: 'collapse-without-results', collapsed: [...s.collapsed] });
     return log;
   });
 
@@ -592,15 +591,15 @@ describe('Project Files search goldens', () => {
     log.push(snap('backspace-alone', container));
     key(rows()[1], 'Backspace', { metaKey: true });
     log.push(snap('backspace-meta', container));
-    const fileRow = container.querySelector('.ws-search-file') as HTMLElement;
+    const fileRow = first(container, '.ws-search-file');
     act(fileRow, 'dismiss-file');
-    log.push(snap('dismiss-file', container, { files: (s.results as { files: { path: string }[] }).files.map(f => f.path) }));
+    log.push(snap('dismiss-file', container, { files: must(s.results?.files).map(f => f.path) }));
     key(rows()[1], 'Backspace', { ctrlKey: true });
     log.push(snap('backspace-ctrl', container));
-    key(container.querySelector('.ws-search-file') as HTMLElement, 'Delete');
+    key(first(container, '.ws-search-file'), 'Delete');
     log.push(snap('delete-file-key', container));
     // Clear and refresh from the head.
-    const handlers = call(m, 'filesSearchHeadHandlers', project, root, body) as Record<string, () => void>;
+    const handlers = m.filesSearchHeadHandlers(project, root, body);
     handlers['search-refresh']();
     await flush();
     log.push(snap('refresh', container));
@@ -627,20 +626,21 @@ describe('Project Files search goldens', () => {
       const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 12, clientY: 34 });
       el.dispatchEvent(event);
       const items = menus[0] || [];
-      const entry: Json = { prevented: event.defaultPrevented, calls: clone(calls), clicks: [] };
+      const clicks: unknown[] = [];
+      const entry: Json = { prevented: event.defaultPrevented, calls: clone(calls), clicks };
       for (const item of items) {
         calls = [];
         await item.onClick?.();
         await flush();
-        (entry.clicks as unknown[]).push({ label: item.label, calls: clone(calls) });
+        clicks.push({ label: item.label, calls: clone(calls) });
       }
       return entry;
     };
-    log.push({ label: 'file-menu', ...await menuOn(container.querySelector('.ws-search-file') as HTMLElement) });
+    log.push({ label: 'file-menu', ...await menuOn(first(container, '.ws-search-file')) });
     s.showReplace = true;
     call(m, 'renderFilesSearch', project, root, container);
     await flush();
-    log.push({ label: 'file-menu-with-replace', ...await menuOn(container.querySelector('.ws-search-file') as HTMLElement) });
+    log.push({ label: 'file-menu-with-replace', ...await menuOn(first(container, '.ws-search-file')) });
     log.push(snap('after-menu', container));
     // A match has no menu of its own.
     menus = [];
@@ -661,16 +661,16 @@ describe('Project Files search goldens', () => {
     s.shown = 3;
     call(m, 'paintSearchResults', project, root, container);
     log.push(snap('page-3', container));
-    const more = container.querySelector('.ws-search-more') as HTMLElement | null;
+    const more = container.querySelector<HTMLElement>('.ws-search-more');
     log.push({ label: 'more-button', text: more?.textContent || null });
     s.shown = 2;
     call(m, 'paintSearchResults', project, root, container);
-    (container.querySelector('.ws-search-more') as HTMLElement).click();
+    (first(container, '.ws-search-more')).click();
     log.push(snap('clicked-more', container, { shown: s.shown }));
     // The focused row keeps the focus across a repaint.
     s.shown = 100;
     call(m, 'paintSearchResults', project, root, container);
-    (container.querySelectorAll('.ws-search-match')[1] as HTMLElement).focus();
+    must(container.querySelectorAll<HTMLElement>('.ws-search-match')[1]).focus();
     call(m, 'paintSearchResults', project, root, container);
     log.push({ label: 'focus-kept', focus: focusOf() });
     // Collapsed files draw no matches, and the page counts only drawn ones.
@@ -736,17 +736,17 @@ describe('Project Files search goldens', () => {
     await flush();
     log.push(snap('plain', container));
     // Replace All shows the Replace field first.
-    (container.querySelector('.ws-replace-all') as HTMLElement).click();
+    (first(container, '.ws-replace-all')).click();
     await flush();
     log.push(snap('replace-all-shows-field', container, { showReplace: s.showReplace, focus: focusOf() }));
     log.push(snap('replace-preview', container));
     // Replace a match, a file.
     apiAnswers = { replaceInProjectFiles: () => ({ ok: true, replaced: 1, files: 1 }) };
-    (container.querySelectorAll('.ws-search-match')[1].querySelector('[data-act="replace"]') as HTMLElement).click();
+    first(must(container.querySelectorAll('.ws-search-match')[1]), '[data-act="replace"]').click();
     await flush();
     log.push(snap('replace-one', container, { notice: s.notice }));
     apiAnswers = { replaceInProjectFiles: () => ({ ok: true, replaced: 3, files: 2, skipped: [{ path: 'a.txt', reason: 'changed' }, { path: 'b.txt', reason: 'binary' }, { path: 'c.txt', reason: 'x' }, { path: 'd.txt', reason: 'y' }] }) };
-    (container.querySelector('.ws-search-file [data-act="replace-file"]') as HTMLElement).click();
+    (first(container, '.ws-search-file [data-act="replace-file"]')).click();
     await flush();
     log.push(snap('replace-file', container, { notice: s.notice }));
     // Replace All: declined, accepted, failed.
@@ -866,7 +866,7 @@ describe('Project Files search goldens', () => {
     for (const name of PROJECT_FILES_SEARCH_GLOBALS) {
       expect(typeof w[name], name).toBe('function');
     }
-    for (const name of PROJECT_FILES_SEARCH_VALUES) expect(w[name], name).toBe((search as unknown as Record<string, unknown>)[name]);
+    for (const name of PROJECT_FILES_SEARCH_VALUES) expect(w[name], name).toBe(Reflect.get(search, name));
     expect(PROJECT_FILES_SEARCH_GLOBALS.length).toBe(20);
   });
 

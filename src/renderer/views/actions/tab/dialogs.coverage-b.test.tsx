@@ -3,7 +3,9 @@
 // "Run workflow": the fields as GitHub draws them for each type, the form read at a ref, the refs offered, the
 // refusals of the form and of GitHub, and the run that was started.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.coverage-b.test.tsx
-import { callArg, must } from '../../../../../testing/must';
+import { callArg, callsOf, must } from '../../../../../testing/must';
+import { queryOf } from '../../../../../testing/test-dom';
+import { unchecked } from '../../../../../testing/stand-in';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -11,10 +13,11 @@ import type { Kit } from '../../../../../testing/actions-coverage-kit';
 import type { ActionsTabController } from './controller';
 import { resetActionsTabState } from './controller';
 import { DispatchField, DispatchFields, actDispatchDialog } from './dialogs';
-import type { DispatchField as Field, DispatchForm } from './types';
+import type { DispatchField as Field } from '../../../../../shared/src/actions-model';
+import type { DispatchForm } from './types';
 
 let kit: Kit;
-const field = (extra: Partial<Field> = {}): Field => ({ name: 'note', type: 'string', ...extra });
+const field = (extra: Partial<Field> = {}): Field => ({ name: 'note', type: 'string', description: '', required: false, default: '', options: [], ...extra });
 const form = (extra: Partial<DispatchForm> = {}): DispatchForm => ({ ok: true, available: true, ref: 'main', fields: [], ...extra });
 const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
 
@@ -36,16 +39,23 @@ describe('DispatchField', () => {
   const draw = (spec: Field, extra: { environments?: string[]; error?: string } = {}) => render(<DispatchField field={spec} {...extra} />).container;
 
   test('a boolean is a checkbox, checked by a default of true', () => {
-    const box = draw(field({ type: 'boolean', default: 'true', description: 'Dry run', required: true })).querySelector('input') as HTMLInputElement;
+    const box = queryOf(draw(field({ type: 'boolean', default: 'true', description: 'Dry run', required: true })), 'input', HTMLInputElement);
     expect(box.type).toBe('checkbox');
     expect(box.checked).toBe(true);
     expect(screen.getByText('*')).toHaveAttribute('title', 'Required');
     cleanup();
-    expect((draw(field({ type: 'boolean' })).querySelector('input') as HTMLInputElement).checked).toBe(false);
+    expect(queryOf(draw(field({ type: 'boolean' })), 'input', HTMLInputElement).checked).toBe(false);
+  });
+
+  test('a choice without options is an empty list, and a text field without a default starts empty', () => {
+    const choice = queryOf(draw(unchecked<Field>({ name: 'level', type: 'choice' })), 'select', HTMLSelectElement);
+    expect(choice.options).toHaveLength(0);
+    const text = queryOf(draw(unchecked<Field>({ name: 'note', type: 'string' })), 'input', HTMLInputElement);
+    expect(text.value).toBe('');
   });
 
   test('a choice is a list of its options, on its default', () => {
-    const select = draw(field({ type: 'choice', options: ['a', 'b'], default: 'b' })).querySelector('select') as HTMLSelectElement;
+    const select = queryOf(draw(field({ type: 'choice', options: ['a', 'b'], default: 'b' })), 'select', HTMLSelectElement);
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['a', 'b']);
     expect(select.value).toBe('b');
     cleanup();
@@ -53,34 +63,34 @@ describe('DispatchField', () => {
   });
 
   test('an environment is a list of the environments, with an empty choice unless it is required', () => {
-    const select = draw(field({ type: 'environment', default: 'prod' }), { environments: ['dev', 'prod'] }).querySelector('select') as HTMLSelectElement;
+    const select = queryOf(draw(field({ type: 'environment', default: 'prod' }), { environments: ['dev', 'prod'] }), 'select', HTMLSelectElement);
     expect(Array.from(select.options).map((o) => o.value)).toEqual(['', 'dev', 'prod']);
     expect(select.value).toBe('prod');
     cleanup();
-    const required = draw(field({ type: 'environment', required: true }), { environments: ['dev'] }).querySelector('select') as HTMLSelectElement;
+    const required = queryOf(draw(field({ type: 'environment', required: true }), { environments: ['dev'] }), 'select', HTMLSelectElement);
     expect(Array.from(required.options).map((o) => o.value)).toEqual(['dev']);
   });
 
   test('an environment with no environments to offer is a text box', () => {
-    expect((draw(field({ type: 'environment' })).querySelector('input') as HTMLInputElement).type).toBe('text');
+    expect(queryOf(draw(field({ type: 'environment' })), 'input', HTMLInputElement).type).toBe('text');
   });
 
   test('a number takes any step, a string has its default, and the error is shown under it', () => {
-    const number = draw(field({ type: 'number', default: '3' })).querySelector('input') as HTMLInputElement;
+    const number = queryOf(draw(field({ type: 'number', default: '3' })), 'input', HTMLInputElement);
     expect(number.type).toBe('number');
     expect(number.getAttribute('step')).toBe('any');
     expect(number.value).toBe('3');
     cleanup();
     const text = draw(field({ default: 'hello', description: 'A note' }), { error: 'Required' });
-    expect((text.querySelector('input') as HTMLInputElement).value).toBe('hello');
+    expect(queryOf(text, 'input', HTMLInputElement).value).toBe('hello');
     expect(text.querySelector('input')?.hasAttribute('step')).toBe(false);
     expect(screen.getByText('A note')).toBeInTheDocument();
     expect(text.querySelector('.act-field-error')?.textContent).toBe('Required');
-    expect((text.querySelector('.act-field-error') as HTMLElement).hidden).toBe(false);
+    expect(queryOf(text, '.act-field-error', HTMLElement).hidden).toBe(false);
     cleanup();
     const plain = draw(field());
-    expect((plain.querySelector('input') as HTMLInputElement).value).toBe('');
-    expect((plain.querySelector('.act-field-error') as HTMLElement).hidden).toBe(true);
+    expect(queryOf(plain, 'input', HTMLInputElement).value).toBe('');
+    expect(queryOf(plain, '.act-field-error', HTMLElement).hidden).toBe(true);
   });
 });
 
@@ -235,7 +245,7 @@ describe('actDispatchDialog', () => {
     fireEvent.input(refBox(), { target: { value: 'x' } });
     cleanup();
     vi.advanceTimersByTime(500);
-    expect(kit.api.getActionsRefs.mock.calls).toHaveLength(1);
+    expect(callsOf(kit.api.getActionsRefs)).toHaveLength(1);
   });
 
   test('a form with a missing input or a wrong one stops the run and marks the field', async () => {

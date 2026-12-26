@@ -16,7 +16,7 @@ interface RangedMatch { from: number; to: number; range: Range }
  * increasing order, as the finders give them): from its first text node to the
  * one that holds its end.
  */
-function rangesOfMatches(nodes: readonly TextNodeSpan[], matches: Iterable<{ from: number; to: number }>): RangedMatch[] {
+function rangesOfMatches(nodes: readonly TextNodeSpan[], matches: Iterable<{ from: number; to: number }, unknown, unknown>): RangedMatch[] {
   const out: RangedMatch[] = [];
   /** Where node `index` starts; a node that is not there starts nowhere (Infinity), so no match reaches it. */
   const startOf = (index: number): number => nodes.at(index)?.start ?? Infinity;

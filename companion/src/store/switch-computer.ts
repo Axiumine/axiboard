@@ -4,8 +4,10 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useReloadHolds } from '@/app-theme/holds';
+import { cancelDictation } from '@/dictation/dictation';
 import { transferRunning } from '@/files/download';
 import { closeNote } from '@/notes/panel';
+import { leaveOverviews } from '@/overview/edit/leave';
 import { useDrafts } from '@/sessions/drafts';
 import { closeOwnWindows } from '@/shell/windows';
 import { useConnection } from '@/store/connection';
@@ -26,9 +28,9 @@ function askToLose(): Promise<boolean> {
 
 /**
  * Whether the computer in use can be left now: not while a file is on its way
- * (the pieces left would go to the other computer), the open note saved, and
- * unsaved edits given up only by the user. On a computer the windows beside the
- * main one close, each after the same.
+ * (the pieces left would go to the other computer), the open note and the
+ * Overview being composed saved, and unsaved edits given up only by the user.
+ * On a computer the windows beside the main one close, each after the same.
  */
 export async function canLeaveComputer(): Promise<boolean> {
   const attaching = Object.values(useDrafts.getState().bySession).some((draft) => draft.attachments.some((item) => item.state === 'uploading'));
@@ -36,10 +38,13 @@ export async function canLeaveComputer(): Promise<boolean> {
     Alert.alert('A file is on its way', 'Wait for the download or upload to end, or cancel it, then change computer.');
     return false;
   }
-  if (!(await closeNote())) return false;
+  if (!(await closeNote()) || !(await leaveOverviews())) return false;
   if (useReloadHolds.getState().count > 0 && !(await askToLose())) return false;
   // A computer's windows of their own show the computer left behind.
-  return closeOwnWindows();
+  if (!(await closeOwnWindows())) return false;
+  // What is being said is for a session of this one.
+  cancelDictation();
+  return true;
 }
 
 /** Back to the first screen: the ones over it show the computer left behind. */

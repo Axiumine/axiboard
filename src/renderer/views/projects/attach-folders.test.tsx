@@ -9,19 +9,20 @@ import { setListEnv } from './list-env';
 import type { ListEnv } from './list-env';
 import { attachFolderAsk } from './menus-items';
 import type { PProject } from './types';
+import { partly } from '../../../../testing/stand-in';
 
 const PICKED = ['/code/web', '/code/docs', '/code/api'];
 const REPOS = ['/code/web', '/code/api'];
-const project = { id: 'p1', name: 'Shop', folders: [] } as unknown as PProject;
+const project = partly<PProject>({ id: 'p1', name: 'Shop', folders: [] });
 let attached: Array<[string, string]> = [];
 let before: ListEnv;
 
 beforeEach(() => {
   attached = [];
-  before = setListEnv({
-    pathBasename: (path: string) => path.split('/').at(-1),
+  before = setListEnv(partly<ListEnv>({
+    pathBasename: (path: string) => String(path.split('/').at(-1)),
     attachFolderFlow: async (_project: PProject, mode: string, folder: string) => { attached.push([folder, mode]); },
-  } as unknown as ListEnv);
+  }));
   vi.stubGlobal('api', {
     browseFolders: async () => PICKED,
     getFolderGitStatus: async (folder: string) => ({ git: REPOS.includes(folder), branch: 'main' }),

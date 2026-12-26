@@ -8,8 +8,17 @@ import { demoSessions, installBrowserParts, mocks, openTerminal, makeSession, re
 import { app, openSessions, pendingSessions, setProjectWindowInfo } from '../../app/shell/state';
 import * as ov from './overview';
 import { getOverviewSearch, overviewLeftOut, overviewSearchKept, setOverviewSearch } from './panel';
+import { fieldOf } from '../../../common/unknown-values';
+import { first, must } from '../../../../testing/must';
+import { nth } from '../../../../testing/nth';
+import { mutation } from '../../../../testing/overview-stand-ins';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { PendingSession } from '../../app/shell/state';
+import { wrapShowSession } from '../../terminal/terminal-manager';
+import { queryOf } from '../../../../testing/test-dom';
+import { formatDate } from '../../ui/utils';
 
-const sessionsTab = (name: string): HTMLButtonElement => document.querySelector(`.sidebar-tab[data-tab="${name}"]`) as HTMLButtonElement;
+const sessionsTab = (name: string): HTMLButtonElement => queryOf(document, `.sidebar-tab[data-tab="${name}"]`, HTMLButtonElement);
 const saved = (key = 'overview.prefs.v1'): Record<string, unknown> => JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>;
 
 beforeEach(() => {
@@ -42,10 +51,10 @@ describe('the choices', () => {
     const prefs = ov.ensureOverviewPrefs();
     const merged = ov.mergeOverviewPrefs(prefs, {
       layout: { mode: 'rows' }, dock: { x: 1 }, filters: { clis: ['codex'] }, includeClosed: true, group: null, unknownObject: { a: 1 },
-    }) as { layout: object; filters: { clis: string[]; status: string }; dock: unknown; includeClosed: boolean; group: unknown; unknownObject: unknown };
+    });
     expect(merged.layout).toEqual({ ...prefs.layout, mode: 'rows' });
-    expect(merged.filters.clis).toEqual(['codex']);
-    expect(merged.filters.status).toBe(prefs.filters.status);
+    expect(fieldOf(merged.filters, 'clis')).toEqual(['codex']);
+    expect(fieldOf(merged.filters, 'status')).toBe(prefs.filters.status);
     expect(merged.dock).toEqual({ x: 1 });
     expect(merged.includeClosed).toBe(true);
     expect(merged.group).toBeNull();
@@ -62,7 +71,7 @@ describe('the choices', () => {
     const layout = ov.ensureOverviewPrefs().layout;
     expect(layout.mode).toBe('columns');
     expect(layout.cols).toBeLessThan(99);
-    expect((saved().layout as { mode: string }).mode).toBe('columns');
+    expect(fieldOf(saved().layout, 'mode')).toBe('columns');
     expect(document.querySelector('#session-overview .ov-cards')?.classList.contains('ov-layout-columns')).toBe(true);
     expect(mocks.refreshSessionsBar).toHaveBeenCalled();
   });
@@ -318,8 +327,9 @@ describe('showSession around the page', () => {
   function wrapped(): { show: (id: string | null, ...rest: unknown[]) => unknown; original: ReturnType<typeof vi.fn> } {
     const original = vi.fn(() => 'shown');
     ov.onOverviewPageReady();
-    const wrap = mocks.wrapShowSession.mock.calls.at(-1)?.[0] as (current: unknown) => (id: string | null, ...rest: unknown[]) => unknown;
-    return { show: wrap(original), original };
+    const wrap = must(vi.mocked(wrapShowSession).mock.calls.at(-1)?.[0], 'the wrapper of showSession');
+    const shown = wrap(original);
+    return { show: (id, ...rest) => shown(unchecked<string>(id), ...rest), original };
   }
 
   test('with the page closed and the Sessions tab not its own a session is shown as it was', () => {
@@ -362,13 +372,37 @@ describe('showSession around the page', () => {
     expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S2-0000');
     const fresh = makeSession(7);
     const entry = openTerminal(fresh);
-    ov.ovState.bornHere.add(openSessions.get('S8-0000') as never);
-    pendingSessions.set('S8-0000', { session: fresh } as never);
+    ov.ovState.bornHere.add(must(openSessions.get('S8-0000')));
+    pendingSessions.set('S8-0000', partly<PendingSession>({ session: fresh }));
     expect(entry.isConnected).toBe(true);
     show('S8-0000');
     expect(mocks.showSession).not.toHaveBeenCalled();
     show('S1-0000');
     expect(ov.isSessionOverviewOpen()).toBe(false);
+  });
+
+  test('covered by another page, a session resumed or started from it is waited for, once, and the tab stays', () => {
+    demoSessions(2);
+    ov.onAppRestored();
+    const { show, original } = wrapped();
+    const fresh = makeSession(7);
+    openTerminal(fresh);
+    ov.ovState.bornHere.add(must(openSessions.get('S8-0000')));
+    pendingSessions.set('S8-0000', partly<PendingSession>({ session: fresh }));
+    ov.overviewAdopt('S2-0000');
+    ov.closeSessionOverview('page');
+    show('S2-0000');
+    expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S2-0000');
+    show('S8-0000');
+    expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S8-0000');
+    expect(original).not.toHaveBeenCalled();
+    expect(mocks.helpers.rememberProjectSession).not.toHaveBeenCalled();
+    // Asked for again, it is a session picked from the list: the page does not take it.
+    mocks.setActiveSession.mockClear();
+    show('S8-0000');
+    show('S1-0000');
+    expect(mocks.setActiveSession).not.toHaveBeenCalled();
+    expect(mocks.helpers.rememberProjectSession).toHaveBeenCalledWith('p1', 'S1-0000');
   });
 
   test('a project\'s Cards focus a session they hold, and open another in the tab\'s Split', () => {
@@ -395,16 +429,16 @@ describe('the terminals', () => {
     demoSessions(2);
     ov.openSessionOverview();
     const session = makeSession(8);
-    pendingSessions.set(session.sessionId, { session } as never);
+    pendingSessions.set(session.sessionId, partly<PendingSession>({ session }));
     openTerminal(session);
     setState(session.sessionId, 'stopped');
     app.activePtyIds.delete(session.sessionId);
-    const records = [{ addedNodes: [openSessions.get(session.sessionId)?.element], removedNodes: [] }] as unknown as MutationRecord[];
+    const records = [mutation([must(openSessions.get(session.sessionId)?.element)])];
     expect(ov.noteNewTerminals(records)).toBe(true);
     expect(ov.ovState.newIds.has(session.sessionId)).toBe(true);
     expect(ov.noteNewTerminals([])).toBe(false);
     ov.ovState.newIds.clear();
-    pendingSessions.set(session.sessionId, { session, restored: true } as never);
+    pendingSessions.set(session.sessionId, partly<PendingSession>({ session, restored: true }));
     ov.noteNewTerminals(records);
     expect(ov.ovState.newIds.size).toBe(0);
   });
@@ -416,7 +450,7 @@ describe('the terminals', () => {
     openTerminal(session);
     await Promise.resolve();
     expect(document.querySelectorAll('#session-overview .ov-card')).toHaveLength(2);
-    const card = document.querySelector('#session-overview .ov-card') as HTMLElement;
+    const card = first(document, '#session-overview .ov-card');
     ov.ovState.frame = 0;
     card.remove();
     await Promise.resolve();
@@ -431,9 +465,16 @@ describe('the terminals', () => {
     vi.useFakeTimers();
     demoSessions(1);
     ov.openSessionOverview();
-    const time = document.querySelector('.grid-card-footer')?.children[1] as HTMLElement;
+    const time = nth(first(document, '.grid-card-footer').children, 1);
     time.textContent = 'stale';
     vi.advanceTimersByTime(ov.OV_REFRESH_MS);
     expect(document.querySelector('.grid-card-footer')?.children[1]?.textContent).not.toBe('stale');
+  });
+
+  test.each([undefined, 86_400_000])('a card with no activity time shows the date of a session modified at %s', (modified) => {
+    const session = must(demoSessions(1).at(0));
+    Reflect.set(session, 'modified', modified);
+    ov.openSessionOverview();
+    expect(nth(first(document, '.grid-card-footer').children, 1).textContent).toBe(formatDate(new Date(modified ?? Number.NaN)));
   });
 });

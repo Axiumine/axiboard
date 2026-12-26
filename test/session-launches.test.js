@@ -170,7 +170,7 @@ test("the session menu (projects-view.js) has the launch items after the session
   const labels = session => plain(context.sessionMenuItems(session).map(item => item.label || (item.sep ? '—' : '')));
   const child = labels(context.sessionMap.get('c1'));
   assert.deepEqual(child.slice(child.indexOf('View messages'), child.indexOf('Move to project') + 1),
-    ['View messages', '—', 'Open launching session', 'Launched sessions', 'Squad messages', '—', 'Move to project']);
+    ['View messages', 'Continue in…', 'Link pull request…', '—', 'Open launching session', 'Launched sessions', 'Squad messages', '—', 'Move to project']);
   context.sessionMenuItems(context.sessionMap.get('c1')).find(item => item.label === 'Open launching session').onClick();
   assert.deepEqual(opened, ['p'], 'it opens as a click on its row does');
   const alone = labels(context.sessionMap.get('alone'));
@@ -182,7 +182,14 @@ test("the chip goes on an overview card's header, open or closed, and leaves it 
   const context = load(squad());
   const chips = {};
   const element = () => ({ textContent: '', title: '', hidden: false });
-  const card = { querySelector: selector => (chips[selector] ||= element()) };
+  // This card has no button for its window (views/session-window/host.ts, paintCardWindowButton).
+  const card = {
+    querySelector(selector) {
+      if (selector === '.ov-btn-window') return null;
+      chips[selector] ||= element();
+      return chips[selector];
+    },
+  };
   // The overview is TypeScript now (R18a): the script that stands for the deleted classic script defines its functions
   // first; the stubs of what the page gives come after, and are what its functions find.
   vm.runInContext(legacyScript('session-overview.js'), context);
@@ -240,7 +247,7 @@ test("the sidebar's ⋯ menu of a session has the launch items after its own", (
   vm.runInContext(legacyScript('sidebar.js'), context);
   context.showContextMenu(context.sessionMoreMenuItems(context.sessionMap.get('g'), { anchor: more, rename() {} }), { anchor: more });
   const labels = plain(shown[0].map(entry => entry.label));
-  assert.deepEqual(labels, ['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Move to project…', 'Open launching session', 'Squad messages']);
+  assert.deepEqual(labels, ['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Link pull request…', 'Open launching session', 'Squad messages']);
   shown[0].find(entry => entry.label === 'Open launching session').onClick();
   assert.deepEqual(opened, ['c1']);
 });

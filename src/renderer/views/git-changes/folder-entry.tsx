@@ -9,6 +9,7 @@ import * as React from 'react';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import { gitDiffSideLabel, pathBasename } from './changes-model';
 import type { GitChange, GitRepo, Side } from './changes-model';
+import type { GitActionAnswer } from '../../../common/ipc/git-changes-answers';
 
 export const isFolderEntry = (path: string): boolean => path.endsWith('/');
 
@@ -95,10 +96,10 @@ export function FoldedNote({ repo }: Readonly<{ repo: GitRepo }>): React.ReactEl
  * them and run it again with their paths. Declined is done: nothing was written.
  */
 export async function ignoreAsking(
-  ignore: (...folders: string[][]) => Promise<unknown>,
+  ignore: (...folders: string[][]) => Promise<GitActionAnswer | null | undefined>,
   agree: (question: ChangeActions.Question) => Promise<boolean>,
-): Promise<unknown> {
-  const first = (await ignore()) as { code?: string; folders?: ChangeActions.IgnoredFolder[] } | undefined;
+): Promise<GitActionAnswer | null | undefined> {
+  const first = await ignore();
   if (first?.code !== 'FOLDER' || !first.folders) return first;
   if (!(await agree(ChangeActions.ignoreFolderQuestion(first.folders)))) return { ok: true };
   return ignore(first.folders.map(folder => folder.path));

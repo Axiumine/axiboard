@@ -8,6 +8,7 @@
 import { escapeAttr, escapeHtml } from './utils';
 import { placeOverlay } from './overlay-target';
 import { listenOnBothWindows } from '../views/sidebar/owner-document';
+import { present } from '../../common/present';
 
 export interface PromptOptions {
   title: string;
@@ -46,12 +47,12 @@ export function showPromptDialog(options: PromptOptions): Promise<string | null>
     dialog.innerHTML = promptDialogHtml(options);
     overlay.appendChild(dialog);
     placeOverlay(overlay, 'dialog');
-    const input = dialog.querySelector('#ws-prompt-input') as HTMLInputElement;
+    const input = present(dialog.querySelector<HTMLInputElement>('#ws-prompt-input'), 'field of the dialog');
     const finish = (result: string | null) => { overlay.remove(); stopKeys(); resolve(result); };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(null); if (e.key === 'Enter') finish(input.value.trim() || null); };
-    const stopKeys = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent));
-    (dialog.querySelector('.add-project-cancel-btn') as HTMLButtonElement).onclick = () => finish(null);
-    (dialog.querySelector('.add-project-add-btn') as HTMLButtonElement).onclick = () => finish(input.value.trim() || null);
+    const stopKeys = listenOnBothWindows('document', 'keydown', onKey);
+    present(dialog.querySelector<HTMLButtonElement>('.add-project-cancel-btn'), 'Cancel').onclick = () => finish(null);
+    present(dialog.querySelector<HTMLButtonElement>('.add-project-add-btn'), 'primary button').onclick = () => finish(input.value.trim() || null);
     input.focus();
     input.select();
   });

@@ -20,6 +20,7 @@ vi.mock('../overview/panel', async () => (await import('./sessions-tab.scenarios
 import * as tab from './sessions-tab';
 import { app } from '../../app/shell/state';
 import { setSessionWindowInfo } from '../../app/shell/window-mode';
+import { must, instance } from '../../../../testing/must';
 
 beforeEach(() => {
   resetWorld(tab.sessionsTab);
@@ -31,7 +32,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const area = (): HTMLElement => document.getElementById('terminal-area') as HTMLElement;
+const area = (): HTMLElement => must(document.getElementById('terminal-area'));
 
 test('the bar follows the project: no project puts the buttons back, shuts the popover and the chat', () => {
   tab.syncSessionsBar();
@@ -109,7 +110,7 @@ test('Cards view: Sort shows the preference, the order and the count of the choi
   tab.syncSessionsBar();
   expect(btn('[data-mode="cards"]').className).toBe('active');
   expect(barOf().classList.contains('ax-cards')).toBe(true);
-  expect((btn('.ax-sort') as unknown as HTMLSelectElement).value).toBe('name');
+  expect((instance(btn('.ax-sort'), HTMLSelectElement)).value).toBe('name');
   expect(btn('.ax-dir').className).toBe('ax-icon-btn ax-dir active');
   expect(btn('.ax-badge').hidden).toBe(false);
   expect(btn('.ax-badge').textContent).toBe('7');
@@ -124,7 +125,7 @@ test('Cards view with no choice on hides the count, and a Sort in focus is left 
   tab.syncSessionsBar();
   expect(btn('.ax-badge').hidden).toBe(true);
   expect(btn('[data-mode="chat"]').disabled).toBe(false);
-  const sort = btn('.ax-sort') as unknown as HTMLSelectElement;
+  const sort = instance(btn('.ax-sort'), HTMLSelectElement);
   const before = sort.value;
   sort.focus();
   m.overview.prefs.sort.by = 'name';
@@ -150,7 +151,7 @@ test('the bar\'s buttons do what they say', async () => {
   expect(tab.sessionsTabMode(P)).toBe('chat');
   fireEvent.click(btn('[data-mode="terminal"]'));
   expect(tab.sessionsTabMode(P)).toBe('terminal');
-  fireEvent.click(barOf().querySelector('.ax-seg') as HTMLElement);
+  fireEvent.click(must(barOf().querySelector<HTMLElement>('.ax-seg')));
   m.ui.working = false;
   fireEvent.click(btn('[data-mode="cards"]'));
   m.ui.working = true;
@@ -167,7 +168,7 @@ test('the bar\'s buttons do what they say', async () => {
 
   fireEvent.click(btn('.ax-add'));
   expect(m.showContextMenu).toHaveBeenCalledTimes(1);
-  const [items] = m.showContextMenu.mock.calls[0] as [{ label: string; onClick(): void }[]];
+  const [items] = must(m.showContextMenu.mock.calls[0]);
   expect(items.map(i => i.label)).toEqual(['title b']);
   items[0]?.onClick();
   expect(m.placeTileSplit).toHaveBeenCalledWith('a', 'b');
@@ -193,7 +194,7 @@ test('Add to split offers the open sessions not on screen: none with Cards open 
   expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['sh']);
   m.tileState.tree = { split: 'row', ratio: 0.5, a: { session: 'b' }, b: { session: 'sh' } };
   expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['b', 'sh']);
-  openSession('b', { shadow: {} });
+  openSession('b', { shadow: true });
   expect(tab.addToSplitCandidates(P).map(s => s.sessionId)).toEqual(['sh']);
   m.overview.open = true;
   m.overview.scope = 'p';
@@ -252,7 +253,7 @@ test('a bar that goes away while it is being refreshed is not drawn into', () =>
   openSession('a');
   app.activeSessionId = 'a';
   tab.syncSessionsBar();
-  const bar = tab.sessionsTab.bar as HTMLElement;
+  const bar = must(tab.sessionsTab.bar);
   const html = bar.innerHTML;
   m.flows.runningWorkInProject = vi.fn(() => { tab.sessionsTab.bar = null; return { sessions: [SESSIONS.a], busy: [] }; });
   tab.refreshSessionsBar();

@@ -5,6 +5,7 @@
 // installCommandsIsland set up, so the production install runs first.
 import { commandsMain, mainCommandPalette } from '../../../../src/renderer/views/commands/CommandPalette';
 import { publishPalette } from './CommandPalette';
+import { pageWindow } from '../../publish';
 
 /** The functions called by name: the shell, the terminal manager, tiles, grid, overview. */
 const CALLED_BY_NAME = [
@@ -12,7 +13,7 @@ const CALLED_BY_NAME = [
   'openCommandPalette', 'closeCommandPalette',
 ] as const;
 
-export function installCommandsIsland(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installCommandsIsland(target: Record<string, unknown> = pageWindow()): void {
   const fns = commandsMain() as Record<string, unknown> | null;
   const controller = mainCommandPalette();
   if (!fns || !controller) return;

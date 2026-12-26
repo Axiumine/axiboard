@@ -34,6 +34,8 @@
 import cp from 'child_process'; // not destructured: tests stub cp.execFile/cp.spawn directly
 import type { ChildProcessWithoutNullStreams } from 'child_process';
 import path from 'path';
+import { narrowed } from '../common/narrow';
+import { isRecord, messageOf } from '../common/unknown-values';
 
 /** What this module uses of ./git. */
 interface GitApi {
@@ -52,11 +54,11 @@ export interface ActionContext {
   onProgress?: (line: string) => void;
 }
 
-export type ActionRun = (dir: string, params: unknown, ctx?: ActionContext | null) => Promise<unknown>;
-
 export interface ActionDefinition {
-  run: ActionRun;
+  /** A method, so that an action may name the params it reads: the dispatcher hands over whatever it was sent. */
+  run(dir: string, params: unknown, ctx?: ActionContext | null): Promise<unknown>;
 }
+
 
 export interface GitCommandOptions {
   cwd?: string;
@@ -81,10 +83,9 @@ export interface QualifyTarget {
 }
 
 /** An error out of git: its stderr, and for `branch -d` whether the branch was not fully merged. */
-interface GitError extends Error {
-  stderr?: string;
-  notFullyMerged?: boolean;
-}
+/** What git rejected with, to read its words from. */
+const failureOf = (err: unknown): Record<string, unknown> => narrowed(err, isRecord, 'a git failure');
+const stderrOf = (err: unknown): unknown => failureOf(err).stderr || '';
 
 type RefType = 'hash' | 'branch' | 'tag' | 'remote-branch';
 type ForceMode = 'none' | 'lease' | 'force';
@@ -107,9 +108,7 @@ function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promi
     }, (err, stdout, stderr) => {
       if (err) {
         const message = String(stderr || err.message || '').trim() || `git ${args[0]} failed`;
-        const error: GitError = new Error(message);
-        error.stderr = String(stderr || '');
-        reject(error);
+        reject(Object.assign(new Error(message), { stderr: String(stderr || '') }));
         return;
       }
       resolve(String(stdout));
@@ -233,9 +232,9 @@ export function qualifyRef({ ref, refType, remote }: QualifyTarget = {}): string
  * caller's own `name` is what's used for the real command either way.
  */
 async function assertValidNewRefName(name: unknown, ctx: GitCommandOptions): Promise<void> {
-  assertSafePositionalArg(name, 'ref');
+  const branch = assertSafePositionalArg(name, 'ref');
   try {
-    await execGit(['check-ref-format', '--branch', name as string], ctx);
+    await execGit(['check-ref-format', '--branch', branch], ctx);
   } catch {
     throw new Error(`'${name}' is not a valid reference name`);
   }
@@ -267,7 +266,7 @@ async function isAncestorOf(dir: string, commit: string, ancestorOf: string, ctx
     await execGit(['merge-base', '--is-ancestor', commit, ancestorOf], gitCtx(dir, ctx));
     return true;
   } catch (err) {
-    if (String((err as GitError).stderr || '').trim()) throw err;
+    if (String(stderrOf(err)).trim()) throw err;
     return false;
   }
 }
@@ -383,7 +382,7 @@ async function hasStagedChanges(dir: string, ctx?: ActionContext | null): Promis
     return false;
   } catch (err) {
     // Like merge-base --is-ancestor: exit 1 with nothing on stderr is the answer "yes".
-    if (String((err as GitError).stderr || '').trim()) throw err;
+    if (String(stderrOf(err)).trim()) throw err;
     return true;
   }
 }
@@ -393,13 +392,13 @@ async function hasStagedChanges(dir: string, ctx?: ActionContext | null): Promis
 export const ACTIONS: Record<string, ActionDefinition> = {};
 
 /** The params the dispatcher hands over may be missing; each action names the ones it reads (assertSafePositionalArg and friends check them before use). */
-function args<P>(params: P | null | undefined): P { return (params || {}) as P; }
+function args<P>(params: P | null | undefined): P | Record<string, never> { return params || {}; }
 
 function defineAction<P = Record<string, never>>(
   id: string,
   run: (dir: string, params: P | null | undefined, ctx?: ActionContext | null) => Promise<unknown>,
 ): void {
-  ACTIONS[id] = { run: run as ActionRun };
+  ACTIONS[id] = { run };
 }
 
 defineAction<{ name: string; message?: string; commit: string; type?: string; pushToRemotes?: string[] }>('addTag', async (dir, params, ctx) => {
@@ -413,7 +412,7 @@ defineAction<{ name: string; message?: string; commit: string; type?: string; pu
   // without a terminal. A lightweight tag is never signed.
   const argv = type === 'annotated' ? ['tag', '-a', name, '-m', String(message), commit] : ['tag', '--no-sign', name, commit];
   await execGit(argv, gitCtx(dir, ctx));
-  const pushedTo = [];
+  const pushedTo: string[] = [];
   for (const remote of pushToRemotes || []) {
     assertSafePositionalArg(remote, 'remote');
     await execGit(['push', remote, fullyQualifyTag(name)], gitCtx(dir, ctx));
@@ -496,11 +495,11 @@ defineAction<{ name: string; forceDelete?: boolean; deleteOnRemotes?: string[] }
   try {
     await execGit(['branch', forceDelete ? '-D' : '-d', name], gitCtx(dir, ctx));
   } catch (err) {
-    const failure = err as GitError;
-    failure.notFullyMerged = NOT_FULLY_MERGED_RE.test(failure.message);
-    throw failure;
+    const failure = failureOf(err);
+    failure.notFullyMerged = NOT_FULLY_MERGED_RE.test(String(failure.message));
+    throw err;
   }
-  const deletedOnRemotes = [];
+  const deletedOnRemotes: string[] = [];
   for (const remote of deleteOnRemotes || []) {
     assertSafePositionalArg(remote, 'remote');
     // Fully-qualified, exactly like deleteTag's own remote-delete call below:
@@ -530,7 +529,7 @@ defineAction<{ remote: string; shortName: string }>('deleteRemoteBranch', async 
     await execGit(['push', remote, '--delete', shortName], gitCtx(dir, ctx));
     return { remote, shortName, staleTrackingRefRemoved: false };
   } catch (err) {
-    if (!REMOTE_REF_GONE_RE.test((err as Error).message)) throw err;
+    if (!REMOTE_REF_GONE_RE.test(messageOf(err))) throw err;
     // The ref is already gone on the remote — only our own stale tracking ref is left.
     await execGit(['branch', '-d', '-r', `${remote}/${shortName}`], gitCtx(dir, ctx));
     return { remote, shortName, staleTrackingRefRemoved: true };
@@ -734,7 +733,7 @@ defineAction<{ branch: string; remotes?: string[]; setUpstream?: boolean; force?
   const { branch, remotes, setUpstream = true, force = 'none' } = args(params);
   assertSafePositionalArg(branch, 'branch');
   const targets = Array.isArray(remotes) && remotes.length ? remotes : [await resolveDefaultPushRemote(dir, branch, ctx)];
-  const pushed = [];
+  const pushed: string[] = [];
   for (const remote of targets) {
     assertSafePositionalArg(remote, 'remote');
     const argv = ['push'];
@@ -763,7 +762,7 @@ defineAction<{ tagName: string; remotes?: string[] }>('pushTag', async (dir, par
     const origin = allRemotes.find(r => r.name === 'origin');
     targets = [origin ? origin.name : allRemotes[0].name];
   }
-  const pushed = [];
+  const pushed: string[] = [];
   for (const remote of targets) {
     assertSafePositionalArg(remote, 'remote');
     await execGit(['push', remote, fullyQualifyTag(tagName)], gitCtx(dir, ctx));
@@ -777,7 +776,7 @@ defineAction<{ name: string; deleteOnRemotes?: string[] }>('deleteTag', async (d
   assertSafePositionalArg(name, 'tag');
   if (!(await git.tagExists(dir, name))) throw new Error(`Tag '${name}' does not exist`);
   await execGit(['tag', '-d', name], gitCtx(dir, ctx));
-  const deletedOnRemotes = [];
+  const deletedOnRemotes: string[] = [];
   for (const remote of deleteOnRemotes || []) {
     assertSafePositionalArg(remote, 'remote');
     await execGit(['push', remote, '--delete', fullyQualifyTag(name)], gitCtx(dir, ctx));

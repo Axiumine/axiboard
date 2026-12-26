@@ -23,14 +23,22 @@
 // - Only the owner resizes or detaches the PTY; a remote call still may.
 // - A closed session window leaves its sessions RETURNING: their output goes
 //   to nobody until the main window reattaches them, and that replay brings it.
+// - The windows open at a quit come back at the next start (app/open-windows.ts)
+//   with those of their sessions that herdr-core kept running: describe() says
+//   what is kept of them, openAgain() opens one.
 // - `session-owner-changed (sessionId, ownerKind, mine)` tells each window
 //   where a session is now: ownerKind 'main', 'window' or 'returning', and
 //   whether the window that receives it is the owner.
 
 import type { BrowserWindow, WebContents } from 'electron';
+import { handle } from '../common/ipc/handle';
+import type { HandleTarget } from '../common/ipc/handle';
 import { page } from './app-paths';
+import { fieldsOf, isList } from '../common/unknown-values';
+import type { OpenSessionWindow } from './window-restore';
 
 export const RETURNING = 'returning';
+
 
 /** Channels that belong to one session (args[0] is its id): only its owner gets them. */
 export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file', 'mcp-close-tab', 'mcp-close-all-diffs', 'mcp-diff-resolved'];
@@ -39,7 +47,8 @@ export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file
 export const SESSION_WINDOW_EVENTS = [
   'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
   'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-  'installers-changed', 'file-changed', 'session-owner-changed',
+  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
+  'prompt-improver-settings-changed', 'confirmations-changed',
 ];
 
 /** What a session window asks the main window to start for it (a split in the window). */
@@ -62,6 +71,7 @@ export interface WindowedSession {
   isPlainTerminal?: boolean;
   projectPath?: string;
   runtime?: string;
+  exited?: boolean;
 }
 
 /** The window of a session window's page, and what it was opened for. */
@@ -69,12 +79,19 @@ interface SessionWindowEntry {
   win: BrowserWindow;
   sessionId: string;
   adopted: boolean;
+  /** The name its panes' layout is kept under (`window:<scope>`): the session it was first opened for, also after a restart. */
+  scope: string;
+  /** Of a window opened again: the sessions its page, still loading, has not asked for yet. */
+  awaits: Set<WindowedSession>;
 }
 
 interface WindowBounds { x: number; y: number; width: number; height: number }
 
+/** A window of the last run as it opens again: its sessions that still run, the first one to be shown. */
+interface KeptWindow { scope?: string; sessionIds?: string[]; bounds?: object }
+
 export interface SessionWindowsDeps {
-  createPageWindow: (kind: string, spec: typeof SESSION_WINDOW_SPEC, options: { bounds: WindowBounds }) => BrowserWindow;
+  createPageWindow: (kind: string, spec: typeof SESSION_WINDOW_SPEC, options: { bounds: WindowBounds; inactive: boolean }) => BrowserWindow;
   getMainWindow: () => BrowserWindow | null | undefined;
   activeSessions: Map<string, WindowedSession>;
   sessionNotices: {
@@ -83,7 +100,47 @@ export interface SessionWindowsDeps {
   };
   emit: (channel: string, ...args: unknown[]) => void;
   bringForward: (win: BrowserWindow) => void;
+  changed: () => void;
+  quitting: () => boolean;
   log: { error(message: string): void };
+}
+
+/** What a session window's page is told of its session, and of the window it was before a restart. */
+function pageQuery(sessionId: string, session: WindowedSession | null, kept: KeptWindow | null): Record<string, string> {
+  const query: Record<string, string> = { sessionWindow: sessionId };
+  if (kept?.scope) Object.assign(query, { windowScope: kept.scope, windowSessions: (kept.sessionIds ?? []).slice(1).join('\n') });
+  if (!session) return query;
+  if (session.projectPath) query.projectPath = session.projectPath;
+  query.kind = session.isPlainTerminal ? 'terminal' : 'cli';
+  if (session.runtime && !session.isPlainTerminal) query.runtime = session.runtime;
+  return query;
+}
+
+/**
+ * A window in the list. One opened again has its sessions at once, before its page asks for them: at the start the
+ * main window takes back every running session it finds free, and it would take these too.
+ */
+function windowEntry(win: BrowserWindow, sessionId: string, kept: KeptWindow | null, sessionFor: (id: string) => WindowedSession | null): SessionWindowEntry {
+  const awaits = new Set((kept?.sessionIds ?? []).map(sessionFor).filter(session => session !== null));
+  for (const session of awaits) session.owner = win.webContents.id;
+  return { win, sessionId, adopted: false, scope: kept?.scope ?? sessionId, awaits };
+}
+
+/**
+ * Whether the window `next` (null: the main one) becomes the session's owner. While the page of a window opened again
+ * has not asked for it, the main window does not; that page does when it asks, though the session is its already.
+ */
+function takes(session: WindowedSession, next: number | null, windows: Map<number, SessionWindowEntry>): boolean {
+  const previous = session.owner ?? null;
+  const awaits = windows.get(Number(previous))?.awaits;
+  return awaits?.has(session) ? next !== null && awaits.delete(session) : previous !== next;
+}
+
+/** A window with its sessions that still run, the one it was opened for first; that one alone when it has taken none yet. */
+function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions: Map<string, WindowedSession>, idOf: (session: WindowedSession) => string | null): OpenSessionWindow {
+  const ids = [...new Set(sessions.values())].filter(s => s.owner === win.webContents.id && !s.exited).map(s => idOf(s)).filter(id => id !== null);
+  ids.sort((a, b) => Number(b === sessionId) - Number(a === sessionId));
+  return { win, scope, sessionIds: ids.length ? ids : [sessionId] };
 }
 
 /**
@@ -94,9 +151,12 @@ export interface SessionWindowsDeps {
  *   sessionNotices                           session-notices.js: what a window shows counts as seen
  *   emit(channel, ...args)                   broadcast.js
  *   bringForward(win)                        shows a window again (main.js)
+ *   changed()                                a window opened, closed or took a session (app/open-windows.ts)
+ *   quitting()                               the app is quitting: its windows close to come back, so the main window,
+ *                                            still open for a moment, is not told to take their sessions and panes
  *   log                                      { error }
  */
-export function createSessionWindows({ createPageWindow, getMainWindow, activeSessions, sessionNotices, emit, bringForward, log }: SessionWindowsDeps) {
+export function createSessionWindows({ createPageWindow, getMainWindow, activeSessions, sessionNotices, emit, bringForward, changed, quitting, log }: SessionWindowsDeps) {
   const windows = new Map<number, SessionWindowEntry>(); // webContents id → { win, sessionId (opened for), adopted }
 
   const live = (win: BrowserWindow | null | undefined): win is BrowserWindow => !!win && !win.isDestroyed() && !win.webContents.isDestroyed();
@@ -143,7 +203,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
   /** The session window that owns a session, or null. */
   function ownerWindow(sessionId: unknown): BrowserWindow | null {
     const owner = ownerOf(sessionFor(sessionId));
-    return owner && owner !== RETURNING ? windows.get(owner.id)!.win : null;
+    return (owner && owner !== RETURNING ? windows.get(owner.id) : undefined)?.win ?? null;
   }
 
   /** The window that shows a session: its owner, or one opened for it that has not taken it yet. */
@@ -178,12 +238,13 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     if (!session || !sender || sender.isDestroyed()) return false;
     const entry = entryOf(sender);
     const next = entry ? sender.id : null;
-    const previous = session.owner ?? null;
-    if (previous === next) return false;
+    const previous = session.owner;
+    if (!takes(session, next, windows)) return false;
     session.owner = next;
     if (entry) entry.adopted = true;
     ownerChanged(session, entry ? 'window' : 'main');
     if (typeof previous === 'number') closeIfEmpty(previous);
+    changed();
     return true;
   }
 
@@ -245,8 +306,8 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     }
   }
 
-  /** A window for the session at the main window's size, a little down and right; or the one it has. */
-  async function open(sessionId: unknown): Promise<void> {
+  /** A window for the session at the main window's size, a little down and right, or where `kept` was; or the one it has. */
+  async function open(sessionId: unknown, kept: KeptWindow | null = null): Promise<void> {
     if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return;
     const existing = windowFor(sessionId);
     if (existing) {
@@ -259,33 +320,31 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     // A second one does not hide the first.
     const offset = OFFSET * ([...windows.values()].filter(e => live(e.win)).length + 1);
     const win = createPageWindow('session', SESSION_WINDOW_SPEC, {
-      bounds: { x: b.x + offset, y: b.y + offset, width: b.width, height: b.height },
+      bounds: { x: b.x + offset, y: b.y + offset, width: b.width, height: b.height, ...kept?.bounds }, inactive: !!kept,
     });
     const wcId = win.webContents.id;
-    windows.set(wcId, { win, sessionId, adopted: false });
+    windows.set(wcId, windowEntry(win, sessionId, kept, sessionFor));
+    changed();
     // Its sessions are on their way back as soon as its page is gone, not only
     // at the window's closed event: no output streams to the main window in
     // between. onClosed acts once.
     win.webContents.once('destroyed', () => onClosed(wcId));
     win.on('closed', () => onClosed(wcId));
-    const session = sessionFor(sessionId);
-    const query: Record<string, string> = { sessionWindow: sessionId };
-    if (session) {
-      if (session.projectPath) query.projectPath = session.projectPath;
-      query.kind = session.isPlainTerminal ? 'terminal' : 'cli';
-      if (session.runtime && !session.isPlainTerminal) query.runtime = session.runtime;
-    }
     try {
-      await win.loadFile(INDEX_PAGE, { query });
+      await win.loadFile(INDEX_PAGE, { query: pageQuery(sessionId, sessionFor(sessionId), kept) });
     } catch (err) {
       // Closed before its page loaded: nothing to do.
       if (win.isDestroyed()) return;
       // Any other failure would leave a blank window that open() and focus()
       // keep bringing forward: it goes.
-      log.error(`[session-windows] could not load the window of ${sessionId}: ${(err as Error | undefined)?.message || err}`);
+      log.error(`[session-windows] could not load the window of ${sessionId}: ${String(fieldsOf(err).message || err)}`);
       win.close();
     }
   }
+
+  /** The open windows as the next start opens them again. */
+  const describe = (): OpenSessionWindow[] => [...windows.values()].filter(e => live(e.win)).map(e => describeWindow(e, activeSessions, idOf));
+  const runs = (sessionId: string): boolean => sessionFor(sessionId)?.exited === false;
 
   function focus(sessionId: unknown): boolean {
     const win = windowFor(sessionId);
@@ -312,28 +371,29 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     for (const session of new Set(activeSessions.values())) {
       if (session.owner !== wcId) continue;
       session.owner = RETURNING;
-      ownerChanged(session, RETURNING);
+      if (!quitting()) ownerChanged(session, RETURNING);
     }
     sessionNotices.clientClosed(client(wcId));
+    changed();
   }
 
   /** A session window asks the main window to start a session for it (session-window-run). */
   function run(sender: WebContents | null | undefined, name: unknown, args: unknown): boolean {
     const entry = entryOf(sender);
-    if (!entry || !SESSION_WINDOW_RUN.has(name as string) || !Array.isArray(args)) return false;
+    if (!entry || typeof name !== 'string' || !SESSION_WINDOW_RUN.has(name) || !isList(args)) return false;
     const main = mainContents();
     if (!main) return false;
     main.send('session-window-run', name, args, entry.win.webContents.id);
     return true;
   }
 
-  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window). */
-  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number): boolean {
+  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window); `token`: of the launch it was. */
+  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number, token?: unknown): boolean {
     if (!sender || sender !== mainContents()) return false;
     if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return false;
     const entry = windows.get(windowId);
     if (!entry || !live(entry.win)) return false;
-    entry.win.webContents.send('move-session-to-window', sessionId);
+    entry.win.webContents.send('move-session-to-window', sessionId, ...(typeof token === 'string' && token.length <= 200 ? [token] : []));
     return true;
   }
 
@@ -347,6 +407,21 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
 
   return {
     ownerOf, ownerWindow, windowFor, isSessionWindow, takeOwnership, reattach, mayControl, routesAway, windowSink,
-    open, focus, close, closeAll, onClosed, run, move, viewing,
+    open, openAgain: (kept: KeptWindow) => open(kept.sessionIds?.[0], kept), describe, runs, focus, close, closeAll, onClosed, run, move, viewing,
   };
+}
+
+/**
+ * get-session-owners: the sessions session windows own now, by the id the
+ * windows know them by. A main window that was loaded again asks, so it shows
+ * them as being in their windows instead of taking them back.
+ */
+export function registerSessionOwners(ipcMain: HandleTarget, { activeSessions, sessionWindows }: {
+  activeSessions: Map<string, WindowedSession>;
+  sessionWindows: { ownerOf(session: WindowedSession): WebContents | typeof RETURNING | null };
+}): void {
+  handle(ipcMain, 'getSessionOwners', () => [...activeSessions].flatMap(([key, session]) => {
+    const owner = sessionWindows.ownerOf(session);
+    return owner && owner !== RETURNING ? [session.realSessionId || key] : [];
+  }));
 }

@@ -15,6 +15,7 @@
 // (prompt-improver-applied); main then brings that window forward.
 
 import crypto from 'crypto';
+import { fieldsOf } from '../common/unknown-values';
 
 const { MAX_PROMPT } = require('../../shared/src/prompt-improver-model') as { MAX_PROMPT: number };
 
@@ -53,7 +54,7 @@ export interface PromptImproverWindowsDeps {
   timeoutMs?: number;
 }
 
-/** What Insert and Replace ask for, and what comes back. */
+/** What Insert, Replace and a dictation ask for, and what comes back. */
 export interface ApplyResult { ok: boolean; error?: string }
 
 interface PendingApply {
@@ -62,7 +63,9 @@ interface PendingApply {
 }
 
 const APPLY_TIMEOUT_MS = 10000;
-const HOW = new Set(['insert', 'replace']);
+/** 'look' puts nothing there: it is ok when the prompt is there and empty, and its error else says what is there (hides-prompt.ts). */
+const LOOKS = 'look';
+const HOW = new Set(['insert', 'replace', 'dictate', LOOKS]);
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';
@@ -70,8 +73,8 @@ const line = (value: unknown, max: number): string => text(value, max * 4).repla
 
 /** The state a window starts with, keeping only known fields of the right kind and size. */
 export function cleanState(state?: unknown): ImproverState {
-  const s = (state && typeof state === 'object' ? state : {}) as Record<string, unknown>;
-  const read = (s.read && typeof s.read === 'object' ? s.read : {}) as Record<string, unknown>;
+  const s = fieldsOf(state);
+  const read = fieldsOf(s.read);
   return {
     sessionId: line(s.sessionId, 200),
     cli: isCli(s.cli) ? s.cli : 'claude',
@@ -135,11 +138,11 @@ export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
    * terminal to do it. Resolves its answer, `{ ok, error? }`.
    */
   function apply(request?: unknown): Promise<ApplyResult> {
-    const r = (request && typeof request === 'object' ? request : {}) as Record<string, unknown>;
+    const r = fieldsOf(request);
     const how = typeof r.how === 'string' && HOW.has(r.how) ? r.how : null;
     const sessionId = line(r.sessionId, 200);
     const value = text(r.text, MAX_PROMPT * 2);
-    if (!how || !sessionId || !value.trim()) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
+    if (!how || !sessionId || (how !== LOOKS && !value.trim())) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
     const win = mainWindow(sessionId);
     if (!win || win.isDestroyed()) return Promise.resolve({ ok: false, error: 'The main window is not open.' });
     const id = randomId();

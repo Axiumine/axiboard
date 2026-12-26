@@ -5,6 +5,7 @@ import { EditorView, keymap, drawSelection, rectangularSelection } from '@codemi
 import { EditorState, EditorSelection, StateField, StateEffect, countColumn, findColumn, type Transaction, type SelectionRange } from '@codemirror/state';
 import { selectLine, simplifySelection, addCursorAbove, addCursorBelow } from '@codemirror/commands';
 import { selectNextOccurrence, selectSelectionMatches } from '@codemirror/search';
+import { effectsOf } from './effects';
 
 // ── Multiple cursors, as in VS Code ─────────────────────────────────
 // Alt+click adds a cursor, Shift+Alt+drag selects a column, Cmd/Ctrl+D adds
@@ -67,7 +68,7 @@ const setColumnBox = StateEffect.define<ColumnBox>(); // { anchorLine, anchorCol
 const columnBox = StateField.define<ColumnBox | null>({
   create: () => null,
   update(box, tr) {
-    for (const effect of tr.effects) if (effect.is(setColumnBox)) return effect.value;
+    for (const effect of effectsOf(tr)) if (effect.is(setColumnBox)) return effect.value;
     return box && !tr.docChanged && !tr.selection ? box : null;
   },
 });

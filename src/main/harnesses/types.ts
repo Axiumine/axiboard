@@ -54,7 +54,7 @@ export interface LaunchArgsInput {
   sessionId: string;
   isNew: boolean;
   options?: LaunchOptions | null;
-  /** Claude only: the --settings object of a session another one started (launched-settings.js). */
+  /** Claude only: the --settings of a session another one started, an object or the path of its file (launched-settings.js). */
   settings?: unknown;
 }
 
@@ -131,6 +131,8 @@ export interface Harness {
   parseTitleState(title: unknown): TitleState | null;
   classifyNotification(message: unknown, title?: unknown): string | null;
   titleFromTerminal?(title: string): string | null;
+  /** The id a status record of the CLI's names the session by (session-signals.ts). */
+  statusId?(id: string | null | undefined): unknown;
 
   /** Optional external title-index path. */
   titleIndexPath?(): string;
@@ -152,4 +154,6 @@ export interface Harness {
   sessionStamp?(row: Partial<SessionRow>): string | number | null;
   /** Viewer entries written after an opaque numeric cursor. */
   readEntriesSince?(row: Partial<SessionRow>, cursor: number): EntriesSince;
+  /** A mark that changes whenever the messages of a session kept in a database do. */
+  messagesStamp?(row: Partial<SessionRow>): string;
 }

@@ -15,8 +15,11 @@ vi.mock('../stopped-session/stopped-session', () => ({ hideStoppedSession: () =>
 vi.mock('../task-runner/task-runner', () => ({ leaveTaskLogView: () => {} }));
 
 import { must, nth } from '../../../../testing/test-dom';
+import { app } from '../../app/shell/state';
+import { partly } from '../../../../testing/stand-in';
+import { renderToolUse } from './entries';
 import { installTranscript } from './install';
-import { getJsonlSearch, onJsonlFindKey, openJsonlViewer, viewerSeams } from './viewer';
+import { getJsonlSearch, onJsonlFindKey, openJsonlViewer, showJsonlViewer, viewerSeams } from './viewer';
 
 const IDS = ['placeholder', 'terminal-area', 'jsonl-viewer', 'jsonl-viewer-title', 'jsonl-viewer-session-id', 'jsonl-viewer-body'];
 const byId = (id: string): HTMLElement => must(document.getElementById(id));
@@ -30,10 +33,10 @@ function buildPage(): void {
     element.id = id;
     document.body.append(element);
   }
-  byId('jsonl-viewer').getClientRects = () => [{}] as unknown as DOMRectList;
+  byId('jsonl-viewer').getClientRects = () => partly<DOMRectList>({ length: 1 });
 }
 
-function pressF(init: KeyboardEventInit, target: Element | null = byId('jsonl-viewer')): KeyboardEvent {
+function pressF(init: KeyboardEventInit, target: EventTarget | null = byId('jsonl-viewer')): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { key: 'f', bubbles: true, cancelable: true, ...init });
   Object.defineProperty(event, 'target', { value: target });
   onJsonlFindKey(event);
@@ -79,7 +82,7 @@ describe('the find shortcut', () => {
     expect(pressF({ ctrlKey: true, altKey: true }).defaultPrevented).toBe(false);
     expect(pressF({ ctrlKey: true, key: 'g' }).defaultPrevented).toBe(false);
     expect(pressF({ ctrlKey: true, key: 'F' }).defaultPrevented).toBe(true);
-    byId('jsonl-viewer').getClientRects = () => [] as unknown as DOMRectList;
+    byId('jsonl-viewer').getClientRects = () => partly<DOMRectList>({ length: 0 });
     expect(pressF({ ctrlKey: true }).defaultPrevented).toBe(false);
     expect(opened).toEqual(['open']);
   });
@@ -98,9 +101,14 @@ describe('the find shortcut', () => {
     const plain = document.createElement('p');
     document.body.append(plain);
     expect(pressF({ ctrlKey: true }, plain).defaultPrevented).toBe(true);
-    expect(pressF({ ctrlKey: true }, document as unknown as Element).defaultPrevented).toBe(true);
+    expect(pressF({ ctrlKey: true }, document).defaultPrevented).toBe(true);
     expect(pressF({ ctrlKey: true }, null).defaultPrevented).toBe(true);
   });
+});
+
+test('a Read range written as text goes one after the other', () => {
+  const view = renderToolUse({ type: 'tool_use', name: 'Read', input: { file_path: '/d.ts', offset: '10', limit: '5' } });
+  expect(view.summary).toBe('<code>/d.ts:10-105</code>');
 });
 
 describe('installTranscript', () => {
@@ -134,5 +142,54 @@ describe('opening the viewer', () => {
     expect(request).toBeGreaterThan(0);
     expect(calls.active.at(-1)).toBe(session.sessionId);
     expect(calls.shown.at(-1)).toBe(session.sessionId);
+  });
+});
+
+describe('a conversation opened at one of its calls', () => {
+  const entries = ['a', 'b'].map(id => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command: `echo ${id}` } }] } }));
+  const before = window.api;
+  const shown: string[] = [];
+
+  beforeEach(() => {
+    shown.length = 0;
+    app.activeSessionId = 's1';
+    Object.assign(window, { api: { readSessionJsonl: () => Promise.resolve({ entries }) } });
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.textContent); };
+    Object.defineProperty(byId('jsonl-viewer-body'), 'scrollHeight', { configurable: true, value: 900 });
+  });
+  afterEach(() => { Object.assign(window, { api: before }); app.activeSessionId = null; });
+
+  test('brings the call into view and marks it', async () => {
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
+    const marked = [...document.querySelectorAll('.jsonl-tool-found')];
+    expect(marked.map(one => one.textContent)).toEqual(shown);
+    expect(shown[0]).toContain('echo a');
+    expect(byId('jsonl-viewer-body').scrollTop).toBe(0);
+  });
+
+  test('keeps the call in view as the pictures load, until the user scrolls or opens another conversation', async () => {
+    const body = byId('jsonl-viewer-body');
+    const load = (): void => { must(body.firstElementChild).dispatchEvent(new Event('load')); };
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'a', at: '' });
+    load();
+    expect(shown).toHaveLength(2);
+    body.dispatchEvent(new Event('wheel'));
+    load();
+    expect(shown).toHaveLength(2);
+    await showJsonlViewer({ sessionId: 's1' }, { id: 'b', at: '' });
+    expect(shown).toHaveLength(3);
+    await showJsonlViewer({ sessionId: 's1' });
+    load();
+    expect(shown).toHaveLength(3);
+  });
+
+  test('shows its end when it has no such call, or none is asked for', async () => {
+    for (const wanted of [{ id: 'gone', at: '' }, undefined]) {
+      byId('jsonl-viewer-body').scrollTop = 0;
+      await showJsonlViewer({ sessionId: 's1' }, wanted);
+      expect(document.querySelector('.jsonl-tool-found')).toBeNull();
+      expect(byId('jsonl-viewer-body').scrollTop).toBe(900);
+    }
+    expect(shown).toEqual([]);
   });
 });

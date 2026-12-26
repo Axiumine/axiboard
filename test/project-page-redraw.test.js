@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What survives a redraw of the project page (R20b's renderOverview, renderSettings, renderPlanTab,
-// renderSideCards, the track cards): which elements are the same nodes after the page, a tab or a
+// the track cards): which elements are the same nodes after the page, a tab or a
 // card is drawn again, and whether the focus and an open inline edit are still there. The goldens
 // (project-page-golden.test.js) say the HTML is the same; this says what React kept of it.
 // EXPECTED was first written from the code that drew a new tree on each draw (every node new, all
@@ -20,8 +20,7 @@ const EXPECTED = {
   'overview: the body': true,
   'overview: the General card': true,
   'overview: a session row of a card': true,
-  'overview: the side column\'s Todos card': true,
-  'overview: the focused New track button keeps the focus': true,
+  'overview: the focused New session button of a card keeps the focus': true,
   'track card: a card whose sessions changed state': true,
   'settings: the name field': true,
   'settings: the focused name field keeps the focus by itself': true,
@@ -29,7 +28,6 @@ const EXPECTED = {
   'plan: a phase row': true,
   'todos: a todo row': true,
   'todos: an open inline edit stays open, the same field': true,
-  'side cards: the Todos card': true,
 };
 
 /**
@@ -48,16 +46,15 @@ test('project page: what a redraw keeps', { skip }, async () => {
     await page.open('p1');
     const before = {
       tabs: q(page, '.ws-tabs'), body: q(page, '#ws-body'), general: q(page, '.tcard[data-track-key="general"]'),
-      row: q(page, '.tcard [data-session-id="s1"]'), todos: q(page, '#ws-side #ws-todos'), newTrack: q(page, '#ws-new-track'),
+      row: q(page, '.tcard [data-session-id="s1"]'), newSession: q(page, '.tcard[data-track-key="general"] .tcard-new'),
     };
-    before.newTrack.focus();
+    before.newSession.focus();
     await redraw();
     kept['overview: the tab bar'] = before.tabs === q(page, '.ws-tabs');
     kept['overview: the body'] = before.body === q(page, '#ws-body');
     kept['overview: the General card'] = before.general === q(page, '.tcard[data-track-key="general"]');
     kept['overview: a session row of a card'] = before.row === q(page, '.tcard [data-session-id="s1"]');
-    kept['overview: the side column\'s Todos card'] = before.todos === q(page, '#ws-side #ws-todos');
-    kept['overview: the focused New track button keeps the focus'] = page.doc.activeElement === before.newTrack;
+    kept['overview: the focused New session button of a card keeps the focus'] = page.doc.activeElement === before.newSession;
 
     // ---- a track card whose sessions changed (applySessionStatus) ----
     const card = q(page, '.tcard[data-track-key="general"]');
@@ -95,13 +92,6 @@ test('project page: what a redraw keeps', { skip }, async () => {
     await redraw();
     await page.env.settle();
     kept['todos: an open inline edit stays open, the same field'] = !!edit && edit === q(page, '.ws-todo-edit');
-
-    // ---- the side cards alone ----
-    await page.open('p1', 'overview');
-    await page.env.settle();
-    const sideTodos = q(page, '#ws-todos');
-    await page.env.run((/** @type {any} */ w) => w.renderSideCards(page.project('p1'), w.document.querySelector('#ws-side')));
-    kept['side cards: the Todos card'] = !!sideTodos && sideTodos === q(page, '#ws-todos');
 
     assert.deepEqual(page.env.errors.map((/** @type {any} */ e) => String(e && e.message || e)), []);
   } finally {

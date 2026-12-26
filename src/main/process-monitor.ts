@@ -17,6 +17,7 @@ import type { ExecFileOptions } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import { readDisks } from './process-disks';
 import type { DfRow, Disk } from './process-disks';
 
@@ -43,9 +44,6 @@ export interface TreeSummary {
   cpu: number | null;
   processCount: number;
 }
-
-/** What exec rejects with: the error, and what the program printed before it failed. */
-type ExecError = NodeJS.ErrnoException & { stdout?: string };
 
 export type Exec = (file: string, args: string[], options?: ExecFileOptions) => Promise<string>;
 
@@ -84,6 +82,7 @@ const FOOTPRINT_MAX_AGE_MS = 5000;
 const SCRIPT_HOSTS = new Set(['node', 'bun', 'deno', 'python', 'python3', 'ruby', 'perl', 'php', 'java']);
 // Flags after which an interpreter runs inline code, not a file.
 const INLINE_CODE_FLAGS = new Set(['-e', '--eval', '-p', '--print', '-c']);
+const group = (match: readonly (string | undefined)[], index: number): string => String(match[index]); // one that every match has
 
 /**
  * The table `ps -A -o pid=,ppid=,rss=,pcpu=,stat=,comm=` prints, as pid → process.
@@ -175,7 +174,7 @@ function parseDf(stdout: unknown): DfRow[] {
   for (const line of String(stdout || '').split('\n')) {
     const match = /^(.+?)\s+(\d+)\s+(\d+)\s+(\d+)\s+(?:\d+%|-)\s+(\/.*?)\s*$/.exec(line);
     if (!match) continue;
-    rows.push({ filesystem: match[1]!, totalBytes: Number(match[2]) * 1024, freeBytes: Number(match[4]) * 1024, mount: match[5]! });
+    rows.push({ filesystem: group(match, 1), totalBytes: Number(match[2]) * 1024, freeBytes: Number(match[4]) * 1024, mount: group(match, 5) });
   }
   return rows;
 }
@@ -185,7 +184,7 @@ function parseMountFlags(stdout: unknown): Map<string, string[]> {
   const flags = new Map<string, string[]>();
   for (const line of String(stdout || '').split('\n')) {
     const match = /^.+? on (\/.*?) \(([^)]*)\)\s*$/.exec(line);
-    if (match) flags.set(match[1]!, match[2]!.split(',').map(flag => flag.trim()));
+    if (match) flags.set(group(match, 1), group(match, 2).split(',').map(flag => flag.trim()));
   }
   return flags;
 }
@@ -216,13 +215,13 @@ function parseWindowsDisks(stdout: unknown, homeDrive: string = 'C:'): Disk[] {
   const disks: Disk[] = [];
   for (const line of String(stdout || '').split(/\r?\n/)) {
     const [drive, label, size, free] = line.split('\t');
-    if (!/^[A-Za-z]:$/.test(drive || '') || !/^\d+$/.test(size || '') || !/^\d+$/.test(free || '')) continue;
+    if (!drive || !/^[A-Za-z]:$/.test(drive) || !/^\d+$/.test(size || '') || !/^\d+$/.test(free || '')) continue;
     disks.push({
-      name: label ? `${label.trim()} (${drive})` : drive!,
+      name: label ? `${label.trim()} (${drive})` : drive,
       mount: `${drive}\\`,
       totalBytes: Number(size),
       freeBytes: Number(free),
-      primary: drive!.toUpperCase() === String(homeDrive).toUpperCase(),
+      primary: drive.toUpperCase() === String(homeDrive).toUpperCase(),
     });
   }
   return disks;
@@ -233,7 +232,7 @@ function parseCommandLines(stdout: unknown): Map<number, string> {
   const lines = new Map<number, string>();
   for (const line of String(stdout || '').split('\n')) {
     const match = /^\s*(\d+)\s+(.*?)\s*$/.exec(line);
-    if (match) lines.set(Number(match[1]), match[2]!);
+    if (match) lines.set(Number(match[1]), group(match, 2));
   }
   return lines;
 }
@@ -243,12 +242,13 @@ function parseCommandLines(stdout: unknown): Map<number, string> {
  * depth below the root. Empty when the root is gone.
  */
 function collectTree(table: ProcessTable, rootPid: number | null | undefined): TreeProcess[] {
-  if (!rootPid || !table.has(rootPid)) return [];
+  const root = rootPid ? table.get(rootPid) : undefined;
+  if (!root) return [];
   const children = new Map<number, ProcessInfo[]>();
   for (const proc of table.values()) {
     if (proc.pid === proc.ppid) continue;
-    if (!children.has(proc.ppid)) children.set(proc.ppid, []);
-    children.get(proc.ppid)!.push(proc);
+    const siblings = children.get(proc.ppid);
+    if (siblings) siblings.push(proc); else children.set(proc.ppid, [proc]);
   }
   const out: TreeProcess[] = [];
   const seen = new Set<number>();
@@ -259,21 +259,21 @@ function collectTree(table: ProcessTable, rootPid: number | null | undefined): T
     const kids = (children.get(proc.pid) || []).slice().sort((a, b) => b.rssBytes - a.rssBytes);
     for (const kid of kids) visit(kid, depth + 1);
   };
-  visit(table.get(rootPid)!, 0);
+  visit(root, 0);
   return out;
 }
 
 /** "node" alone hides which program it runs; name the script too when there is one. */
 function friendlyName(name: string | null | undefined, commandLine: string | null | undefined): string {
   const base = String(name || '').replace(/\.exe$/i, '');
-  if (!SCRIPT_HOSTS.has(base.toLowerCase()) || !commandLine) return name || '';
+  if (!name || !SCRIPT_HOSTS.has(base.toLowerCase()) || !commandLine) return name || '';
   // The first argument that looks like a file, skipping flags; inline code (-e, -c) has none.
   for (const arg of String(commandLine).split(/\s+/).slice(1)) {
-    if (INLINE_CODE_FLAGS.has(arg)) return name as string;
+    if (INLINE_CODE_FLAGS.has(arg)) return name;
     if (!arg || arg.startsWith('-')) continue;
     if (/[/.]/.test(arg) || /^[A-Za-z]:\\/.test(arg)) return `${base} ${path.win32.basename(arg)}`;
   }
-  return name as string;
+  return name;
 }
 
 // Claude Code as npm installs it: Node running its script.
@@ -312,8 +312,8 @@ function killOrder<P extends { depth: number }>(procs: P[]): P[] {
 
 function run(file: string, args: string[], options: ExecFileOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
-    childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options }, (err, stdout) => {
-      if (err) { (err as ExecError).stdout = stdout as string; reject(err); } else resolve(stdout as string);
+    childProcess.execFile(file, args, { maxBuffer: 16 * 1024 * 1024, timeout: 10000, windowsHide: true, ...options, encoding: 'utf8' }, (err, stdout) => {
+      if (err) reject(Object.assign(err, { stdout })); else resolve(stdout);
     });
   });
 }
@@ -355,7 +355,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
       return parseCommandLines(await exec('ps', ['-o', 'pid=,args=', '-p', pids.map(Number).join(',')], { env }));
     } catch (err) {
       // ps exits 1 when one of the pids ended in between, but still prints the rest.
-      return parseCommandLines((err as ExecError | null)?.stdout || '');
+      return parseCommandLines(fieldsOf(err).stdout);
     }
   }
 
@@ -375,19 +375,20 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
       else stale.push(proc);
     }
     if (stale.length) {
-      let stdout: string;
+      let stdout: unknown;
       try {
         stdout = await exec('footprint', ['--noCategories', '-f', 'bytes', ...stale.flatMap(proc => ['-p', String(proc.pid)])], { env });
       } catch (err) {
         // A process that ended in between makes it fail, after printing the others.
-        if ((err as ExecError | null)?.code === 'ENOENT') footprintMissing = true;
-        stdout = (err as ExecError | null)?.stdout || '';
+        if (codeOf(err) === 'ENOENT') footprintMissing = true;
+        stdout = fieldsOf(err).stdout;
       }
       const read = parseFootprint(stdout);
       for (const proc of stale) {
-        if (!read.has(proc.pid)) continue;
-        sizes.set(proc.pid, read.get(proc.pid)!);
-        footprintCache.set(proc.pid, { bytes: read.get(proc.pid)!, name: proc.name, at });
+        const bytes = read.get(proc.pid);
+        if (bytes === undefined) continue;
+        sizes.set(proc.pid, bytes);
+        footprintCache.set(proc.pid, { bytes, name: proc.name, at });
       }
     }
     const live = new Set(procs.map(proc => proc.pid));
@@ -447,14 +448,15 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
    */
   async function usage<O extends { pid?: number | null }>(owners: O[], { appPid = null, hostNames = [] }: { appPid?: number | null; hostNames?: string[] } = {}): Promise<Usage<O>> {
     const table = await snapshot();
-    const trees = owners.map(owner => collectTree(table, owner.pid));
-    const ownerPids = new Set(trees.flat().map(proc => proc.pid));
+    const trees = owners.map(owner => ({ owner, tree: collectTree(table, owner.pid) }));
+    const ownerProcs = trees.flatMap(({ tree }) => tree);
+    const ownerPids = new Set(ownerProcs.map(proc => proc.pid));
     // The `ps` of this very snapshot is a child of the app too.
     const appProcs: TreeProcess[] = appPid
       ? collectTree(table, appPid).filter(proc => !ownerPids.has(proc.pid) && !(proc.name === 'ps' && proc.ppid === appPid))
       : [];
     const appPids = new Set(appProcs.map(proc => proc.pid));
-    for (const tree of trees) {
+    for (const { tree } of trees) {
       let parent = tree[0] ? table.get(tree[0].ppid) : null;
       while (parent && hostNames.includes(parent.name) && !ownerPids.has(parent.pid) && !appPids.has(parent.pid)) {
         appProcs.push({ ...parent, depth: 0 });
@@ -463,18 +465,16 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
       }
     }
 
-    const sizes = await footprints([...trees.flat(), ...appProcs]);
-    for (const proc of [...trees.flat(), ...appProcs]) {
-      if (sizes.has(proc.pid)) proc.rssBytes = sizes.get(proc.pid)!;
+    const sizes = await footprints([...ownerProcs, ...appProcs]);
+    for (const proc of [...ownerProcs, ...appProcs]) {
+      proc.rssBytes = sizes.get(proc.pid) ?? proc.rssBytes;
     }
 
-    const measured: MeasuredOwner<O>[] = owners.map((owner, i) => ({ ...owner, ...summarizeTree(trees[i]!), processes: trees[i]!, found: trees[i]!.length > 0 }));
+    const measured: MeasuredOwner<O>[] = trees.map(({ owner, tree }) => ({ ...owner, ...summarizeTree(tree), processes: tree, found: tree.length > 0 }));
     const lines = await commandLines([...ownerPids]);
-    for (const owner of measured) {
-      for (const proc of owner.processes) {
-        proc.command = lines.get(proc.pid) || null;
-        proc.label = friendlyName(proc.name, proc.command);
-      }
+    for (const proc of ownerProcs) {
+      proc.command = lines.get(proc.pid) || null;
+      proc.label = friendlyName(proc.name, proc.command);
     }
     measured.sort((a, b) => b.rssBytes - a.rssBytes);
 
@@ -526,7 +526,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
       kill(pid, signal);
       return { ok: true };
     } catch (err) {
-      return { ok: false, error: (err as Error).message };
+      return { ok: false, error: messageOf(err) };
     }
   }
 
@@ -556,7 +556,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
     } catch (err) {
       // Without the table of processes only the owner's own stop can be done; the window is told the rest was not.
       await stop();
-      return { ok: false, error: `Stopped it, but could not list what it started: ${(err as Error).message}` };
+      return { ok: false, error: `Stopped it, but could not list what it started: ${messageOf(err)}` };
     }
     await stop();
     if (!tree.length) return { ok: true, terminated: 0, killed: 0 };
@@ -567,7 +567,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
         return tree.filter(proc => now.get(proc.pid)?.name === proc.name);
       } catch (err) {
         // Nothing says which of them are the same processes now: the root, which the user asked to stop, is all that is signalled.
-        unchecked.push((err as Error).message);
+        unchecked.push(messageOf(err));
         return tree.filter(proc => proc.pid === rootPid);
       }
     };

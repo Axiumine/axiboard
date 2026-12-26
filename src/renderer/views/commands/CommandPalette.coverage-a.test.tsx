@@ -27,12 +27,12 @@ const CATALOG: CommandCatalog = {
 };
 
 const palette = (over: Partial<Palette> = {}): Palette => ({
-  sessionId: 's1', catalog: CATALOG, empty: null, tab: 'commands', query: '', selected: 0, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false, ...over,
+  sessionId: 's1', catalog: CATALOG, empty: null, tab: 'commands', query: '', selected: 0, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false, usage: null, unused: false, ...over,
 });
 
 describe('Details', () => {
   const show = (doc: CommandDoc | undefined, over: { catalog?: CommandCatalog; state?: 'idle' | 'busy' | 'attention'; palette?: Palette; isMac?: boolean } = {}) => {
-    const act = vi.fn();
+    const act = vi.fn<(action: string) => void>();
     render(<Details entry={doc} catalog={over.catalog ?? CATALOG} state={over.state ?? 'idle'} palette={over.palette ?? palette()} isMac={over.isMac ?? false} act={act} />);
     return act;
   };
@@ -133,12 +133,12 @@ describe('CommandPaletteView', () => {
       getCommandCatalogClis: vi.fn(), getCommandCatalog: vi.fn(), openCommandsWindow: vi.fn(), sendInput: vi.fn(), writeClipboard: vi.fn().mockResolvedValue(undefined),
       getWindowOnTop: vi.fn().mockResolvedValue(false), setWindowOnTop: vi.fn().mockResolvedValue(true),
     };
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     localStorage.clear();
   });
   afterEach(() => {
     cleanup();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 

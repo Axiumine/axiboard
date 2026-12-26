@@ -13,11 +13,7 @@
 // Codex. A stage can run on Codex when it is installed, signed in, new enough to have permission profiles (0.177) and the
 // computer is a Mac: the sandbox that keeps a judge from reading credentials and a builder inside its worktree was proved
 // there only. `codexStatus` says which of these is missing, in words the settings show.
-//
-// Own repository. Axiboard never merges its own repository alone in this version; `ownRepoOf` reads the repository of the
-// app's package.json (its `repository` field, else its `homepage`) as owner/repo.
 import { execFile } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import type { ProviderStatus } from '../../common/factory/types';
 
@@ -89,45 +85,6 @@ function createSigningProbe(deps: { git: Git; home: string; exec?: Exec }): (fol
   };
 }
 
-/** The ways a GitHub repository is written before `owner/repo`: `github:`, an https, git+https or ssh URL, or the scp form. */
-const GITHUB_PREFIXES: readonly RegExp[] = [
-  /^github:/,
-  /^(?:git\+)?https?:\/\/github\.com\//,
-  /^https?:\/\/[\w.-]+@github\.com\//,
-  /^ssh:\/\/git@github\.com\//,
-  /^git@github\.com:/,
-];
-const OWNER_AND_REPO = /^([\w.-]+)\/([\w.-]+)$/;
-
-/** owner/repo from a repository value of package.json: `owner/repo`, `github:owner/repo` or a GitHub URL; null for anything else. */
-function ownerRepo(value: unknown): string | null {
-  const text = typeof value === 'string' ? value : (value as { url?: unknown } | null)?.url;
-  if (typeof text !== 'string') return null;
-  const trimmed = text.trim();
-  const prefix = GITHUB_PREFIXES.find((known) => known.test(trimmed));
-  const found = OWNER_AND_REPO.exec((prefix ? trimmed.replace(prefix, '') : trimmed).replace(/\/$/, '').replace(/\.git$/, ''));
-  return found ? `${found[1]}/${found[2]}` : null;
-}
-
-/** owner/repo of the app that package.json (as text) describes: its `repository`, else its `homepage`; null when neither names one. */
-function repoFromPackage(text: string): string | null {
-  try {
-    const pkg = JSON.parse(text) as { repository?: unknown; homepage?: unknown } | null;
-    return ownerRepo(pkg?.repository) ?? ownerRepo(pkg?.homepage);
-  } catch {
-    return null;
-  }
-}
-
-/** owner/repo of the app whose package.json is in `appRoot`; null when it cannot be read. */
-function ownRepoOf(appRoot: string, readText: (file: string) => string = (file) => fs.readFileSync(file, 'utf8')): string | null {
-  try {
-    return repoFromPackage(readText(path.join(appRoot, 'package.json')));
-  } catch {
-    return null;
-  }
-}
-
 /** The oldest Codex with the permission profiles the factory's judges and builders run in. */
 const CODEX_MIN_VERSION = [0, 177, 0] as const;
 const CODEX_MIN_TEXT = '0.177';
@@ -166,5 +123,5 @@ async function codexStatus(deps: { find: () => string | null; exec?: Exec; authM
   return { available: true, version: version.join('.'), auth, supported: why === null, ...(why === null ? {} : { why }) };
 }
 
-export { codexStatus, createSigningProbe, execProgram, ownRepoOf, repoFromPackage };
+export { codexStatus, createSigningProbe, execProgram };
 export type { Exec };

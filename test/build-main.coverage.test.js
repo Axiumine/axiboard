@@ -16,7 +16,7 @@ const SCRIPT = path.join(ROOT, 'scripts', 'build-main.mjs');
 const ESBUILD = `
 export async function build(options) {
   const entries = Object.entries(options.entryPoints);
-  process.stdout.write('BUILD ' + JSON.stringify({ entries, outdir: options.outdir, packages: options.packages ?? null, external: options.external }) + '\\n');
+  process.stdout.write('BUILD ' + JSON.stringify({ entries, outdir: options.outdir, packages: options.packages ?? null, external: options.external, define: options.define ?? null }) + '\\n');
   for (const plugin of options.plugins ?? []) {
     const handlers = [];
     plugin.setup({ onResolve: (filter, handler) => handlers.push([filter, handler]) });
@@ -39,7 +39,7 @@ test('the main process, the hooks, the bridge and every worker are built, then t
   const [main, preload] = entriesOf(run.stdout);
   const workers = fs.readdirSync(path.join(ROOT, 'src', 'workers')).filter((f) => /\.(ts|js)$/.test(f)).map((f) => f.replace(/\.(ts|js)$/, ''));
   assert.deepEqual(main.entries.map(([name]) => name), [
-    'main/index', 'main/agent-guard', 'main/btw-hook', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`),
+    'main/index', 'main/agent-guard', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`),
   ]);
   assert.ok(main.entries.every(([, file]) => /^src[\\/](main|workers)[\\/].+\.ts$/.test(file)));
   assert.deepEqual([main.outdir, main.packages, main.external], ['out', 'external', ['electron', 'original-fs']]);
@@ -79,4 +79,12 @@ fs.existsSync = (file) => {
   assert.equal(none.status, 1);
   assert.match(none.stderr, /build-main: no src\/preload\/index\.ts or \.js/);
   assert.deepEqual(none.writes, []);
+});
+
+test('the main bundle carries whether the release workflow made it, as a constant: only AXIBOARD_RELEASE_BUILD=1 at build time says yes', () => {
+  const defineOf = (value) => entriesOf(runScript({ script: SCRIPT, stubs: { esbuild: ESBUILD }, env: { AXIBOARD_RELEASE_BUILD: value } }).stdout);
+  assert.deepEqual(defineOf('1').map((build) => build.define), [{ __AXIBOARD_RELEASE_BUILD__: 'true' }, null]);
+  for (const other of [undefined, '', '0', 'true', 'yes']) {
+    assert.deepEqual(defineOf(other).map((build) => build.define), [{ __AXIBOARD_RELEASE_BUILD__: 'false' }, null], String(other));
+  }
 });

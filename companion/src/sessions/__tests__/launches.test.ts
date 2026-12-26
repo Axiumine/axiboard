@@ -3,7 +3,7 @@
 import { expect, test } from '@jest/globals';
 
 import { launchChip, launcherOf, launchGroupOf, launchIndex, launchLabel } from '../launches';
-import type { Folder } from '../model';
+import type { Folder, Session } from '../model';
 
 const APP = '/Users/demo/app';
 const API = '/Users/demo/api';
@@ -50,6 +50,29 @@ test('the Sessions list\'s chip: who started it, or how many it started', () => 
   expect(launchChip(session('p'), byId)).toBe('⇢ 2');
   expect(launchChip(session('alone'), byId)).toBeNull();
   expect(launchChip(session('orphan'), byId)).toBeNull();
+});
+
+test('a session of an app outside Axiboard has the app\'s name on its chips and its group', () => {
+  const out = { sessionId: 'out', projectPath: APP, summary: 'Fix it', launchedBy: 'client:c1', launchedFrom: 'Claude web', squadName: 'fixer' };
+  const long = { ...out, launchedFrom: 'x'.repeat(50), squadName: null };
+  expect(launchLabel(out, byId)).toBe('↳ Claude web · fixer');
+  expect(launchChip(out, byId)).toBe('↳ Claude web · fixer');
+  expect(launchChip(long, byId)).toBe(`↳ ${'x'.repeat(39)}…`);
+  expect(launchGroupOf(out, byId)).toEqual({ key: 'client:c1', label: 'Started from Claude web' });
+});
+
+test('a session the user started from the phone or by voice says so, unless it started others', () => {
+  const far = { sessionId: 'far', projectPath: APP, summary: 'Fix it', launchedBy: null, origin: 'phone' as const };
+  expect(launchLabel(far, byId)).toBeNull();
+  expect(launchChip(far, byId)).toBe('↳ phone');
+  expect(launchGroupOf(far, byId)).toEqual({ key: 'user:phone', label: 'Started from the phone' });
+  expect(launchChip({ ...far, origin: 'voice' }, byId)).toBe('↳ voice');
+  expect(launchChip({ ...session('p'), origin: 'phone' }, byId)).toBe('⇢ 2');
+  expect(launchGroupOf({ ...session('p'), origin: 'phone' }, byId).key).toBe('p');
+  // What a newer computer may send.
+  const newer: Session = JSON.parse(JSON.stringify({ ...far, origin: 'watch' }));
+  expect(launchChip(newer, byId)).toBeNull();
+  expect(launchGroupOf(newer, byId).key).toBe('none');
 });
 
 test('the group under "Launched by"', () => {

@@ -26,6 +26,14 @@ test('a provider with no runner here fails in plain words, without running anyth
   assert.equal(PROVIDER_NAMES.codex, 'Codex');
 });
 
+test('the builder runs on OpenCode only under a consent that was given for it', () => {
+  const base = { providers: { build: 'opencode', review: 'opencode' }, providerConsents: { opencode: '2026-12-18T00:00:00.000Z' } };
+  assert.deepEqual(stageProvider(base, 'build', 'sonnet'), { provider: 'claude', model: 'sonnet' });
+  assert.equal(stageProvider(base, 'review', 'opus').provider, 'opencode');
+  const again = { ...base, providerConsents: { ...base.providerConsents, opencodeBuilder: '2026-12-18T00:00:00.000Z' } };
+  assert.equal(stageProvider(again, 'build', 'sonnet').provider, 'opencode');
+});
+
 test('a stage runs on the chosen provider only with the project consent, else on Claude Code and its model', () => {
   const base = { providers: { build: 'codex', review: 'opencode', intake: 'claude' }, providerModels: { build: 'gpt-x' } };
   assert.deepEqual(stageProvider(base, 'build', 'sonnet'), { provider: 'claude', model: 'sonnet' });

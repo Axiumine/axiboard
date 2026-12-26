@@ -7,6 +7,7 @@ import {
   PATH, detailOf, jobDetail, listOf, makeStore, pipeline, setUpApi, tearDownApi,
 } from '../../../../../testing/pipelines-kit';
 import type { Api } from '../../../../../testing/pipelines-kit';
+import { wantedPipelines } from './wanted-pipeline';
 import { AFTER_CHANGE_MS, JOB_EVERY_MS, LIST_EVERY_MS, LOG_EVERY_MS, PIPELINE_EVERY_MS, PipelinesStore, resetStores, storeFor } from './store';
 
 let api: Api;
@@ -114,6 +115,34 @@ describe('where the view is', () => {
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
     store.open();
     expect(api.getGitlabPipelines).toHaveBeenCalledTimes(1);
+  });
+
+  test('the pipeline asked for from elsewhere is opened in place of the page the user left, which Back goes to; who asked hears when GitLab has it no more', async () => {
+    const onGone = vi.fn();
+    const want = (): void => { wantedPipelines.want('p1', PATH, { id: 5, onGone }); };
+    store.go({ kind: 'ci' });
+    want();
+    store.open();
+    await settle();
+    expect(store.page).toEqual({ kind: 'pipeline', id: 5 });
+    expect(api.getGitlabPipeline).toHaveBeenCalledTimes(1);
+    expect(api.getGitlabPipelines).not.toHaveBeenCalled();
+    expect(onGone).not.toHaveBeenCalled();
+    // Asked for where it is already: it is read again, and Back still goes to the page before it.
+    api.getGitlabPipeline.mockResolvedValue({ error: 'Not found', code: 'not-found' });
+    want();
+    store.open();
+    await settle();
+    expect(onGone).toHaveBeenCalledTimes(1);
+    store.back();
+    expect(store.page).toEqual({ kind: 'ci' });
+    // From the page of another one.
+    store.go({ kind: 'pipeline', id: 6 });
+    want();
+    store.open();
+    store.back();
+    expect(store.page).toEqual({ kind: 'pipeline', id: 6 });
+    await settle();
   });
 
   test('each page reads what it shows', async () => {

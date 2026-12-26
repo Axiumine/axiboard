@@ -10,12 +10,14 @@ import { ann, approvals, bob, bug, ctxOf, makeCtl, setUpWorld, tearDownWorld } f
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { pickLabels, pickMilestone, pickPeople } from './pickers';
 import { People, Sidebar } from './Sidebar';
+import { first } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); vi.clearAllMocks(); });
 afterEach(tearDownWorld);
 
-const section = (container: HTMLElement, name: string): HTMLElement => container.querySelector(`[data-side="${name}"]`) as HTMLElement;
+const section = (container: HTMLElement, name: string): HTMLElement => first(container, `[data-side="${name}"]`);
 
 describe('what it shows', () => {
   test('the people, the labels and the milestone of the merge request, and who approved', () => {
@@ -49,7 +51,7 @@ describe('the gears', () => {
   const draw = (extra: Parameters<typeof ctxOf>[1] = {}) => {
     const ctx = ctxOf(makeCtl().ctl, extra);
     const view = render(<Sidebar ctx={ctx} />);
-    const gear = (name: string): HTMLElement => section(view.container, name).querySelector('.pr-side-edit') as HTMLElement;
+    const gear = (name: string): HTMLElement => unchecked<HTMLElement>(section(view.container, name).querySelector('.pr-side-edit'));
     return { ...view, ctx, gear };
   };
 

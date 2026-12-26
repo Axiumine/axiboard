@@ -29,6 +29,7 @@ import type {
   ConversationAnswer,
   CommitsAnswer,
   CommitFilesAnswer,
+  FileDiffAnswer,
   CheckBucket,
   ChecksAnswer,
   LogAnswer,
@@ -74,6 +75,7 @@ export type {
   ConversationAnswer,
   CommitsAnswer,
   CommitFilesAnswer,
+  FileDiffAnswer,
   CheckBucket,
   ChecksAnswer,
   LogAnswer,
@@ -363,10 +365,18 @@ export function fileLetter(file: Pick<PullRequestFile, 'status'>): string {
   return LETTERS[file.status] || 'M';
 }
 
-/** Why a file shows no diff. */
-export function noPatchText(file: PullRequestFile): string {
+const onlyRenamed = (file: PullRequestFile): boolean => file.status === 'renamed' && !file.insertions && !file.deletions;
+
+/** Whether a file with no patch may have one the computer can make from its text, as on the desktop. */
+export const needsTextDiff = (file: PullRequestFile): boolean => !file.patch && !file.tooLarge && !onlyRenamed(file);
+
+/** Why a file shows no diff; `read` is what the computer found when it looked at its text. */
+export function noPatchText(file: PullRequestFile, read?: FileDiffAnswer): string {
   if (file.tooLarge) return 'This pull request\'s diffs are too large to show them all here.';
-  if (file.status === 'renamed' && !file.insertions && !file.deletions) return 'Renamed, nothing else changed.';
+  if (onlyRenamed(file)) return 'Renamed, nothing else changed.';
+  if (read?.binary) return 'A binary file.';
+  if (read?.tooLarge) return 'This file is too large to show its diff here.';
+  if (read?.ok) return 'Its text did not change.';
   return 'A binary file, or a diff GitHub does not show.';
 }
 

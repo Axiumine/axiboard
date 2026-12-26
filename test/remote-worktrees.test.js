@@ -65,6 +65,8 @@ test('wrong parameters are refused before the handler runs', async () => {
     ['worktree-create', create({ surprise: 1 })],
     ['worktree-create', ['p1', { mode: 'new' }]],
     ['set-worktree-settings', ['p1', { postCreateCmd: 'x', surprise: true }]],
+    // Running the post-create command for agents is turned on at the computer only.
+    ['set-worktree-settings', ['p1', { postCreateForAgents: true }]],
     ['set-worktree-settings', ['p1', { sortOrder: 'random' }]],
     ['set-worktree-settings', ['p1', { startAfterCreate: 'shell' }]],
     ['worktree-merged', ['p1', REPO, '--all']],
@@ -117,8 +119,8 @@ test('list-env-files from a phone needs a project and an absolute folder', async
 });
 
 test('a phone may choose every order the desktop knows', async () => {
-  // worktrees.js needs the database to load; its list is read from the source.
-  const source = require('fs').readFileSync(srcPaths.file('worktrees.js'), 'utf8');
+  // The list is not exported: it is read from the source.
+  const source = require('fs').readFileSync(srcPaths.file('worktree-options.js'), 'utf8');
   const orders = [...source.match(/const SORT_ORDERS = new Set\(\[([^\]]*)]\)/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.ok(orders.includes('modifiedDesc'));
   const { api, calls } = setup();

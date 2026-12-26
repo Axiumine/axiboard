@@ -23,10 +23,12 @@ import * as twin from './worktrees-create';
 import { wtCreateDialog as reactCreateDialog } from './worktrees-create-dialog';
 import type { WtCreateHost } from './worktrees-create-dialog';
 import type { WtBranches } from './worktrees-create';
-import type { WorktreeRepo } from './worktrees-list';
+import type { WorktreeRepo, WorktreeSettings } from './worktrees-list';
+import { golden } from '../../../../testing/golden-api';
+import { narrowed } from '../../../common/narrow';
+import { first, must } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
@@ -69,7 +71,7 @@ interface LegacyApi {
   wtTabState(id: string): { repositories: WorktreeRepo[] | null; selectedRepos: string[]; settings: unknown };
   setHome(dir: string): void;
 }
-interface Project { id: string; root: string }
+type Project = { id: string; root: string };
 
 const HOME = '/home/demo';
 
@@ -106,7 +108,7 @@ function loadLegacy(): LegacyApi {
     ';window.__legacy = { wtRefFolderName, wtPreviewTemplate, wtOptionsHtml, wtStartPointOptions, wtCreateDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } };',
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacy: LegacyApi }).__legacy;
+  return unchecked<LegacyApi>(Reflect.get(window, '__legacy')); // the global the eval'd script sets
 }
 
 // --- Fixtures: made-up demo data ---
@@ -131,7 +133,7 @@ const ENV = { files: ['.env', '.env.local', 'a<b>.json'], defaults: ['.env'] };
 
 // --- Plumbing ---
 
-const norm = (node: Node) => golden.normalizeHtml(node, { inner: true }) as string;
+const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
 function normalizedString(html: string): string {
   const div = document.createElement('div');
   div.innerHTML = html;
@@ -228,7 +230,7 @@ function openFrame(opts: DialogOptions): Frame {
   return { dialog, ui, opts, errors, confirms };
 }
 
-const q = <T extends Element = HTMLInputElement>(f: Frame, sel: string) => f.dialog.querySelector(sel) as T;
+const q = <T extends Element = HTMLInputElement>(f: Frame, sel: string) => must(f.dialog.querySelector<T>(sel), sel);
 function fire(el: Element, type: string) { el.dispatchEvent(new Event(type, { bubbles: true })); }
 function type(f: Frame, sel: string, value: string) { const el = q(f, sel); el.value = value; fire(el, 'input'); }
 function choose(f: Frame, sel: string, value: string) { const el = q<HTMLSelectElement>(f, sel); el.value = value; fire(el, 'change'); }
@@ -239,12 +241,16 @@ interface Scenario {
   repos: WorktreeRepo[];
   selected: string[];
   from: WorktreeRepo | null;
-  settings: Record<string, unknown> | null;
+  settings: (WorktreeSettings & { copyPatterns?: string[]; postCreateCmd?: string; startAfterCreate?: string }) | null;
   script: ApiScript;
 }
 
 const CREATED = { ok: true, worktree: { path: '/work/demo/feat-x', branch: 'feat/x' }, copied: ['.env'], attached: true, warnings: [], postCreateCmd: 'npm ci' };
 const OK_POST = { ok: true, output: 'installed <3>' };
+/** The answer of the legacy page's frame, which its stand-in keeps on the window. */
+const resolveLegacyDialog = (answer: unknown): void => { unchecked<(value: unknown) => void>(Reflect.get(window, '__dlgResolve'))(answer); };
+const isOutcome = (value: unknown): value is twin.CreateOutcome => typeof value === 'object' && value !== null && 'result' in value;
+
 const scenarios: Scenario[] = [
   {
     name: 'one-repository-all-settings', repos: [repoShop, repoBroken], selected: [SHOP], from: null,
@@ -257,14 +263,14 @@ const scenarios: Scenario[] = [
   },
   {
     name: 'broken-start-falls-back', repos: [repoShop, repoApi], selected: [SHOP, API], from: repoBroken, settings: { startAfterCreate: 'none' },
-    script: { branches: { ok: false, error: 'boom' } as unknown as WtBranches, env: ENV, created: { ok: false, error: 'git said <no>' }, post: { ok: false, error: 'exit 1', output: 'log' } },
+    script: { branches: unchecked<WtBranches>({ ok: false, error: 'boom' }), env: ENV, created: { ok: false, error: 'git said <no>' }, post: { ok: false, error: 'exit 1', output: 'log' } },
   },
 ];
 
 /** Run the legacy dialog through a script of interactions; what each step left is the golden. */
 async function driveLegacy(s: Scenario) {
   const calls: Calls = [];
-  const log = (window as unknown as { __log: unknown[] }).__log;
+  const log = unchecked<unknown[]>(Reflect.get(window, '__log'));
   log.length = 0;
   installApi(calls, s.script);
   const state = L().wtTabState(project.id);
@@ -272,7 +278,7 @@ async function driveLegacy(s: Scenario) {
   state.selectedRepos = s.selected;
   state.settings = s.settings;
   const pending = L().wtCreateDialog(project, s.from ? (state.repositories.find(r => r.id === s.from?.id) ?? null) : null);
-  const opts = (window as unknown as { __dlg: DialogOptions }).__dlg;
+  const opts = unchecked<DialogOptions>(Reflect.get(window, '__dlg'));
   const f = openFrame(opts);
   opts.onReady(f.ui);
   await flush();
@@ -364,17 +370,17 @@ describe('wtCreateDialog', () => {
           finish = async (last) => {
             // what the real frame does with the answer of the last submit, then wtCreateDialog's `then`
             const ok = last && !(typeof last === 'object' && 'error' in (last as object));
-            (window as unknown as { __dlgResolve(v: unknown): void }).__dlgResolve(ok ? last : null);
+            resolveLegacyDialog(ok ? last : null);
             const outcome = await d.pending;
             return { outcome, log: clone(d.log) };
           };
         } else {
           const state = twinState(s);
-          const html = twin.createDialogHtml(state.repos, state.current, (s.settings ?? {}) as never, HOME);
+          const html = twin.createDialogHtml(state.repos, state.current, s.settings ?? {}, HOME);
           calls = [];
           installApi(calls, s.script);
           marks.push({ title: 'New worktree', confirm: 'Create worktree', wide: true, danger: false, html: normalizedString(html) });
-          f = openFrame({ html } as DialogOptions);
+          f = openFrame(partly<DialogOptions>({ html }));
           const api: twin.CreateApi = (n, ...a) => (Reflect.get(window.api, n) as (...x: unknown[]) => Promise<never>)(...a);
           const handle = twin.wireCreateForm(f.ui, { projectId: project.id, repos: state.repos, start: state.current, api });
           await flush();
@@ -383,13 +389,14 @@ describe('wtCreateDialog', () => {
             const log: unknown[] = [];
             const ok = last && !(typeof last === 'object' && 'error' in (last as object));
             if (!ok) return { outcome: null, log };
-            await twin.wtAfterCreate(project.id, last as twin.CreateOutcome, {
+            const made = narrowed(last, isOutcome, 'what Create gave');
+            await twin.wtAfterCreate(project.id, made, {
               api,
               setNotice: notice => log.push({ notice }),
               reload: async () => { log.push({ reload: true }); },
               startSession: async (wt, runtime) => { log.push({ start: [wt.path, runtime] }); },
             });
-            return { outcome: (last as twin.CreateOutcome).result, log };
+            return { outcome: made.result, log };
           };
         }
         await steps(f, calls, marks, submit);
@@ -452,14 +459,14 @@ describe('wtCreateDialog over the React shell', () => {
         type(d.f, '#wt-c-branch', 'feat/x');
         await flush();
         const answer = await d.opts.submit(d.f.ui);
-        (window as unknown as { __dlgResolve(v: unknown): void }).__dlgResolve(answer);
+        resolveLegacyDialog(answer);
         outcome = await d.pending;
         log.push(...d.log);
         d.f.dialog.remove();
       } else {
         installApi(calls, s.script);
         const host: WtCreateHost = {
-          tabState: () => ({ repositories: clone(s.repos), selectedRepos: s.selected, settings: s.settings, dialogOpen: false } as never),
+          tabState: () => ({ repositories: clone(s.repos), selectedRepos: s.selected, settings: s.settings, dialogOpen: false }),
           setNotice: (_p, notice) => { log.push({ notice }); },
           reload: () => { log.push({ reload: true }); return Promise.resolve(); },
           sessionsByWorktree: () => new Map(),
@@ -467,11 +474,11 @@ describe('wtCreateDialog over the React shell', () => {
         };
         const pending = reactCreateDialog(project, null, host, HOME);
         await act(async () => { await flush(); });
-        const dialog = document.querySelector('.wt-dialog-body') as HTMLElement;
+        const dialog = first(document, '.wt-dialog-body');
         body = norm(dialog);
-        const input = dialog.querySelector('#wt-c-branch') as HTMLInputElement;
+        const input = must(dialog.querySelector<HTMLInputElement>('#wt-c-branch'), 'branch');
         await act(async () => { input.value = 'feat/x'; fire(input, 'input'); await flush(); });
-        await act(async () => { (document.querySelector('.add-project-add-btn') as HTMLButtonElement).click(); await flush(); });
+        await act(async () => { first(document, '.add-project-add-btn').click(); await flush(); });
         outcome = await pending;
       }
       return { body, calls: clone(calls), log, outcome };

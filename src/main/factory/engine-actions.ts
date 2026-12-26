@@ -5,10 +5,16 @@
 // engine-settings.ts.
 import { afterHuman, FINAL_STAGES, RUNNING_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryLevel, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
+import { withoutBreaker } from './engine-breaker';
+import { jobLeft } from './engine-budget';
 import { jobId } from '../../common/factory/work-item';
+import { rememberDecision } from './decisions';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import { baseBranchFor } from './engine-folders';
+import { questionAlone } from './engine-questions';
+import { recovered } from './engine-rounds';
+import { lessonsKey } from './engine-todos';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
 import { holdForOverlap, holdStopped } from './engine-wait';
@@ -203,13 +209,14 @@ function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): void 
   const { files } = ctx.deps;
   const earlier = files.list(job.projectId, job.id).filter((name) => name.startsWith(`${action.op}-`));
   files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${text}\n`);
+  if (action.op !== 'feedback') rememberDecision(ctx.deps, { ...job, question: questionAlone(job.question ?? '') }, action.op, text);
 }
 
 const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, jobKey(job));
 
 /** Kills every stage that runs, whatever the job: the engine stops (the app quits) and the jobs keep their stage. */
 function haltAll(ctx: EngineCtx): void {
-  for (const key of ctx.inflight.keys()) interruptKey(ctx, key);
+  for (const key of new Set([...ctx.inflight.keys(), ...ctx.kills.keys()])) interruptKey(ctx, key);
 }
 
 /** The move a person's action makes, or why it cannot be made on this job now. */
@@ -244,10 +251,18 @@ async function afterReject(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   await removeTree(ctx, job);
 }
 
+/** What a person does to a job that means: go on. */
+const PAST_CAP: ReadonlySet<HumanAction['op']> = new Set(['retry', 'feedback', 'approve-spec', 'answer']);
+
 /** The move of a person's action is made, then its words are recorded; when they cannot be, the job is as it was. */
 function actOn(ctx: EngineCtx, job: FactoryJob, action: HumanAction, t: Moved): void {
   const rejected = action.op === 'reject';
-  apply(ctx, job, { kind: 'human', t, data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
+  // Started by a person although the checks of its base branch fail: it does not wait for them again.
+  const anyway = job.waitsFor === 'base' && action.op === 'retry' ? { anyway: true } : {};
+  // A person lets a job that spent its cap go on: the cap counts from here.
+  const capFrom = PAST_CAP.has(action.op) && jobLeft(ctx.deps, job) <= 0 ? { capFrom: job.costUsd } : {};
+  const kept = { ...anyway, ...capFrom };
+  apply(ctx, job, { kind: 'human', t, ...(Object.keys(kept).length === 0 ? {} : { patch: recovered(ctx, job, kept) }), data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
   try {
     recordText(ctx, job, action);
   } catch (err) {
@@ -282,9 +297,9 @@ async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanA
   return done;
 }
 
-/** The answer a person wrote as a comment on the issue: it moves the job like one typed in the tab, and is not posted back. */
+/** What a person wrote as a comment on the issue: an answer, or feedback when the job went on without one. It moves the job like one typed in the tab, and is not posted back. */
 function answerFromIssue(ctx: EngineCtx, job: FactoryJob, text: string): Done {
-  const done = perform(ctx, job, { op: 'answer', text });
+  const done = perform(ctx, job, { op: job.stage === 'needs-info' ? 'answer' : 'feedback', text });
   if ('ok' in done) ctx.wake();
   return done;
 }
@@ -298,18 +313,21 @@ function stopAll(ctx: EngineCtx, projectId: string): void {
   const { store, emit } = ctx.deps;
   for (const job of store.listJobs(projectId).filter((one) => RUNNING_STAGES.has(one.stage))) {
     // A job in a running stage is never final, so stopping it is never refused.
-    const { t } = humanMove(ctx, job, { op: 'stop' }) as { t: Moved };
-    apply(ctx, job, { kind: 'human', t, data: { op: 'stop' } });
-    interrupt(ctx, job);
+    const move = humanMove(ctx, job, { op: 'stop' });
+    if ('t' in move) {
+      apply(ctx, job, { kind: 'human', t: move.t, data: { op: 'stop' } });
+      interrupt(ctx, job);
+    }
   }
-  store.saveSettings(projectId, { ...store.settings(projectId), paused: true, pausedWhy: 'Paused by Stop all.' });
+  interruptKey(ctx, lessonsKey(projectId));
+  store.saveSettings(projectId, { ...withoutBreaker(store.settings(projectId)), paused: true, pausedWhy: 'Paused by Stop all.' });
   emit(projectId);
 }
 
 /** Pauses the project (no new stage starts), or lets it go on; kept across restarts. */
 function setPaused(ctx: EngineCtx, projectId: string, on: boolean): void {
   const { store, emit } = ctx.deps;
-  store.saveSettings(projectId, { ...store.settings(projectId), paused: on });
+  store.saveSettings(projectId, { ...withoutBreaker(store.settings(projectId)), paused: on });
   emit(projectId);
   ctx.wake();
 }

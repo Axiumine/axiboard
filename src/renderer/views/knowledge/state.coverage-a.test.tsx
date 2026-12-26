@@ -7,7 +7,7 @@ import {
   KN_VIEW_IDS, knAttachedFolders, knFolder, knFolderLabel, knFolderStatus, knFolders, knGateSignature,
   knImpactState, knLensState, knLoadStatus, knNumber, knProjectTitle, knRedraw, knRelPath, knSearchState, knState, knStatusChanged, knStatusSignature, knTabHooks,
   knViewData, knVisible, knWorktreeTitle, } from './state';
-import type { KnProject, KnStatus } from './state';
+import type { KnProject } from './state';
 import { newBody, project, ready, status, knowledgeHarness } from './knowledge.scenarios';
 
 const h = knowledgeHarness();
@@ -124,7 +124,8 @@ describe('names and signatures', () => {
     expect(ok).not.toBe(none);
     s.status = { ...status(), folders: [{ path: '/work/api', indexed: false, job: { state: 'failed' } }] };
     expect(knGateSignature(proj, s)).not.toBe(ok);
-    s.status = { ...status(), folders: [{ path: '/work/api', indexed: false, job: { state: 'running', phase: 'parsing' } }] } as unknown as KnStatus;
+    const running = { state: 'running', phase: 'parsing' };
+    s.status = { ...status(), folders: [{ path: '/work/api', indexed: false, job: running }] };
     expect((JSON.parse(knGateSignature(proj, s)) as boolean[]).slice(-2)).toEqual([true, false]);
   });
 });

@@ -2,9 +2,8 @@
 #               Qodana analysis is configured by qodana.yaml file               #
 #             https://www.jetbrains.com/help/qodana/qodana-yaml.html            #
 #-------------------------------------------------------------------------------#
-# The release-time scan: it runs on a version tag (the Qodana job of the release workflow) and on a computer with
-# `npm run qodana` (scripts/qodana.mjs, which reads QODANA_TOKEN from Infisical, .env or the environment). Never on a
-# pull request or a push to dev. docs/quality-gates.md says where each gate runs.
+# The release-time scan: it runs only on a version tag, in the Qodana job of the release workflow. Never on a computer,
+# a pull request or a push to dev. docs/quality-gates.md says where each gate runs.
 version: '1.0'
 
 # Qodana for JS/TS is the Ultimate linter (there is no community one): QODANA_TOKEN unlocks it.
@@ -13,6 +12,16 @@ version: '1.0'
 #   docker buildx imagetools inspect jetbrains/qodana-js:<tag>      (the "Digest:" line)
 # `image:` and not `linter:`, which makes the CLI warn that the linter has an image.
 image: jetbrains/qodana-js:2026.3@sha256:b004b4a2739da8673aa819307ab1ac311430edee3a462d67320f16bd41034796
+
+# The inspections ask one TypeScript service for types. Qodana starts it with 1024 MB, and a type check of this tree
+# needs more than 2 GB: it ran out of memory in scans. In MB, and more than any runner has, so there is no cap.
+# They ask it from a thread per processor. On a 32-processor runner a scan took 4 hours, its threads queued on that one
+# service, against 18 minutes on a 10-processor one with the same code: the JVM is told it has 10. With both, the
+# 32-processor runner scans in 9 minutes.
+# Both keys are written with their -, so that they are passed as they are and replace Qodana's own.
+properties:
+  "-Dtypescript.service.node.defaultMemoryLimit": "1048576"
+  "-XX:ActiveProcessorCount": "10"
 
 # The full Ultimate inspection set: code quality, plus the security (taint) and dependency checks the licence unlocks.
 profile:
@@ -134,7 +143,7 @@ exclude:
 #
 # Zero problems of any severity and every line covered: the owner's rule. The coverage is the one of the test suites,
 # merged into coverage/lcov.info by `npm run coverage:lcov` after `npm run test:coverage` (scripts/merge-lcov.mjs), which
-# the release job and `npm run qodana` do before the scan. `fresh` counts the code of a pull request, so it applies
+# the release job does before the scan. `fresh` counts the code of a pull request, so it applies
 # where Qodana runs in that mode; `total` counts the whole project.
 #
 # .qodana-baseline.sarif.json is a report with no results, on purpose: every scan passes it as --baseline, so a finding is

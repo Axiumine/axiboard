@@ -13,7 +13,12 @@ import { escapeAttr, escapeHtml } from '../../ui/utils';
 import { launchTerminalSession } from '../dialogs/session-launch';
 import { openCommitDialog } from '../git-changes/commit-dialog';
 import { buildGitChangeTree, gitTreeRows, projectGitView, setProjectGitView } from '../git-workspace/workspace';
+import type { GitTreeNode, GitTreeRow } from '../git-workspace/workspace';
 import { knGitMenuItems } from '../knowledge/links';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
+import { plainProject, projectOnScreen, tabOfView, viewsTab } from '../git-workspace/vcs-scope';
+import { hgMenu } from '../git-workspace/vcs-words';
+import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
 import { projectHelpers } from '../projects/helpers-island';
 import { pathBasename } from '../projects/helpers';
 import { renderOverview } from '../project-page/overview-page';
@@ -37,8 +42,14 @@ const value = <T>(get: () => T): (() => T) & { isValue: true } => Object.assign(
 /** The arguments of a function as its callers give them: these modules keep their own loose types for states and projects. */
 type Loose<A extends unknown[]> = { [K in keyof A]: unknown };
 
+/** A function called with loosely typed arguments: a method's parameters are not held to the caller's types. */
+type Loosely<A extends unknown[], R> = { call(...args: Loose<A>): R }['call'];
+
 /** A function looked up when called: the module it comes from may not be loaded yet when this one is (import cycles). */
-const late = <A extends unknown[], R>(get: () => (...args: A) => R) => (...args: Loose<A>): R => get()(...(args as unknown as A));
+const late = <A extends unknown[], R>(get: () => (...args: A) => R) => {
+  const loosely: () => Loosely<A, R> = get;
+  return (...args: Loose<A>): R => loosely()(...args);
+};
 
 export const pageDeps = {
   // The page's own helpers
@@ -47,24 +58,24 @@ export const pageDeps = {
   PICONS: value(() => PICONS),
   pathBasename: late(() => pathBasename),
   /** The layout function itself (the tab resolves it once per paint). */
-  computeGitGraphLayout: value(() => computeGitGraphLayout as (...args: never[]) => unknown),
-  showContextMenu: late(() => showContextMenu),
+  computeGitGraphLayout: value((): Render.GgLayoutFn => computeGitGraphLayout),
+  showContextMenu: late(() => (items: readonly MenuEntry[], position?: MenuPosition | null) => showContextMenu(hgMenu(items), position)),
   closeContextMenu: late(() => closeContextMenu),
   /** The open context menu, or null. */
   openContextMenu: late(() => openContextMenu),
   launchTerminalSession: (options: { projectPath: string; projectId: string }): unknown =>
-    withReveal('launchTerminalSession', launchTerminalSession)(options as never),
+    withReveal('launchTerminalSession', launchTerminalSession)({ ...options, projectId: splitVcsId(options.projectId).projectId }),
   openCommitDialog: late(() => openCommitDialog),
   knGitMenuItems: late(() => knGitMenuItems),
   // The project page
-  selectedProject: (): GgProject | null | undefined => projectHelpers().selectedProject() as unknown as GgProject | null,
-  projectTab: (project: GgProject): string => projectHelpers().projectTab(project as never),
-  setProjectTab: (project: GgProject, tab: string): void => projectHelpers().setProjectTab(project as never, tab),
+  selectedProject: (): GgProject | null | undefined => projectOnScreen<GgProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
+  projectTab: (project: GgProject): string => viewsTab(project, plain => projectHelpers().projectTab(plain)),
+  setProjectTab: (project: GgProject, tab: string): void => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
   projectGitView: late(() => projectGitView),
   setProjectGitView: late(() => setProjectGitView),
   renderOverview: late(() => renderOverview),
-  buildGitChangeTree: late(() => buildGitChangeTree),
-  gitTreeRows: late(() => gitTreeRows),
+  buildGitChangeTree: <C extends { path?: unknown }>(changes: C[]): GitTreeNode<C>[] => buildGitChangeTree(changes),
+  gitTreeRows: <C>(tree: GitTreeNode<C>[], collapsed: Set<string>, keyPrefix: string): GitTreeRow<C>[] => gitTreeRows(tree, collapsed, keyPrefix),
   // The repository tabs
   gitRepoColors: late(() => gitRepoColors),
   gitRepoTabLabel: late(() => gitRepoTabLabel),
@@ -74,7 +85,7 @@ export const pageDeps = {
   gitWireRepoTabs: late(() => gitWireRepoTabs),
   // The Git Graph's own modules
   gitGraphIcon: late(() => Render.gitGraphIcon),
-  gitGraphPlainHash: late(() => Render.gitGraphPlainHash),
+  gitGraphPlainHash: <K>(key: K): string | K => Render.gitGraphPlainHash(key),
   gitGraphFileStatusGlyph: late(() => Render.gitGraphFileStatusGlyph),
   gitGraphDiffStatHtml: late(() => Render.gitGraphDiffStatHtml),
   gitGraphDetailsView: late(() => State.gitGraphDetailsView),

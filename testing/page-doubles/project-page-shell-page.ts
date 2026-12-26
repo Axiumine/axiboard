@@ -17,21 +17,22 @@
 // of the renderer's types (the golden drivers assign their own stand-ins there).
 type LegacyAnyFn = (...args: never[]) => unknown;
 const legacyFn = <F extends LegacyAnyFn = (...args: unknown[]) => unknown>(name: string): F | undefined => {
-  const value = (window as unknown as Record<string, unknown>)[name];
-  return typeof value === 'function' ? (value as F) : undefined;
+  const value: unknown = Reflect.get(window, name);
+  return typeof value === 'function' ? unchecked<F>(value) : undefined;
 };
 import { archivedCounts } from '../../src/renderer/views/project-page/project-files';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../../src/renderer/views/projects/types';
+import { unchecked } from '../stand-in';
 
 type AnyFn = (...args: never[]) => unknown;
 
 /** A page function, looked up when called. */
 export function page<F extends AnyFn>(name: string): F {
-  return ((...args: unknown[]): unknown => {
+  return unchecked<F>((...args: unknown[]): unknown => {
     const fn = legacyFn<(...a: unknown[]) => unknown>(name);
     if (!fn) throw new ReferenceError(`${name} is not defined`);
     return fn(...args);
-  }) as unknown as F;
+  });
 }
 
 /** A page function some pages do not have: undefined then. */
@@ -118,9 +119,9 @@ export const call = {
   renderPlanTab: page<(project: PProject, body: HTMLElement, tab: string) => void>('renderPlanTab'),
   renderProjectGitWorkspace: page<(project: PProject, body: HTMLElement) => void>('renderProjectGitWorkspace'),
   renderFactoryTab: page<(project: PProject, body: HTMLElement) => void>('renderFactoryTab'),
+  renderActivityTab: page<(project: PProject, body: HTMLElement, onLeave: () => void) => void>('renderActivityTab'),
   renderKnowledgeTab: page<(project: PProject, body: HTMLElement) => void>('renderKnowledgeTab'),
   renderEnvTab: page<(project: PProject, body: HTMLElement) => void>('renderEnvTab'),
-  renderSideCards: page<(project: PProject, side: HTMLElement) => void>('renderSideCards'),
   loadProjectFiles: page<(project: PProject) => Promise<unknown>>('loadProjectFiles'),
   fileContent: page<(project: PProject, name: string) => string | null>('fileContent'),
   // Never a page global (it came with the plan archive, after the classic scripts): the module's own function.

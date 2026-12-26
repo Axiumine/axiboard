@@ -12,6 +12,7 @@ import {
 import { LEVEL_LABELS } from '../../../../shared/src/factory-labels';
 import { useFactoryRequest } from './use-request';
 import type { FolderDraft } from '../../../../shared/src/factory-settings-draft';
+import { present } from '../../../common/present';
 
 interface FolderProps {
   projectId: string;
@@ -75,6 +76,22 @@ function BuiltInPaths({ paths }: Readonly<{ paths: readonly string[] }>): ReactE
   );
 }
 
+/** The switches of the review of a folder; a folder that does not say has them on. */
+function ReviewSwitches({ draft, onChange }: Readonly<Pick<FolderProps, 'draft' | 'onChange'>>): ReactElement {
+  return (
+    <Field label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={draft.leaveLockFilesOut !== false} onChange={event => onChange({ leaveLockFilesOut: event.target.checked })} />
+        <span>{SWITCH_TEXT.leaveLockFilesOut}</span>
+      </label>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={draft.askOnTestRemoval !== false} onChange={event => onChange({ askOnTestRemoval: event.target.checked })} />
+        <span>{SWITCH_TEXT.askOnTestRemoval}</span>
+      </label>
+    </Field>
+  );
+}
+
 export function FolderSection({ projectId, folder, draft, view, onChange }: Readonly<FolderProps>): ReactElement {
   return (
     <section className="fx-folder">
@@ -88,6 +105,9 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       <Field label={FIELD_TEXT.setupCommand.label} hint={FIELD_TEXT.setupCommand.hint}>
         <input className="settings-input" type="text" aria-label="Setup command" value={draft.setupCommand} onChange={event => onChange({ setupCommand: event.target.value })} />
       </Field>
+      <Field label={FIELD_TEXT.screenshotCommand.label} hint={FIELD_TEXT.screenshotCommand.hint}>
+        <input className="settings-input" type="text" aria-label="Screenshot command" value={draft.screenshotCommand ?? ''} onChange={event => onChange({ screenshotCommand: event.target.value })} />
+      </Field>
       <Field label={FIELD_TEXT.baseBranch.label} hint={baseHint(draft, view)}>
         <input
           className="settings-input" type="text" aria-label="Base branch" placeholder={foundBase(draft, view)}
@@ -97,7 +117,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
       <Field label={FIELD_TEXT.commitStyle.label}>
         <select
           className="settings-select" aria-label="Commit style" value={draft.commitStyle}
-          onChange={event => onChange({ commitStyle: event.target.value as FolderDraft['commitStyle'] })}
+          onChange={event => onChange({ commitStyle: present(COMMIT_STYLE_OPTIONS.find(option => option.value === event.target.value), 'commit style').value })}
         >
           {COMMIT_STYLE_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
@@ -112,6 +132,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
           <span>{SWITCH_TEXT.worktreeGraph}</span>
         </label>
       </Field>
+      <ReviewSwitches draft={draft} onChange={onChange} />
       <Check projectId={projectId} folder={folder} />
     </section>
   );

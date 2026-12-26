@@ -6,13 +6,13 @@ import { pageApi } from './page-api';
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('the page\'s own api, read each time it is asked for', () => {
   expect(pageApi()).toBeUndefined();
   const api = { gitGraph: () => 1 };
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
   expect(pageApi()).toBe(api);
 });
 

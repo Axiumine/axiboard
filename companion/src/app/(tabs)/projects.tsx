@@ -21,7 +21,6 @@ import { SearchStopBar } from '@/components/SearchStopBar';
 import { SessionActions } from '@/components/SessionActions';
 import { SessionRow } from '@/components/SessionRow';
 import { Sheet } from '@/components/Sheet';
-import { TextPrompt } from '@/components/TextPrompt';
 import { GROUP_MODES, projectListRows, sessionEventTime, sessionsWithoutProject, type DrawerState, type ListRow } from '@/projects/drawer';
 import { chooseProjectIcon } from '@/projects/icon';
 import { pinnedGroup, STARRED, type OrderGroup } from '@/projects/order';
@@ -30,7 +29,7 @@ import { useListUi } from '@/projects/list-ui';
 import { groupProjects, projectRowStats, projectSessions, rollupState, type Project } from '@/projects/model';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { useSessionMemory } from '@/processes/session-memory';
-import { act, useMinute, useProjectPlan, useProjectTree } from '@/projects/queries';
+import { useMinute, useProjectPlan, useProjectTree } from '@/projects/queries';
 import { launchIndex, launchLabel } from '@/sessions/launches';
 import { relativeTime, rowState, type Session } from '@/sessions/model';
 import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-stop';
@@ -65,7 +64,6 @@ export default function ProjectsScreen() {
   const tree = useProjectTree();
   const now = useMinute();
   const ui = useListUi();
-  const [creating, setCreating] = useState(false);
   const [grouping, setGrouping] = useState(false);
   const [actionsFor, setActionsFor] = useState<Session | null>(null);
   const [projectActionsFor, setProjectActionsFor] = useState<Project | null>(null);
@@ -151,16 +149,7 @@ export default function ProjectsScreen() {
   }, [selected, rows]);
   const newSession = (target: string) => router.push({ pathname: '/new', params: { target } });
 
-  const create = async (name: string) => {
-    if (!name) return;
-    try {
-      const result = await act<{ project: Project }>('create-project', [{ name }]);
-      tree.refetch();
-      router.push({ pathname: '/project/[id]', params: { id: result.project.id } });
-    } catch (err: any) {
-      Alert.alert('Could not create the project', err.message);
-    }
-  };
+  const newProject = () => router.push('/new-project');
 
   const renderItem = ({ item, index }: { item: ListRow; index: number }) => {
     switch (item.kind) {
@@ -265,7 +254,10 @@ export default function ProjectsScreen() {
       <Tabs.Screen
         options={{
           headerRight: () => (
-            <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={() => setCreating(true)} />
+            <View style={styles.headerButtons}>
+              <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
+              <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
+            </View>
           ),
         }}
       />
@@ -295,7 +287,8 @@ export default function ProjectsScreen() {
         </View>
         {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
       </View>
-      {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={() => setCreating(true)} /> : null}
+      {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
+      {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
       <ReorderProvider onOrder={(group, ids) => { saveOrder(group as OrderGroup, ids); }} onDragChange={setDragging}>
         <FlatList
           ref={listRef}
@@ -318,7 +311,6 @@ export default function ProjectsScreen() {
       </ReorderProvider>
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
       {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
-      <TextPrompt visible={creating} title="New project" confirm="Create" onClose={() => setCreating(false)} onSubmit={create} />
       <Sheet
         visible={grouping}
         title="Group each project's sessions by"
@@ -375,6 +367,7 @@ function ProjectRow({ project, open, now, onToggle, onOpen, onLongPress, onNewSe
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, gap: spacing.sm },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   search: { flex: 1, color: colors.text, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: 9, fontSize: 15, ...SIDE_FIELD },

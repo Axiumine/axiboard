@@ -9,6 +9,7 @@
 // `storage` event. The choice is the app's own look's alone: with an app theme
 // (app-theme.ts) the accent is the theme's, and the choice is kept for later.
 import type { AccentColorApi, ThemeWindow } from './types';
+import { present } from '../../common/present';
 
 const KEY = 'axiboard.accentColor';
 const DEFAULT = '#8088ff';
@@ -39,7 +40,7 @@ export function installAccent(win: ThemeWindow): AccentColorApi {
   function paint(color: unknown): string {
     const c = normalize(color);
     const theme = win.AppTheme ? win.AppTheme.current() : null;
-    const drawn = theme ? win.AppThemes!.accentOf(theme) : c;
+    const drawn = theme ? present(win.AppThemes, 'AppThemes').accentOf(theme) : c;
     const root = document.documentElement;
     if (!theme && c === DEFAULT) root.style.removeProperty('--accent');
     else root.style.setProperty('--accent', drawn);

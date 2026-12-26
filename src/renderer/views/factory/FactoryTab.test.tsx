@@ -9,6 +9,7 @@ import { FactoryTab } from './FactoryTab';
 import { forgetWantedJob, wantJob } from './pending-job';
 import { installApi, restoreApi, settingsOf, stateOf } from './panels.scenarios';
 import { resetTabState } from './tab-state';
+import { callsOf } from '../../../../testing/must';
 
 const consent = vi.hoisted(() => vi.fn());
 const picker = vi.hoisted(() => vi.fn());
@@ -126,7 +127,7 @@ describe('the enabled factory', () => {
     known?.(GIT);
     await act(async () => { await Promise.resolve(); });
     fireEvent.click(screen.getByText('Run one item...'));
-    expect(picker.mock.calls).toEqual([
+    expect(callsOf(picker)).toEqual([
       [{ projectId: 'p1', mode: 'queue', marks: ['todo:1'], level: 'spec', folders: [], jobs: [] }],
       [{ projectId: 'p1', mode: 'one', marks: ['todo:1'], level: 'spec', folders: ['/work/app'], jobs: [] }],
     ]);
@@ -206,8 +207,8 @@ describe('the settings', () => {
   });
 
   test('hands the panel what this computer has of each provider', async () => {
-    const providers = { codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: true };
-    setup([enabled({ providers } as Partial<FactoryState>, { opencodeOffered: true })]);
+    const providers: FactoryState['providers'] = { codex: { available: true, version: '0.9.1', auth: 'chatgpt', supported: true }, opencode: { available: false, version: null }, openrouterKey: true };
+    setup([enabled({ providers }, { opencodeOffered: true })]);
     fireEvent.click(await screen.findByText('Settings'));
     expect(await screen.findByText('Codex 0.9.1, logged in with a ChatGPT plan.')).toBeTruthy();
     expect(screen.getByText('Not installed on this computer.')).toBeTruthy();

@@ -3,6 +3,7 @@
 // The queue of src/main/session-indexer.ts against a fake worker thread: what the worker's messages do to the status,
 // the jobs that wait, and a worker that is no longer the current one.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
@@ -39,6 +40,17 @@ function setup(t) {
   return { indexer, seen, worker: () => FakeWorker.instances[0] };
 }
 
+test('the actions of the agents are read only when no other job waits', async (t) => {
+  const { indexer, worker } = setup(t);
+  void indexer.titles('claude');
+  void indexer.activity();
+  void indexer.folder('late');
+  worker().emit('message', { type: 'done', count: 0 });
+  assert.deepEqual(worker().posted.at(-1), { folders: ['late'] });
+  worker().emit('message', { type: 'done', count: 0 });
+  assert.deepEqual(worker().posted.at(-1), { activity: 'found' });
+});
+
 test('jobs run one at a time on one worker, and each done message says what to tell', async (t) => {
   const { indexer, seen, worker } = setup(t);
   const titles = indexer.titles('claude');
@@ -53,7 +65,7 @@ test('jobs run one at a time on one worker, and each done message says what to t
   worker().emit('message', { type: 'noise' });
   worker().emit('message', { type: 'done', count: 2 });
   assert.deepEqual(await titles, { type: 'done', count: 2 });
-  assert.deepEqual(seen.status, [['Reading', 'active'], ['Indexed 2 sessions', 'done'], ['Indexing sessions…', 'active']]);
+  assert.deepEqual(seen.status, [['Indexing sessions…', 'active']], 'the titles are routine: only the full pass speaks');
   assert.deepEqual(worker().posted[1], { force: true });
 
   worker().emit('message', { type: 'done', count: 0, changed: true });
@@ -61,8 +73,9 @@ test('jobs run one at a time on one worker, and each done message says what to t
   assert.equal(seen.changed, 1);
   assert.equal(indexer.initialComplete, true);
   assert.deepEqual(seen.status.at(-1), ['Sessions up to date', 'done']);
+  worker().emit('message', { type: 'progress', text: 'Reading' });
   worker().emit('message', { type: 'done', count: 5 });
-  assert.equal(seen.status.length, 4, 'a done message with no job is ignored');
+  assert.equal(seen.status.length, 2, 'what comes with no job is ignored');
 });
 
 test('the first pass that ends has the lists read again, even when it found nothing; a later one only when something changed', async (t) => {

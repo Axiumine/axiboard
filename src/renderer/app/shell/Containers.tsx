@@ -97,9 +97,7 @@ export function AppContainers() {
             {'\n      '}
             <input id="search-input" type="text" placeholder="Search sessions..." />
             {'\n      '}
-            <button id="search-clear" type="button" aria-label="Clear search">
-              {'×'}
-            </button>
+            <button id="search-clear" type="button" aria-label="Clear search">{'×'}</button>
             {'\n      '}
             <button id="search-titles-toggle" type="button" title="Search titles only" aria-label="Search titles only">Tt</button>
             {'\n      '}
@@ -110,6 +108,8 @@ export function AppContainers() {
               <option value="track">Track</option>
               {'\n        '}
               <option value="state">State</option>
+              {'\n        '}
+              <option value="next">Next step</option>
               {'\n        '}
               <option value="launcher">Launched by</option>
               {'\n      '}

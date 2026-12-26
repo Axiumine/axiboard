@@ -9,9 +9,13 @@
 // same steps and must match them.
 /// <reference lib="dom" />
 
+import { callPage, element, jsonList, list } from '../read';
+import { dataTransferOf } from './data-transfer';
+import type { Transfer } from './data-transfer';
+
 /** The environment the golden harness gives (createEnv + interactions); only what the steps use. */
 export interface Env {
-  window: Window & Record<string, unknown>;
+  window: Window & typeof globalThis & Record<string, unknown>;
   fake: { take(): unknown[]; setResult(method: string, result: unknown): void };
   dialogs: unknown[];
   console: unknown[];
@@ -22,7 +26,7 @@ export interface Env {
   dispatch(selector: string, type: string, init?: Record<string, unknown>, ctor?: string): Promise<unknown>;
   emit(method: string, ...args: unknown[]): Promise<number>;
   tick(ms: number): Promise<void>;
-  run<T>(fn: (win: Window & Record<string, unknown>) => T): Promise<T>;
+  run<T>(fn: (win: Window & typeof globalThis & Record<string, unknown>) => T): Promise<T>;
 }
 
 export interface Driver {
@@ -189,44 +193,37 @@ type Plain = (value: unknown) => unknown;
 /** Run `scenario` on `env` (the legacy page, or the twin) and return its steps. */
 export async function playScenario(env: Env, scenario: Scenario, plain: Plain, roots: string[]): Promise<unknown[]> {
   const steps: unknown[] = [];
-  const effects = (): unknown[] => plain((env.window.__effects as unknown[]).splice(0)) as unknown[];
-  const transfer = { data: new Map<string, string>(), types: [] as string[] };
+  const effects = (): unknown[] => list(plain(list(env.window.__effects).splice(0)));
+  const transfer: Transfer = { data: new Map(), types: [] };
   const d: Driver = {
     env,
-    call: (name, ...args) => env.run(win => (win[name] as (...a: unknown[]) => unknown)(...args)),
+    call: (name, ...args) => env.run(win => callPage(win, name, ...args)),
     click: async selector => { await env.click(selector); },
     change: async (selector, value) => { await env.change(selector, value); },
     clickWith: async (selector, init) => { await env.dispatch(selector, 'click', { button: 0, ...init }, 'MouseEvent'); },
     contextMenu: async selector => { await env.dispatch(selector, 'contextmenu', { clientX: 12, clientY: 34 }, 'MouseEvent'); },
     drag: async (selector, type, init = {}) => {
       await env.run((win) => {
-        const el = win.document.querySelector(selector) as Element;
-        const event = new (win as unknown as { Event: typeof Event }).Event(type, { bubbles: true, cancelable: true });
-        const dataTransfer = {
-          setData: (key: string, value: string) => { transfer.data.set(key, value); if (!transfer.types.includes(key)) transfer.types.push(key); },
-          getData: (key: string) => transfer.data.get(key) ?? '',
-          get types() { return init.types ?? transfer.types; },
-          effectAllowed: 'none',
-          dropEffect: 'none',
-        };
-        Object.defineProperty(event, 'dataTransfer', { value: dataTransfer });
+        const el = element(win.document.querySelector(selector));
+        const event = new win.Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'dataTransfer', { value: dataTransferOf(transfer, init) });
         Object.defineProperty(event, 'clientY', { value: init.clientY ?? 0 });
         el.dispatchEvent(event);
       });
     },
     windowEvent: async (type, init) => {
-      await env.run((win) => { win.dispatchEvent(Object.assign(new (win as unknown as { Event: typeof Event }).Event(type), init || {})); });
+      await env.run((win) => { win.dispatchEvent(Object.assign(new win.Event(type), init || {})); });
     },
     tick: ms => env.tick(ms),
     evalPage: code => env.eval(code),
     setResult: (method, result) => { env.fake.setResult(method, result); },
     pick: async (label) => {
-      const items = env.window.__menu as Array<Record<string, unknown>>;
+      const items = jsonList(env.window.__menu);
       const item = items.find(i => i.label === label);
       if (!item) throw new Error(`files fixtures: no menu item "${label}"`);
-      await env.run(() => (item.onClick as () => void)());
+      await env.run(() => callPage(item, 'onClick'));
     },
-    menu: () => plain(JSON.parse(JSON.stringify(env.window.__menu))) as unknown[],
+    menu: () => list(plain(JSON.parse(JSON.stringify(env.window.__menu)))),
     snap: (label) => {
       const storage: Record<string, string | null> = {};
       for (const key of STORAGE_KEYS) storage[key] = env.window.localStorage.getItem(key);
@@ -235,7 +232,7 @@ export async function playScenario(env: Env, scenario: Scenario, plain: Plain, r
         html: roots.map(root => (env.window.document.querySelector(root) ? env.html(root) : null)),
         filterSelect: env.html('#files-filter-select'),
         sidebarTab: env.html('#sidebar-tabs'),
-        viewers: Object.fromEntries(VIEWERS.map(id => [id, (env.window.document.getElementById(id) as HTMLElement).style.display])),
+        viewers: Object.fromEntries(VIEWERS.map(id => [id, element(env.window.document.getElementById(id)).style.display])),
         storage,
         effects: effects(),
         calls: plain(env.fake.take()),
@@ -766,14 +763,6 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('default place');
     },
   }),
-  'switch-project-saves-the-first': () => ({
-    results: NOTE_API(),
-    run: async d => {
-      await d.call('openProjectNote', project);
-      await d.call('openProjectNote', { id: 'p2', name: 'Blog' });
-      d.snap('the first note is saved, the second shown in its place');
-    },
-  }),
   'preview-mode': () => ({
     results: NOTE_API(),
     run: async d => {
@@ -869,17 +858,17 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       await d.call('openProjectNote', project);
       const press = async (selector: string, x: number, y: number, button = 0): Promise<void> => {
         await d.env.run((win) => {
-          const el = win.document.querySelector(selector) as HTMLElement & { setPointerCapture?: (id: number) => void };
+          const el = element(win.document.querySelector(selector));
           el.setPointerCapture = () => { /* jsdom has no pointer capture */ };
-          const event = new (win as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent('pointerdown', { bubbles: true, cancelable: true, button, clientX: x, clientY: y });
+          const event = new win.MouseEvent('pointerdown', { bubbles: true, cancelable: true, button, clientX: x, clientY: y });
           Object.defineProperty(event, 'pointerId', { value: 1 });
           el.dispatchEvent(event);
         });
       };
       const pointer = async (selector: string, type: string, x: number, y: number): Promise<void> => {
         await d.env.run((win) => {
-          const el = win.document.querySelector(selector) as HTMLElement;
-          el.dispatchEvent(new (win as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: type === 'pointermove' ? 1 : 0 }));
+          const el = element(win.document.querySelector(selector));
+          el.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, buttons: type === 'pointermove' ? 1 : 0 }));
         });
       };
       await press('.note-float-bar', 10, 10);

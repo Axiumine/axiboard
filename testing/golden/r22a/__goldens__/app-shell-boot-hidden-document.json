@@ -4,9 +4,9 @@
       "step": "document.hidden at start: the resource status waits for the page to be shown",
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">1 sessions · 1 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 1 session: 1 active, 0 archived\" id=\"status-bar-info\">0/1 session · 1 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",
@@ -25,6 +25,12 @@
         },
         {
           "method": "onCommandCatalogUpdated",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onChatInsertRequest",
           "args": [
             "[fn]"
           ]
@@ -58,6 +64,12 @@
           "args": []
         },
         {
+          "method": "onChosenRemoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -71,6 +83,12 @@
         },
         {
           "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]
@@ -160,9 +178,27 @@
           ]
         },
         {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTerminalReplayed",
           "args": [
             "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
           ]
         },
         {
@@ -206,6 +242,38 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onOpenAgentSetup",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenInApp",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
         },
         {
           "method": "onFileChanged",
@@ -266,6 +334,18 @@
         },
         {
           "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionContext",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionQuiet",
           "args": [
             "[fn]"
           ]
@@ -435,6 +515,46 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
+          "args": []
+        },
+        {
+          "method": "onSessionPullRequestsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionPullRequests",
+          "args": []
+        },
+        {
+          "method": "onSessionsLaterChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionsLater",
+          "args": []
+        },
+        {
           "method": "onNotificationsChanged",
           "args": [
             "[fn]"
@@ -491,6 +611,12 @@
           ]
         },
         {
+          "method": "onAppCommandAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "pauseShortcuts",
           "args": [
             false
@@ -504,6 +630,10 @@
         },
         {
           "method": "getShortcuts",
+          "args": []
+        },
+        {
+          "method": "getChosenRemotes",
           "args": []
         },
         {
@@ -599,7 +729,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

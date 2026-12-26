@@ -18,6 +18,8 @@ import type { ViewerOpenPreview } from './viewer-panel';
 import { openUnsupportedFile } from './file-actions';
 import { startUntitledWindow } from './untitled-window';
 import type { TextPlace } from './untitled-window';
+import { present } from '../../../common/present';
+import { messageOf } from '../../../common/unknown-values';
 
 /** The message under the toolbar when the file cannot be shown here. */
 function FileWindowMessage({ text }: { text: string }) {
@@ -32,10 +34,12 @@ interface FileWindowApi {
   saveFileForPanel(path: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<{ ok?: boolean; error?: string; code?: string; version?: string } | null | undefined>;
   openFileWindow(filePath: string): Promise<unknown>;
   readFileForPanel(filePath: string): Promise<FileWindowResult | null | undefined>;
-  getDraft?(filePath: string): { base?: unknown } | null | undefined;
+  getDraft?(filePath: string): { base?: string } | null | undefined;
 }
 
-const api = (): FileWindowApi => window.api as unknown as FileWindowApi;
+/** window.api as this window reads it (the overload says so). */
+function api(): FileWindowApi;
+function api(): object { return window.api; }
 
 /** The page: where the editor goes, and the window's pin, which closes the toolbar's row of buttons. */
 interface FileWindowPage { host: HTMLElement; pin: HTMLElement | null }
@@ -46,7 +50,7 @@ function placePin({ pin }: FileWindowPage, controls: Element | null): void {
 
 export async function startFileWindow(): Promise<void> {
   const query = new URLSearchParams(location.search);
-  const page: FileWindowPage = { host: document.getElementById('file-window') as HTMLElement, pin: document.getElementById('tool-window-pin') };
+  const page: FileWindowPage = { host: present(document.getElementById('file-window'), '#file-window'), pin: document.getElementById('tool-window-pin') };
   const untitled = query.get('untitled');
   if (!untitled) { await showFile(page, query.get('file') || ''); return; }
   document.title = untitled;
@@ -69,7 +73,7 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
     ...(at ? {} : { storageKey: 'markdownPreviewMode', previewByDefault: true }),
     onSave: (path, content, options) => api().saveFileForPanel(path, content, options),
     // This window stays its file's: a linked file opens in a window of its own.
-    openLinked: (filePath) => api().openFileWindow(filePath) as Promise<void>,
+    openLinked: async (filePath) => { await api().openFileWindow(filePath); },
   });
   placePin(page, panel.toolbar.el.querySelector('.viewer-toolbar-controls') || panel.toolbar.el);
 
@@ -80,11 +84,11 @@ async function showFile(page: FileWindowPage, filePath: string, at?: TextPlace):
   };
 
   let result: FileWindowResult | null | undefined;
-  try { result = await api().readFileForPanel(filePath); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await api().readFileForPanel(filePath); } catch (err) { result = { ok: false, error: messageOf(err) }; }
   // Unsaved text of a file that is gone is still shown, to be saved again.
   const draft = result?.ok ? null : api().getDraft?.(filePath);
   if (draft) {
-    panel.open(name, filePath, draft.base as string, { missing: true });
+    panel.open(name, filePath, draft.base, { missing: true });
     return;
   }
   if (await openUnsupportedFile(result, filePath)) {

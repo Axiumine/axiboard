@@ -19,8 +19,10 @@ vi.mock('./terminal-manager', () => ({
 import { openSessions } from '../app/shell/state';
 import { moveTerminalOutput, receiveTerminalOutput } from './terminal-output';
 import { FLUSH_CHARS, SYNC_FLUSH_CHARS } from './write-buffer';
+import { partly } from '../../../testing/stand-in';
+import type { TerminalEntry } from './terminal-manager';
 
-const open = (id: string) => openSessions.set(id, { session: { sessionId: id } } as never);
+const open = (id: string) => openSessions.set(id, partly<TerminalEntry>({ session: { sessionId: id } }));
 
 beforeEach(() => {
   vi.useFakeTimers();

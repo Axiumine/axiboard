@@ -15,5 +15,8 @@
   // React test helpers (testing/**/*.tsx) need the DOM and JSX: tsconfig.renderer.json checks them.
   // The page doubles (testing/page-doubles, R23e) are renderer modules for the test bundles: tsconfig.renderer.json checks them.
   // The page names (testing/page-names, R23g) import renderer modules too: tsconfig.renderer.json checks them.
-  "exclude": ["testing/**/*.tsx", "testing/page-doubles/**", "testing/page-names/**/*.ts", "testing/page-global.ts"]
+  // testing/classic is generated from shared/src (testing/build-classic.mjs), which shared/tsconfig.json checks;
+  // pages.js alone there is written by hand.
+  "files": ["testing/classic/pages.js"],
+  "exclude": ["testing/**/*.tsx", "testing/page-doubles/**", "testing/page-names/**/*.ts", "testing/page-global.ts", "testing/classic/**"]
 }

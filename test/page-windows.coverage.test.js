@@ -31,6 +31,7 @@ function setup(initial = {}) {
       windows.push(this);
     }
     setAlwaysOnTop(value, level) { this.onTop = [value, level]; }
+    setVisibleOnAllWorkspaces(...args) { this.everywhere = args; }
     show() { this.shown += 1; }
     showInactive() { this.shownInactive += 1; }
     isDestroyed() { return this.destroyed; }
@@ -111,6 +112,25 @@ test('a window that stays on top does so by the kind\'s pin, else by its spec, a
   assert.deepEqual(bySpec.onTop, [true, 'floating']);
   assert.equal(bySpec.options.webPreferences.webviewTag, true);
   assert.equal(setup().api.createPageWindow('thing', SPEC).onTop, null);
+});
+
+test('a panel is above the other apps, on every desktop and in no list of windows; on macOS it is one of the system\'s', () => {
+  const real = Object.getOwnPropertyDescriptor(process, 'platform');
+  const madeOn = (platform) => {
+    Object.defineProperty(process, 'platform', { ...real, value: platform });
+    try {
+      return setup().api.createPageWindow('thing', { ...SPEC, onTop: true, isPanel: true });
+    } finally {
+      Object.defineProperty(process, 'platform', real);
+    }
+  };
+  for (const [platform, type] of [['darwin', 'panel'], ['linux', undefined]]) {
+    const { options, everywhere } = madeOn(platform);
+    assert.deepEqual([options.type, options.skipTaskbar, options.minimizable, options.fullscreenable], [type, true, false, false]);
+    assert.deepEqual(everywhere, [true, { visibleOnFullScreen: true, skipTransformProcessType: true }]);
+  }
+  const plain = setup().api.createPageWindow('thing', SPEC);
+  assert.deepEqual(['type' in plain.options, 'skipTaskbar' in plain.options, plain.everywhere], [false, false, undefined]);
 });
 
 test('a window shows when ready, without the focus when it is opened again at a start', () => {

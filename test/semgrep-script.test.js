@@ -62,6 +62,12 @@ test('the engine: a semgrep of the PATH, else Docker, else none', async () => {
   assert.equal(chooseEngine({ run: only(), docker: false }), undefined);
 });
 
+test('a program that is not there: no status, and nothing printed', async () => {
+  const { run } = await load('run-program.mjs');
+
+  assert.deepEqual(run(path.join(os.tmpdir(), 'semgrep-script-no-such-program'), []), { status: null, stdout: '', stderr: '' });
+});
+
 test('the previous release: the newest vX.Y.Z tag, the one before when this commit is tagged', async (t) => {
   const { previousRelease } = await load();
   const { run } = await load('run-program.mjs');

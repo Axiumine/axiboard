@@ -36,31 +36,37 @@ import { dockBesideCards, parseTileDock, rekeyTileTree, removeTile, setTileRatio
 import type { TilePaneElement } from '../tiles/tile-view';
 import {
   createTilePane, disposeTilePane, isTileFocusKey, paintTilePaneHeader, runTileAction, TILE_DOTS_MS, TILE_ICONS,
-  TILE_KEY_DIRECTIONS, tileRectOf, tileSessionOf, tileSplitKindItems,
+  TILE_KEY_DIRECTIONS, tileRectOf, tileSplitKindItems,
 } from '../tiles/tile-view';
 import { claimTilePaneTerminal } from '../tiles/TilePane';
 import { mountTileTree } from '../tiles/tile-tree';
 import type { TileMount } from '../tiles/tile-tree';
 import { splitKindItems, splitSession } from '../split/session-split';
 import type { SplitKind, SplitMenuItem, SplitSourceSession } from '../split/session-split';
+import { overviewPanel } from './panel';
 import { saveOverviewPrefs } from './session-overview-model';
 import {
   ensureOverviewPrefs, isSessionOverviewOpen, overviewCardMenuItems, overviewFocus, overviewPrefsKey, overviewProjectScope,
   ovState, refreshSessionOverview, scheduleOverviewRefresh, selectOverviewCard, sessionOverviewUnavailable,
   toggleOverviewMaximize,
 } from './overview';
-import { app, openSessions, projectWindow, sessionWindow } from '../../app/shell/state';
+import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { fitAndScroll } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { present } from '../../../common/present';
+import { isObject } from '../../../common/unknown-values';
+import { elementOf } from '../../ui/event-target';
+import type { MenuEntry } from '../../ui/menu-model';
 
-/** An openSessions entry (the fields the dock reads). */
-interface DockEntry {
-  element: HTMLElement;
+/** openSessions, read when called. */
+const dockOpen = () => openSessions;
+
+/** A card's menu as a pane's ⋯ takes it: the same rows, typed without what a split's row never has. */
+function paneMenu(items: MenuEntry[]): SplitMenuItem[];
+function paneMenu(items: MenuEntry[]): MenuEntry[] {
+  return items;
 }
-
-/** openSessions as the dock reads it. */
-const dockOpen = (): Map<string, DockEntry> => openSessions as unknown as Map<string, DockEntry>;
 
 /** What the dock keeps while the overview page is open. */
 interface OverviewDock {
@@ -113,7 +119,6 @@ interface DockPage {
 }
 
 /** The dock's value in the page's prefs: a tree, or { projects: { id: tree } } in a project's Cards. */
-type DockValue = { projects?: Record<string, unknown> } | null | undefined;
 
 export const isOverviewDockId = (id: unknown): id is string => typeof id === 'string' && id !== '';
 
@@ -127,9 +132,8 @@ export function overviewDockValue(): unknown {
   const prefs = ensureOverviewPrefs();
   const projectId = overviewProjectScope();
   if (!projectId) return prefs.dock;
-  const dock = prefs.dock as DockValue;
-  const projects = dock && typeof dock === 'object' ? dock.projects : null;
-  return projects && typeof projects === 'object' ? projects[projectId] ?? null : null;
+  const projects = isObject(prefs.dock) ? prefs.dock.projects : null;
+  return isObject(projects) ? projects[projectId] ?? null : null;
 }
 
 /** The saved dock as it can be drawn; null when nothing is docked. */
@@ -148,9 +152,8 @@ export function saveOverviewDock(tree: unknown): TileNode | null {
   if (JSON.stringify(dock) !== JSON.stringify(own.overviewDockValue() ?? null)) {
     const projectId = overviewProjectScope();
     if (projectId) {
-      const current = prefs.dock as DockValue;
-      const saved = current && typeof current === 'object' ? current.projects : null;
-      const projects: Record<string, unknown> = { ...(saved && typeof saved === 'object' ? saved : {}) };
+      const saved = isObject(prefs.dock) ? prefs.dock.projects : null;
+      const projects: Record<string, unknown> = { ...(isObject(saved) ? saved : {}) };
       if (dock) projects[projectId] = dock;
       else delete projects[projectId];
       prefs.dock = Object.keys(projects).length ? { projects } : null;
@@ -185,9 +188,15 @@ export function undockFromOverview(id: string): boolean {
   return true;
 }
 
+/** A session split off from the page is a result of its search, as one started there (undocked, it keeps its card). */
+function keepSplitResult(newId: unknown): void {
+  overviewPanel().keepInOverviewSearch(String(newId));
+}
+
 /** Where a docked pane's split puts the new session: beside it, in the dock, in focus. */
 export function placeInOverviewDock(targetId: string, direction = 'auto'): (newId: unknown) => void {
   return newId => {
+    keepSplitResult(newId);
     const dock = own.overviewDock();
     // The pane it came from left meanwhile: the new session docks beside the cards.
     if (!tileIds(dock).includes(targetId)) { own.dockInOverview(newId); return; }
@@ -210,7 +219,7 @@ export function splitOverviewDockPane(id: string, direction = 'auto', kind: unkn
 export function overviewDockMenuItems(session: SplitSourceSession | null | undefined): SplitMenuItem[] {
   const id = session?.sessionId;
   if (!own.isOverviewDocked(id)) return [];
-  return [{ label: 'Remove from split', icon: TILE_ICONS.remove(13), onClick: () => own.undockFromOverview(id as string) }];
+  return [{ label: 'Remove from split', icon: TILE_ICONS.remove(13), onClick: () => own.undockFromOverview(String(id)) }];
 }
 
 /**
@@ -238,7 +247,7 @@ export function overviewSplitMenuItems(session: SplitSourceSession | null | unde
       {
         label: 'New split session',
         icon: ICONS.launchConfig(14),
-        submenu: kinds(kind => runTileAction('New split session', () => splitSession(id, { scope: 'overview', place: newId => own.dockInOverview(newId), kind }))),
+        submenu: kinds(kind => runTileAction('New split session', () => splitSession(id, { scope: 'overview', place: newId => { keepSplitResult(newId); own.dockInOverview(newId); }, kind }))),
       },
     ];
   return [...items, { sep: true }];
@@ -254,11 +263,11 @@ export function mountOverviewDock(body: HTMLElement, cardsEl: HTMLElement): void
   ovDock.cardsLeaf = leaf;
   ovDock.tree = TILE_CARDS;
   ovDock.observer = new MutationObserver(records => {
-    if (records.some(r => [...r.removedNodes].some(n => (n as Element).classList?.contains('terminal-container')))) scheduleOverviewRefresh();
+    if (records.some(r => [...r.removedNodes].some(n => elementOf(n)?.classList.contains('terminal-container')))) scheduleOverviewRefresh();
   });
   ovDock.mount = mountTileTree(body, TILE_CARDS, { renderLeaf: own.overviewDockLeaf, onRatio: own.saveOverviewDockRatio });
   stopDockKeys?.();
-  stopDockKeys = listenOnBothWindows('window', 'keydown', own.onOverviewDockKeydown as (event: Event) => void, { capture: true });
+  stopDockKeys = listenOnBothWindows('window', 'keydown', own.onOverviewDockKeydown, { capture: true });
 }
 
 /** unmountSessionOverview's hook: the docked terminals go back to #terminals. */
@@ -316,7 +325,7 @@ export function paintOverviewDockPanes(): void {
 
 /** mountTileTree's renderLeaf: the cards area, or a docked session's pane (made once). */
 export function overviewDockLeaf(key: string): HTMLElement {
-  if (key === 'cards') return ovDock.cardsLeaf as HTMLElement;
+  if (key === 'cards') return present(ovDock.cardsLeaf, 'cards area');
   const existing = ovDock.panes.get(key);
   if (existing) return existing;
   const pane = createTilePane(key, {
@@ -324,12 +333,12 @@ export function overviewDockLeaf(key: string): HTMLElement {
     splitMenu: id => tileSplitKindItems(id, kind => own.splitOverviewDockPane(id, 'auto', kind)),
     maximize: own.toggleOverviewDockZoom,
     remove: own.undockFromOverview,
-    menu: id => overviewCardMenuItems(tileSessionOf(id) as never) as unknown as SplitMenuItem[],
+    menu: id => paneMenu(overviewCardMenuItems(sessionMap().get(id) || openSessions.get(id)?.session)),
     focus: (id, { focusTerminal }) => selectOverviewCard(id, { focusTerminal }),
     focused: id => app.activeSessionId === id,
   });
   pane.classList.add('ov-dock-pane');
-  ovDock.observer?.observe(pane.querySelector('.tile-pane-body') as Element, { childList: true });
+  ovDock.observer?.observe(present(pane.querySelector('.tile-pane-body'), 'pane body'), { childList: true });
   ovDock.panes.set(key, pane);
   return pane;
 }
@@ -339,14 +348,14 @@ export function fillOverviewDockPane(id: string): void {
   const pane = ovDock.panes.get(id);
   const entry = dockOpen().get(id);
   if (!pane || !entry) return;
-  const body = pane.querySelector('.tile-pane-body') as HTMLElement;
+  const body = present(pane.querySelector('.tile-pane-body'), 'pane body');
   const container = entry.element;
   if (container.parentNode === body) return;
   container.classList.remove('visible', 'ov-mode');
   container.classList.add('tile-mode');
   // The pane's slot takes it (TerminalRegistry), out of an Overview card too.
   claimTilePaneTerminal(pane, id);
-  fitAndScroll(entry as unknown as Parameters<typeof fitAndScroll>[0]);
+  fitAndScroll(entry);
 }
 
 /** A pane leaves: its terminal, if still in it, goes back to #terminals. */
@@ -367,7 +376,7 @@ export function saveOverviewDockRatio(path: string[], ratio: number): void {
 
 /** The pane of a docked session, for the page's focus (selectOverviewCard, overviewFocus). */
 export function overviewDockPaneOf(id: unknown): TilePaneElement | null {
-  return own.isOverviewDocked(id) ? ovDock.panes.get(id as string) || null : null;
+  return own.isOverviewDocked(id) ? ovDock.panes.get(String(id)) || null : null;
 }
 
 export function overviewDockZoomedId(): string | null {
@@ -388,14 +397,14 @@ export function toggleOverviewDockZoom(id: string): boolean {
 /** Cmd/Ctrl+Alt+Arrows from a docked pane: the pane next to it that way. The cards are Cmd/Ctrl+Arrows'. */
 export function onOverviewDockKeydown(e: KeyboardEvent): void {
   if (!ovDock.mount || !isTileFocusKey(e)) return;
-  const target = e.target as Element | null;
-  const from = target === document.body ? app.activeSessionId : (target?.closest?.('.ov-dock-pane') as HTMLElement | null | undefined)?.dataset.sessionId;
+  const target = elementOf(e.target);
+  const from = target === document.body ? app.activeSessionId : target?.closest<HTMLElement>('.ov-dock-pane')?.dataset.sessionId;
   if (!own.overviewDockPaneOf(from)) return;
   e.preventDefault();
   e.stopPropagation();
   if (ovDock.zoomedId) own.toggleOverviewDockZoom(ovDock.zoomedId);
   const whole: TileRect = { x: 0, y: 0, width: 100, height: 100 };
-  const next = tileNeighbor(ovDock.tree, whole, from as string, TILE_KEY_DIRECTIONS[e.key]);
+  const next = tileNeighbor(ovDock.tree, whole, String(from), TILE_KEY_DIRECTIONS[e.key]);
   if (next && dockOpen().has(next)) selectOverviewCard(next);
 }
 

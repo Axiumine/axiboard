@@ -80,10 +80,11 @@
 // wraps (showSessionNow). The calls between this module's own functions go through
 // `own` at call time, so one that a test replaced is the one that runs.
 import { createElement } from 'react';
-import type {
-  OverviewCard, OverviewContext, OverviewGroup, OverviewLifecycle, OverviewPrefs,
-} from './session-overview-model';
+import type { OverviewCard, OverviewContext, OverviewGroup, OverviewLifecycle, OverviewPrefs } from './session-overview-model';
 import type { ViewSession } from '../../../../shared/src/session-view-model';
+import type { PSession } from '../projects/types';
+import type { MenuItem } from '../../ui/menu-model';
+import type { TerminalEntry as SessionTerminal } from '../../terminal/terminal-manager';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { clearNotifications, sessionEventTime } from '../../app/shell/activity';
@@ -91,13 +92,14 @@ import { setActiveSession } from '../../app/shell/core';
 import { loadProjects } from '../../app/shell/projects';
 import { confirmAndStopSession, updateRunningIndicators } from '../../app/shell/running';
 import {
-  app, attentionSessions, el, openSessions, pendingSessions, projectWindow, responseReadySessions, sessionBusyState, sessionMap,
+  app, attentionSessions, el, openSessions, pageElement, pendingSessions, projectWindow, responseReadySessions, sessionBusyState, sessionMap,
   sessionWindow,
 } from '../../app/shell/state';
 import { terminalRegistry } from '../../terminal/registry';
 import { sessionStep } from '../../app/shortcuts/bindings';
-import { fitAndScroll, platformIsMac, showSession, wrapShowSession } from '../../terminal/terminal-manager';
-import type { ShowSessionFn } from '../../terminal/terminal-manager';
+import { fitAndScroll, platformIsMac, showSession, wrapShowSession, type ShowSessionFn } from '../../terminal/terminal-manager';
+import { isSetAside } from '../../state/session-later';
+import { pullRequestsOf } from '../../state/session-pull-requests';
 import { openContextMenu, showContextMenu } from '../../ui/context-menu';
 import { ICONS, PICONS } from '../../ui/icons';
 import { formatDate } from '../../ui/utils';
@@ -111,7 +113,7 @@ import { showProjectHome } from '../project-page/routing';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { launchChip, launchGroupOf } from '../projects/session-launches';
-import { popOutSession, sessionWindowMenuItems } from '../session-window/host';
+import { paintCardWindowButton, popOutSession, sessionWindowMenuItems, sessionWindowsHere } from '../session-window/host';
 import { leaveProjectCards, refreshSessionsBar } from '../sessions-tab/sessions-tab';
 import { activeElementInPage, listenOnBothWindows, queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionFolderLabel, sessionPinFilters, sessionStatusFilters } from '../sidebar/session-list';
@@ -127,33 +129,29 @@ import {
 } from './dock';
 import { decorateOverviewGroupHeader } from './groups';
 import { mountOverviewPan, resetOverviewPan, unmountOverviewPan } from './pan';
+import { takeStartedHere } from './started-here';
 import { getOverviewSearch, overviewLeaveOutItems, overviewPanel, setOverviewSearch } from './panel';
 import {
   OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, buildOverview, createOverviewLifecycle, layoutGeometry, loadOverviewPrefs,
   normalizeOverviewPrefs, overviewFiltersActive, overviewPlaces, pageSlice, saveOverviewPrefs,
 } from './session-overview-model';
-import {
-  OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar,
-} from './OverviewParts';
-import type { OverviewChip } from './OverviewParts';
+import { EMPTY_HEADER, paintOverviewHeader, popOutAll } from './overview-header';
+import type { OverviewHeaderActions } from './overview-header';
+import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader } from './OverviewParts';
+import { present } from '../../../common/present';
+import { isObject, isRecord } from '../../../common/unknown-values';
+import { elementOf } from '../../ui/event-target';
 
 // ---- Types ----
 
 /** A session as the page knows it (the fields it reads). */
-export interface OverviewSession extends ViewSession {
-  projectPath?: string;
-  slug?: string | null;
-  squadName?: string;
-  [key: string]: unknown;
-}
+export type OverviewSession = PSession & ViewSession & { slug?: string | null };
+
+/** A row of a card's menu: `splitItem` is one of the Session tab's splits, which the page leaves out. */
+export type OverviewMenuItem = MenuItem & { splitItem?: boolean };
 
 /** An openSessions entry: the session's terminal. */
-interface TerminalEntry {
-  session: OverviewSession;
-  element: HTMLElement;
-  closed?: boolean;
-  terminal: { focus(): void };
-}
+type TerminalEntry = SessionTerminal & { session: OverviewSession };
 
 /** The "+ N older" card a group that holds some closed ones back ends with (session-overview-closed.js draws it). */
 interface OlderCard {
@@ -164,7 +162,7 @@ interface OlderCard {
   live?: undefined;
 }
 type DrawnCard = OverviewCard<OverviewSession> | OlderCard;
-const isOlderCard = (card: DrawnCard): card is OlderCard => (card as OlderCard).kind === 'older';
+const isOlderCard = (card: DrawnCard): card is OlderCard => 'kind' in card && card.kind === 'older';
 type DrawnGroup = Omit<OverviewGroup<OverviewSession>, 'cards'> & { cards: DrawnCard[] };
 /** A group as shown on the page: its cards on this page, or collapsed (its header only). */
 interface ShownGroup {
@@ -183,8 +181,6 @@ interface OverviewResults {
   total: number;
   runningIds: string[];
 }
-
-type ShowSession = (sessionId: string | null, ...rest: unknown[]) => unknown;
 
 /** The page's own state, read and written by the closed cards, the hand tool, the panel and the dock too. */
 export interface OverviewState {
@@ -207,7 +203,7 @@ export interface OverviewState {
   covered: boolean; // another page closed this one on the Sessions tab (reopenCoveredOverview)
   layout: DrawnLayout | null; // what the last render drew, for the layout pass
   results: OverviewResults | null; // what the last render counted, for the search's results bar (overviewLastResults)
-  originalShowSession: ShowSession | null;
+  originalShowSession: ShowSessionFn | null;
   terminalsObserver: MutationObserver | null;
   cardsObserver: MutationObserver | null;
   resizeObserver: ResizeObserver | null;
@@ -232,39 +228,26 @@ interface OverviewSearch {
   ids: Set<string>;
 }
 
-interface MenuItem {
-  label?: string;
-  icon?: string;
-  sep?: boolean;
-  splitItem?: boolean;
-  onClick?: () => unknown;
-  [key: string]: unknown;
-}
-interface ProjectInfo { id: string; name: string }
 type Choice = readonly [string, string];
 type MovableParent = Element & { moveBefore?: (node: Node, ref: Node | null) => void };
 
 // The app's open terminals, pending starts and sessions (app/shell/state.ts), typed with the fields this page reads.
-const openTerminals = (): Map<string, TerminalEntry> => openSessions as unknown as Map<string, TerminalEntry>;
-const pendingStarts = (): Map<string, { restored?: boolean }> => pendingSessions as unknown as Map<string, { restored?: boolean }>;
-const knownSessions = (): Map<string, OverviewSession> => sessionMap() as unknown as Map<string, OverviewSession>;
+const openTerminals = (): Map<string, TerminalEntry> => openSessions;
+const pendingStarts = (): Map<string, { restored?: boolean }> => pendingSessions;
+const knownSessions = (): Map<string, OverviewSession> => sessionMap();
 
 // ---- What other areas make at install, read when a function runs ----
 
-/** The project helpers (views/projects/helpers-island.ts) as this page calls them, typed with its sessions. */
-interface PageHelpers {
-  projectForSession(session: OverviewSession): { project: ProjectInfo } | null;
-  projectRootLabel(projectPath: string): string | null;
-  sessionTitle(session: OverviewSession): string;
-  rememberProjectSession(projectId: string, sessionId: string): void;
-  saveProjectsUi(): void;
-  currentLaunchIndex(): unknown;
-}
-const helpers = (): PageHelpers => projectHelpers() as unknown as PageHelpers;
+/** The project helpers (views/projects/helpers-island.ts), read when called: a test's world has some of them only. */
+const helpers = () => projectHelpers();
 const sessionTitle = (session: OverviewSession): string => helpers().sessionTitle(session);
+/** Whether the element can take the focus back (a card's terminal or a closed card). */
+const isFocusable = (element: Element | null): element is HTMLElement => !!element && 'focus' in element;
+/** A part of a card or a group that this module drew. */
+const part = (root: Element, selector: string): HTMLElement => present(root.querySelector<HTMLElement>(selector), selector);
 /** The panel's part of what the page does (panel.ts), read when used: a page without the panel has none of it (the dock's goldens). */
 const panel = (): ReturnType<typeof overviewPanel> => overviewPanel();
-const currentLaunchIndex = (): unknown => helpers().currentLaunchIndex();
+const currentLaunchIndex = () => helpers().currentLaunchIndex();
 
 // ---- Constants ----
 
@@ -522,7 +505,7 @@ export function openSessionNormally(id: string | null): void {
 
 /** showSession as the page has it now (a session window or the overview's own wrapper replaces it at run time). */
 // showSession runs its chain (its owner's hook; this page wraps it in onOverviewPageReady).
-const showSessionNow: ShowSession = (sessionId, ...rest) => showSession(sessionId as string, ...rest);
+const showSessionNow: ShowSessionFn = (sessionId, ...rest) => showSession(sessionId, ...rest);
 
 /** The next showSession of this id focuses its card here instead of leaving (a session resumed from the page). */
 export function overviewAdopt(id: string | null | undefined): void {
@@ -553,7 +536,7 @@ export function overviewLastResults(): OverviewResults | null {
  */
 export function setOverviewPrefs(patch?: Record<string, unknown> | null): void {
   const before = own.ensureOverviewPrefs();
-  let next = normalizeOverviewPrefs(own.mergeOverviewPrefs(overviewPrefs as OverviewPrefs, patch));
+  let next = normalizeOverviewPrefs(own.mergeOverviewPrefs(before, patch));
   // A project's page holds its sessions only: no project to filter or group by.
   if (overviewScope) next = SessionViewModel.scopeView(next, { inProject: true });
   overviewPrefs = next;
@@ -575,11 +558,10 @@ export function setOverviewPrefs(patch?: Record<string, unknown> | null): void {
 /** Prefs with a patch over them, one level deep (`dock` is a tree and is replaced whole). */
 export function mergeOverviewPrefs(prefs: OverviewPrefs, patch?: Record<string, unknown> | null): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...prefs };
-  const current = prefs as unknown as Record<string, unknown>;
+  const current: Record<string, unknown> = { ...prefs };
   for (const [key, value] of Object.entries(patch || {})) {
-    const nested = key !== 'dock' && value && typeof value === 'object' && !Array.isArray(value)
-      && current[key] && typeof current[key] === 'object';
-    merged[key] = nested ? { ...(current[key] as object), ...(value as object) } : value;
+    const held = current[key];
+    merged[key] = key !== 'dock' && isRecord(value) && isObject(held) ? { ...held, ...value } : value;
   }
   return merged;
 }
@@ -616,13 +598,13 @@ export function mountSessionOverview(): void {
   root.append(header, body);
   headerElement = header;
   // The header's title, count, chips, pager and New session (OverviewParts.tsx): drawn again by every render.
-  paintOverviewHeader(header, EMPTY_HEADER);
+  paintOverviewHeader(header, EMPTY_HEADER, headerActions);
   root.classList.toggle('ov-in-project', inProject);
-  (inProject ? el('terminalArea') : (document.getElementById('main') as HTMLElement)).appendChild(root);
+  (inProject ? el('terminalArea') : pageElement('main')).appendChild(root);
   ovState.root = root;
   ovState.cardsEl = cardsEl;
   // The body is a tile layout: the docked sessions, and the cards as its last leaf.
-  mountOverviewDock(root.querySelector('.ov-body') as HTMLElement, ovState.cardsEl);
+  mountOverviewDock(body, cardsEl);
 
   // New terminals get a card; a card whose session closed (destroySession) leaves its place.
   ovState.terminalsObserver = new MutationObserver(records => {
@@ -630,25 +612,25 @@ export function mountSessionOverview(): void {
   });
   ovState.terminalsObserver.observe(el('terminalsEl'), { childList: true });
   ovState.cardsObserver = new MutationObserver(records => {
-    if (records.some(r => [...r.removedNodes].some(n => (n as Element).classList?.contains('ov-card')))) own.scheduleOverviewRefresh();
+    if (records.some(r => [...r.removedNodes].some(n => elementOf(n)?.classList.contains('ov-card')))) own.scheduleOverviewRefresh();
   });
   // The page's size sets the cards' size; a card's size sets its terminal's.
   ovState.resizeObserver = new ResizeObserver(records => {
     for (const record of records) {
       if (record.target === ovState.cardsEl) { own.layoutSessionOverview(); continue; }
       const entry = ovState.entryByContainer.get(record.target);
-      if (entry && record.contentRect.width > 0 && record.contentRect.height > 0) fitAndScroll(entry as never);
+      if (entry && record.contentRect.width > 0 && record.contentRect.height > 0) fitAndScroll(entry);
     }
   });
   ovState.resizeObserver.observe(ovState.cardsEl);
   if (!inProject) mountOverviewPan(root);
   ovState.timer = setInterval(() => own.refreshSessionOverview(), OV_REFRESH_MS);
   stopOverviewKeys?.();
-  stopOverviewKeys = listenOnBothWindows('window', 'keydown', own.onOverviewKeydown as (event: Event) => void, { capture: true });
+  stopOverviewKeys = listenOnBothWindows('window', 'keydown', own.onOverviewKeydown, { capture: true });
 
   own.renderSessionOverview();
   // The page that holds the session in focus.
-  const page = ovState.pageOf.get(app.activeSessionId as string);
+  const page = ovState.pageOf.get(String(app.activeSessionId));
   if (page !== undefined && page !== ovState.page) {
     ovState.page = page;
     own.renderSessionOverview();
@@ -694,8 +676,8 @@ export function unmountSessionOverview(reason?: unknown): void {
   ovState.root?.remove();
   ovState.root = ovState.cardsEl = null;
   ovState.maximized = null;
-  ovState.adopted.clear();
-  ovState.bornHere = new WeakSet();
+  // Covered for now, the page still waits for what was started or resumed from it.
+  if (!ovState.covered) { ovState.adopted.clear(); ovState.bornHere = new WeakSet(); }
   ovState.newIds.clear();
   ovState.layout = null;
   ovState.results = null;
@@ -709,21 +691,17 @@ export function unmountSessionOverview(reason?: unknown): void {
  * Terminals made while the page is open (createTerminalEntry adds them to
  * #terminals); true when there are some. One made for a session launched just
  * now (pending, no PTY yet: not a resumed one, nor a terminal from an earlier
- * run) is new: the next render puts it on top of its group (newIds), and while
- * a search is on it is one of the results (keepInOverviewSearch, panel.ts), or
- * it would get no card.
+ * run) is new: the next render puts it on top of its group (newIds). It joins a
+ * search only when the page is asked to show it (takeStartedHere).
  */
 export function noteNewTerminals(records: MutationRecord[]): boolean {
-  const added = records.flatMap(r => [...r.addedNodes]).filter(n => (n as Element).classList?.contains('terminal-container'));
+  const added: (Node | HTMLElement)[] = records.flatMap(r => [...r.addedNodes]).filter(n => elementOf(n)?.classList.contains('terminal-container'));
   for (const entry of openTerminals().values()) {
     if (!added.includes(entry.element)) continue;
     ovState.bornHere.add(entry);
     const id = entry.session?.sessionId;
     const pending = id ? pendingStarts().get(id) : null;
-    if (pending && !pending.restored && !app.activePtyIds.has(id)) {
-      ovState.newIds.add(id);
-      panel().keepInOverviewSearch?.(id);
-    }
+    if (pending && !pending.restored && !app.activePtyIds.has(id)) ovState.newIds.add(id);
   }
   return added.length > 0;
 }
@@ -787,7 +765,8 @@ export function overviewContext({ resort, docked = [] }: { resort: boolean; dock
     timeOf: session => sessionEventTime(session),
     folderOf: own.overviewFolderOf,
     projectOf: own.overviewProjectOf,
-    launchGroupOf: session => launchGroupOf(session as never, currentLaunchIndex() as never),
+    launchGroupOf: session => launchGroupOf(session, currentLaunchIndex()),
+    pullRequestsOf, isSetAside,
     // A project's Cards: no project to filter, group or sort by (SessionViewModel.scopeView).
     inProject: !!overviewScope,
     searchIds: getOverviewSearch()?.ids ?? null,
@@ -827,8 +806,8 @@ export function renderSessionOverview({ resort = false }: { resort?: boolean } =
     runningIds: model.groups.flatMap(group => group.cards.filter(card => card.running).map(card => card.id)),
   };
 
-  const grouped = prefs.group.by !== 'none';
-  const carousels = grouped && prefs.group.display === 'carousels';
+  const grouped = prefs.group.by !== 'none' || model.groups.some(group => group.last);
+  const carousels = prefs.group.by !== 'none' && prefs.group.display === 'carousels';
   const paged = prefs.layout.mode === 'grid-fit' && !carousels;
   const collapsed = new Set(grouped ? prefs.group.collapsed : []);
   // Live cards need their terminal. Closed cards, and a last "+ N older" card in
@@ -873,11 +852,11 @@ export function renderSessionOverview({ resort = false }: { resort?: boolean } =
   // The header counts every session on the page, the docked ones too; they are
   // no search results, so the results bar (ovState.results) leaves them out.
   const dockedRunning = docked.filter(id => ctx.isRunning(id)).length;
+  ovState.layout = { shown, grouped, carousels, paged };
   own.drawOverviewHeader({ total: model.total + docked.length, running: model.running + dockedRunning }, paged);
   own.drawOverviewCards(shown, { grouped, carousels, prefs });
   // After the cards: a session just docked has left its card, one just undocked has its card.
   drawOverviewDock();
-  ovState.layout = { shown, grouped, carousels, paged };
   own.layoutSessionOverview();
   // The moves above are this page's own, not news.
   ovState.terminalsObserver?.takeRecords();
@@ -900,34 +879,25 @@ export function drawOverviewHeader(counts: { total: number; running: number }, p
     nextDisabled: ovState.page >= ovState.pages - 1,
     // A project's page has the project header's New session, and the tab's name for a title.
     newHidden: typeof panel().showOverviewNewSession !== 'function' || !!overviewScope,
+    popOutHidden: !sessionWindowsHere() || !shownIds().length,
     titleHidden: !!overviewScope,
-  });
+  }, headerActions);
 }
 
-/** What `.ov-header` shows: the page's header as the classic script's markup made it, before the first render. */
-interface HeaderState {
-  count: string;
-  chips: OverviewChip[];
-  pagerHidden: boolean;
-  pageLabel: string;
-  prevDisabled: boolean;
-  nextDisabled: boolean;
-  newHidden: boolean;
-  titleHidden: boolean;
+/** The live sessions on screen: the one that fills the page, or the docked ones and the cards of this page. */
+function shownIds(): string[] {
+  const alone = own.overviewMaximizedId();
+  const cards = (ovState.layout?.shown ?? []).flatMap(group => group.cards.flatMap(card => card.id ?? []));
+  return (alone ? [alone] : [...pruneOverviewDock(), ...cards]).filter(id => openTerminals().get(id)?.closed === false);
 }
-const EMPTY_HEADER: HeaderState = {
-  count: '', chips: [], pagerHidden: true, pageLabel: '', prevDisabled: false, nextDisabled: false, newHidden: true, titleHidden: false,
+
+/** What the header's buttons do. */
+const headerActions: OverviewHeaderActions = {
+  onPrev: () => { own.turnOverviewPage(-1); },
+  onNext: () => { own.turnOverviewPage(1); },
+  onNew: button => { panel().showOverviewNewSession?.(button); },
+  onPopOut: () => { popOutAll(shownIds(), popOutSession); },
 };
-
-/** Draws OverviewHeaderBar into `header` (before its callers read the DOM: synchronously). */
-function paintOverviewHeader(header: HTMLElement, state: HeaderState): void {
-  mountIsland(header, createElement(OverviewHeaderBar, {
-    ...state,
-    onPrev: () => { own.turnOverviewPage(-1); },
-    onNext: () => { own.turnOverviewPage(1); },
-    onNew: button => { panel().showOverviewNewSession?.(button); },
-  }), { sync: true });
-}
 
 /**
  * The choices as the page on screen applies them: in a project's Cards a folder
@@ -955,7 +925,7 @@ export function overviewFilterChips(): { label: string; clear: Record<string, un
     const place = f.place;
     const label = place.kind === 'folder'
       ? own.overviewFolderLabel(place.path)
-      : ((app.cachedProjectTreeAll as unknown as { projects?: ProjectInfo[] } | undefined)?.projects || []).find(p => p.id === place.id)?.name || 'Project';
+      : (app.cachedProjectTreeAll?.projects || []).find(p => p.id === place.id)?.name || 'Project';
     chips.push({ label, clear: { place: null } });
   }
   return chips;
@@ -965,7 +935,7 @@ export function drawOverviewCards(
   shown: ShownGroup[],
   { grouped, carousels, prefs }: { grouped: boolean; carousels: boolean; prefs: OverviewPrefs },
 ): void {
-  const cardsEl = ovState.cardsEl as HTMLElement;
+  const cardsEl = present(ovState.cardsEl, 'cards area');
   const mode = prefs.layout.mode;
   // Layouts that scroll across lay their groups side by side, as Down carousels do.
   const across = carousels ? prefs.group.axis === 'down' : (mode === 'grid-across' || mode === 'columns');
@@ -977,15 +947,15 @@ export function drawOverviewCards(
   ].filter(Boolean).join(' ');
 
   // What has the keys: a card's terminal (or a closed card) keeps them through the moves below.
-  const focused = activeElementInPage() as HTMLElement | null;
+  const focused = activeElementInPage();
   const hadFocus = !!focused && focused !== cardsEl && cardsEl.contains(focused);
   const used = new Set<HTMLElement>();
   const groupEls: HTMLElement[] = [];
   for (const { group, cards, collapsed } of shown) {
     const groupEl = own.ensureOverviewGroup(group, { grouped, collapsed });
     groupEls.push(groupEl);
-    const list = groupEl.querySelector('.ov-group-cards') as HTMLElement;
-    const els = cards.map(card => (card.live ? own.ensureOverviewCard(card, prefs) : drawOverviewClosedCard(card as never, prefs)));
+    const list = part(groupEl, '.ov-group-cards');
+    const els = cards.map(card => (card.live ? own.ensureOverviewCard(card, prefs) : drawOverviewClosedCard(card, prefs)));
     // The cards that left go first, so the ones that stay are not moved past
     // them: a resumed session's live card takes its closed card's place.
     const kept = new Set<Element>(els);
@@ -1032,7 +1002,7 @@ export function drawOverviewCards(
   pruneOverviewClosedCards(used);
   if (ovState.maximized && !ovState.cards.has(ovState.maximized)) ovState.maximized = null;
   // Where moveBefore is missing, a moved card lost the keys: they go back to it, if it is still on the page.
-  if (hadFocus && focused && cardsEl.contains(focused) && activeElementInPage() !== focused) focused.focus({ preventScroll: true });
+  if (hadFocus && isFocusable(focused) && cardsEl.contains(focused) && activeElementInPage() !== focused) focused.focus({ preventScroll: true });
   const current = own.overviewCurrentCard();
   for (const card of ovState.cards.values()) card.classList.toggle('focused', card === current);
 }
@@ -1059,7 +1029,7 @@ export function placeOverviewNode(parent: Element, node: Element, ref: Element |
 export function overviewCurrentCard(): HTMLElement | undefined {
   const held = activeElementInPage()?.closest?.('.ov-card') as HTMLElement | null | undefined;
   if (held && ovState.root?.contains(held)) return held;
-  return gridCards().get(app.activeSessionId as string);
+  return gridCards().get(String(app.activeSessionId));
 }
 
 export function ensureOverviewGroup(group: DrawnGroup, { grouped, collapsed }: { grouped: boolean; collapsed: boolean }): HTMLElement {
@@ -1076,7 +1046,7 @@ export function ensureOverviewGroup(group: DrawnGroup, { grouped, collapsed }: {
     groupEl.append(header, list);
     ovState.groupEls.set(group.key, groupEl);
   }
-  const header = groupEl.querySelector('.ov-group-header') as HTMLElement;
+  const header = part(groupEl, '.ov-group-header');
   header.hidden = !grouped;
   header.title = group.path || group.label;
   // Every session of the group, the ones behind "+ N older" too.
@@ -1101,7 +1071,7 @@ export function toggleOverviewGroup(key: string): void {
 // ---- Cards ----
 
 export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: OverviewPrefs): HTMLElement {
-  const entry = openTerminals().get(card.id) as TerminalEntry;
+  const entry = present(openTerminals().get(card.id), 'terminal of an open card');
   let cardEl = ovState.cards.get(entry);
   if (!cardEl) {
     cardEl = own.buildOverviewCard(entry);
@@ -1109,7 +1079,7 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
   }
   // A re-keyed session (Codex, a fork) keeps its entry and card under its new id.
   if (cardEl.dataset.sessionId !== card.id) {
-    const oldId = cardEl.dataset.sessionId as string;
+    const oldId = String(cardEl.dataset.sessionId);
     if (gridCards().get(oldId) === cardEl) gridCards().delete(oldId);
     cardEl.dataset.sessionId = card.id;
     const improve = cardEl.querySelector<HTMLElement>('.grid-card-improve-btn');
@@ -1125,30 +1095,31 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
     terminalRegistry.adopt(card.id, cardEl, { before: cardEl.querySelector('.grid-card-footer'), fit: false });
     ovState.entryByContainer.set(container, entry);
     ovState.resizeObserver?.observe(container);
-    fitAndScroll(entry as never);
+    fitAndScroll(entry);
   }
 
   const session = card.session;
   own.fillOverviewCardHeader(cardEl, session, prefs);
-  const footer = cardEl.querySelector('.grid-card-footer') as HTMLElement;
-  footer.children[1].textContent = formatDate(new Date((card.sortTime || session.modified) as string | number));
+  const footer = part(cardEl, '.grid-card-footer');
+  footer.children[1].textContent = formatDate(new Date(card.sortTime || (session.modified === undefined ? '' : session.modified)));
   return cardEl;
 }
 
 /** A card's name and chips: its folder, and its project unless the groups are projects or it reads as the folder. Closed cards too. */
-export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: OverviewPrefs): void {
-  (cardEl.querySelector('.grid-card-name') as HTMLElement).textContent = sessionTitle(session);
-  const folder = cardEl.querySelector('.ov-chip-folder') as HTMLElement;
+export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
+  part(cardEl, '.grid-card-name').textContent = sessionTitle(session);
+  paintCardWindowButton(cardEl, session.sessionId);
+  const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;
   folder.title = session.projectPath || '';
   const project = own.overviewProjectOf(session);
-  const projectChip = cardEl.querySelector('.ov-chip-project') as HTMLElement;
+  const projectChip = part(cardEl, '.ov-chip-project');
   projectChip.textContent = project?.name || '';
   // Not on a project's own page, nor when the groups are projects or it reads as the folder.
   projectChip.hidden = !project || !!overviewScope || prefs.group.by === 'project' || project.name === folder.textContent;
   // Who launched it, or how many it launched (session-launches.js).
-  const launch = cardEl.querySelector('.ov-chip-launch') as HTMLElement;
-  const chip = launchChip(session as never, currentLaunchIndex() as never);
+  const launch = part(cardEl, '.ov-chip-launch');
+  const chip = launchChip(session, currentLaunchIndex());
   launch.textContent = chip?.text || '';
   launch.title = chip?.title || '';
   launch.hidden = !chip;
@@ -1163,7 +1134,7 @@ export function releaseOverviewCard(entry: TerminalEntry, card: HTMLElement): vo
     container.classList.remove('ov-mode', 'visible');
     terminalRegistry.giveBack(container, card, { to: el('terminalsEl') });
   }
-  if (gridCards().get(card.dataset.sessionId as string) === card) gridCards().delete(card.dataset.sessionId as string);
+  if (gridCards().get(String(card.dataset.sessionId)) === card) gridCards().delete(String(card.dataset.sessionId));
   // The React roots of the card's header and footer go with it (the terminal is no child of either).
   for (const part of [...(card.children ?? [])]) {
     if (part.classList.contains('grid-card-header') || part.classList.contains('grid-card-footer')) unmountIsland(part, { sync: true });
@@ -1236,19 +1207,19 @@ export function buildOverviewCard(entry: TerminalEntry): HTMLElement {
       showContextMenu(own.overviewCardMenuItems(sessionOf()), { anchor: button });
     },
   }), { sync: true });
-  mountIsland(footer, createElement(OverviewCardFooter), { sync: true });
+  mountIsland(footer, createElement(OverviewCardFooter, { sessionId: idOf }), { sync: true });
   card.append(header, footer);
 
   // A click on the header or footer focuses the session; keep the terminal's focus over the click's.
   const focusOnPress = (e: MouseEvent): void => {
-    if (e.button !== 0 || (e.target as Element).closest('button')) return;
+    if (e.button !== 0 || present(elementOf(e.target), 'press target').closest('button')) return;
     e.preventDefault();
     own.selectOverviewCard(idOf());
   };
   header.addEventListener('mousedown', focusOnPress);
   footer.addEventListener('mousedown', focusOnPress);
   header.addEventListener('dblclick', e => {
-    if ((e.target as Element).closest('button')) return;
+    if (present(elementOf(e.target), 'press target').closest('button')) return;
     own.openSessionNormally(idOf());
   });
   header.addEventListener('contextmenu', e => {
@@ -1257,7 +1228,7 @@ export function buildOverviewCard(entry: TerminalEntry): HTMLElement {
   });
   // Typing into a card's terminal makes it the session in focus.
   card.addEventListener('focusin', e => {
-    if ((e.target as Element).classList?.contains('xterm-helper-textarea') && app.activeSessionId !== idOf()) {
+    if (elementOf(e.target)?.classList.contains('xterm-helper-textarea') && app.activeSessionId !== idOf()) {
       own.selectOverviewCard(idOf(), { focusTerminal: false });
     }
   });
@@ -1272,20 +1243,20 @@ export function buildOverviewCard(entry: TerminalEntry): HTMLElement {
  * docks it, dock.ts). Open in new window, or Show window and Bring back, are
  * session-window-host.js's.
  */
-export function overviewCardMenuItems(session: OverviewSession | null | undefined): MenuItem[] {
+export function overviewCardMenuItems(session: OverviewSession | null | undefined): OverviewMenuItem[] {
   const id = session?.sessionId;
   if (!session || !id) return [];
-  const dockItems = overviewDockMenuItems(session as never) as MenuItem[];
+  const dockItems: OverviewMenuItem[] = overviewDockMenuItems(session);
   const docked = dockItems.length > 0;
   return [
     { label: overviewScope ? 'Show in Split' : 'Open in project', icon: OV_ICONS.openInProject, onClick: () => own.openSessionNormally(id) },
     { label: 'Maximize', icon: OV_ICONS.maximize, onClick: () => own.toggleOverviewMaximize(id) },
-    ...(sessionWindowMenuItems(session as never) as MenuItem[]),
+    ...sessionWindowMenuItems(session),
     ...dockItems,
     { sep: true },
-    ...(overviewSplitMenuItems(session as never) as MenuItem[]),
-    ...(sessionMenuItems(session as never) as MenuItem[]).filter(item => !item.splitItem),
-    ...(!docked ? (overviewLeaveOutItems([id]) as MenuItem[]) : []),
+    ...overviewSplitMenuItems(session),
+    ...sessionMenuItems(session).filter((item: OverviewMenuItem) => !item.splitItem),
+    ...(!docked ? overviewLeaveOutItems([id]) : []),
   ];
 }
 
@@ -1309,7 +1280,7 @@ export function selectOverviewCard(id: string | null | undefined, { focusTermina
   if (!ovState.maximized && card.classList.contains('ov-card')) card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   // A project's Cards: the tab's Split shows this session when the user goes back to it.
   if (overviewScope && typeof helpers().rememberProjectSession === 'function') {
-    helpers().rememberProjectSession(overviewScope.projectId as string, id);
+    helpers().rememberProjectSession(overviewScope.projectId, id);
     if (typeof helpers().saveProjectsUi === 'function') helpers().saveProjectsUi();
   }
   refreshSessionsBar();
@@ -1319,7 +1290,7 @@ export function selectOverviewCard(id: string | null | undefined, { focusTermina
 /** Focus a session's card, turning to its page; a session just started gets its card first. */
 export function overviewFocus(id: string | null | undefined): void {
   if (!id || !own.isSessionOverviewOpen()) return;
-  const root = ovState.root as HTMLElement;
+  const root = present(ovState.root, 'page');
   // An open session's card is its live one, even while its closed card is still drawn.
   const closedCard = (): HTMLElement | null => (!openTerminals().has(id) ? overviewClosedCardOf(id) : null);
   if (!root.contains(own.overviewHolderOf(id) || closedCard() || null)) {
@@ -1355,7 +1326,7 @@ export function toggleOverviewMaximize(id: string): void {
   }
   ovState.maximized = wasMaximized ? null : entry;
   card.classList.toggle('ov-maximized', !wasMaximized);
-  (card.querySelector('.ov-btn-max') as Element).classList.toggle('active', !wasMaximized);
+  part(card, '.ov-btn-max').classList.toggle('active', !wasMaximized);
   // Beside docked sessions, the cards' area fills the body around it.
   paintOverviewDock();
   // The card is the session in focus; the keys stay where they are, so Esc can put it back.
@@ -1384,7 +1355,7 @@ export function layoutSessionOverview(): void {
   const el = ovState.cardsEl;
   const drawn = ovState.layout;
   if (!el || !drawn) return;
-  const prefs = (overviewPrefs as OverviewPrefs).layout;
+  const prefs = present(overviewPrefs, 'page choices').layout;
   const style = getComputedStyle(el);
   const width = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height = el.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
@@ -1430,14 +1401,14 @@ export function layoutSessionOverview(): void {
 /** Cmd/Ctrl+Arrows move between cards, Previous and Next session go through them in order, Esc ends Maximize. */
 export function onOverviewKeydown(e: KeyboardEvent): void {
   if (!own.isSessionOverviewOpen()) return;
-  const target = e.target as HTMLElement | null;
+  const target = elementOf(e.target);
   const inTerminal = !!target?.closest?.('.terminal-container');
   const maximizedId = own.overviewMaximizedId();
   if (e.key === 'Escape') {
     // A terminal keeps its Esc: the CLIs use it to interrupt.
     if (!maximizedId || inTerminal || isTextEditingTarget(target)) return;
     if (openContextMenu()) return;
-    if (target !== document.body && !(ovState.root as HTMLElement).contains(target)) return;
+    if (target !== document.body && !present(ovState.root, 'page').contains(target)) return;
     e.preventDefault();
     e.stopPropagation();
     own.toggleOverviewMaximize(maximizedId);
@@ -1446,7 +1417,7 @@ export function onOverviewKeydown(e: KeyboardEvent): void {
   const step = sessionStep(e);
   if (!step && (!(platformIsMac() ? e.metaKey : e.ctrlKey) || e.altKey)) return;
   // Text fields keep Cmd+Arrows for their cursor; a terminal's own textarea does not.
-  if (isTextEditingTarget(target) && !(target as HTMLElement).classList.contains('xterm-helper-textarea')) return;
+  if (isTextEditingTarget(target) && !target?.classList.contains('xterm-helper-textarea')) return;
   if (step) {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -1463,10 +1434,10 @@ export function onOverviewKeydown(e: KeyboardEvent): void {
 
 /** grid-view.ts navigateGrid, over the page's cards: the nearest card that way; past the edge, the next page. */
 export function navigateOverview(direction: 'left' | 'right' | 'up' | 'down'): void {
-  const root = ovState.root as HTMLElement;
+  const root = present(ovState.root, 'page');
   const cards = [...root.querySelectorAll<HTMLElement>('.ov-card')];
   if (cards.length === 0) return;
-  const idOfCard = (card: HTMLElement): string => card.dataset.sessionId as string;
+  const idOfCard = (card: HTMLElement): string => String(card.dataset.sessionId);
   const current = own.overviewCurrentCard();
   if (!current || !cards.includes(current)) { own.overviewFocus(idOfCard(cards[0])); return; }
   const cur = current.getBoundingClientRect();
@@ -1496,7 +1467,7 @@ export function navigateOverview(direction: 'left' | 'right' | 'up' | 'down'): v
 export function cycleOverview(step: number): void {
   const ids = ovState.order;
   if (ids.length === 0) return;
-  const index = ids.indexOf(own.overviewCurrentCard()?.dataset.sessionId || (app.activeSessionId as string));
+  const index = ids.indexOf(own.overviewCurrentCard()?.dataset.sessionId || String(app.activeSessionId));
   own.overviewFocus(index === -1 ? ids[0] : ids[(index + step + ids.length) % ids.length]);
 }
 
@@ -1518,8 +1489,7 @@ export function onOverviewPageReady(): void {
   if (own.sessionOverviewUnavailable()) return;
   // showSession's owner (terminal/terminal-manager.ts) runs this around the showSession of the moment, as the
   // classic script's replacement of the old page global did.
-  wrapShowSession(current => {
-    const original = current as ShowSession;
+  wrapShowSession(original => {
     ovState.originalShowSession = original;
     return function showSessionOverOverview(sessionId: string, ...rest: unknown[]) {
       // Leaving for a session (openSessionNormally): the Projects tab shows no other one.
@@ -1529,24 +1499,23 @@ export function onOverviewPageReady(): void {
         exit.shown = true;
         return original(sessionId, ...rest);
       }
-      if (!own.isSessionOverviewOpen()) {
+      // Resumed from the page, or started while it is open: it stays on it, also while another page covers it.
+      const open = own.isSessionOverviewOpen();
+      if ((open || (ovState.covered && own.overviewOwnsSessionsTab())) && takeStartedHere(ovState, sessionId, { open, keep: id => panel().keepInOverviewSearch?.(id) })) {
+        if (open) return own.overviewFocus(sessionId);
+        setActiveSession(sessionId);
+        return undefined;
+      }
+      if (!open) {
         // Another page covers it on the Sessions tab (the Task Manager, Settings): the same way out.
         return sessionId && own.overviewOwnsSessionsTab() ? own.openSessionNormally(sessionId) : original(sessionId, ...rest);
-      }
-      // A session resumed from the page, or just started while it is open, stays
-      // on it. (Plain terminals stay pending for good: only one made just now counts.)
-      const entry = sessionId ? openTerminals().get(sessionId) : null;
-      const justStarted = pendingStarts().has(sessionId as string) && !!entry && ovState.bornHere.has(entry);
-      if (sessionId && (ovState.adopted.has(sessionId) || justStarted)) {
-        ovState.adopted.delete(sessionId);
-        return own.overviewFocus(sessionId);
       }
       // A project's Cards: a session with a card or a pane here is focused there.
       if (overviewScope && sessionId && ovState.root?.contains(own.overviewHolderOf(sessionId) || null)) {
         return own.overviewFocus(sessionId);
       }
       return own.openSessionNormally(sessionId);
-    } as ShowSessionFn;
+    };
   });
 }
 
@@ -1577,12 +1546,19 @@ const constants = {
   OV_GAP, OV_GROUP_GAP, OV_REFRESH_MS, OV_MIN_CARD_HEIGHT, OV_ICONS, OV_WORKTREE_PATH, ovState, ovScopes,
 };
 
+interface PageVariable<T> {
+  get(): T;
+  set(value: T): void;
+}
+// What a test's world assigns is the variable's: its page names are declared with these types.
+const variable = <T>(get: () => T, set: (value: T) => void): PageVariable<T> => ({ get, set });
+
 /** The `let`s other scripts read and assign, as accessors bound to this module's variables. */
-const variables: Record<string, { get(): unknown; set(value: unknown): void }> = {
-  overviewPrefs: { get: () => overviewPrefs, set: value => { overviewPrefs = value as OverviewPrefs | null; } },
-  overviewScope: { get: () => overviewScope, set: value => { overviewScope = value as OverviewScope | null; } },
-  sessionOverviewReady: { get: () => sessionOverviewReady, set: value => { sessionOverviewReady = value as boolean; } },
-  overviewLifecycle: { get: () => overviewLifecycle, set: value => { overviewLifecycle = value as OverviewLifecycle | null; } },
+const variables: Record<string, PageVariable<unknown>> = {
+  overviewPrefs: variable(() => overviewPrefs, value => { overviewPrefs = value; }),
+  overviewScope: variable(() => overviewScope, value => { overviewScope = value; }),
+  sessionOverviewReady: variable(() => sessionOverviewReady, value => { sessionOverviewReady = value; }),
+  overviewLifecycle: variable(() => overviewLifecycle, value => { overviewLifecycle = value; }),
 };
 
 /** What the tests' page names publish (testing/page-names/views/overview/overview.ts): the functions, the table the calls between them go through, the constants and the variables. */

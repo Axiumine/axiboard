@@ -21,6 +21,16 @@
           ]
         },
         {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -45,6 +55,24 @@
           ]
         },
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
@@ -57,6 +85,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         },
         {
@@ -101,6 +136,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "listDrafts",
@@ -280,7 +322,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "Cmd+Arrows and Cmd+Shift+[ ]: the overview moves its own selection (it hears them first)",
@@ -365,7 +407,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "keys that are not shortcuts",
@@ -402,7 +444,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "in the search box and a textarea: Cmd+Arrows stay in the field; Cmd+Shift+] does not (it shows the next session, which leaves the overview)",
@@ -461,6 +503,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         },
         {
@@ -593,7 +642,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 18
     },
     {
       "step": "Escape with nothing maximized: nothing",
@@ -615,6 +664,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "resizeTerminal",
@@ -771,7 +827,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "Cmd+Shift+G closes it; _handled keeps it open",
@@ -828,6 +884,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -920,7 +983,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     }
   ]
 }

@@ -45,7 +45,7 @@ function mount(...entries: string[]): void {
   search = createMessageSearch(viewer, body);
 }
 
-const field = (): HTMLInputElement => viewer.querySelector('.message-search-bar input[type="text"]') as HTMLInputElement;
+const field = (): HTMLInputElement => must(viewer.querySelector<HTMLInputElement>('.message-search-bar input[type="text"]'));
 const count = (): string => viewer.querySelector('.terminal-search-count')?.textContent ?? '';
 const type = (text: string): void => {
   fireEvent.change(field(), { target: { value: text } });
@@ -136,7 +136,7 @@ describe('the message viewer find bar', () => {
   test('an invalid pattern finds nothing; refresh searches the redrawn messages again', () => {
     mount('abc');
     act(() => search.open());
-    fireEvent.click(viewer.querySelector('[aria-label="Use Regular Expression"]') as HTMLElement);
+    fireEvent.click(must(viewer.querySelector<HTMLElement>('[aria-label="Use Regular Expression"]')));
     type('a(');
     expect(count()).toBe('Invalid');
     type('b');
@@ -150,7 +150,7 @@ describe('the message viewer find bar', () => {
     mount('<div class="jsonl-tool-head">Tool</div><div class="jsonl-tool-body" style="display:none"><span>needle</span></div>');
     act(() => search.open());
     type('needle');
-    const section = body.querySelector('.jsonl-tool-body') as HTMLElement;
+    const section = must(body.querySelector<HTMLElement>('.jsonl-tool-body'));
     expect(section.style.display).toBe('');
     expect(body.querySelector('.jsonl-tool-head')).toHaveClass('expanded');
     expect(body.scrollBy).toHaveBeenCalledWith({ top: 40, behavior: 'instant' });

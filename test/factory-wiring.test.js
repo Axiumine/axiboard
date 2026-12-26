@@ -55,6 +55,8 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.match(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'intake.log'), 'utf8'), /"type":"result"/);
   assert.ok(r.seen.usage >= 1);
   assert.deepEqual(r.emitted.at(-1), ['factory-changed', 'p1']);
+  assert.equal(r.seen.awake[0], 'prevent-app-suspension', 'the computer stays awake while a stage runs');
+  await until(() => r.seen.awake.at(-1) === 7, 'the computer may sleep again');
   assert.deepEqual(r.sent.at(-1), [BUILDER, { kind: 'agent', title: 'Factory: Alpha', body: `Branch ready: ${job.item.title}` }, { always: false }]);
 });
 
@@ -397,4 +399,18 @@ test('the default folder, and the folders a job may work in, are the project\'s 
   assert.deepEqual(await r.ipc.invoke('factory-action', 'p1', { op: 'enqueue', keys: ['todo:t1'], folder: '/notes' }), { error: 'That folder is not one of the project\'s folders.' });
   r.factory.stop();
   await quiet();
+});
+
+test('the merge queue the app hands over reaches the engine: what a stopped job sent is taken back', async (t) => {
+  const asked = [];
+  const engine = { status: async (folder) => { asked.push(folder); return { targetBranch: 'main', entries: [] }; } };
+  const r = rig(t, { queue: { engine, of: async () => null } });
+  await enable(r);
+  saveOther(r, '1', 'stopped');
+  const [job] = r.store.listJobs('p1');
+  r.store.saveJob({ ...job, recovery: { queued: { commit: 'a'.repeat(40), tests: 0 } } });
+  r.advance(5 * 60 * 1000);
+  r.sinks[0]('project-plan-changed', ['p1']);
+  await until(() => r.store.getJob('p1', job.id).recovery.queued === undefined, 'the record is gone');
+  assert.deepEqual(asked, ['/repo']);
 });

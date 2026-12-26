@@ -6,6 +6,8 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { GitGraphAvatar, gitGraphAvatarArrived } from './avatar';
+import { first } from '../../../../testing/must';
+import { callLoosely, firstOf } from '../../../../testing/git-graph/kit';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -13,7 +15,7 @@ afterEach(() => {
 
 test('without a URL an avatar is the initial of the email, in capitals, at the size asked', () => {
   const { container } = render(<GitGraphAvatar email="  ada@x.org " size={20} />);
-  const placeholder = container.querySelector('.gg-avatar-placeholder') as HTMLElement;
+  const placeholder = first(container, '.gg-avatar-placeholder');
   expect(placeholder.textContent).toBe('A');
   expect(placeholder.dataset.ggAvatarEmail).toBe('ada@x.org');
   expect(placeholder.style.width).toBe('20px');
@@ -23,21 +25,21 @@ test('without a URL an avatar is the initial of the email, in capitals, at the s
 test('an email that is missing or blank has a question mark, and a small avatar keeps a readable letter', () => {
   const missing = render(<GitGraphAvatar email={null} size={10} />);
   expect(missing.container.querySelector('.gg-avatar-placeholder')?.textContent).toBe('?');
-  expect((missing.container.querySelector('.gg-avatar-placeholder') as HTMLElement).style.fontSize).toBe('8px');
+  expect(first(missing.container, '.gg-avatar-placeholder').style.fontSize).toBe('8px');
   const blank = render(<GitGraphAvatar email="   " />);
   expect(blank.container.querySelector('.gg-avatar-placeholder')?.textContent).toBe('?');
-  expect((blank.container.querySelector('.gg-avatar-placeholder') as HTMLElement).style.width).toBe('16px');
+  expect(first(blank.container, '.gg-avatar-placeholder').style.width).toBe('16px');
 });
 
 test('a URL known when drawing gives the picture', () => {
   const { container } = render(<GitGraphAvatar email="a@x.org" url="https://img.example/a.png" size={18} />);
-  const img = container.querySelector('img.gg-avatar') as HTMLImageElement;
+  const img = firstOf(container, 'img.gg-avatar', HTMLImageElement);
   expect(img.src).toBe('https://img.example/a.png');
   expect(img.width).toBe(18);
 });
 
 test('a URL that arrives later is read from the tab\'s cache by every avatar of that email, and no other', () => {
-  const cache = new Map<string, unknown>();
+  const cache = new Map<string, string | null>();
   const source = { avatarCache: cache };
   const mine = render(<GitGraphAvatar email="A@x.org" source={source} />);
   const other = render(<GitGraphAvatar email="b@x.org" source={source} />);
@@ -54,11 +56,11 @@ test('a URL that arrives later is read from the tab\'s cache by every avatar of 
 
 test('an arrival nobody listens for is let go, and so is one with no email', () => {
   expect(() => { gitGraphAvatarArrived('nobody@x.org'); }).not.toThrow();
-  expect(() => { gitGraphAvatarArrived(undefined as unknown as string); }).not.toThrow();
+  expect(() => { callLoosely(gitGraphAvatarArrived, undefined); }).not.toThrow();
 });
 
 test('an avatar that leaves the page stops listening', () => {
-  const cache = new Map<string, unknown>();
+  const cache = new Map<string, string | null>();
   const view = render(<GitGraphAvatar email="gone@x.org" source={{ avatarCache: cache }} />);
   view.unmount();
   cache.set('gone@x.org', 'u');

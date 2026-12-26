@@ -15,15 +15,18 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { NoticeBar } from '@/components/actions/parts';
 import { diffLines } from '@/git/model';
 import {
-  errorTitle, eventLine, noticeOf, FILE_MARKS, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrEditParams, mrKind, mrPart, openThreads, positionText, statusWords,
+  approvalText, errorTitle, eventLine, noticeOf, FILE_MARKS, MR_ACTION_COPY, mergeAdvice, mrActions, mrBadges, mrEditParams, mrKind, mrPart, openThreads, positionText, statusWords,
   type GitlabRef, type MergeRequestHead, type MrAction, type MrApprovals, type MrFile, type MrNote, type MrTimelineItem,
 } from '@/gitlab/model';
 import { editMergeRequest, reloadGitlab, setGitlabNotice, useGitlabNotice, useMergeRequestPart } from '@/gitlab/queries';
+import { TextPrompt } from '@/components/TextPrompt';
 import { useAreaWidth } from '@/layout/size';
+import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { GitlabLink, LabelPills, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { GitlabLink, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { MergeRequestSide } from './MergeRequestSide';
 
 type Tab = 'overview' | 'changes' | 'pipelines';
 
@@ -37,6 +40,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const [tab, setTab] = useState<Tab>('overview');
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set(['overview']));
   const [menu, setMenu] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const notice = useGitlabNotice(gitlabRef.projectId);
   const overview = useMergeRequestPart(gitlabRef, iid, 'overview');
   const changes = useMergeRequestPart(gitlabRef, iid, 'changes', visited.has('changes'));
@@ -44,6 +48,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const pull = usePullRefresh(() => (online ? reloadGitlab(gitlabRef) : undefined));
   const part = mrPart(overview.data, 'overview');
   const head = part?.head;
+  useGoneRow(gitlabRef.projectId, { kind: 'pull', repoPath: gitlabRef.folder, id: iid }, !!head && head.state !== 'opened');
 
   const choose = (next: Tab) => { setTab(next); setVisited(new Set([...visited, next])); };
 
@@ -78,10 +83,16 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
     ]);
   };
 
+  const save = async (doing: string, params: Record<string, unknown>) => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${doing}…` });
+    const answer = await editMergeRequest(gitlabRef, params);
+    setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
+  };
   const advice = mergeAdvice(head);
   const actions = mrActions(head, part.approvals);
   const menuOptions: SheetOption[] = [
     ...actions.filter((action) => action !== 'approve').map((action) => ({ label: MR_ACTION_COPY[action].title, onPress: () => run(action), destructive: !!MR_ACTION_COPY[action].destructive })),
+    { label: 'Edit title', onPress: () => setRenaming(true) },
     { label: 'Open in GitLab', onPress: () => openGitlabPage(head.url) },
     { label: 'Copy link', onPress: () => { Clipboard.setStringAsync(head.url).catch(() => {}); } },
   ];
@@ -91,6 +102,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
       <Stack.Screen options={{ title: `!${head.iid}` }} />
       <ScrollView refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Head head={head} />
+        <MergeRequestSide gitlabRef={gitlabRef} head={head} onChange={(doing, params) => { save(doing, params).catch(() => {}); }} />
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
             <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
@@ -127,6 +139,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         <View style={[s.buttons, styles.pad]}><GitlabLink url={head.url} /></View>
       </ScrollView>
       <Sheet visible={menu} title={`!${head.iid}`} options={menuOptions} onClose={() => setMenu(false)} />
+      <TextPrompt visible={renaming} title="Edit title" initialValue={head.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (text && text !== head.title) save('Saving the title', { kind: 'title', iid: head.iid, title: text }).catch(() => {}); }} />
     </View>
   );
 }
@@ -140,9 +153,6 @@ function Head({ head }: { head: MergeRequestHead }) {
         <Text style={s.faint}>{head.ref} · {head.author.name || head.author.username} · {relativeTime(head.createdAt)}</Text>
         <Text style={styles.branches}>{head.sourceBranch} → {head.targetBranch}</Text>
         <Pills badges={mrBadges(head)} />
-        <LabelPills labels={head.labels} />
-        {head.assignees.length ? <Text style={s.faint}>Assigned to {head.assignees.map((person) => person.username).join(', ')}</Text> : null}
-        {head.reviewers.length ? <Text style={s.faint}>Reviewers: {head.reviewers.map((person) => person.username).join(', ')}</Text> : null}
       </View>
     </View>
   );
@@ -152,6 +162,7 @@ function Head({ head }: { head: MergeRequestHead }) {
 function MergeBox({ head, approvals, advice, threads, onPipeline }: { head: MergeRequestHead; approvals: MrApprovals | null; advice: string | null; threads: number; onPipeline: (id: number) => void }) {
   if (head.state === 'merged') return <View style={[s.card, styles.pad]}><Text style={s.text}>Merged{head.mergedBy ? ` by ${head.mergedBy.username}` : ''} {relativeTime(head.mergedAt)}.</Text></View>;
   if (head.state === 'closed') return <View style={[s.card, styles.pad]}><Text style={s.text}>Closed{head.closedBy ? ` by ${head.closedBy.username}` : ''} {relativeTime(head.closedAt)}.</Text></View>;
+  const approval = approvals && approvalText(approvals);
   return (
     <View style={[s.card, styles.pad]}>
       {head.pipeline ? (
@@ -159,7 +170,7 @@ function MergeBox({ head, approvals, advice, threads, onPipeline }: { head: Merg
           <StatusIcon status={head.pipeline.status} /><Text style={s.text}>Pipeline {statusWords(head.pipeline.status).toLowerCase()}</Text>
         </Pressable>
       ) : null}
-      {approvals ? <Text style={s.text}>{approvals.approved ? 'Approved' : `${approvals.left} approval${approvals.left === 1 ? '' : 's'} needed`}{approvals.approvedBy.length ? ` · ${approvals.approvedBy.map((person) => person.username).join(', ')}` : ''}</Text> : null}
+      {approval ? <Text style={s.text}>{approval}</Text> : null}
       {threads ? <Text style={[s.text, { color: colors.attention }]}>{threads} unresolved thread{threads === 1 ? '' : 's'}</Text> : null}
       <Text style={head.mergeability.tone === 'ok' ? [s.text, { color: colors.running }] : s.text}>{head.mergeability.text || 'GitLab has not checked the merge yet.'}</Text>
       {advice ? <Text style={s.faint}>{advice}</Text> : null}

@@ -321,3 +321,16 @@ test('the channels take what a page may give', async (t) => {
   assert.deepEqual((await ask('delete-graphs', 'gone', ['old'])).deleted, ['old']);
   assert.deepEqual(await ask('reindex-graph', 'shop'), { ok: true });
 });
+
+test('a listing whose entries are not what CBM gives keeps what can be read', async () => {
+  /** @type {unknown} */
+  let projects = [{ name: 7, root_path: 4 }, null, { name: 'bare', root_path: '/no/such/folder', size_bytes: 'big' }];
+  const usage = createGraphUsage({ listProjects: () => [], client: { call: async () => ({ projects, has_more: false }) }, knowledge: {} });
+  usage.get();
+  await usage.idle();
+  assert.deepEqual(usage.get().graphs.map(({ name, bytes }) => ({ name, bytes })), [{ name: 'bare', bytes: 0 }]);
+  projects = 'none';
+  usage.get({ force: true });
+  await usage.idle();
+  assert.deepEqual(usage.get().graphs, []);
+});

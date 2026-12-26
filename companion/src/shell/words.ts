@@ -5,7 +5,7 @@
 
 /** "this …" */
 export const DEVICE: string = 'phone';
-export const APP_NAME: string = 'Axiboard Mobile';
+export const APP_NAME: string = 'Axiboard';
 /** What the terminal can fit to. */
 export const SCREEN: string = 'phone';
 /** Whether the app runs in a window of a computer. */

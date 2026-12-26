@@ -2,14 +2,19 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The plan the assistant put up for approval at the end of plan mode: its
 // title, where it is saved, and two ways to read it: Open plan (the file, in the
-// editor) and Read here (the plan as it was put up).
+// editor) and Read here (the plan as it was put up). While it waits it is
+// approved, or sent back with what to change, right here (PlanAnswer).
+import { useContext } from 'react';
 import type { ToolItem } from '../../../../shared/src/chat/chat-groups';
 import { homeShort } from '../../../../shared/src/chat/file-refs';
 import type { PlanRef } from '../../../../shared/src/chat/file-refs';
 import { ChatMarkdown } from './ChatMarkdown';
 import { foldAttributes, useFold } from './fold';
-import { CopyButton } from './MessageRows';
+import { CopyButton } from './CopyButton';
 import { openFileRef } from './open-file';
+import { PlanAnswer } from './PlanAnswer';
+import { SessionKeysContext } from './session-keys';
+import type { TypeAnswer } from './session-keys';
 
 type Status = { label: string; tone: 'waiting' | 'approved' | 'rejected' };
 
@@ -19,15 +24,25 @@ function statusOf(tool: ToolItem, waiting: boolean): Status | null {
   return { label: 'Approved', tone: 'approved' };
 }
 
-export function PlanCard({ tool, plan, waiting, sessionId }: {
+/** What types the answer, when the plan waits in the CLI's prompt. */
+function useAnswer(next: boolean, status: Status | null): TypeAnswer | null {
+  const type = useContext(SessionKeysContext);
+  return next && status?.tone === 'waiting' ? type : null;
+}
+
+export function PlanCard({ tool, plan, waiting, next = false, sessionId }: {
   tool: ToolItem;
   plan: PlanRef;
   /** The session waits for an answer: the plan has none yet. */
   waiting: boolean;
+  /** It is what the CLI's prompt shows: the card can answer it. */
+  next?: boolean;
   sessionId: string | null;
 }) {
   const [reading, toggleReading] = useFold(plan.text ? tool.id : undefined);
+  const { file } = plan;
   const status = statusOf(tool, waiting);
+  const answers = useAnswer(next, status);
   return (
     <div className="chat-plan" {...foldAttributes(plan.text ? tool.id : undefined, reading)}>
       <div className="chat-plan-head">
@@ -38,8 +53,8 @@ export function PlanCard({ tool, plan, waiting, sessionId }: {
       {plan.file ? <div className="chat-plan-file" title={plan.file}>{homeShort(plan.file)}</div> : null}
       {reading ? <div className="chat-plan-body" data-find-content={tool.id}><ChatMarkdown text={plan.text} sessionId={sessionId} /></div> : null}
       <div className="chat-plan-actions">
-        {plan.file && sessionId ? (
-          <button type="button" className="chat-btn chat-btn-primary" onClick={(event) => { void openFileRef(sessionId, plan.file!, { x: event.clientX, y: event.clientY }); }}>
+        {file && sessionId ? (
+          <button type="button" className={answers ? 'chat-btn' : 'chat-btn chat-btn-primary'} onClick={(event) => { void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY }); }}>
             Open plan
           </button>
         ) : null}
@@ -48,6 +63,7 @@ export function PlanCard({ tool, plan, waiting, sessionId }: {
         ) : null}
         {plan.text ? <CopyButton text={plan.text} /> : null}
       </div>
+      {answers ? <PlanAnswer type={answers} /> : null}
     </div>
   );
 }

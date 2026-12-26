@@ -3,6 +3,7 @@
 // The run page of the Actions tab: the menu of the run, the actions that need a run and the dialogs they open.
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-c.test.tsx
 import { callArg } from '../../../../../testing/must';
+import { nth } from '../../../../../testing/nth';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { installApi, jobInfo, lastMenu, menuItem, makeHost, mountRunView, runAnswer, runInfo, settle } from '../../../../../testing/run-view-harness';
@@ -12,7 +13,7 @@ import type { RunAnswer } from './types';
 let api: Api;
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
 const results = (extra: Record<string, unknown> = {}) => ({
@@ -75,7 +76,7 @@ describe('the menu of the run', () => {
     expect(menuItem(m.host, 1).disabled).toBe(true);
     act(() => { menuItem(m.host, 3).onClick?.(); });
     expect(screen.getByText('Force cancel?')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Force cancel' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Force cancel' }), -1));
     await waitFor(() => expect(api.editActions).toHaveBeenCalled());
     expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'force-cancel', runId: 900 });
   });
@@ -117,16 +118,16 @@ describe('the menu of the run', () => {
     const m = await open({ editActions: () => Promise.resolve({ ok: false, error: 'Not allowed' }) });
     await m.press('run-more');
     act(() => { menuItem(m.host, 3).onClick?.(); });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete all logs' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Delete all logs' }), -1));
     expect(await screen.findByText('Not allowed')).toBeInTheDocument();
     api.editActions.mockResolvedValueOnce(null);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete all logs' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Delete all logs' }), -1));
     expect(await screen.findByText('No answer from Axiboard.')).toBeInTheDocument();
     api.editActions.mockResolvedValueOnce({ ok: false });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete all logs' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Delete all logs' }), -1));
     expect(await screen.findByText('GitHub did not do it.')).toBeInTheDocument();
     api.editActions.mockResolvedValueOnce({ ok: true });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete all logs' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Delete all logs' }), -1));
     await waitFor(() => expect(m.host.notice).toHaveBeenLastCalledWith({ kind: 'ok', text: 'Done.' }));
   });
 });
@@ -137,12 +138,12 @@ describe('the actions that need a run', () => {
     await m.press('cancel-run');
     expect(screen.getByText('Cancel workflow run #42?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep running' })).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel workflow' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Cancel workflow' }), -1));
     await waitFor(() => expect(api.editActions).toHaveBeenCalledTimes(1));
     expect(callArg(api.editActions, 0, 2)).toEqual({ kind: 'cancel', runId: 900 });
     await m.press('approve-fork');
     expect(screen.getByText(/comes from a fork/)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Approve and run' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Approve and run' }), -1));
     await waitFor(() => expect(api.editActions).toHaveBeenCalledTimes(2));
     expect(callArg(api.editActions, 1, 2)).toEqual({ kind: 'approve-fork', runId: 900 });
   });

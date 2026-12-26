@@ -5,39 +5,72 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
+import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
+  /** More of a project's past was read, or its activity settings changed: its id, or null for every project. Read its activity again. */
+  'activity-changed': [projectId: string | null];
+  /** Another remote was chosen for a repository of a project, on 'github' or 'gitlab': the lists read without naming one come from it now. */
+  'chosen-remote-changed': [projectId: string, service: string, path: string, remote: string];
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
+  /** The room the computer's database takes changed, or it is being compacted. Read it again. */
+  'database-changed': [];
+  /** The questions of sessions that wait for a yes or no: all of them. */
+  'confirmations-changed': [open: Confirmation[]];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
   'harnesses-changed': unknown[];
+  'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
   'mcp-close-all-diffs': unknown[];
   'mcp-close-tab': unknown[];
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
+  /** What the dashboard a device opened draws, and that it ended. Only that device hears them. */
+  'merge-queue-dashboard-data': [id: string, data: string];
+  'merge-queue-dashboard-exit': [id: string];
+  /** A project's merge queue changed: its id. Read its state again. */
+  'merge-queue-changed': [projectId: string];
   /** Only the device it was sent to hears it. */
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
+  /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
+  'overview-layout-changed': [projectId: string | null];
+  /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
+  'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
   'projects-changed': unknown[];
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
   'session-alert-cleared': unknown[];
+  /** A session changed something with its tools, or a change was undone: the sessions that changed something. */
+  'session-changes-changed': [sessionIds: string[]];
+  /** The tokens in an open session's context changed; null when they are no longer known. */
+  'session-context': [sessionId: string, context: ContextUsage | null];
   'session-detected': unknown[];
   'session-forked': unknown[];
   'session-notices-changed': unknown[];
+  /** A working session went quiet, or is heard again (null). */
+  'session-quiet': [sessionId: string, quiet: SessionQuiet | null];
+  /** The pull requests of the sessions, or their state, changed. Read them again. */
+  'session-pull-requests-changed': [];
+  /** A session was set aside or came back. Read them again. */
+  'sessions-later-changed': [];
+  /** The speech engines of the computer, or a download of one, moved. Read them again. */
+  'speech-changed': [];
   'task-output': unknown[];
   'task-state-changed': unknown[];
   'terminal-notification': unknown[];
+  /** The voice of the computer is at something else, or its board is. Read it again. */
+  'voice-changed': [];
 };
 
 type RemoteEvent = keyof RemoteEvents;
@@ -59,33 +92,50 @@ type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
 
 /** The events, sorted: a desktop test checks them against what the desktop forwards. */
 const REMOTE_EVENTS = [
+  'activity-changed',
+  'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'confirmations-changed',
+  'database-changed',
   'factory-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',
   'harnesses-changed',
+  'installers-changed',
   'knowledge-changed',
   'mcp-close-all-diffs',
   'mcp-close-tab',
   'mcp-diff-resolved',
   'mcp-open-diff',
+  'merge-queue-changed',
+  'merge-queue-dashboard-data',
+  'merge-queue-dashboard-exit',
   'notification-sent',
   'notifications-changed',
+  'overview-layout-changed',
+  'overview-source-changed',
   'process-exited',
   'project-plan-changed',
   'projects-changed',
   'prompt-improver-settings-changed',
   'session-alert',
   'session-alert-cleared',
+  'session-changes-changed',
+  'session-context',
   'session-detected',
   'session-forked',
   'session-notices-changed',
+  'session-pull-requests-changed',
+  'session-quiet',
+  'sessions-later-changed',
+  'speech-changed',
   'task-output',
   'task-state-changed',
   'terminal-notification',
+  'voice-changed',
 ] as const satisfies readonly RemoteEvent[];
 
 // Every event is listed, and only events.

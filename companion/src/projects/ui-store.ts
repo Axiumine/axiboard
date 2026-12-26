@@ -3,6 +3,7 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 
+import type { ActivityPeriod, ActivityView, PickedSignal } from '@/activity/model';
 import type { GitlabView } from '@/gitlab/model';
 import type { GitView, KnowledgeView, ProjectTab, ScrollKey, SessionsMode, SessionView } from './tabs';
 
@@ -25,15 +26,24 @@ export type ProjectUi = {
   /** Node Knowledge: the view and the attached folder it shows. */
   knowledgeView?: KnowledgeView;
   knowledgeFolder?: string;
+  /** Activity: the period and the view the tab shows, the session whose timeline is open, and the signal whose actions the search shows. */
+  activityPeriod?: ActivityPeriod;
+  activityView?: ActivityView;
+  activitySession?: string | null;
+  activitySignal?: PickedSignal | null;
   /** GitHub: the remote chosen per repository (folder path), when there are several. */
   pullRemotes?: Record<string, string>;
   /** What the bar of the GitLab view showed, while GitLab was one view (parseGitView reads it). */
   gitlabView?: GitlabView;
   /** GitLab: the remote chosen per repository (folder path), when there are several. */
   gitlabRemotes?: Record<string, string>;
+  /** The phase of the plan a widget asked to see, until the Plan tab shows it: a new object at each ask. */
+  planPhase?: { id: string } | null;
+  /** The part of the Settings tab a widget asked to see, until that tab shows it: a new object at each ask. */
+  settingsPart?: { part: 'activity' } | null;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;
-  /** Whether the Session tab opened on the chat or the terminal. */
+  /** The chat or the terminal, as last chosen for the project's sessions. */
   sessionView?: SessionView;
   /** Whether the Sessions tab shows that session or the cards of the project's sessions. */
   sessionsMode?: SessionsMode;

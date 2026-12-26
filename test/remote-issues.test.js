@@ -29,13 +29,14 @@ test('a phone may list the issues, open one and change it', async () => {
     ['edit-issue', ['p1', REPO, { remote: 'origin', kind: 'comment', issueId: 'I_kwDO1', body: 'Thanks' }]],
     ['edit-issue', ['p1', REPO, { remote: null, kind: 'close', issueId: 'I_kwDO1', reason: 'NOT_PLANNED' }]],
     ['edit-issue', ['p1', REPO, { kind: 'reopen', issueId: 'I_kwDO1' }]],
+    ['get-issue-candidates', ['p1', REPO, { remote: 'origin', kind: 'labels', query: 'bug' }]],
+    ['get-issue-templates', ['p1', REPO]],
+    ['get-issue-templates', ['p1', REPO, { remote: 'origin' }]],
   ];
   for (const [method, params] of valid) {
     assert.deepEqual(await api.call(method, params), ok, `${method} ${JSON.stringify(params)}`);
     assert.deepEqual(calls.at(-1), [method, ...params]);
   }
-  const capabilities = api.capabilities();
-  for (const method of ['get-issue-templates', 'get-issue-candidates']) assert.ok(!capabilities.includes(method), method);
 });
 
 test('a shape the desktop would not take never reaches it', async () => {
@@ -50,6 +51,9 @@ test('a shape the desktop would not take never reaches it', async () => {
     ['get-issue', ['p1', REPO, { number: 1.5 }]],
     ['get-issue', ['p1', REPO, { number: 1e9 }]],
     ['edit-issue', ['p1', REPO, 'close']],
+    ['get-issue-candidates', ['p1', REPO]],
+    ['get-issue-candidates', ['p1', REPO, { kind: 'branches' }]],
+    ['get-issue-templates', ['p1', REPO, { path: 'x' }]],
     ['edit-issue', ['p1', REPO, { kind: 'nope', issueId: 'I_kwDO1' }]],
     ['edit-issue', ['p1', REPO, { kind: 'close', issueId: 'I_kwDO1', reason: 'BORED' }]],
     ['edit-issue', ['p1', REPO, { kind: 'reopen', issueId: 'I_kwDO1', remote: '-x' }]],

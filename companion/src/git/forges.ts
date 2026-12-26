@@ -13,6 +13,8 @@ import type { ForgesAnswer, RepoForges } from '@axiboard/shared/remote/dto-issue
 // A server whose name does not say what it is: the computer asks glab, which asks every server it is signed in to.
 const READ_TIMEOUT_MS = 75_000;
 const STALE_MS = 30_000;
+/** While glab has not said which of the other hosts are GitLab servers, they are read again after this. */
+const ASK_AGAIN_MS = 2000;
 
 const NO_REPOSITORY: RepoForges = { path: '', github: false, gitlab: false, otherHosts: [] };
 
@@ -20,7 +22,8 @@ const NO_REPOSITORY: RepoForges = { path: '', github: false, gitlab: false, othe
 export function forgesOf(answer: ForgesAnswer | undefined, path: string | null | undefined): RepoForges | null {
   const list = answer?.repositories;
   if (!list) return null;
-  return list.find((repo) => repo.path === path) ?? list[0] ?? NO_REPOSITORY;
+  const found = list.find((repo) => repo.path === path) ?? list[0] ?? NO_REPOSITORY;
+  return answer.isAsking && !found.github && !found.gitlab && found.otherHosts.length ? null : found;
 }
 
 /** The services as a computer from before get-project-forges lets the app tell: GitHub's views always, GitLab's when the folder is on it. */
@@ -37,6 +40,7 @@ export function useProjectForges(projectId: string, enabled: boolean) {
     queryFn: () => ask<ForgesAnswer>('get-project-forges', [projectId], READ_TIMEOUT_MS),
     enabled: enabled && online && supported,
     staleTime: STALE_MS,
+    refetchInterval: (query) => (query.state.data?.isAsking ? ASK_AGAIN_MS : false),
   });
   /** Read again, asking glab too: the user has just signed in to a server. */
   const readAgain = useCallback(async () => {

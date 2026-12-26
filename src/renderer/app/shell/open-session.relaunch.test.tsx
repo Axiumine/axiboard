@@ -4,6 +4,9 @@
 // launch, as a new session, and not a resume with the defaults of its folder. The collaborators are doubles; state
 // and the replaceable chains are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { writableEntry } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { must } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   createTerminalEntry: vi.fn(),
@@ -66,13 +69,12 @@ const api = {
 
 /** The value, which a test knows is there. */
 function some<T>(value: T | undefined): T {
-  expect(value).toBeDefined();
-  return value as T;
+  return must(value, 'the value');
 }
 
 /** A terminal entry the double of createTerminalEntry hands out. */
 function entryDouble() {
-  return { terminal: { write: vi.fn() }, closed: false };
+  return writableEntry({ closed: false });
 }
 
 beforeEach(() => {
@@ -82,7 +84,7 @@ beforeEach(() => {
   doubles.loadProjects.mockResolvedValue(undefined);
   doubles.readLaunchSpecs.mockReturnValue({});
   api.getSessionLaunch.mockResolvedValue(null);
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');
     node.id = id;
@@ -100,7 +102,7 @@ afterEach(() => {
   pendingSessions.clear();
   ideLostSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('a new session that failed to start, started again', () => {
@@ -114,7 +116,7 @@ describe('a new session that failed to start, started again', () => {
   async function failedLaunch(asked: Record<string, unknown> | null = options, from: { projectPath: string; projectId?: string; trackId?: string } = launch) {
     doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
       const entry = entryDouble();
-      openSessions.set(made.sessionId, entry as never);
+      openSessions.set(made.sessionId, entry);
       return entry;
     });
     api.openTerminal.mockResolvedValueOnce({ ok: false, error: 'no CLI' });
@@ -181,7 +183,7 @@ describe('a new session that failed to start, started again', () => {
   async function endedAtLaunch(asked: Record<string, unknown> | null = options, from: { projectPath: string; projectId?: string; trackId?: string } = launch) {
     doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
       const entry = entryDouble();
-      openSessions.set(made.sessionId, entry as never);
+      openSessions.set(made.sessionId, entry);
       return entry;
     });
     api.openTerminal.mockResolvedValueOnce({ ok: true });
@@ -235,7 +237,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('a row that has no launch (one found running, one restored) is resumed as any session, with the defaults of its folder and its CLI', async () => {
-    const session = { sessionId: 'found-1', summary: 'Found', projectPath: '/p', runtime: 'codex' } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'found-1', summary: 'Found', projectPath: '/p', runtime: 'codex' };
     sessionMap().set('found-1', session);
     pendingSessions.set('found-1', { session, projectPath: '/p' });
     doubles.createTerminalEntry.mockReturnValue(entryDouble());
@@ -246,13 +248,13 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('a session with no row here and no transcript is started again as the launch its start left in the storage of the launches', async () => {
-    const session = { sessionId: 'handed-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'handed-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 };
     sessionMap().set('handed-1', session);
     const stored = { model: 'sonnet', effort: 'high', projectId: 'proj1', runtime: 'claude' };
     doubles.readLaunchSpecs.mockReturnValue({ 'handed-1': { project: { projectPath: '/p', projectId: 'proj1', trackId: null }, options: stored, savedAt: 1 } });
     doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
       const entry = entryDouble();
-      openSessions.set(made.sessionId, entry as never);
+      openSessions.set(made.sessionId, entry);
       return entry;
     });
     api.openTerminal.mockResolvedValue({ ok: true });
@@ -267,7 +269,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('a session with a transcript is resumed with the defaults of its folder, whatever its start left in the storage', async () => {
-    const session = { sessionId: 'written-1', summary: 'Fix', projectPath: '/p', runtime: 'claude', messageCount: 5 } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'written-1', summary: 'Fix', projectPath: '/p', runtime: 'claude', messageCount: 5 };
     sessionMap().set('written-1', session);
     doubles.readLaunchSpecs.mockReturnValue({ 'written-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet' }, savedAt: 1 } });
     doubles.resolveDefaultSessionOptions.mockResolvedValue({ dangerouslySkipPermissions: true });
@@ -278,7 +280,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('what a session was started with is the launch on its row, whatever the storage of the launches says', async () => {
-    const session = { sessionId: 'row-1', projectPath: '/p', messageCount: 3 } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'row-1', projectPath: '/p', messageCount: 3 };
     doubles.readLaunchSpecs.mockReturnValue({ 'row-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet' }, savedAt: 1 } });
     pendingSessions.set('row-1', { session, projectPath: '/p', launch: { options: { model: 'opus' }, started: true } });
     expect(await open.launchOf(session)).toEqual({ options: { model: 'opus' }, started: true });
@@ -287,7 +289,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('what a session with no row was started with is what main kept, else the storage of the launches without what main records once, and none for a terminal', async () => {
-    const session = { sessionId: 'none-1', projectPath: '/p' } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'none-1', projectPath: '/p' };
     doubles.readLaunchSpecs.mockReturnValue({ 'none-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet', scheduleId: 'sch1' }, savedAt: 1 } });
     expect(await open.launchOf(session)).toEqual({ options: { model: 'sonnet' }, started: true });
     expect(await open.launchOf({ ...session, type: 'terminal' })).toBeUndefined();
@@ -359,7 +361,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('a row with no launch (one found running) is given the launch main kept of the session', async () => {
-    const session = { sessionId: 'found-2', summary: 'Found', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'found-2', summary: 'Found', projectPath: '/p', runtime: 'claude', messageCount: 0 };
     pendingSessions.set('found-2', { session, projectPath: '/p' });
     api.getSessionLaunch.mockResolvedValue({ options: { model: 'sonnet' } });
     expect(await open.launchOf(session)).toEqual({ options: { model: 'sonnet' }, started: true });
@@ -367,7 +369,7 @@ describe('a new session that failed to start, started again', () => {
   });
 
   it('a launch main could not give is the storage of the launches, and a start goes on', async () => {
-    const session = { sessionId: 'lost-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 } as unknown as AppSession;
+    const session: AppSession = { sessionId: 'lost-1', summary: 'New session', projectPath: '/p', runtime: 'claude', messageCount: 0 };
     sessionMap().set('lost-1', session);
     doubles.readLaunchSpecs.mockReturnValue({ 'lost-1': { project: { projectPath: '/p', projectId: null, trackId: null }, options: { model: 'sonnet' }, savedAt: 1 } });
     api.getSessionLaunch.mockRejectedValue(new Error('no handler'));

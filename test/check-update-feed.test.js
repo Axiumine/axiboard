@@ -14,7 +14,7 @@ const pkg = require('../package.json');
 
 const load = () => import('../scripts/check-update-feed.mjs');
 const VERSION = '1.2.3';
-const MAC = ['Axiboard-1.2.3-arm64.zip', 'Axiboard-1.2.3-x64.zip', 'Axiboard-1.2.3-arm64.dmg'];
+const MAC = ['Axiboard-1.2.3-arm64.zip', 'Axiboard-1.2.3-arm64.dmg'];
 
 /** A dist folder with a feed of `names`, each a file of its own; `change` edits the feed before it is written. */
 function dist(t, feed, names, change = (info) => info) {

@@ -12,6 +12,9 @@ import type { PrMessage } from './conversation';
 import { pageDeps } from './page-deps';
 import { comment, conversationEntry, editsOf, one, openDetail, settle, thread } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { instance } from '../../../../testing/must';
+import { fieldsOf } from '../../../common/unknown-values';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -24,7 +27,7 @@ const msg = (extra: Record<string, unknown> = {}): PrMessage => comment(extra);
 type Ui = { setError: ReturnType<typeof vi.fn>; clear: ReturnType<typeof vi.fn> };
 const ui = (): Ui => ({ setError: vi.fn(), clear: vi.fn() });
 type Action = (act: string, text: string, ui: Ui) => Promise<void>;
-const action = (props: ReturnType<typeof prdEditorProps>): Action => props.onAction as unknown as Action;
+const action = (props: ReturnType<typeof prdEditorProps>): Action => unchecked<Action>(props.onAction);
 
 describe('the composer', () => {
   test('previews the text through GitHub, and keeps the drafts of the repository', async () => {
@@ -186,7 +189,7 @@ describe('a reply and an edit', () => {
     open = openDetail({ render: false });
     open.detail.innerHTML = '<div class="pr-editor" data-editor="other"><textarea>no</textarea></div><div class="pr-editor" data-editor="composer:7"><textarea>hello</textarea></div>';
     prdFocusEditor(open.ctx, 'composer:7');
-    const area = (one('[data-editor="composer:7"] textarea') as HTMLTextAreaElement);
+    const area = (instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement));
     expect(document.activeElement).toBe(area);
     expect(area.selectionStart).toBe(5);
     prdFocusEditor(open.ctx, 'missing');
@@ -198,14 +201,14 @@ describe('a reply and an edit', () => {
 
 describe('the menu of a message', () => {
   const labels = (items: Record<string, unknown>[]) => items.map(item => (item.sep ? '-' : item.label));
-  const click = (items: Record<string, unknown>[], label: string) => (items.find(item => item.label === label)?.onClick as () => unknown)();
+  const click = (items: Record<string, unknown>[], label: string) => (unchecked<() => unknown>(items.find(item => item.label === label)?.onClick))();
 
   test('a comment one can change has every entry, with the danger one after a separator', () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg());
     expect(labels(items)).toEqual(['Copy link', 'Quote reply', 'Edit', 'Hide', 'Open on GitHub', '-', 'Delete…']);
     expect(items.find(item => item.label === 'Delete…')?.danger).toBe(true);
-    expect((items.find(item => item.label === 'Hide')?.submenu as { label: string }[]).map(i => i.label)).toEqual(['Outdated', 'Resolved', 'Duplicate', 'Off-topic', 'Spam', 'Abuse']);
+    expect((unchecked<{ label: string }[]>(items.find(item => item.label === 'Hide')?.submenu)).map(i => i.label)).toEqual(['Outdated', 'Resolved', 'Duplicate', 'Off-topic', 'Spam', 'Abuse']);
   });
 
   test('the description has Edit description, never Hide or Delete, and its link is the pull request\'s', () => {
@@ -241,7 +244,7 @@ describe('the menu of a message', () => {
     click(items, 'Open on GitHub');
     expect(open.api.writeClipboard).toHaveBeenCalledWith('https://github.com/acme/widgets/pull/7#issuecomment-1');
     expect(open.api.openExternal).toHaveBeenCalledWith('https://github.com/acme/widgets/pull/7#issuecomment-1');
-    (window as unknown as { api?: unknown }).api = undefined;
+    (unchecked<{ api?: unknown }>(window)).api = undefined;
     expect(() => { click(items, 'Copy link'); click(items, 'Open on GitHub'); }).not.toThrow();
   });
 
@@ -282,7 +285,7 @@ describe('the menu of a message', () => {
   test('Hide (with its reason) and Unhide change the comment through GitHub', async () => {
     open = openDetail({ render: false });
     const items = prdMessageMenuItems(open.ctx, msg());
-    const reasons = items.find(item => item.label === 'Hide')?.submenu as { label: string; onClick(): unknown }[];
+    const reasons = unchecked<{ label: string; onClick(): unknown }[]>(items.find(item => item.label === 'Hide')?.submenu);
     await reasons[3]?.onClick();
     click(prdMessageMenuItems(open.ctx, msg({ minimized: 'SPAM' })), 'Unhide');
     await settle();
@@ -300,7 +303,7 @@ describe('the menu of a message', () => {
 
   test('without the page\'s icons the entries have none', () => {
     open = openDetail({ render: false });
-    pageDeps.PICONS = () => undefined as never;
+    pageDeps.PICONS = () => unchecked(undefined);
     const items = prdMessageMenuItems(open.ctx, msg());
     expect(items.filter(item => !item.sep).map(item => item.icon)).toEqual(['', '', '', '', '', '']);
   });
@@ -401,16 +404,16 @@ describe('the rest of the timeline', () => {
   test('nothing is asked with no conversation, one loading more, or no next page; a replaced conversation is left as it is', async () => {
     open = openDetail({ render: false, conversation: null });
     await prdLoadMoreTimeline(open.ctx);
-    (open.d as unknown as Record<string, unknown>).conversation = conversationEntry({ hasNextPage: true, loadingMore: true });
+    (fieldsOf(open.d)).conversation = conversationEntry({ hasNextPage: true, loadingMore: true });
     await prdLoadMoreTimeline(open.ctx);
-    (open.d as unknown as Record<string, unknown>).conversation = conversationEntry({ hasNextPage: false });
+    (fieldsOf(open.d)).conversation = conversationEntry({ hasNextPage: false });
     await prdLoadMoreTimeline(open.ctx);
     expect(open.api.getPullRequestConversation).not.toHaveBeenCalled();
     const first = conversationEntry({ hasNextPage: true });
-    (open.d as unknown as Record<string, unknown>).conversation = first;
+    (fieldsOf(open.d)).conversation = first;
     const pending = prdLoadMoreTimeline(open.ctx);
     const replaced = conversationEntry();
-    (open.d as unknown as Record<string, unknown>).conversation = replaced;
+    (fieldsOf(open.d)).conversation = replaced;
     await pending;
     expect(open.d.conversation).toBe(replaced);
     expect(first.loadingMore).toBe(true);

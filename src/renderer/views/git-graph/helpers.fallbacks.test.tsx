@@ -4,6 +4,8 @@
 // closest element that carries them.
 import { expect, test } from 'vitest';
 import { gitGraphIsEditableTarget, gitGraphReadTargetData } from './helpers';
+import { callLoosely } from '../../../../testing/git-graph/kit';
+import { closestFrom } from './view-values';
 
 test('what takes the keys: a text field, a text area, an editable element; anything else, or nothing, does not', () => {
   expect(gitGraphIsEditableTarget(null)).toBe(false);
@@ -11,8 +13,8 @@ test('what takes the keys: a text field, a text area, an editable element; anyth
   expect(gitGraphIsEditableTarget(document.createElement('textarea'))).toBe(true);
   expect(gitGraphIsEditableTarget(document.createElement('div'))).toBeFalsy();
   // A target that is not an element (the window, a stand-in) has no tag to read.
-  expect(gitGraphIsEditableTarget({} as EventTarget)).toBeFalsy();
-  expect(gitGraphIsEditableTarget({ isContentEditable: true } as unknown as EventTarget)).toBe(true);
+  expect(callLoosely(gitGraphIsEditableTarget, {})).toBeFalsy();
+  expect(callLoosely(gitGraphIsEditableTarget, { isContentEditable: true })).toBe(true);
 });
 
 test('the data of the closest element that carries it, each attribute or null', () => {
@@ -27,12 +29,20 @@ test('the data of the closest element that carries it, each attribute or null', 
 test('nothing carries the data when there is no element, no closest, or none above', () => {
   expect(gitGraphReadTargetData(null)).toBeNull();
   expect(gitGraphReadTargetData(undefined)).toBeNull();
-  expect(gitGraphReadTargetData({} as Element)).toBeNull();
+  expect(callLoosely(gitGraphReadTargetData, {})).toBeNull();
   document.body.innerHTML = '<p>no data</p>';
   expect(gitGraphReadTargetData(document.querySelector('p'))).toBeNull();
 });
 
 test('an element without a dataset carries nothing readable', () => {
-  const stand = { closest: () => ({ nodeName: 'g' }) } as unknown as Element;
-  expect(gitGraphReadTargetData(stand)).toMatchObject({ kind: null, hash: null, filePath: null });
+  const stand = { closest: () => ({ nodeName: 'g' }) };
+  expect(callLoosely(gitGraphReadTargetData, stand)).toMatchObject({ kind: null, hash: null, filePath: null });
+});
+
+test('an event about something that is no element is about none', () => {
+  const el = document.body.appendChild(document.createElement('div'));
+  expect(closestFrom(el, 'body')).toBe(document.body);
+  expect(closestFrom(document, 'body')).toBeNull();
+  expect(closestFrom(null, 'body')).toBeNull();
+  el.remove();
 });

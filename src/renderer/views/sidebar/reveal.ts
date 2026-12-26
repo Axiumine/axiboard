@@ -14,7 +14,7 @@ import { currentSidebarBridge } from './two-windows';
 
 /** The openers, and whether the main window takes the keyboard (a session to type in). */
 export const OPENERS: Readonly<Record<string, boolean>> = {
-  openSession: true, launchNewSession: true, launchTerminalSession: true, forkSession: true,
+  openSession: true, launchNewSession: true, launchTerminalSession: true, forkSession: true, showContinueDialog: true,
   selectProject: false, openPlan: false, openFileHere: false, showJsonlViewer: false,
   openSettingsViewer: false, openProcessViewer: false, showStatsPage: false,
 };
@@ -25,11 +25,12 @@ export function revealFromSidebar(takeFocus: boolean): void {
 }
 
 /** `fn`, wrapped for the opener `name` (a page global in the tests' worlds): an opener (OPENERS) reveals the main window first; any other name is `fn` itself. */
-export function withReveal<F extends (...args: never[]) => unknown>(name: string, fn: F): F {
-  if (!Object.prototype.hasOwnProperty.call(OPENERS, name)) return fn;
-  const takeFocus = OPENERS[name]!;
-  return function (this: unknown, ...args: Parameters<F>) {
+export function withReveal<F extends (...args: never[]) => unknown>(name: string, fn: F): F;
+export function withReveal(name: string, fn: (...args: never[]) => unknown): (...args: never[]) => unknown {
+  const takeFocus = Object.hasOwn(OPENERS, name) ? OPENERS[name] : undefined;
+  if (takeFocus === undefined) return fn;
+  return function (this: unknown, ...args: never[]) {
     revealFromSidebar(takeFocus);
     return fn.apply(this, args);
-  } as F;
+  };
 }

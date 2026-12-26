@@ -10,6 +10,7 @@
 // nodes (typed text, focus and open <details> start over, as when the HTML was
 // replaced), and a "touch" draws the same nodes again. Nothing here calls the
 // reading or the API: a click calls the controller's `actions`.
+import { present } from '../../../common/present';
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { pageDeps } from './page-deps';
@@ -23,7 +24,7 @@ import type { ListLive, RowProps, SearchPart, StatusView } from './list';
 import { PR_ICONS, prFilterLabel, prIsDefaultFilter } from './list-helpers';
 import { prPeopleLabel } from './search';
 import { itemKey, type ListSnap, type PickerSnap, type PrTabCtl } from './tab-ctl';
-import type { Pr, Repository } from './tab';
+import type { Pr } from './tab';
 import { IconSvg, PrNotice, PrRemoteSelect, PrRemotesButton } from './tab-parts';
 
 const icons = (): Icons => (pageDeps.PICONS() ?? {}) as Icons;
@@ -70,7 +71,7 @@ function Reading(): ReactElement {
 function Picker({ ctl, picker }: { ctl: PrTabCtl; picker: PickerSnap }): ReactElement | null {
   if (!picker) return null;
   return (
-    <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo as Repository)} onToggle={repo => ctl.actions.toggleRepo(repo as Repository)} />
+    <WorkspaceRepoTabs projectId={ctl.project.id} view="pulls" repos={picker.repos} selection={picker.selection} multi colors={picker.colors} onOnly={repo => ctl.actions.pickOnly(repo)} onToggle={repo => ctl.actions.toggleRepo(repo)} />
   );
 }
 
@@ -156,7 +157,7 @@ function SearchBox({ ctl, value }: { ctl: PrTabCtl; value: string }): ReactEleme
   // The field's own clear button says so with an event React has no prop for.
   useLayoutEffect(() => {
     // React sets a ref before it runs the layout effects.
-    const input = field.current as HTMLInputElement;
+    const input = present(field.current, 'search field');
     const onSearch = (): void => apply(input);
     input.addEventListener('search', onSearch);
     return () => input.removeEventListener('search', onSearch);

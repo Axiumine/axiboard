@@ -41172,7 +41172,7 @@
               ]
             }
           },
-          "elsewhere",
+          "/work/shop-api",
           [
             "/work/shop-api",
             "/work/shop"
@@ -41234,6 +41234,39 @@
         [
           "getProjectGitInfo",
           "p1"
+        ],
+        [
+          "getProjectGitGraph",
+          "p1",
+          "/work/shop-api",
+          {
+            "branches": [
+              "dev"
+            ],
+            "tags": "all",
+            "order": "topo",
+            "limit": 300,
+            "skip": 0,
+            "firstParentOnly": false,
+            "includeReflogCommits": false,
+            "showRemote": false,
+            "showTags": true,
+            "showStashes": true,
+            "refsUnchanged": false
+          }
+        ],
+        [
+          "getGitGraphRemotes",
+          "p1",
+          "/work/shop-api"
+        ],
+        [
+          "getGitGraphRepoConfig",
+          "p1",
+          "/work/shop-api"
+        ],
+        [
+          "getGitGraphGlobalPreferences"
         ],
         [
           "getProjectGitInfo",
@@ -41369,6 +41402,21 @@
         [
           "sort",
           "attachmentOrder"
+        ],
+        [
+          "gitGraphClearForSelection"
+        ],
+        [
+          "gitGraphPaint",
+          {
+            "preserveScroll": false
+          }
+        ],
+        [
+          "gitGraphPaint",
+          {
+            "preserveScroll": false
+          }
         ],
         [
           "gitGraphPaint"

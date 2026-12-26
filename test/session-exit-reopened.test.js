@@ -79,7 +79,7 @@ function createChecks(world) {
     /** A session that was opened again ends too: once, with nothing left. */
     async endsOnce(app, opened, label) {
       app.events.length = 0;
-      assert.deepEqual(plain(app.handlers['stop-session'](null, opened.id)), { ok: true }, `${label}: it can be stopped`);
+      assert.deepEqual(plain(await app.handlers['stop-session'](null, opened.id)), { ok: true }, `${label}: it can be stopped`);
       if (!opened.pty.address) await checks.end(app, opened);
       await world.until(() => opened.session.exited, 'the exit arrives');
       assert.deepEqual(checks.exits(app), [[opened.id, 0, 1, true]], label);
@@ -379,7 +379,7 @@ withEachEngine('every other exit sends the same events, in the same order', asyn
   };
   const stop = async (id) => {
     const { pty, session } = { pty: app.ptyOf(id), session: app.sessionOf(id) };
-    assert.deepEqual(plain(app.handlers['stop-session'](null, id)), { ok: true });
+    assert.deepEqual(plain(await app.handlers['stop-session'](null, id)), { ok: true });
     if (engine === 'inside') pty.exit({ exitCode: 0, signal: 1 });
     await world.until(() => session.exited, 'it stops');
   };

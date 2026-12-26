@@ -113,8 +113,15 @@ test('the clock time of a text: the next time it is that hour, in the zone it na
   assert.equal(clockReset('resets 11:15pm (America/New_York)', NOW), Date.parse('2026-12-19T04:15:00.000Z'));
 });
 
+test('a text that names the day is that day, of the next year when it is past; "try again at" is a time too', () => {
+  assert.equal(clockReset('resets Dec 20, 10am', NOW), Date.parse('2026-12-20T10:00:00.000Z'));
+  assert.equal(clockReset('Your limit resets Dec 24 at 6:30pm (Europe/Rome)', NOW), Date.parse('2026-12-24T17:30:00.000Z'));
+  assert.equal(clockReset('resets Nov 12, 6pm (UTC)', NOW), Date.parse('2027-11-12T18:00:00.000Z'));
+  assert.equal(clockReset('You have hit your usage limit. Try again at 4:30 PM (UTC).', NOW), Date.parse('2026-12-18T16:30:00.000Z'));
+});
+
 test('a clock time that cannot be read is no time', () => {
-  for (const text of ['resets 13pm', 'resets 0am', 'resets 3:75pm', 'resets 3pm (Nowhere/Land)', 'resets Dec 20, 10am', 'no time here', '']) assert.equal(clockReset(text, NOW), null, text);
+  for (const text of ['resets 13pm', 'resets 0am', 'resets 3:75pm', 'resets 3pm (Nowhere/Land)', 'resets foo 12, 6pm', 'resets Dec 20, soon', 'no time here', '']) assert.equal(clockReset(text, NOW), null, text);
 });
 
 test('a limit that ended already, or a time too far, is a reset the engine can clamp: the failure still says it', () => {

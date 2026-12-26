@@ -7,6 +7,8 @@ import { FULL, PATH, commit, ctxOf, flush, makeCtl, pipeline, renderLive, setUpW
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { Header } from './Header';
 import * as controller from './mr-controller';
+import { first, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,7 +19,7 @@ const source = { project: { id: 'p1' }, repoPath: PATH, host: 'gitlab.com', full
 function draw(extra: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <Header ctx={ctx} source={source} />);
-  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
 describe('what it says', () => {
@@ -37,20 +39,20 @@ describe('the title', () => {
     const { pick, container, ctx } = draw();
     fireEvent.click(pick('#mr-title-edit'));
     expect(ctx.detail.editing).toBe('title');
-    const input = container.querySelector('input[name="title"]') as HTMLInputElement;
+    const input = must(container.querySelector<HTMLInputElement>('input[name="title"]'));
     expect(input.value).toBe('Merge request 12');
     fireEvent.change(input, { target: { value: 'Better title' } });
-    fireEvent.submit(container.querySelector('form') as HTMLFormElement);
+    fireEvent.submit(must(container.querySelector<HTMLFormElement>('form')));
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', PATH, expect.objectContaining({ kind: 'title', title: 'Better title' }));
     expect(ctx.detail.editing).toBeNull();
     fireEvent.click(pick('#mr-title-edit'));
-    fireEvent.keyDown(container.querySelector('input[name="title"]') as HTMLElement, { key: 'a' });
+    fireEvent.keyDown(first(container, 'input[name="title"]'), { key: 'a' });
     expect(ctx.detail.editing).toBe('title');
-    fireEvent.keyDown(container.querySelector('input[name="title"]') as HTMLElement, { key: 'Escape' });
+    fireEvent.keyDown(first(container, 'input[name="title"]'), { key: 'Escape' });
     expect(ctx.detail.editing).toBeNull();
     fireEvent.click(pick('#mr-title-edit'));
-    fireEvent.click(container.querySelector('button.ws-btn:not(.ws-btn--primary)') as HTMLElement);
+    fireEvent.click(first(container, 'button.ws-btn:not(.ws-btn--primary)'));
     expect(ctx.detail.editing).toBeNull();
   });
 });

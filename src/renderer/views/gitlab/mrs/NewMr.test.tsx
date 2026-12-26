@@ -14,6 +14,8 @@ import { emptyDraft } from './model';
 import type { NewMrDraft } from './model';
 import { NewMr, refusal } from './NewMr';
 import { pickBranch, pickLabels, pickMilestone, pickPeople } from './pickers';
+import { first, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); vi.clearAllMocks(); });
@@ -24,7 +26,7 @@ function draw(extra: Partial<NewMrDraft> | null = {}) {
   data.draft = extra === null ? null : Object.assign(emptyDraft('main'), { templates: [] }, extra);
   const go = vi.spyOn(ctl, 'go').mockImplementation(() => {});
   const view = renderLive(ctl, () => <NewMr ctl={ctl} data={ctl.data} />);
-  return { ...view, ctl, go, draft: () => ctl.data.draft as NewMrDraft, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, go, draft: () => unchecked<NewMrDraft>(ctl.data.draft), pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
 describe('before it is ready', () => {
@@ -75,7 +77,7 @@ describe('the branches and the title', () => {
 
   test('the title is typed in a box', () => {
     const { pick, draft } = draw({ title: 'Start' });
-    expect((pick('#mr-new-title') as HTMLInputElement).value).toBe('Start');
+    expect((unchecked<HTMLInputElement>(pick('#mr-new-title'))).value).toBe('Start');
     fireEvent.change(pick('#mr-new-title'), { target: { value: 'Better' } });
     expect(draft().title).toBe('Better');
   });
@@ -94,14 +96,14 @@ describe('the templates', () => {
     menuEntry(vi.mocked(showContextMenu), 'Bug').onClick?.();
     await flush();
     expect(draft().description).toBe('## What');
-    expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('## What');
+    expect((must(container.querySelector<HTMLTextAreaElement>('textarea'))).value).toBe('## What');
   });
 });
 
 describe('the options', () => {
   test('are boxes for the draft mark, squashing and the source branch', () => {
     const { container, draft } = draw();
-    const boxes = [...container.querySelectorAll('.pr-status-update input')] as HTMLInputElement[];
+    const boxes = unchecked<HTMLInputElement[]>([...container.querySelectorAll('.pr-status-update input')]);
     expect(boxes.map(box => box.checked)).toEqual([false, false, false]);
     boxes.forEach(box => fireEvent.click(box));
     expect([draft().draft, draft().squash, draft().removeSourceBranch]).toEqual([true, true, true]);
@@ -115,7 +117,7 @@ describe('the sidebar', () => {
     expect(container.querySelector('[data-side="reviewers"]')?.textContent).toContain('bob');
     expect(container.querySelector('[data-side="labels"]')?.textContent).toContain('bug');
     expect(container.querySelector('[data-side="milestone"]')?.textContent).toContain('No milestone');
-    const gear = (name: string): HTMLElement => container.querySelector(`[data-side="${name}"] .pr-side-edit`) as HTMLElement;
+    const gear = (name: string): HTMLElement => first(container, `[data-side="${name}"] .pr-side-edit`);
     fireEvent.click(gear('assignees'));
     vi.mocked(pickPeople).mock.lastCall?.[0].done([bob]);
     expect(draft().assignees).toEqual([bob]);
@@ -149,7 +151,7 @@ describe('creating it', () => {
     const { container, draft, ctl, go } = draw();
     fill(draft());
     ctl.bump();
-    fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'Why' } });
+    fireEvent.change(must(container.querySelector<HTMLTextAreaElement>('textarea')), { target: { value: 'Why' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create merge request' }));
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'create', sourceBranch: 'feat/x', targetBranch: 'main', title: 'Add x', description: 'Why' }));

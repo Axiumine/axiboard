@@ -18,7 +18,9 @@ import type {
   StageProvider,
   StageSpan,
 } from '../../common/factory/types';
+import { configChanged } from './builder-guard';
 import { trackBreaker } from './engine-breaker';
+import { addSpend } from './engine-budget';
 import { NOTICES } from './engine-notices';
 import { publicText } from './engine-text';
 import type { EngineDeps, MachineReading, PreflightResult, StageOpts } from './engine-types';
@@ -26,10 +28,10 @@ import type { EngineDeps, MachineReading, PreflightResult, StageOpts } from './e
 const PREFLIGHT_MS = 10 * 60 * 1000;
 
 /** The fields of a job a transition clears when it does not set them again. */
-const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt'] as const;
+const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt', 'waitsFor'] as const;
 
 type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
-type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId';
+type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId' | 'builderBaseline' | 'waitsFor' | 'question';
 
 /** The views of a project's folders, and what they were read from (engine-folders.ts). */
 interface FolderViews {
@@ -62,14 +64,22 @@ interface EngineCtx {
   providerQuotas: Map<string, Partial<Record<StageProvider, QuotaView>>>;
   /** The providers that take no new stage after a quota or login error, by `pauseKey` (engine-provider.ts: Claude Code's by project); cleared when one of their stages succeeds. */
   providerPauses: Map<string, Required<ProviderPause> & { strikes: number }>;
+  /** The pauses an earlier run of the app left were taken up. */
+  restored: boolean;
   /** What each project's last tick read of the machine, and whether it held a stage back for it. */
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
   reconciled: Map<string, number>;
+  /** The checks of a base branch that run now, by project, folder, branch and commit: a second job waits for them instead of running its own. */
+  baseRuns: Map<string, Promise<void>>;
+  /** The jobs whose merge waits for the checks on GitHub, by job key: the computer stays awake for them too. */
+  awaiting: Set<string>;
   /** The views of each project's folders (engine-folders.ts). */
   folders: Map<string, FolderViews>;
   /** Asks for a tick soon (the engine sets it once its ticker exists). */
   wake: () => void;
+  /** Looks at the result of a step before it is saved: a stop may get a second opinion (engine-opinion.ts, set by the engine). */
+  settle: (run: Run, job: FactoryJob, change: Change) => Promise<Change>;
 }
 
 /** One run of a step of a job. */
@@ -114,11 +124,15 @@ function createCtx(deps: EngineDeps): EngineCtx {
     quotas: new Map(),
     providerQuotas: new Map(),
     providerPauses: new Map(),
+    restored: false,
     rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
+    baseRuns: new Map(),
+    awaiting: new Set(),
     folders: new Map(),
     wake: () => undefined,
+    settle: async (_run, _job, change) => Promise.resolve(change),
   };
 }
 
@@ -141,7 +155,9 @@ async function guard(ctx: EngineCtx, what: string, fn: () => Promise<void>): Pro
 
 /** The keys of `object` that have a value. */
 function defined<T extends object>(object: T): Partial<T> {
-  return Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) as Partial<T>;
+  const kept: Partial<T> = { ...object };
+  for (const key in kept) if (kept[key] === undefined) Reflect.deleteProperty(kept, key);
+  return kept;
 }
 
 function moveTo(job: Pick<FactoryJob, 'round' | 'roundLimit'>, stage: FactoryStage): Moved {
@@ -231,7 +247,9 @@ function notice(ctx: EngineCtx, before: FactoryJob, after: FactoryJob): void {
 
 /** `job` without the given keys. */
 function without(job: FactoryJob, keys: readonly string[]): FactoryJob {
-  return Object.fromEntries(Object.entries(job).filter(([key]) => !keys.includes(key))) as unknown as FactoryJob;
+  const rest = { ...job };
+  for (const key of keys) Reflect.deleteProperty(rest, key);
+  return rest;
 }
 
 /**
@@ -245,6 +263,13 @@ function spansAfter(current: FactoryJob, stage: FactoryStage, now: string): Stag
   return FINAL_STAGES.has(stage) ? spans : [...spans, { stage, startedAt: now }];
 }
 
+/** The wait for the checks of a pull request ends with the merge stage: a later merge counts its own time. */
+function endWait(job: FactoryJob): void {
+  if (job.recovery?.awaiting === undefined) return;
+  job.recovery = { ...job.recovery };
+  delete job.recovery.awaiting;
+}
+
 /** The job after `change`: the fields the move does not set again are cleared. */
 function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
   const { t } = change;
@@ -255,6 +280,7 @@ function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
   });
   if (t !== undefined && t.stage !== current.stage) next.stages = spansAfter(current, t.stage, now);
   if (t !== undefined && FINAL_STAGES.has(t.stage)) next.endedAt = now;
+  if (next.stage !== 'merging') endWait(next);
   return next;
 }
 
@@ -265,6 +291,7 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   if (current?.stage !== job.stage) throw new Abandoned();
   const next = changed(current, change, now().toISOString());
   store.saveJob(next);
+  if (next.stage !== 'merging' && ctx.awaiting.delete(jobKey(next))) tellRunning(ctx);
   store.addEvent(next.projectId, next.id, change.kind, {
     from: current.stage,
     to: next.stage,
@@ -272,8 +299,14 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   });
   emit(next.projectId);
   if (change.silent !== true) notice(ctx, current, next);
+  addSpend(ctx.deps, next, change.cost ?? 0);
   trackBreaker(ctx.deps, current, next);
   return next;
+}
+
+/** Says how much is under way, over every project: the steps that run and the merges that wait for their checks. */
+function tellRunning(ctx: EngineCtx): void {
+  ctx.deps.onRunning?.(ctx.inflight.size + ctx.awaiting.size);
 }
 
 /** Kills the stage that runs for the job key, and drops what the run still reports. */
@@ -291,8 +324,10 @@ function outdated(run: Run): boolean {
 /** The result of a step: refused when a person stopped or rejected the job since the step began. */
 async function commit(run: Run, job: FactoryJob, change: Change): Promise<FactoryJob> {
   if (outdated(run)) throw new Abandoned();
-  const next = apply(run.ctx, job, change);
-  if (change.t !== undefined) await announce(run, next);
+  const settled = await run.ctx.settle(run, job, change);
+  if (outdated(run)) throw new Abandoned();
+  const next = apply(run.ctx, job, settled);
+  if (settled.t !== undefined) await announce(run, next);
   return next;
 }
 
@@ -334,7 +369,17 @@ async function freshPreflight(ctx: EngineCtx, projectId: string, folder: string)
 /** Removes the worktree of a job and its branch; a failure is logged. */
 async function removeTree(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   const { worktree, branch } = job;
+  // The job ended: the conversation kept for its builder goes, with or without a worktree.
+  await guard(ctx, `forget the builder of ${job.id}`, () => {
+    ctx.deps.files.forgetSession(job.projectId, job.id);
+    return Promise.resolve();
+  });
   if (worktree === undefined || branch === undefined) return;
+  // Removing a worktree runs git, and git runs what the config names: one a builder changed is left for a person.
+  if (configChanged(job)) {
+    ctx.deps.log(`factory: ${job.id}: the git config or the hooks changed during a build, so ${worktree} is left in place: check them, then remove it by hand`);
+    return;
+  }
   await guard(ctx, `remove ${worktree}`, async () => {
     const { branchError } = await ctx.deps.gitOps.removeWorktree(job.folder, worktree, { deleteBranch: branch });
     if (branchError !== null) ctx.deps.log(`factory: branch ${branch}: ${branchError}`);
@@ -381,5 +426,6 @@ export {
   rounds,
   stackedParent,
   startOfDay,
+  tellRunning,
   treeOf,
 };

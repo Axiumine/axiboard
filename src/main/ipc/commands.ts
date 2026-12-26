@@ -7,6 +7,8 @@
 // `get` when a page asks.
 
 import type { IpcMainLike } from './handler-types';
+import { skillUsageOf } from '../skill-usage';
+import type { CatalogEntry, SessionContext } from '../command-catalog';
 
 interface CommandCatalogOptions {
   cli?: unknown;
@@ -15,12 +17,30 @@ interface CommandCatalogOptions {
 
 export interface CommandsDeps {
   commandCatalog: {
-    clis(): string[];
-    forSession(context: unknown, options: { cli?: string }): { cli: string } | null | undefined;
+    clis: () => string[];
+    forSession: (context: SessionContext, options: { cli?: string }) => { cli: string } | null | undefined;
+    ownEntries: (context: SessionContext) => CatalogEntry[];
   };
-  harnessEnabled(id: string): boolean;
-  commandCatalogContext(sessionId: string, hint: string | null): unknown;
-  commandDocs: { maybeRefresh(cli: string): Promise<unknown> };
+  harnessEnabled: (id: string) => boolean;
+  getSetting: (key: 'global') => { skillUsage?: boolean } | null | undefined;
+  commandCatalogContext: (sessionId: string, hint: string | null) => SessionContext;
+  commandDocs: { maybeRefresh: (cli: string) => Promise<unknown> };
+}
+
+/** What register was given, for the devices' call below. */
+let registered: () => CommandsDeps;
+
+function readSkillUsage(sessionId: unknown, runtime: unknown): ReturnType<typeof skillUsageOf> {
+  const { commandCatalog, commandCatalogContext, getSetting } = registered();
+  if (typeof sessionId !== 'string' || !sessionId) return null;
+  const context = commandCatalogContext(sessionId, typeof runtime === 'string' ? runtime : null);
+  return skillUsageOf(context, { getSetting, ownEntries: commandCatalog.ownEntries });
+}
+
+/** The use of the skills for a paired device: the counts only, the files' paths stay on this computer. */
+export function skillUsageForDevice(sessionId: unknown, runtime: unknown): Record<string, { used?: { count: number; lastUsedAt?: number } }> | null {
+  const usage = readSkillUsage(sessionId, runtime);
+  return usage && Object.fromEntries(Object.entries(usage).map(([id, { used }]) => [id, used ? { used } : {}]));
 }
 
 export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
@@ -35,4 +55,7 @@ export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
     if (catalog) commandDocs.maybeRefresh(catalog.cli).catch(() => {});
     return catalog;
   });
+  // Its own call, and not part of the catalog: the file paths stay on this computer.
+  registered = get;
+  ipcMain.handle('get-skill-usage', (_event: unknown, sessionId: unknown, runtime: unknown) => readSkillUsage(sessionId, runtime));
 }

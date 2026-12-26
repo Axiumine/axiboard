@@ -35,15 +35,14 @@
 // rule. A protection that only requires status checks, or blocks deletion, is not
 // enough for the factory to merge alone: that is false, as is a 404.
 
-/** What a gh run gives back whatever the exit code. */
-interface GhOutput {
-  stdout: string;
-  stderr: string;
-  code: number | null;
-}
-
-/** The gh runner of pull-requests.ts. */
-type RunGh = (args: string[], opts?: { input?: string | null; timeoutMs?: number; env?: Record<string, string> }) => Promise<GhOutput>;
+import { fieldsOf, isList } from '../../common/unknown-values';
+import { bool, num, str } from '../gql-read';
+import { WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target } from './gh-call';
+import type { GhOutput, RunGh, Target } from './gh-call';
+import { checkLog, commitChecks, prChecks } from './github-checks';
+import { securityAlerts } from './github-alerts';
+import { checksBefore, prFeedback, revertPr } from './github-feedback';
+import type { Sleep } from './net-retry';
 
 interface DraftPrParams {
   base: string;
@@ -52,20 +51,6 @@ interface DraftPrParams {
   body: string;
 }
 
-interface Target {
-  /** The repository as gh takes it after -R. */
-  repo: string;
-  /** The owner of the repository. */
-  owner: string;
-  /** `repos/owner/name`, the start of every gh api path. */
-  apiBase: string;
-  /** `--hostname host` for gh api, or nothing for github.com. */
-  hostArgs: string[];
-}
-
-const READ_MS = 30_000;
-const WRITE_MS = 120_000;
-const NAME = /^[A-Za-z0-9._-]+$/;
 const LOGIN = /^[A-Za-z0-9._[\]-]+$/;
 const OID = /^[0-9a-f]{40}$/i;
 // At most 200 characters between `https://` and `/pull/`: a lazy `\S+?` from every `https://` runs to the end of a long answer each time.
@@ -76,18 +61,6 @@ const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
 const UNKNOWN_EDIT = '9999-12-31T23:59:59Z';
 const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable,mergeCommit';
 
-function target(repo: string): Target {
-  const parts = repo.split('/');
-  if (parts.length < 2 || parts.length > 3 || !parts.every((p) => NAME.test(p) && p !== '.' && p !== '..')) throw new Error(`Not a repository: "${repo}" (use owner/repo or host/owner/repo).`);
-  const host = parts.length === 3 ? parts[0] : undefined;
-  return { repo, owner: parts.at(-2) as string, apiBase: `repos/${parts.slice(-2).join('/')}`, hostArgs: host === undefined ? [] : ['--hostname', host] };
-}
-
-function number(n: number): string {
-  if (!Number.isInteger(n) || n < 1) throw new Error(`Not an issue or pull request number: ${String(n)}.`);
-  return String(n);
-}
-
 function branchName(branch: string): string {
   if (!branch || branch.startsWith('-') || /[\s\p{Cc}]/u.test(branch)) throw new Error(`Not a branch name: "${branch}".`);
   return branch;
@@ -97,97 +70,68 @@ function branchPath(branch: string): string {
   return branchName(branch).split('/').map(encodeURIComponent).join('/');
 }
 
-function failure(args: string[], out: GhOutput): Error {
-  const detail = (out.stderr || out.stdout || '').trim() || `exit code ${String(out.code)}`;
-  return new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${detail}`);
-}
-
-function notFound(out: GhOutput): boolean {
-  return /\b404\b/.test(out.stderr);
-}
-
-async function exec(run: RunGh, args: string[], opts: { input?: string; timeoutMs?: number } = {}): Promise<GhOutput> {
-  return run(args, { timeoutMs: READ_MS, ...opts });
-}
-
-/** Runs gh and gives its stdout; throws when gh fails. */
-async function ok(run: RunGh, args: string[], opts: { input?: string; timeoutMs?: number } = {}): Promise<string> {
-  const out = await exec(run, args, opts);
-  if (out.code !== 0) throw failure(args, out);
-  return out.stdout;
-}
-
-function parse(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`gh gave no valid JSON for ${what}.`);
-  }
-}
-
-type Json = Record<string, unknown>;
-
-function login(user: unknown): string {
-  return (user as { login?: string } | null)?.login ?? '';
-}
-
 /** The REST issue list also holds pull requests: those carry a `pull_request` key. */
-function issueRow(r: Json) {
-  return { number: r.number as number, title: r.title as string, body: (r.body as string | null) ?? '', url: r.html_url as string, author: login(r.user), authorAssociation: r.author_association as string, createdAt: r.created_at as string };
+function issueRow(r: Record<string, unknown>) {
+  return { number: num(r.number), title: str(r.title), body: str(r.body), url: str(r.html_url), author: login(r.user), authorAssociation: str(r.author_association), createdAt: str(r.created_at) };
 }
 
 async function listLabeledIssues(run: RunGh, repo: string, label: string) {
   const t = target(repo);
   const query = `labels=${encodeURIComponent(label)}&state=open&per_page=100`;
-  const rows = parse(await ok(run, ['api', `${t.apiBase}/issues?${query}`, ...t.hostArgs]), 'the issue list') as Json[];
+  const rows = list(parse(await ok(run, ['api', `${t.apiBase}/issues?${query}`, ...t.hostArgs]), 'the issue list')).map(fields);
   return rows.filter((r) => r.pull_request === undefined).map(issueRow);
 }
 
 const EDITS_QUERY = `query($owner:String!,$name:String!,$number:Int!,$endCursor:String){repository(owner:$owner,name:$name){issue(number:$number){lastEditedAt comments(first:100,after:$endCursor){nodes{id lastEditedAt} pageInfo{hasNextPage endCursor}}}}}`;
 
+/** An edit time as GitHub gave it (null: never edited); undefined when it gave none. */
+const editTime = (value: unknown): string | null | undefined => (typeof value === 'string' || value === null ? value : undefined);
+
 /** When the body of the issue and each of its comments was last edited (null: never), by GraphQL. */
-async function issueEdits(run: RunGh, t: Target, n: number): Promise<{ bodyEditedAt: string | null; commentEdits: Map<string, string | null> }> {
-  const [owner, name] = t.apiBase.split('/').slice(-2) as [string, string];
+async function issueEdits(run: RunGh, t: Target, n: number): Promise<{ bodyEditedAt: string | null; commentEdits: Map<string, string | null | undefined> }> {
+  const [, owner, name] = t.apiBase.split('/');
   const args = ['api', 'graphql', '--paginate', '--slurp', ...t.hostArgs, '-f', `query=${EDITS_QUERY}`, '-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${number(n)}`];
-  const pages = parse(await ok(run, args), 'the issue edits') as { data: { repository: { issue: { lastEditedAt: string | null; comments: { nodes: { id: string; lastEditedAt: string | null }[] } } } } }[];
-  const edits = new Map(pages.flatMap((page) => page.data.repository.issue.comments.nodes.map((c): [string, string | null] => [c.id, c.lastEditedAt])));
-  return { bodyEditedAt: pages.map((page) => page.data.repository.issue.lastEditedAt).find((at) => at !== null) ?? null, commentEdits: edits };
+  const pages = list(parse(await ok(run, args), 'the issue edits')).map((page) => fields(fields(fields(fields(page).data).repository).issue));
+  const nodes = pages.flatMap((found) => list(fields(found.comments).nodes).map(fields));
+  const edits = new Map(nodes.map((c): [string, string | null | undefined] => [str(c.id), editTime(c.lastEditedAt)]));
+  const edited = pages.map((found) => found.lastEditedAt).find((at) => at !== null);
+  return { bodyEditedAt: typeof edited === 'string' ? edited : null, commentEdits: edits };
 }
 
 async function issue(run: RunGh, repo: string, n: number) {
   const t = target(repo);
   const view = ['issue', 'view', number(n), '-R', t.repo, '--json', 'number,title,body,url,author,state,comments'];
   const [viewed, rest, edits] = await Promise.all([ok(run, view), ok(run, ['api', `${t.apiBase}/issues/${number(n)}`, ...t.hostArgs]), issueEdits(run, t, n)]);
-  const r = parse(viewed, 'the issue') as Json;
-  const association = (parse(rest, 'the issue') as Json).author_association as string;
+  const r = fields(parse(viewed, 'the issue'));
+  const association = str(fields(parse(rest, 'the issue')).author_association);
   // A comment the edits do not list (one more page than GitHub gave) counts as edited just now: it is not trusted.
-  const comments = (r.comments as Json[]).map((c) => {
-    const edited = edits.commentEdits.get(c.id as string);
-    return { author: login(c.author), body: c.body as string, createdAt: c.createdAt as string, authorAssociation: c.authorAssociation as string, editedAt: edited === undefined ? UNKNOWN_EDIT : edited };
+  const comments = list(r.comments).map(fields).map((c) => {
+    const edited = edits.commentEdits.get(str(c.id));
+    return { author: login(c.author), body: str(c.body), createdAt: str(c.createdAt), authorAssociation: str(c.authorAssociation), editedAt: edited === undefined ? UNKNOWN_EDIT : edited };
   });
-  return { number: r.number as number, title: r.title as string, body: r.body as string, url: r.url as string, author: login(r.author), authorAssociation: association, state: r.state as string, bodyEditedAt: edits.bodyEditedAt, comments };
+  return { number: num(r.number), title: str(r.title), body: str(r.body), url: str(r.url), author: login(r.author), authorAssociation: association, state: str(r.state), bodyEditedAt: edits.bodyEditedAt, comments };
 }
 
 /** The comments on an issue, oldest first, with who wrote them and when. */
 async function issueComments(run: RunGh, repo: string, n: number) {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/issues/${number(n)}/comments?per_page=100`, '--paginate', '--slurp', ...t.hostArgs];
-  const pages = parse(await ok(run, args), 'the issue comments') as Json[][];
-  return pages.flat().map((c) => ({ author: login(c.user), body: (c.body as string | null) ?? '', createdAt: c.created_at as string }));
+  const comments = list(parse(await ok(run, args), 'the issue comments')).flat().map(fields);
+  return comments.map((c) => ({ author: login(c.user), body: str(c.body), createdAt: str(c.created_at) }));
 }
 
 /** Who put `label` on the issue last, from its timeline, and when (with the time of the last rename of the issue, null when none); null when nobody did. */
 async function labelActor(run: RunGh, repo: string, n: number, label: string) {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/issues/${number(n)}/timeline`, '--paginate', '--slurp', ...t.hostArgs];
-  const pages = parse(await ok(run, args), 'the issue timeline') as Json[][];
-  const events = pages.flat().filter((e) => e.event === 'labeled' && (e.label as { name?: string } | undefined)?.name === label);
-  const last = events.at(-1);
+  const events = list(parse(await ok(run, args), 'the issue timeline')).flat().map(fields);
+  const last = events.filter((e) => e.event === 'labeled' && fieldsOf(e.label).name === label).at(-1);
   if (!last) return null;
-  const actor = last.actor as { login: string; type: string } | null;
-  const renamedAt = pages.flat().filter((e) => e.event === 'renamed').map((e) => e.created_at as string).at(-1) ?? null;
+  const actor = fieldsOf(last.actor);
+  const renamed = events.filter((e) => e.event === 'renamed').at(-1)?.created_at;
+  const renamedAt = typeof renamed === 'string' ? renamed : null;
   // A deleted account has no actor: nobody can be trusted for that label.
-  return actor ? { login: actor.login, type: actor.type, at: last.created_at as string, renamedAt } : null;
+  return last.actor ? { login: str(actor.login), type: str(actor.type), at: str(last.created_at), renamedAt } : null;
 }
 
 /** Whether `user` may write to the repository; any gh failure (a 404 for a stranger) is false. */
@@ -196,7 +140,7 @@ async function canWrite(run: RunGh, repo: string, user: string): Promise<boolean
   if (!LOGIN.test(user)) return false;
   const out = await exec(run, ['api', `${t.apiBase}/collaborators/${encodeURIComponent(user)}/permission`, ...t.hostArgs]);
   if (out.code !== 0) return false;
-  return WRITE_ROLES.includes(String((parse(out.stdout, 'the permission') as Json).permission));
+  return WRITE_ROLES.includes(String(fields(parse(out.stdout, 'the permission')).permission));
 }
 
 async function commentIssue(run: RunGh, repo: string, n: number, body: string): Promise<void> {
@@ -221,20 +165,29 @@ async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ num
   const t = target(repo);
   const owner = t.owner.toLowerCase();
   const args = ['pr', 'list', '-R', t.repo, '--head', branchName(head), '--state', 'open', '--json', 'number,url,headRepositoryOwner', '--limit', '100'];
-  const rows = parse(await ok(run, args), 'the pull request list') as Json[];
+  const rows = list(parse(await ok(run, args), 'the pull request list')).map(fields);
   const found = rows.find((row) => login(row.headRepositoryOwner).toLowerCase() === owner);
-  return found ? { number: found.number as number, url: found.url as string } : null;
+  return found ? { number: num(found.number), url: str(found.url) } : null;
+}
+
+/** Whether a merged pull request of the repository itself had `head` as its branch and `oid` as its last commit. */
+async function mergedPr(run: RunGh, repo: string, head: string, oid: string): Promise<boolean> {
+  const t = target(repo);
+  const owner = t.owner.toLowerCase();
+  const args = ['pr', 'list', '-R', t.repo, '--head', branchName(head), '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100'];
+  const rows = list(parse(await ok(run, args), 'the pull request list')).map(fields);
+  return rows.some((row) => row.headRefOid === oid && login(row.headRepositoryOwner).toLowerCase() === owner);
 }
 
 /** The commit GitHub made of a merged pull request (`{ oid }`), or null while there is none or when it is not a commit id. */
 function mergeCommitOf(value: unknown): string | null {
-  const oid = (value as { oid?: unknown } | null)?.oid;
+  const oid = fieldsOf(value).oid;
   return typeof oid === 'string' && OID.test(oid) ? oid : null;
 }
 
 async function prView(run: RunGh, repo: string, n: number) {
-  const r = parse(await ok(run, ['pr', 'view', number(n), '-R', target(repo).repo, '--json', PR_FIELDS]), 'the pull request') as Json;
-  return { number: r.number as number, url: r.url as string, state: r.state as string, isDraft: r.isDraft as boolean, headRefOid: r.headRefOid as string, baseRefName: r.baseRefName as string, mergeable: r.mergeable as string, mergeCommit: mergeCommitOf(r.mergeCommit) };
+  const r = fields(parse(await ok(run, ['pr', 'view', number(n), '-R', target(repo).repo, '--json', PR_FIELDS]), 'the pull request'));
+  return { number: num(r.number), url: str(r.url), state: str(r.state), isDraft: bool(r.isDraft), headRefOid: str(r.headRefOid), baseRefName: str(r.baseRefName), mergeable: str(r.mergeable), mergeCommit: mergeCommitOf(r.mergeCommit) };
 }
 
 async function markReady(run: RunGh, repo: string, n: number): Promise<void> {
@@ -252,6 +205,12 @@ async function editBase(run: RunGh, repo: string, n: number, base: string): Prom
 async function mergePr(run: RunGh, repo: string, n: number, headOid: string): Promise<void> {
   if (!OID.test(headOid)) throw new Error(`Not a commit id (40 hex characters): "${headOid}".`);
   await ok(run, ['pr', 'merge', number(n), '-R', target(repo).repo, '--merge', '--match-head-commit', headOid], { timeoutMs: WRITE_MS });
+}
+
+/** What GitHub says of merging a pull request now (`CLEAN`, `BLOCKED`, `BEHIND`...). */
+async function mergeState(run: RunGh, repo: string, n: number): Promise<string> {
+  const args = ['pr', 'view', number(n), '-R', target(repo).repo, '--json', 'mergeStateStatus'];
+  return str(fields(parse(await ok(run, args), 'the pull request')).mergeStateStatus);
 }
 
 /**
@@ -283,9 +242,9 @@ async function baseProtection(run: RunGh, repo: string, branch: string): Promise
   const t = target(repo);
   const path = `${t.apiBase}/branches/${branchPath(branch)}`;
   const protection = await apiOrNull(run, ['api', `${path}/protection`, ...t.hostArgs], 'the branch protection');
-  if (protection !== PLAN_LIMIT && (protection as Json | null)?.required_pull_request_reviews) return true;
+  if (fieldsOf(protection).required_pull_request_reviews) return true;
   const rules = await apiOrNull(run, ['api', `${t.apiBase}/rules/branches/${branchPath(branch)}`, ...t.hostArgs], 'the branch rules');
-  if (Array.isArray(rules) && rules.some((r: Json) => r.type === 'pull_request')) return true;
+  if (isList(rules) && rules.some((r) => fields(r).type === 'pull_request')) return true;
   return protection === PLAN_LIMIT || rules === PLAN_LIMIT ? null : false;
 }
 
@@ -293,33 +252,44 @@ async function baseProtection(run: RunGh, repo: string, branch: string): Promise
 async function failingChecks(run: RunGh, repo: string, branch: string): Promise<string[]> {
   const t = target(repo);
   const args = ['api', `${t.apiBase}/commits/${branchPath(branch)}/check-runs?per_page=100`, ...t.hostArgs];
-  const runs = ((parse(await ok(run, args), 'the check runs') as Json).check_runs ?? []) as Json[];
+  const runs = list(fields(parse(await ok(run, args), 'the check runs')).check_runs ?? []).map(fields);
   return runs.filter((r) => r.conclusion === 'failure').map((r) => String(r.name));
 }
 
 async function repoMeta(run: RunGh, repo: string) {
   const args = ['repo', 'view', target(repo).repo, '--json', 'nameWithOwner,mergeCommitAllowed,viewerPermission'];
-  const r = parse(await ok(run, args), 'the repository') as Json;
-  return { nameWithOwner: r.nameWithOwner as string, mergeCommitAllowed: r.mergeCommitAllowed as boolean, canWrite: REPO_WRITE_ROLES.includes(String(r.viewerPermission)) };
+  const r = fields(parse(await ok(run, args), 'the repository'));
+  return { nameWithOwner: str(r.nameWithOwner), mergeCommitAllowed: bool(r.mergeCommitAllowed), canWrite: REPO_WRITE_ROLES.includes(String(r.viewerPermission)) };
 }
 
-export function createGithub(run: RunGh) {
+/** What the factory asks of GitHub over `run`; a question that the network fails is asked again after `sleep`, what changes something never is. */
+export function createGithub(run: RunGh, sleep?: Sleep) {
+  const read = reader(run, sleep);
   return {
-    listLabeledIssues: (repo: string, label: string) => listLabeledIssues(run, repo, label),
-    issue: (repo: string, n: number) => issue(run, repo, n),
-    issueComments: (repo: string, n: number) => issueComments(run, repo, n),
-    labelActor: (repo: string, n: number, label: string) => labelActor(run, repo, n, label),
-    canWrite: (repo: string, user: string) => canWrite(run, repo, user),
+    listLabeledIssues: (repo: string, label: string) => listLabeledIssues(read, repo, label),
+    issue: (repo: string, n: number) => issue(read, repo, n),
+    issueComments: (repo: string, n: number) => issueComments(read, repo, n),
+    labelActor: (repo: string, n: number, label: string) => labelActor(read, repo, n, label),
+    canWrite: (repo: string, user: string) => canWrite(read, repo, user),
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),
     createDraftPr: (repo: string, params: DraftPrParams) => createDraftPr(run, repo, params),
-    findOpenPr: (repo: string, head: string) => findOpenPr(run, repo, head),
+    findOpenPr: (repo: string, head: string) => findOpenPr(read, repo, head),
+    mergedPr: (repo: string, head: string, oid: string) => mergedPr(read, repo, head, oid),
     closePr: (repo: string, n: number) => closePr(run, repo, n),
-    prView: (repo: string, n: number) => prView(run, repo, n),
+    prView: (repo: string, n: number) => prView(read, repo, n),
+    prChecks: (repo: string, n: number) => prChecks(read, repo, n),
+    mergeState: (repo: string, n: number) => mergeState(read, repo, n),
+    commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
+    checkLog: (repo: string, url: string) => checkLog(read, repo, url),
+    checksBefore: (repo: string, commit: string) => checksBefore(read, repo, commit),
+    securityAlerts: (repo: string) => securityAlerts(read, repo),
+    prFeedback: (repo: string, n: number) => prFeedback(read, repo, n),
+    revertPr: (repo: string, n: number, text: { title: string; body: string }) => revertPr(run, repo, n, text),
     markReady: (repo: string, n: number) => markReady(run, repo, n),
     editBase: (repo: string, n: number, base: string) => editBase(run, repo, n, base),
     mergePr: (repo: string, n: number, headOid: string) => mergePr(run, repo, n, headOid),
-    baseProtection: (repo: string, branch: string) => baseProtection(run, repo, branch),
-    failingChecks: (repo: string, branch: string) => failingChecks(run, repo, branch),
-    repoMeta: (repo: string) => repoMeta(run, repo),
+    baseProtection: (repo: string, branch: string) => baseProtection(read, repo, branch),
+    failingChecks: (repo: string, branch: string) => failingChecks(read, repo, branch),
+    repoMeta: (repo: string) => repoMeta(read, repo),
   };
 }

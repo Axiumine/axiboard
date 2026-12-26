@@ -5,6 +5,7 @@
 import { marked } from 'marked';
 import { describe, expect, test } from 'vitest';
 import { previewMedia, resolveHtmlMedia, resolveImageHref } from './markdown-images';
+import { unchecked } from '../../../../testing/stand-in';
 
 const README = '/repo/README.md';
 const UPLOAD = 'https://github.com/user-attachments/assets/00000000-0000-0000-0000-000000000000';
@@ -65,7 +66,7 @@ describe('resolveHtmlMedia', () => {
   });
 });
 
-const preview = (markdown: string): string => marked.parse(markdown, { gfm: true, breaks: true, walkTokens: previewMedia(README) }) as string;
+const preview = (markdown: string): string => unchecked<string>(marked.parse(markdown, { gfm: true, breaks: true, walkTokens: previewMedia(README) }));
 
 describe('previewMedia', () => {
   test('reads a Markdown image from the file folder, and leaves a web one', () => {

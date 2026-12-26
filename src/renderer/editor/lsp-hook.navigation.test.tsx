@@ -3,9 +3,12 @@
 // What an editor does with its language server and its host: Go to Definition (the server's, else the code graph's),
 // the menu of several places, Rename, Go Back and Forward, their keys, Cmd/Ctrl+click, and the short message.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { EditorState } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import type { WindowApi } from '../../common/ipc/types';
+import { addApi, clearApi, setApi } from '../../../testing/editor/window-api';
 import { nth } from '../../../testing/nth';
 
 // CodeMirror reads the platform once, as it loads: the keymap's win and linux bindings (Alt+Left, Alt+Right) are
@@ -15,7 +18,8 @@ vi.hoisted(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux 
 type Hook = typeof import('./lsp-hook');
 type Prefs = typeof import('./prefs');
 
-const win = window as unknown as { api?: Record<string, unknown> };
+/** What the code graph answers to editorFindDefinition. */
+type Definition = Awaited<ReturnType<WindowApi['editorFindDefinition']>>;
 const FILE = '/proj/src/a.ts';
 const DOC = 'const alpha = 1;\nconst beta = alpha;\n';
 
@@ -47,14 +51,14 @@ function open(context: Record<string, unknown> = { file: FILE }, extra: Extensio
 
 /** What a client's connection answers (the parts the editor uses). */
 function connectionAnswering(places: unknown) {
-  return { definitionAt: vi.fn(() => Promise.resolve(places)), setOpener: vi.fn(), rename: vi.fn(() => true), format: vi.fn(), release: vi.fn(), extension: [] };
+  return { definitionAt: vi.fn(() => Promise.resolve(places)), placesAt: vi.fn<(view: EditorView, relation: string) => Promise<unknown>>(() => Promise.resolve(null)), setOpener: vi.fn<(opener: (file: string) => unknown) => void>(), rename: vi.fn(() => true), format: vi.fn(), release: vi.fn(), extension: [] };
 }
 
 /** An editor that has joined a server whose connection is `connection`. */
 async function joined(connection: ReturnType<typeof connectionAnswering>, context: Record<string, unknown> = { file: FILE }) {
   const addons = await import('./addons');
   addons.registerLoadedAddon('lsp', { connect: () => connection });
-  win.api = { ...win.api, lspOpen: vi.fn(() => Promise.resolve({ sessionId: 's', rootUri: 'file:///proj', languageId: 'typescript' })) };
+  addApi({ lspOpen: vi.fn(() => Promise.resolve({ sessionId: 's', rootUri: 'file:///proj', languageId: 'typescript' })) });
   const view = open(context);
   await settle();
   return view;
@@ -67,10 +71,10 @@ beforeEach(async () => {
   vi.resetModules();
   prefs = await import('./prefs');
   hook = await import('./lsp-hook');
-  win.api = {};
+  setApi({});
   Element.prototype.scrollIntoView = vi.fn();
   // jsdom has no layout: the rectangles CodeMirror asks a range for are none.
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
@@ -78,7 +82,7 @@ afterEach(() => {
   views = [];
   document.querySelectorAll('.cm-editor-menu').forEach(menu => menu.remove());
   document.body.innerHTML = '';
-  delete win.api;
+  clearApi();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -117,7 +121,7 @@ describe('Go to Definition with a server', () => {
     expect(hooks.openLocation).not.toHaveBeenCalled();
     // The host's opener goes to the server, to open the files it jumps to.
     expect(connection.setOpener).toHaveBeenCalledTimes(1);
-    const opener = nth(connection.setOpener.mock.calls, 0)[0] as (file: string) => unknown;
+    const opener = nth(connection.setOpener.mock.calls, 0)[0];
     opener('/proj/other.ts');
     expect(hooks.openLocation).toHaveBeenCalledWith('/proj/other.ts', {});
   });
@@ -145,11 +149,11 @@ describe('Go to Definition with a server', () => {
   test('without a host to open it, the file opens in a window of its own; with neither, nothing happens', async () => {
     const openFileWindow = vi.fn();
     const view = await joined(connectionAnswering([{ file: '/proj/src/b.ts', line: 0 }]));
-    win.api = { ...win.api, openFileWindow };
+    addApi({ openFileWindow });
     hook.goToDefinition(view);
     await settle();
     expect(openFileWindow).toHaveBeenCalledWith('/proj/src/b.ts');
-    delete win.api;
+    clearApi();
     hook.goToDefinition(view);
     await settle();
     expect(openFileWindow).toHaveBeenCalledTimes(1);
@@ -199,7 +203,7 @@ describe('Go to Definition with a server', () => {
 });
 
 describe('Go to Definition by the code graph', () => {
-  const find = (answer: unknown) => vi.fn(() => Promise.resolve(answer));
+  const find = (answer: Definition) => vi.fn(() => Promise.resolve(answer));
 
   test('does nothing for an editor with no file', () => {
     const view = open({});
@@ -207,18 +211,18 @@ describe('Go to Definition by the code graph', () => {
   });
 
   test('asks the graph for the word at the cursor and goes to its one place, a line at a time from 1', async () => {
-    const editorFindDefinition = find({ locations: [{ file: FILE, line: 2 }] });
-    win.api = { editorFindDefinition };
+    const editorFindDefinition = find({ locations: [{ file: FILE, line: 1 }] });
+    setApi({ editorFindDefinition });
     const view = open();
     view.dispatch({ selection: { anchor: DOC.indexOf('alpha;') + 1 } });
     hook.goToDefinition(view);
     await settle();
     expect(editorFindDefinition).toHaveBeenCalledWith(FILE, 'alpha');
-    expect(view.state.selection.main.head).toBe(DOC.indexOf('const beta'));
+    expect(view.state.selection.main.head).toBe(0);
   });
 
   test('several places are a menu, with their names and labels', async () => {
-    win.api = { editorFindDefinition: find({ locations: [{ file: '/proj/src/b.ts', line: 3, name: 'alpha', label: 'Function' }, { file: FILE, line: 1 }] }) };
+    setApi({ editorFindDefinition: find({ locations: [{ file: '/proj/src/b.ts', line: 3, name: 'alpha', label: 'Function' }, { file: FILE, line: 1 }] }) });
     const view = open();
     vi.spyOn(view, 'coordsAtPos').mockReturnValue(null);
     hook.goToDefinition(view);
@@ -228,21 +232,21 @@ describe('Go to Definition by the code graph', () => {
 
   test('a server that has no answer leaves it to the graph', async () => {
     const editorFindDefinition = find({ locations: [{ file: FILE, line: 1 }] });
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = await joined(connectionAnswering(null));
-    win.api = { ...win.api, editorFindDefinition };
+    addApi({ editorFindDefinition });
     hook.goToDefinition(view);
     await settle();
     expect(editorFindDefinition).toHaveBeenCalledTimes(1);
   });
 
-  test.each([
+  test.each<[string, Definition, string]>([
     ['no answer', null, 'No definition found'],
-    ['an error with its message', { error: 'failed', message: 'The graph is busy' }, 'The graph is busy'],
-    ['an error without one', { error: 'failed' }, 'No definition found'],
-    ['a project that is not indexed', { error: 'not-indexed' }, 'Not in the code graph: index the project in Node Knowledge'],
+    ['an error with its message', { error: 'failed', message: 'The graph is busy', locations: [] }, 'The graph is busy'],
+    ['an error without one', { error: 'failed', locations: [] }, 'No definition found'],
+    ['a project that is not indexed', { error: 'not-indexed', locations: [] }, 'Not in the code graph: index the project in Node Knowledge'],
   ])('%s says "%s"', async (_name, answer, message) => {
-    win.api = { editorFindDefinition: find(answer) };
+    setApi({ editorFindDefinition: find(answer) });
     const view = open();
     hook.goToDefinition(view);
     await settle();
@@ -252,7 +256,7 @@ describe('Go to Definition by the code graph', () => {
   test('a server that answered with no place at all says only that nothing was found', async () => {
     const connection = connectionAnswering([]);
     const view = await joined(connection);
-    win.api = { ...win.api, editorFindDefinition: find({ error: 'not-indexed' }) };
+    addApi({ editorFindDefinition: find({ error: 'not-indexed', locations: [] }) });
     hook.goToDefinition(view);
     await settle();
     expect(view.dom.querySelector('.cm-ax-flash')?.textContent).toContain('No definition found');
@@ -260,7 +264,7 @@ describe('Go to Definition by the code graph', () => {
 
   test('no word under the cursor says so, and asks nothing', async () => {
     const editorFindDefinition = find({ locations: [] });
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = open({ file: FILE }, [], '   ');
     hook.goToDefinition(view);
     await settle();
@@ -273,7 +277,7 @@ describe('Go to Definition by the code graph', () => {
     hook.goToDefinition(view);
     await settle();
     expect(view.dom.querySelector('.cm-ax-flash')).toBeNull();
-    delete win.api;
+    clearApi();
     hook.goToDefinition(view);
     await settle();
     expect(view.dom.querySelector('.cm-ax-flash')).toBeNull();
@@ -352,7 +356,7 @@ describe('the keys and the click', () => {
 
   test('Ctrl+click goes to the definition of what it hits', async () => {
     const editorFindDefinition = vi.fn(() => Promise.resolve({ locations: [{ file: FILE, line: 1 }] }));
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = open();
     vi.spyOn(view, 'posAtCoords').mockReturnValue(DOC.indexOf('alpha;') + 1);
     const event = click(view, { ctrlKey: true, clientX: 5, clientY: 5 });
@@ -365,7 +369,7 @@ describe('the keys and the click', () => {
   test('on a Mac it is Cmd+click, and Ctrl+click is not', async () => {
     vi.stubGlobal('navigator', { platform: 'MacIntel' });
     const editorFindDefinition = vi.fn(() => Promise.resolve({ locations: [] }));
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = open();
     vi.spyOn(view, 'posAtCoords').mockReturnValue(2);
     click(view, { ctrlKey: true });
@@ -383,7 +387,7 @@ describe('the keys and the click', () => {
     ['Shift held', { ctrlKey: true, shiftKey: true }],
   ])('%s: a plain click, no definition asked for', async (_name, init) => {
     const editorFindDefinition = vi.fn(() => Promise.resolve({ locations: [] }));
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = open();
     vi.spyOn(view, 'posAtCoords').mockReturnValue(2);
     click(view, init);
@@ -393,7 +397,7 @@ describe('the keys and the click', () => {
 
   test('a click on no text, or in an editor with no file, asks for no definition', async () => {
     const editorFindDefinition = vi.fn(() => Promise.resolve({ locations: [] }));
-    win.api = { editorFindDefinition };
+    setApi({ editorFindDefinition });
     const view = open();
     vi.spyOn(view, 'posAtCoords').mockReturnValue(null);
     click(view, { ctrlKey: true });

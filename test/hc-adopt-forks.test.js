@@ -52,7 +52,7 @@ async function adopt(records, { transcripts = [], cached = [], projectFolder = '
       activeSessions: active,
       claimSessionId: transitions.claimSessionId,
       wireSessionPty() {},
-      opencodeTools: { adopted: (id, session, labels) => toOpencode.push([id, session, labels]) },
+      opencodeTools: { adopted: (id, session, labels) => toOpencode.push([id, session, labels]), state: () => null },
       knowledge: { sessionLaunch: () => ({}) }, // the code graph's server for OpenCode (knowledge.test.js)
       log: { info() {}, error: (...args) => logged.push(args) },
       hcEngine: {

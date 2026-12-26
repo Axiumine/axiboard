@@ -13,10 +13,11 @@ import {
 } from './worktrees-dialogs';
 import type { WtDialogHost, WtDialogTabState } from './worktrees-dialogs';
 import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
+import { unchecked } from '../../../../testing/stand-in';
 
 const project = { id: 'cov-dialogs' };
 const repo: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [] };
-const win = window as unknown as { api?: Record<string, unknown> };
+const win: { api?: object } = window;
 
 let tab: WtDialogTabState;
 let live: Map<string, LiveSession[]>;
@@ -71,8 +72,8 @@ describe('the default host and the preload call', () => {
       answer: () => Promise.resolve({ ok: true }),
       silent: () => Promise.resolve(undefined),
       broken: () => { throw new Error('boom'); },
-      plain: () => { throw 'text' as unknown as Error; },
-      nothing: () => { throw null as unknown as Error; },
+      plain: () => { throw unchecked<Error>('text'); },
+      nothing: () => { throw unchecked<Error>(null); },
     };
     expect(await wtApi('answer', 1)).toEqual({ ok: true });
     expect(await wtApi('silent')).toEqual({ error: 'No answer from Axiboard.' });

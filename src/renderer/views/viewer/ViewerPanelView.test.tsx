@@ -8,6 +8,7 @@ import { mountIsland } from '../../app/mount';
 import { must, nth } from '../../../../testing/test-dom';
 import { ViewerPanelView, initialViewerPanelUi } from './ViewerPanelView';
 import type { ViewerPanelHooks, ViewerPanelUi } from './ViewerPanelView';
+import { unchecked } from '../../../../testing/stand-in';
 
 function makeHooks(): ViewerPanelHooks & { kept: Record<string, HTMLElement | null>; clicks: string[] } {
   const kept: Record<string, HTMLElement | null> = {};
@@ -17,8 +18,8 @@ function makeHooks(): ViewerPanelHooks & { kept: Record<string, HTMLElement | nu
     kept, clicks,
     editor: keep('editor'), compare: keep('compare'), findAnchor: keep('findAnchor'), preview: keep('preview'),
     notice: keep('notice'), conflict: keep('conflict'),
-    onPreviewClick: (event) => { clicks.push(`preview:${(event.target as HTMLElement).tagName}`); },
-    onConflictClick: (event) => { clicks.push(`conflict:${(event.target as HTMLElement).dataset.act}`); },
+    onPreviewClick: (event) => { clicks.push(`preview:${(unchecked<HTMLElement>(event.target)).tagName}`); },
+    onConflictClick: (event) => { clicks.push(`conflict:${(unchecked<HTMLElement>(event.target)).dataset.act}`); },
   };
 }
 
@@ -42,14 +43,14 @@ describe('the panel markup', () => {
     expect(hooks.kept.editor).toBe(host.children[0]);
     expect(hooks.kept.preview).toBe(host.children[2]);
     expect(hooks.kept.findAnchor).toBe(host.children[1]);
-    expect((host.children[2] as HTMLElement).style.display).toBe('none');
+    expect((unchecked<HTMLElement>(host.children[2])).style.display).toBe('none');
     expect(nth(host.children, 2).getAttribute('tabindex')).toBe('-1');
-    expect((host.children[0] as HTMLElement).style.display).toBe('');
+    expect((unchecked<HTMLElement>(host.children[0])).style.display).toBe('');
   });
 
   test('hides the editor, and has the compare slot after it while comparing', () => {
     const { host, hooks } = draw({ editorHidden: true, compareHost: true });
-    expect((host.children[0] as HTMLElement).style.display).toBe('none');
+    expect((unchecked<HTMLElement>(host.children[0])).style.display).toBe('none');
     expect(nth(host.children, 1).className).toBe('viewer-panel-editor viewer-compare');
     expect(hooks.kept.compare).toBe(host.children[1]);
   });

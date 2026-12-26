@@ -17,6 +17,7 @@ import { Empty, Icon, NoticeLine, Reading, StateBadge } from './parts';
 import { Sidebar } from './Sidebar';
 import { Timeline } from './Timeline';
 import type { IssuesRepository } from './page-deps';
+import { present } from '../../../common/present';
 
 function Title({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const { head, detail, ctl } = ctx;
@@ -30,7 +31,7 @@ function Title({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   }
   const save = (input: HTMLInputElement): void => { void saveTitle(ctx, input.value); };
   return (
-    <form className="iss-title iss-title-edit" onSubmit={(event) => { event.preventDefault(); save(event.currentTarget.elements.namedItem('title') as HTMLInputElement); }}>
+    <form className="iss-title iss-title-edit" onSubmit={(event) => { event.preventDefault(); save(present(event.currentTarget.querySelector('input'), 'title field')); }}>
       <input name="title" type="text" className="pr-title-input" defaultValue={head.title} maxLength={256} aria-label="Title" autoFocus onKeyDown={(event) => { if (event.key === 'Escape') { detail.editing = null; ctl.bump(); } }} />
       <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary">Save</button>
       <button type="button" className="ws-btn ws-btn--sm" onClick={() => { detail.editing = null; ctl.bump(); }}>Cancel</button>

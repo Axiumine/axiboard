@@ -11,11 +11,12 @@
   "workspaces": {
     ".": {
       "entry": [
-        "src/main/{index,agent-guard,btw-hook,ide-bridge}.ts",
+        "src/main/{index,agent-guard,ide-bridge}.ts",
         "src/workers/*.ts",
         "src/preload/index.ts",
         "src/renderer/*.html",
         "src/renderer/theme/boot.ts",
+        "src/renderer/genui/device-page.tsx",
         "src/renderer/pptx-preview/pptx-preview.ts",
         "src/common/project-icon.ts",
         "agent-guard.js",

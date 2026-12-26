@@ -4,23 +4,14 @@
 // one box at a time, a page of it, read again when the main process says that
 // something changed (onNotificationsChanged), here or on a phone.
 import type {
-  NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, OwnCounts, UserNotification,
+  NotificationAction, NotificationBox, NotificationChange, NotificationCounts, UserNotification,
 } from '../../../../shared/src/notifications-model';
+import type { NotificationsApi } from '../../../common/ipc/notifications-api';
 import { ObservableValue } from '../../state/observable';
 
-/** What window.api has for it (common/ipc/api-table.ts), with its types. */
-export interface NotificationsApi {
-  getNotifications(box: NotificationBox, before?: { lastAt: number; id: number }): Promise<NotificationPage>;
-  moveNotifications(ids: number[], to: NotificationBox): Promise<NotificationChange>;
-  moveAllNotifications(from: NotificationBox, to: NotificationBox, upTo: number): Promise<NotificationChange>;
-  deleteNotifications(ids: number[]): Promise<NotificationChange>;
-  deleteAllNotifications(box: NotificationBox, upTo: number): Promise<NotificationChange>;
-  openNotification(id: number): Promise<{ opened: boolean }>;
-  /** How many every device shows, and what each has of its own (countsFor). */
-  onNotificationsChanged(listener: (counts: NotificationCounts, own?: OwnCounts) => void): () => void;
-}
+export type { NotificationsApi };
 
-export const notificationsApi = (): NotificationsApi => window.api as unknown as NotificationsApi;
+export const notificationsApi = (): NotificationsApi => window.api;
 
 /** A whole box to delete, once the user says so: the notifications raised up to `upTo`, the ones in sight when asked. */
 export interface DeleteQuestion {

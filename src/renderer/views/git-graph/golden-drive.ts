@@ -15,24 +15,21 @@ import * as repoTabsModule from '../worktrees/repo-tabs';
 import { FICONS } from '../files-common/icons';
 import { terminalBeforeScripts } from '../../terminal/legacy-page';
 import { gitWorkspaceBeforeScripts } from '../git-workspace/legacy-page';
+import { bindPageDeps, functionOf, golden as harness, invoke, pageLacking } from '../../../../testing/git-graph/kit';
+import { fieldsIn, isList } from '../../../common/unknown-values';
+import { present } from '../../../common/present';
 import { API, ASSETS, LINEAR, NOW, PROJECT, SCENARIOS, SHOP, getProjectForges, graphOf, hashOf } from './golden-scenarios';
 import type { GgProject } from './golden-scenarios';
 
 const require = createRequire(import.meta.url);
-const { installRepoTabs } = require('../../../../testing/repo-tabs-vm.js') as { installRepoTabs(context: unknown, tabs: unknown): unknown };
-const { normalizeHtml } = require('../../../../testing/golden/index.js') as { normalizeHtml(node: Node, opts?: object): string };
+// What the tab asks of the page goes through page-deps.ts (the seam is bound in openView): the stand-ins and functions of
+// the scenario's window are heard.
+const installRepoTabs = functionOf(require('../../../../testing/repo-tabs-vm.js'), 'installRepoTabs');
 // R20a: projectsUi, PICONS and the project helpers left projects-view.js for the islands bundle.
-const { r20aIslandsScript } = require('../../../../testing/r20a-islands-classic.js') as { r20aIslandsScript(): string };
+const r20aIslandsScript = functionOf(require('../../../../testing/r20a-islands-classic.js'), 'r20aIslandsScript');
 // R20b: the project page left projects-view.js and project-window.js for the islands bundle: published here once they are gone.
-const { r20bInstallIslands } = require('../../../../testing/r20b-islands-classic.js') as { r20bInstallIslands(win: { eval(code: string): unknown }): void };
-// What the tab asks of the page goes through page-deps.ts: the stand-ins and functions of the scenario's window are heard.
-const { bindPageDeps, pageLacking } = require('../../../../testing/page-deps.js') as {
-  bindPageDeps(deps: object, source?: () => unknown): () => void;
-  pageLacking(holder: () => unknown, fallbacks: Record<string, unknown>): () => unknown;
-};
-
+const r20bInstallIslands = functionOf(require('../../../../testing/r20b-islands-classic.js'), 'r20bInstallIslands');
 export type ApiResults = Record<string, unknown>;
-type Fn = (...args: unknown[]) => unknown;
 
 /** The harness (testing/golden/index.js) as far as this driver uses it. */
 export interface Golden {
@@ -40,9 +37,12 @@ export interface Golden {
   renderReact(element: React.ReactElement, opts: object): Promise<View>;
 }
 
+/** The page's window: what the driver and its stand-ins use of it, and any global by its name. */
+export type PageWindow = Record<string, unknown> & Pick<Window & typeof globalThis, 'document' | 'Event' | 'HTMLElement' | 'MouseEvent'>;
+
 /** The env of loadLegacy / renderReact: the page, its fake api, the interactions. */
 export interface View {
-  window: Window & Record<string, unknown>;
+  window: PageWindow;
   document: Document;
   localStorage: { dump(): Record<string, string> };
   fake: { take(): { method: string; args: unknown[] }[]; setResult(method: string, result: unknown): void };
@@ -54,7 +54,7 @@ export interface View {
   dispatch(selector: string | Element, type: string, init?: Record<string, unknown>, ctor?: string): Promise<unknown>;
   emit(method: string, ...args: unknown[]): Promise<number>;
   tick(ms: number): Promise<void>;
-  run(fn: (win: Window & Record<string, unknown>) => unknown): Promise<unknown>;
+  run(fn: (win: PageWindow) => unknown): Promise<unknown>;
   settle(): Promise<void>;
   unmount?(): Promise<void>;
   close(): void;
@@ -78,9 +78,8 @@ const OWN = /Git|git|FileExternally|writeClipboard|openExternal|openPath/;
 const OVERLAYS = ['.ctx-menu', '.gg-dialog-overlay', '.gg-confirm-overlay', '#gg-cmp-overlay', '#gg-diff-host', '.project-popover'];
 
 /** The stand-ins of page functions the tab calls and this golden does not run for real. */
-function installStandIns(win: Window & Record<string, unknown>, project: GgProject): void {
+function installStandIns(page: Record<string, unknown>, project: GgProject): void {
   const calls: unknown[] = [];
-  const page = win as Record<string, unknown>;
   page.__ggStubCalls = calls;
   page.selectedProject = () => project;
   page.projectTab = () => 'git';
@@ -102,21 +101,21 @@ function installStandIns(win: Window & Record<string, unknown>, project: GgProje
 
 /** With the React side, the page's functions are also reachable as bare globals of the test's realm (as in a browser, where window is the global object). */
 function exposePageFunctions(view: View): () => void {
-  const win = view.window as unknown as Record<string, unknown>;
-  const g = globalThis as unknown as Record<string, unknown>;
+  const win = view.window;
   const added: string[] = [];
   for (const name of Object.getOwnPropertyNames(win)) {
-    if (name in g || typeof Object.getOwnPropertyDescriptor(win, name)?.value !== 'function') continue;
-    Object.defineProperty(g, name, { configurable: true, enumerable: false, get: () => win[name] });
+    const held = fieldsIn(Object.getOwnPropertyDescriptor(win, name)).value;
+    if (name in globalThis || typeof held !== 'function') continue;
+    Object.defineProperty(globalThis, name, { configurable: true, enumerable: false, get: () => win[name] });
     added.push(name);
   }
-  return () => { for (const name of added) delete g[name]; };
+  return () => { for (const name of added) Reflect.deleteProperty(globalThis, name); };
 }
 
 /** A ViewerPanel whose every method does nothing. */
 class InertViewerPanel {
   constructor() {
-    return new Proxy(this, { get: (target, key) => (key in target ? (target as unknown as Record<PropertyKey, unknown>)[key] : () => undefined) });
+    return new Proxy(this, { get: (target, key): unknown => (key in target ? Reflect.get(target, key) : () => undefined) });
   }
 }
 
@@ -144,13 +143,13 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
       terminals(env);
       // The shell (app/shell/core.ts) makes the plan panel's ViewerPanel at load; the viewer is an island since R4 and
       // the Git Graph never uses it: an inert stand-in lets the shell start as on the page.
-      (env.window as unknown as Record<string, unknown>).ViewerPanel = InertViewerPanel;
+      fieldsIn(env.window).ViewerPanel = InertViewerPanel;
       workspace(env);
       installRepoTabs(env.window, repoTabsModule);
-      (env.window as { eval(code: string): unknown }).eval(r20aIslandsScript());
-      r20bInstallIslands(env.window as { eval(code: string): unknown });
+      invoke(fieldsIn(env.window), 'eval', r20aIslandsScript());
+      r20bInstallIslands(env.window);
       // R13a: FICONS left project-files-view.js; on the page installProjectFilesTab publishes it.
-      (env.window as unknown as Record<string, unknown>).FICONS = FICONS;
+      fieldsIn(env.window).FICONS = FICONS;
     },
   });
   installStandIns(view.window, project);
@@ -168,7 +167,7 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
   // functions, the island's included.
   const unexpose = exposePageFunctions(drive);
   // renderReact gives every env its unmount.
-  const unmount = (drive.unmount as () => Promise<void>).bind(drive);
+  const unmount = present(drive.unmount, 'unmount of renderReact').bind(drive);
   drive.unmount = async () => { unexpose(); await unmount(); };
   drive.fake.take();
   await drive.run((win) => {
@@ -176,7 +175,7 @@ export async function openView(golden: Golden, scenario: string): Promise<View> 
     const root = doc.createElement('div');
     root.id = ROOT.slice(1);
     doc.body.appendChild(root);
-    (win.renderProjectGitWorkspace as Fn)(project, root);
+    invoke(win, 'renderProjectGitWorkspace', project, root);
   });
   for (let i = 0; i < 4; i++) await drive.settle();
   return drive;
@@ -196,7 +195,7 @@ function storedPrefs(view: View): Record<string, unknown> {
 function overlayMarkup(view: View): string {
   const parts: string[] = [];
   for (const selector of OVERLAYS) {
-    view.document.querySelectorAll(selector).forEach(el => parts.push(normalizeHtml(el)));
+    view.document.querySelectorAll(selector).forEach(el => parts.push(harness.normalizeHtml(el)));
   }
   return parts.join('\n');
 }
@@ -214,7 +213,7 @@ export interface Driver {
   rightClick(selector: string | Element): Promise<unknown>;
   tick(ms: number): Promise<void>;
   emit(method: string, ...args: unknown[]): Promise<number>;
-  run(fn: (win: Window & Record<string, unknown>) => unknown): Promise<unknown>;
+  run(fn: (win: PageWindow) => unknown): Promise<unknown>;
   setResult(method: string, result: unknown): void;
   /** Click the item of the open context menu with this label. */
   menuItem(label: string): Promise<unknown>;
@@ -514,13 +513,13 @@ export const STEPS: Record<string, Step> = {
 
   stale: async (d) => {
     await d.snap('loaded');
-    await d.run(win => (win.gitGraphMarkStale as Fn)('p1'));
-    await d.run(win => (win.renderProjectGitWorkspace as Fn)(d.project, win.document.querySelector(ROOT)));
+    await d.run(win => invoke(win, 'gitGraphMarkStale', 'p1'));
+    await d.run(win => invoke(win, 'renderProjectGitWorkspace', d.project, win.document.querySelector(ROOT)));
     await d.snap('drawn again, read again');
-    await d.run(win => (win.gitGraphRefreshAfterCommit as Fn)('p1'));
+    await d.run(win => invoke(win, 'gitGraphRefreshAfterCommit', 'p1'));
     await d.snap('refreshed after a commit');
-    await d.run(win => (win.gitGraphMarkStale as Fn)('p9'));
-    await d.run(win => (win.gitGraphRefreshAfterCommit as Fn)('p9'));
+    await d.run(win => invoke(win, 'gitGraphMarkStale', 'p9'));
+    await d.run(win => invoke(win, 'gitGraphRefreshAfterCommit', 'p9'));
     await d.snap('another project ignored');
   },
 
@@ -686,8 +685,8 @@ export const STEPS: Record<string, Step> = {
   columnResize: async (d) => {
     await d.snap('loaded');
     await d.dispatch('.gg-col-resizer[data-col="author"]', 'pointerdown', { clientX: 0 }, 'MouseEvent');
-    await d.run(win => win.document.dispatchEvent(new (win.MouseEvent as typeof MouseEvent)('pointermove', { clientX: 120, bubbles: true })));
-    await d.run(win => win.document.dispatchEvent(new (win.MouseEvent as typeof MouseEvent)('pointerup', { bubbles: true })));
+    await d.run(win => win.document.dispatchEvent(new win.MouseEvent('pointermove', { clientX: 120, bubbles: true })));
+    await d.run(win => win.document.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true })));
     await d.snap('author column widened');
   },
 };
@@ -700,10 +699,10 @@ export async function drive(view: View, name: string): Promise<Snapshot[]> {
   const script = STEPS[spec.steps];
   if (!script) throw new Error(`no steps ${spec.steps}`);
   const out: Snapshot[] = [];
-  const nodeOf = (win: Window & Record<string, unknown>) => win.document.querySelector(ROOT);
+  const nodeOf = (win: PageWindow) => win.document.querySelector(ROOT);
   const snap = async (step: string) => {
     for (let i = 0; i < 2; i++) await view.settle();
-    const stubs = (view.window.__ggStubCalls as unknown[]) ?? [];
+    const stubs = [view.window.__ggStubCalls].filter(isList)[0] ?? [];
     out.push({
       step,
       html: view.html(ROOT),
@@ -732,7 +731,7 @@ export async function drive(view: View, name: string): Promise<Snapshot[]> {
       if (!item) throw new Error(`no menu item ${label} among ${items.map(el => el.textContent).join(' | ')}`);
       return view.click(item);
     },
-    closeMenu: () => view.run(win => (win.closeContextMenu as Fn)()),
+    closeMenu: () => view.run(win => invoke(win, 'closeContextMenu')),
     scrollToEnd: () => view.run((win) => {
       const wrap = nodeOf(win)?.querySelector<HTMLElement>('.gg-table-wrap');
       if (!wrap) throw new Error('no table to scroll');
@@ -740,9 +739,9 @@ export async function drive(view: View, name: string): Promise<Snapshot[]> {
       for (const [name, value] of Object.entries(stand)) {
         Object.defineProperty(wrap, name, { configurable: true, writable: true, value });
       }
-      wrap.dispatchEvent(new (win.Event as typeof Event)('scroll'));
+      wrap.dispatchEvent(new win.Event('scroll'));
       // The measures stand for this scroll only: the table keeps its element across draws (D2b-2).
-      for (const name of Object.keys(stand)) delete (wrap as unknown as Record<string, unknown>)[name];
+      for (const name of Object.keys(stand)) Reflect.deleteProperty(wrap, name);
     }),
     row: (id, tag) => commitRow(id, tag),
   };

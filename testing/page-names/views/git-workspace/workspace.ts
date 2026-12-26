@@ -6,8 +6,9 @@ import {
   buildGitChangeTree, gitChangesConfirm, gitDiffLines, gitTabState, gitTreeRows, projectGitView, renderProjectGitWorkspace,
   setProjectGitView,
 } from '../../../../src/renderer/views/git-workspace/workspace';
+import { pageWindow } from '../../publish';
 
-export function installGitWorkspace(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installGitWorkspace(target: Record<string, unknown> = pageWindow()): void {
   target.gitTabState = gitTabState;
   target.projectGitView = projectGitView;
   target.setProjectGitView = setProjectGitView;

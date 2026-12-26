@@ -5,6 +5,7 @@
 // a query string, never as arguments of glab.
 
 import { isBranchName, listOf, oneOf } from '../pull-request-edits';
+import { fieldsIn, isList, isWhole } from '../../common/unknown-values';
 
 const STATES = ['opened', 'merged', 'closed', 'all'] as const;
 export type MrState = (typeof STATES)[number];
@@ -55,7 +56,7 @@ function hasControl(value: string): boolean {
 const isUser = (value: unknown): boolean => typeof value === 'string' && USERNAME.test(value);
 const isUserOrSpecial = (value: unknown): boolean => isUser(value) || (typeof value === 'string' && SPECIAL.has(value));
 const isLabelName = (value: unknown): boolean => isPlain(value, 255) && !value.includes(',');
-const isPage = (value: unknown): boolean => Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 10_000;
+const isPage = (value: unknown): boolean => isWhole(value) && Number.isSafeInteger(value) && value >= 1 && value <= 10_000;
 
 const CHECKS: Record<keyof Filters, (value: unknown) => boolean> = {
   state: oneOf(...STATES),
@@ -63,7 +64,7 @@ const CHECKS: Record<keyof Filters, (value: unknown) => boolean> = {
   author: isUser,
   assignee: isUserOrSpecial,
   reviewer: isUserOrSpecial,
-  labels: (value) => listOf(isLabelName)(value) && (value as unknown[]).length <= MAX_LABELS,
+  labels: (value) => isList(value) && listOf(isLabelName)(value) && value.length <= MAX_LABELS,
   milestone: (value) => isPlain(value, 255),
   draft: oneOf('yes', 'no'),
   target: isBranchName,
@@ -71,11 +72,11 @@ const CHECKS: Record<keyof Filters, (value: unknown) => boolean> = {
   sort: oneOf(...Object.keys(SORTS)),
 };
 
-const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
+const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === '' || (isList(value) && value.length === 0);
 
 /** The filters of a request, or the first refusal. Fields that are not filters (the remote) are left out. */
 export function readFilters(opts: unknown): Filters | { error: string; code: string } {
-  const input = (typeof opts === 'object' && opts !== null ? opts : {}) as Record<string, unknown>;
+  const input = fieldsIn(opts);
   const filters: Record<string, unknown> = {};
   for (const [key, check] of Object.entries(CHECKS)) {
     const value = input[key];
@@ -96,7 +97,8 @@ function userPairs(name: string, value: string, special: string): Pair[] {
   return SPECIAL.has(value) ? [[special, value]] : [[name, value]];
 }
 
-const PARAMS: { [K in keyof Filters]?: (value: NonNullable<Filters[K]>) => Pair[] } = {
+type Param = 'author' | 'assignee' | 'reviewer' | 'labels' | 'milestone' | 'draft' | 'target' | 'search';
+const PARAMS: { [K in Param]: (value: NonNullable<Filters[K]>) => Pair[] } = {
   author: value => [['author_username', value]],
   assignee: value => userPairs('assignee_username', value, 'assignee_id'),
   reviewer: value => userPairs('reviewer_username', value, 'reviewer_id'),
@@ -108,14 +110,17 @@ const PARAMS: { [K in keyof Filters]?: (value: NonNullable<Filters[K]>) => Pair[
   search: value => [['search', value], ['in', 'title,description']],
 };
 
+const isParam = (key: string): key is Param => key in PARAMS;
+
+/** The pairs of one filter, none when it is not there. */
+function pairsOf<K extends Param>(key: K, filters: Pick<Filters, K>): Pair[] {
+  const value = filters[key];
+  return value === undefined ? [] : PARAMS[key](value);
+}
+
 /** The pairs of the filters that have one, in the order of PARAMS. */
 function filterPairs(filters: Filters): Pair[] {
-  const pairs: Pair[] = [];
-  for (const [key, make] of Object.entries(PARAMS)) {
-    const value = filters[key as keyof Filters];
-    if (value !== undefined) pairs.push(...(make as (v: unknown) => Pair[])(value));
-  }
-  return pairs;
+  return Object.keys(PARAMS).filter(isParam).flatMap(key => pairsOf(key, filters));
 }
 
 export interface QueryExtra {

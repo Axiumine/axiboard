@@ -37,6 +37,7 @@ function setup(over = {}) {
     settingsFor: folder => state.folders[folder] || { agentSessions: true },
     isCliEnabled: cli => !state.cliOff.has(cli),
     destination: (...args) => { destinations.push(args); return state.place; },
+    written: () => {},
     checkedPrompt: (prompt) => {
       if (!prompt.trim()) throw new Refused('blank');
       return prompt;
@@ -134,4 +135,12 @@ test('what the schedules refuse is said as it is, and a call with no answer has 
   assert.equal(refusal(call, {}), 'Axiboard could not schedule this task.');
   state.createResult = { error: undefined };
   assert.equal(refusal(call, {}), 'Axiboard could not schedule this task.');
+});
+
+test('a review of the harness is the user\'s to schedule', () => {
+  const { made, call } = setup();
+  assert.match(refusal(call, { prompt: ' /review-sessions ' }), /^Only the user can schedule a review/);
+  assert.deepEqual(made, []);
+  call({ prompt: 'Say what /review-sessions does' });
+  assert.equal(made.length, 1);
 });

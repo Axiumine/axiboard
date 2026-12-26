@@ -12,9 +12,9 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { PullRequestFiles } from '@/components/pulls/PullRequestFiles';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useChosenRemotes } from '@/git/chosen-remotes';
 import { repoColors, repoLabel, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
-import { useProjectUi } from '@/projects/ui-store';
 import {
   ACTION_COPY, badges, canEdit, DEFAULT_FILTER, emptyText, errorTitle, filterLabel, isDefaultFilter, mergeBlock,
   inAppWebUrl, mergeRepoPullRequests, morePages, pagedWords, pageStates, PR_FILTERS, prStatus, rowMenu, summaryTextMany, toggleFilter, webUrl, whenText,
@@ -77,7 +77,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
   const editable = useCapability('edit-pull-request');
   const online = useConnection((s) => s.status.state === 'online');
   const scroll = useTabScroll(pid, 'pulls');
-  const [pullRemotes, patchRemotes] = useProjectUi(pid, (ui) => ui.pullRemotes);
+  const [pullRemotes, chooseRemote] = useChosenRemotes(pid, 'github');
   const colorOf = useMemo(() => repoColors(project), [project]);
   // The same repositories are the same list, whatever array they came in: the queries are keyed on it.
   const shownKey = shownPaths.join('\n');
@@ -88,7 +88,6 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
     () => shown.filter((repo) => repo.git !== false).map((repo) => ({ folder: repo.path, remote: pullRemotes?.[repo.path] })),
     [shown, pullRemotes],
   );
-  const remoteOf = useCallback((folder: string) => pullRemotes?.[folder], [pullRemotes]);
   // Which pull requests to show, as the desktop's filter: not saved.
   const [filter, setFilter] = useState<PrFilterKey[]>([...DEFAULT_FILTER]);
   const states = useMemo(() => pageStates(filter), [filter]);
@@ -97,6 +96,8 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
 
   const opens = useOpenPullRequestsMany(pid, targets, supported);
   const listings = useMemo(() => Object.fromEntries(opens.map((open) => [open.folder, open.listing])), [opens]);
+  // What is opened or changed is of the remote the list is of, whatever is chosen meanwhile.
+  const remoteOf = useCallback((folder: string) => pullRemotes?.[folder] ?? listings[folder]?.remote, [pullRemotes, listings]);
   // The closed and merged pages are read for the repositories whose open ones came.
   const readable = useMemo(() => targets.filter((target) => listings[target.folder]?.ok), [targets, listings]);
   // Each repository's pages after the first: where they start, as the page before said. They belong to one remote and one filter.
@@ -198,7 +199,7 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
         return (listing?.remotes || []).map((r) => ({
           label: `${multi ? `${repoLabel(folder, repositories)}: ` : ''}${r.name} · ${r.slug}`,
           hint: r.name === current ? 'chosen' : undefined,
-          onPress: () => patchRemotes({ pullRemotes: { ...(pullRemotes || {}), [folder]: r.name } }),
+          onPress: () => chooseRemote(folder, r.name),
         }));
       });
     }
@@ -227,6 +228,11 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
           <Text style={styles.toolbarTitle}>Pull requests</Text>
           <Text style={styles.summary} numberOfLines={1}>{summaryTextMany(targets.map(({ folder }) => listings[folder])) || ' '}</Text>
         </View>
+        {editable && readable[0] ? (
+          <Pressable onPress={() => router.push({ pathname: '/pulls/new', params: { projectId: pid, folder: readable[0].folder, remote: remoteOf(readable[0].folder) ?? '' } })} disabled={!online} style={({ pressed }) => [styles.control, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.controlText}>New pull request</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.controls}>
         {remoteChoices.length ? (

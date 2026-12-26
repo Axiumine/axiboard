@@ -17,6 +17,9 @@ import type { FieldState } from './field-state';
 import { loadProjects } from '../../app/shell/projects';
 import { buildDonateBox } from '../donate/island';
 import { unmountIsland } from '../../app/mount';
+import type { PatchSettingAnswer, TerminalEngineAnswer } from '../../../common/ipc/settings-answers';
+import { present } from '../../../common/present';
+import { headScriptValue } from '../../theme/paint';
 
 /** The control of each setting the panel draws. */
 export const CONTROL_IDS: Record<string, string> = {
@@ -26,11 +29,27 @@ export const CONTROL_IDS: Record<string, string> = {
   preLaunchCmd: 'sv-pre-launch', appTheme: 'sv-app-theme', accentColor: 'sv-accent-color', uiFont: 'sv-ui-font', codeFont: 'sv-code-font',
   shellProfile: 'sv-shell-profile', visibleSessionCount: 'sv-visible-count', sessionMaxAgeDays: 'sv-max-age', navBackDepth: 'sv-nav-back-depth',
   terminalEngine: 'sv-terminal-engine', projectsRoot: 'sv-projects-root', mcpEmulation: 'sv-mcp-emulation', ideBasePort: 'sv-ide-base-port',
-  desktopNotifications: 'sv-desktop-notifications', notifyAttention: 'sv-notify-attention', notifyFinished: 'sv-notify-finished', notifyAgents: 'sv-notify-agents',
+  desktopNotifications: 'sv-desktop-notifications', notifyAttention: 'sv-notify-attention', notifyFinished: 'sv-notify-finished', notifyQuietMinutes: 'sv-notify-quiet-minutes', notifyAgents: 'sv-notify-agents',
+  agentTextComputer: 'sv-agent-text-computer', agentTextPhone: 'sv-agent-text-phone',
   notificationsNumber: 'sv-notifications-number', notificationsArchiveDays: 'sv-notifications-archive-days', notificationsDeleteDays: 'sv-notifications-delete-days',
+  showContextUsage: 'sv-show-context-usage',
+  quietSessions: 'sv-quiet-sessions', sessionPullRequests: 'sv-session-pull-requests', sessionLater: 'sv-session-later',
+  skillUsage: 'sv-skill-usage',
+  scheduleConditions: 'sv-schedule-conditions',
+  scheduleTemplates: 'sv-schedule-templates',
+  offerOtherCli: 'sv-offer-other-cli',
+  chatAttachments: 'sv-chat-attachments',
+  commandSuggestions: 'sv-command-suggestions',
+  promptNavigation: 'sv-prompt-navigation',
+  questionCards: 'sv-question-cards',
+  chatSyntaxHighlighting: 'sv-chat-syntax-highlighting',
+  overlappingPulls: 'sv-overlapping-pulls',
+  warnAgentSetup: 'sv-warn-agent-setup',
+  showOpenQuestions: 'sv-show-open-questions',
+  agentsSeeScreen: 'sv-agents-see-screen', axiboardUsesScreen: 'sv-axiboard-uses-screen',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
-  agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',
+  agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsQuotaPercent: 'sv-agent-sessions-quota', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',
 };
 
 type Follower<E> = { follow(onChange: (event: E) => void, isLive: () => boolean): void; stop(): void };
@@ -59,20 +78,23 @@ export function createChangeFollower<E>(subscribe: (cb: (event: E) => void) => (
 }
 
 type Accent = { DEFAULT: string; normalize(c: unknown): string; apply(c: unknown): string };
-type W = {
-  api: {
-    patchSetting(key: string, patch: Settings): Promise<{ ok?: boolean; settings: Settings; error?: string } | null>;
-    listTemplates(): Promise<{ dir?: string } | null>;
-    openPath(path: string): void;
-    getTerminalEngine?: () => Promise<{ engine?: string; version?: string; source?: string; path?: string; session?: string; reason?: string } | null>;
-    openExternal(url: string): void;
-    removeProject(path: string): Promise<unknown>;
-  };
-  AccentColor?: Accent;
-  AppTheme?: { apply(id: unknown): void };
-  AppFont?: { apply(key: string, value: unknown): void };
+/** The preload's calls the page makes; an older preload has no getTerminalEngine. */
+type PageApi = {
+  patchSetting(key: string, patch: Settings): Promise<PatchSettingAnswer | null>;
+  listTemplates(): Promise<{ dir?: string } | null>;
+  openPath(path: string): void;
+  getTerminalEngine?: () => Promise<TerminalEngineAnswer | null>;
+  openExternal(url: string): void;
+  removeProject(path: string): Promise<unknown>;
 };
-const w = (): W => window as unknown as W;
+const api = (): PageApi => window.api;
+/** The head script's theme objects (theme-boot.js). */
+const accentColor = () => headScriptValue<Accent>('AccentColor');
+const accent = (): Accent => present(accentColor(), 'accent colour');
+const appTheme = () => headScriptValue<{ apply(id: unknown): void }>('AppTheme');
+const appFont = () => headScriptValue<{ apply(key: string, value: unknown): void }>('AppFont');
+/** How many entries a saved list holds; none when nothing is saved. */
+const sizeOf = (list: unknown): number => [list ?? []].flat().length;
 
 type Ctx = {
   body: HTMLElement;
@@ -83,8 +105,8 @@ type Ctx = {
   stores: SectionStores;
   fields: FieldState;
   superseded(): boolean;
-  changes: Follower<{ settings?: Settings; changed?: string[] }>;
-  knowledgeChanges: Follower<{ reason?: string }>;
+  changes: Follower<{ settings?: Settings | null; changed?: string[] | null }>;
+  knowledgeChanges: Follower<{ reason?: string } | undefined>;
   close(): void;
   openLicenses(): Promise<void>;
   repositoryUrl: string;
@@ -100,19 +122,19 @@ export function bindPanel(c: Ctx): () => void {
   const { body, data } = c;
   const isProject = data.isProject;
   let globalSettings = data.globalSettings;
-  const values = valuesOf({ ...data, get globalSettings() { return globalSettings; } } as FormData);
+  const values = valuesOf({ ...data, get globalSettings() { return globalSettings; } });
 
   const harnessToggles = () => [...body.querySelectorAll<HTMLInputElement>('.sv-harness-toggle')];
   const controlOf = (key: string): Control | null =>
-    ((key === 'disabledHarnesses' ? harnessToggles()[0] : body.querySelector('#' + CONTROL_IDS[key])) as Control | undefined) || null;
+    (key === 'disabledHarnesses' ? harnessToggles()[0] : body.querySelector<Control>('#' + CONTROL_IDS[key])) || null;
+  const drawnControl = (key: string): Control => present(controlOf(key), `control of ${key}`);
 
   function readControl(key: string): unknown {
     if (key === 'disabledHarnesses') return harnessToggles().filter(t => !t.checked).map(t => t.dataset.harness);
-    const el = controlOf(key)!;
+    const el = drawnControl(key);
     if (key === 'accentColor') {
-      const accent = w().AccentColor!;
-      const color = accent.normalize(el.value);
-      return color === accent.DEFAULT ? null : color;
+      const color = accent().normalize(el.value);
+      return color === accent().DEFAULT ? null : color;
     }
     if (el.type === 'checkbox') return el.checked;
     if (el.type === 'number') return el.value.trim() === '' ? null : Number(el.value);
@@ -122,21 +144,21 @@ export function bindPanel(c: Ctx): () => void {
 
   function writeControl(key: string, value: unknown): void {
     if (key === 'disabledHarnesses') {
-      const off = new Set((value as string[]) || []);
-      for (const t of harnessToggles()) t.checked = !off.has(t.dataset.harness!);
+      const off = new Set<unknown>([value ?? []].flat());
+      for (const t of harnessToggles()) t.checked = !off.has(t.dataset.harness);
       syncHarnessLock();
       return;
     }
-    if (key === 'accentColor') { showAccent(w().AccentColor!.apply(value)); return; }
+    if (key === 'accentColor') { showAccent(accent().apply(value)); return; }
     if (key === 'appTheme') {
-      w().AppTheme?.apply(value);
-      showAccentField(value as string);
+      appTheme()?.apply(value);
+      showAccentField(value);
     }
-    if (key === 'uiFont' || key === 'codeFont') w().AppFont?.apply(key, value);
+    if (key === 'uiFont' || key === 'codeFont') appFont()?.apply(key, value);
     const el = controlOf(key);
     if (!el) return;
     if (el.type === 'checkbox') el.checked = !!value;
-    else el.value = (value ?? '') as string;
+    else Reflect.set(el, 'value', value ?? '');
   }
 
   const showsValue = (key: string, value: unknown) => JSON.stringify(readControl(key)) === JSON.stringify(value ?? null);
@@ -145,7 +167,7 @@ export function bindPanel(c: Ctx): () => void {
   function syncHarnessLock() {
     const toggles = harnessToggles();
     const on = toggles.filter(t => t.checked);
-    c.fields.setLocked(new Set(on.length === 1 ? [on[0]!.dataset.harness!] : []));
+    c.fields.setLocked(new Set(on.length === 1 ? on.map(t => String(t.dataset.harness)) : []));
   }
 
   function showAccent(color: string) {
@@ -156,11 +178,11 @@ export function bindPanel(c: Ctx): () => void {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    const picker = group.querySelector<HTMLInputElement>('#sv-accent-color')!;
+    const picker = present(group.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
     if (picker.value !== color) picker.value = color;
   }
 
-  function showAccentField(themeId: string) {
+  function showAccentField(themeId: unknown) {
     const field = body.querySelector<HTMLElement>('#sv-accent-field');
     if (field) field.hidden = !accentShown(themeId);
   }
@@ -173,7 +195,7 @@ export function bindPanel(c: Ctx): () => void {
         t.classList.toggle('active', on);
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
-        body.querySelector<HTMLElement>(`.settings-pane[data-tab="${t.dataset.tab}"]`)!.hidden = !on;
+        present(body.querySelector<HTMLElement>(`.settings-pane[data-tab="${t.dataset.tab}"]`), 'pane of the tab').hidden = !on;
       }
       body.scrollTop = 0;
     };
@@ -195,7 +217,7 @@ export function bindPanel(c: Ctx): () => void {
     if (tab) tab.hidden = section.hidden || !section.innerHTML.trim();
   }
 
-  const form = body.querySelector<HTMLElement>('.settings-form')!;
+  const form = present(body.querySelector<HTMLElement>('.settings-form'), 'settings form');
   if (!isProject) bindTabs();
   const unbindSearch = bindSettingsSearch(form);
   syncHarnessLock();
@@ -211,11 +233,11 @@ export function bindPanel(c: Ctx): () => void {
   async function writeField(key: string, value: unknown, slot: string) {
     const patch = SettingsModel.changedPatch(key, value, saved[key]);
     if (!patch) return;
-    const res = await w().api.patchSetting(c.settingsKey, patch).catch((err: Error) => ({ ok: false, error: err.message, settings: {} }));
+    const res = await api().patchSetting(c.settingsKey, patch).catch((err: Error): PatchSettingAnswer => ({ ok: false, error: err.message, settings: {} }));
     if (res && res.ok) {
-      saved[key] = (res.settings as Settings)[key] ?? null;
+      saved[key] = res.settings[key] ?? null;
       if (!showsValue(key, saved[key])) writeControl(key, saved[key]);
-      const keptOn = key === 'disabledHarnesses' && ((saved[key] as string[]) || []).length < (patch[key] as string[]).length;
+      const keptOn = key === 'disabledHarnesses' && sizeOf(saved[key]) < sizeOf(patch[key]);
       if (keptOn) c.fields.noteError(slot, 'Kept on — at least one CLI must stay enabled');
       else c.fields.noteSaved(slot);
       if (key === 'mcpEmulation') c.fields.notice(slot, 'IDE Emulation setting changed. New sessions will use the updated setting — running sessions are not affected.');
@@ -230,12 +252,12 @@ export function bindPanel(c: Ctx): () => void {
     const box = useGlobalBox(key);
     if (!box) return;
     box.checked = saved[key] === null;
-    controlOf(key)!.disabled = box.checked;
+    drawnControl(key).disabled = box.checked;
     if (box.checked) writeControl(key, values.inheritedValue(key));
   }
   for (const key of drawnKeys) {
     if (key === 'disabledHarnesses' || key === 'accentColor') continue;
-    const el = controlOf(key)!;
+    const el = drawnControl(key);
     el.addEventListener('change', () => saveField(key, readControl(key), key));
   }
   for (const toggle of harnessToggles()) {
@@ -246,8 +268,8 @@ export function bindPanel(c: Ctx): () => void {
   }
   body.querySelectorAll<HTMLInputElement>('.use-global-cb').forEach(cb => {
     cb.addEventListener('change', () => {
-      const key = cb.dataset.field!;
-      controlOf(key)!.disabled = cb.checked;
+      const key = String(cb.dataset.field);
+      drawnControl(key).disabled = cb.checked;
       if (!cb.checked) { void saveField(key, readControl(key), key); return; }
       writeControl(key, values.inheritedValue(key));
       void saveField(key, null, key);
@@ -255,22 +277,22 @@ export function bindPanel(c: Ctx): () => void {
   });
   const themeSelect = controlOf('appTheme');
   themeSelect?.addEventListener('change', () => {
-    w().AppTheme?.apply(themeSelect.value);
+    appTheme()?.apply(themeSelect.value);
     showAccentField(themeSelect.value);
   });
   for (const key of ['uiFont', 'codeFont']) {
     const select = controlOf(key);
-    select?.addEventListener('change', () => w().AppFont?.apply(key, select.value));
+    select?.addEventListener('change', () => appFont()?.apply(key, select.value));
   }
   const accentGroup = body.querySelector<HTMLElement>('.sv-accent');
-  if (accentGroup && w().AccentColor) {
-    const picker = accentGroup.querySelector<HTMLInputElement>('#sv-accent-color')!;
+  if (accentGroup && accentColor()) {
+    const picker = present(accentGroup.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
     const choose = (color: unknown) => {
-      showAccent(w().AccentColor!.apply(color));
+      showAccent(accent().apply(color));
       void saveField('accentColor', readControl('accentColor'), 'accentColor');
     };
     accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
-    picker.addEventListener('input', () => { w().AccentColor!.apply(picker.value); });
+    picker.addEventListener('input', () => { accent().apply(picker.value); });
     picker.addEventListener('change', () => choose(picker.value));
   }
   c.changes.follow(({ settings, changed }) => {
@@ -285,30 +307,30 @@ export function bindPanel(c: Ctx): () => void {
       saved[key] = next[key] ?? null;
       const el = controlOf(key);
       if (!isTyping(el)) writeControl(key, saved[key]);
-      else el!.addEventListener('blur', () => enqueue(key, () => { if (!showsValue(key, saved[key])) writeControl(key, saved[key]); }), { once: true });
+      else el?.addEventListener('blur', () => enqueue(key, () => { if (!showsValue(key, saved[key])) writeControl(key, saved[key]); }), { once: true });
     }
   }, () => !c.superseded() && form.isConnected);
 
   // --- Actions and the sections that draw themselves ---
-  body.querySelector('#sv-close-btn')!.addEventListener('click', () => c.close());
+  present(body.querySelector('#sv-close-btn'), 'close button').addEventListener('click', () => c.close());
   const openTemplates = body.querySelector<HTMLElement>('#sv-open-templates');
   if (openTemplates) {
-    w().api.listTemplates().then(result => {
+    api().listTemplates().then(result => {
       const dirEl = body.querySelector('#sv-templates-dir');
       if (dirEl && result?.dir) dirEl.textContent = result.dir;
-      openTemplates.onclick = () => { if (result?.dir) w().api.openPath(result.dir); };
+      openTemplates.onclick = () => { if (result?.dir) api().openPath(result.dir); };
     }).catch(() => {});
   }
   const engineStatus = body.querySelector('#sv-terminal-engine-status');
-  if (engineStatus && w().api.getTerminalEngine) {
-    w().api.getTerminalEngine!().then(status => {
+  if (engineStatus && api().getTerminalEngine) {
+    api().getTerminalEngine?.().then(status => {
       engineStatus.textContent = status?.engine === 'hc'
         ? `Now: herdr-core ${status.version} (${status.source === 'bundled' ? 'the copy inside the app' : status.path}), session "${status.session}".`
         : `Now: inside Axiboard. ${status?.reason || ''}`;
     }).catch(() => {});
   }
   const githubBtn = body.querySelector('#sv-github-btn');
-  if (githubBtn) githubBtn.addEventListener('click', () => w().api.openExternal(c.repositoryUrl));
+  if (githubBtn) githubBtn.addEventListener('click', () => api().openExternal(c.repositoryUrl));
   const licensesBtn = body.querySelector('#sv-licenses-btn');
   if (licensesBtn) licensesBtn.addEventListener('click', () => { void c.openLicenses(); });
   const editorSection = body.querySelector<HTMLElement>('#sv-editor');
@@ -330,10 +352,10 @@ export function bindPanel(c: Ctx): () => void {
   if (removeBtn) {
     removeBtn.addEventListener('click', async () => {
       if (!confirmOnTarget(`Hide project "${c.shortName}" from Axiboard?\n\nThis hides the project from the sidebar. Your session files are not deleted.`)) return;
-      await w().api.removeProject(c.projectPath!);
+      await api().removeProject(present(c.projectPath, 'folder to hide'));
       if (!c.superseded()) c.changes.stop();
-      document.getElementById('settings-viewer')!.style.display = 'none';
-      document.getElementById('placeholder')!.style.display = 'flex';
+      present(document.getElementById('settings-viewer'), 'settings viewer').style.display = 'none';
+      present(document.getElementById('placeholder'), 'placeholder').style.display = 'flex';
       void loadProjects();
     });
   }

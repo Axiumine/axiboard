@@ -5,6 +5,7 @@
 // one live React tree in the list's container (ProjectList.tsx), synchronously: the callers read
 // the rows right after. The tree is keyed by the elements' ids, so a render keeps the live rows, a
 // focused button and an open drawer; the drawers are refreshed after it (drawers-render.ts).
+import { present } from '../../../common/present';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -70,7 +71,7 @@ export function updateListRow(projectId: string, change: (data: RowData) => Part
 /** The project id of `row` when it is a row of the rendered list (not one built on its own). */
 export function liveRowId(row: Element | null | undefined): string | null {
   const container = E.projectsContent;
-  const id = (row as HTMLElement | null)?.dataset?.projectId;
+  const id = row?.getAttribute('data-project-id');
   if (!row || !id || !container || !container.contains(row) || row.id !== 'proj-' + id) return null;
   return listModel(container)?.rows.has(id) ? id : null;
 }
@@ -82,7 +83,7 @@ export function liveRowId(row: Element | null | undefined): string | null {
 export function renderDetached(element: ReactElement, { rawColors = false }: { rawColors?: boolean } = {}): HTMLElement {
   const host = document.createElement('div');
   mountIsland(host, rawColors ? createElement(RawColors, null, element) : element, { sync: true });
-  const node = host.firstElementChild as HTMLElement;
+  const node = present(host.querySelector<HTMLElement>(':scope > *'), 'rendered element');
   unmountIsland(host, { sync: true });
   return node;
 }
@@ -123,7 +124,7 @@ export function renderProjectList(): void {
     entries.push({ kind: 'row', id: project.id });
     if (projectDrawerOpen(project)) entries.push({ kind: 'drawer', id: project.id });
     if (!found) return;
-    for (const session of found.get(project.id) as PSession[]) {
+    for (const session of present(found.get(project.id), 'matches')) {
       const key = `proj-search-${project.id}-${session.sessionId}`;
       model.searchRows.set(key, createElement(SearchSessionRow, { key, project, session }));
       entries.push({ kind: 'search', key });

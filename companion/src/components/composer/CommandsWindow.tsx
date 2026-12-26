@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 
 import { useCommandCatalogClis } from '@/catalog/queries';
 import { sessionState } from '@/sessions/model';
+import { typeIn } from '@/sessions/type-in';
 import { request, useConnection } from '@/store/connection';
 import { CommandsPanel } from './CommandsSheet';
 
@@ -27,7 +28,7 @@ export function CommandsWindow({ sessionId, runtime, type }: { sessionId: string
       isTerminal={type === 'terminal'}
       clis={clis}
       write={write}
-      onInsert={(text) => { write(text).catch(() => {}); }}
+      onInsert={(text) => { void typeIn(sessionId, text); }}
     />
   );
 }

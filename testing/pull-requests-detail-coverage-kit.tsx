@@ -13,6 +13,8 @@ import { PrDetail, prdContext, prdState } from '../src/renderer/views/pull-reque
 import type { ConversationEntry, DetailCtx, DetailState } from '../src/renderer/views/pull-requests/detail';
 import type { PrMessage } from '../src/renderer/views/pull-requests/conversation';
 import { pageDeps, pageHas } from '../src/renderer/views/pull-requests/page-deps';
+import { partly, unchecked } from './stand-in';
+import { callable, byName, callsOf } from './must';
 
 export const REPO = '/work/demo-repo';
 export const PROJECT_BASE: Project = { id: 'cov', name: 'demo', root: REPO, folders: [{ path: REPO }] };
@@ -97,10 +99,10 @@ const DEFAULT_ANSWERS: Record<string, unknown> = { getPullRequests: { ok: false,
 export function installApi(answers: Record<string, unknown> = {}): Api {
   const spy = (name: string): ReturnType<typeof vi.fn> => {
     const given = name in answers ? answers[name] : DEFAULT_ANSWERS[name];
-    return typeof given === 'function' ? vi.fn(given as (...a: unknown[]) => unknown) : vi.fn(() => Promise.resolve(given ?? { ok: true }));
+    return typeof given === 'function' ? vi.fn(callable(given)) : vi.fn(() => Promise.resolve(given ?? { ok: true }));
   };
-  const api = Object.fromEntries(API_NAMES.map(name => [name, spy(name)])) as Api;
-  (window as unknown as { api: Api }).api = api;
+  const api = partly<Api>(Object.fromEntries(API_NAMES.map(name => [name, spy(name)])));
+  Object.assign(window, { api: api });
   return api;
 }
 
@@ -135,12 +137,12 @@ type OpenOptions = {
 /** The state of the pull request's tabs as a test gives it (what is not given is not read yet). */
 function presetTabs(d: DetailState, data: PrRepoData, options: OpenOptions): void {
   d.tab = options.tab ?? 'conversation';
-  const preset = d as unknown as Record<string, unknown>;
+  const preset = byName(d);
   if (options.conversation !== null) preset.conversation = options.conversation ?? conversationEntry();
   if (options.commits !== undefined) preset.commits = options.commits;
   if (options.checks !== undefined) preset.checks = options.checks;
   preset.viewed = options.viewed ?? { map: {}, loadedAt: Date.now() };
-  for (const [key, entry] of Object.entries(options.files ?? {})) data.files.set(key, entry as never);
+  for (const [key, entry] of Object.entries(options.files ?? {})) data.files.set(key, unchecked(entry));
 }
 
 /** The page's body with the row of the pull request, as the list draws it. */
@@ -204,7 +206,7 @@ export async function clickOn(target: Element): Promise<void> {
 }
 
 /** The third argument of every call a spy got (the options of a window.api call). */
-export const optionsOf = (spy: ReturnType<typeof vi.fn>): unknown[] => spy.mock.calls.map((call: unknown[]): unknown => call[2]);
+export const optionsOf = (spy: ReturnType<typeof vi.fn>): unknown[] => callsOf(spy).map(call => call[2]);
 
 /** What was asked of editPullRequest, in order. */
 export const editsOf = (o: Opened): unknown[] => optionsOf(o.api.editPullRequest);

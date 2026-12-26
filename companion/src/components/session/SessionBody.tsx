@@ -16,6 +16,7 @@ import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
+import { LimitOffer } from '@/components/session-extras/LimitOffer';
 
 /** The bar that says a change waits for review, and opens it. */
 export function DiffBanner({ data }: { data: SessionData }) {
@@ -49,10 +50,11 @@ export function NotRunning({ data, onResume, onFork }: { data: SessionData; onRe
  * A session on one screen, under its header: the chat or the live terminal,
  * the composer that belongs to it, and resume or fork when it is not running.
  * `visible` false (a project tab out of sight) takes the terminal's focus away.
+ * `onScreen` false (that, or another screen over it) closes the microphone.
  * `findOpen` shows the find bar of what is shown (chat or terminal);
  * `onFindOpen` is told when it closes or the terminal's own button toggles it.
  */
-export function SessionBody({ data, view, onView, terminalOpened, onResume, onFork, visible = true, findOpen = false, onFindOpen }: {
+export function SessionBody({ data, view, onView, terminalOpened, onResume, onFork, visible = true, onScreen = visible, findOpen = false, onFindOpen }: {
   data: SessionData;
   view: SessionView;
   onView: (view: SessionView) => void;
@@ -60,6 +62,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
   onResume: () => void;
   onFork: () => void;
   visible?: boolean;
+  onScreen?: boolean;
   findOpen?: boolean;
   onFindOpen?: (open: boolean) => void;
 }) {
@@ -69,6 +72,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
   return (
     <>
       <DiffBanner data={data} />
+      <LimitOffer session={session} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {terminalMounted ? (
@@ -81,7 +85,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
             <TerminalView key={sessionId} sessionId={sessionId} visible={visible && shown === 'terminal'} cwd={session?.projectPath} findOpen={findOpen && shown === 'terminal'} onFindOpen={onFindOpen} />
           </View>
         ) : null}
-        {shown === 'chat' ? <ChatView items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} /> : null}
+        {shown === 'chat' ? <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       {/* The bottom block rides on the keyboard; the body above shrinks. The
@@ -96,6 +100,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
           state={state}
           working={working}
           onOpenTerminal={() => onView('terminal')}
+          visible={onScreen}
         />
       ) : null}
       {!running ? (

@@ -8,8 +8,9 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
 import { createDialogHtml, readCreateForm, wireCreateForm } from './worktrees-create';
-import type { CreateApi, CreateFormHandle } from './worktrees-create';
+import type { CreateApi, ApiAnswer, CreateFormHandle } from './worktrees-create';
 import type { WorktreeRepo } from './worktrees-list';
+import { unchecked } from '../../../../testing/stand-in';
 
 const app: WorktreeRepo = { id: '/code/app/.git', name: 'app', mainPath: '/code/app', worktrees: [] };
 const lib: WorktreeRepo = { id: '/code/lib/.git', name: 'lib', mainPath: '/code/lib', worktrees: [] };
@@ -24,7 +25,9 @@ let handle: CreateFormHandle;
 const api: CreateApi = (name, ...args) => {
   calls.push([name, args]);
   const answer = answers[name];
-  return Promise.resolve((typeof answer === 'function' ? (answer as (...a: unknown[]) => unknown)(...args) : answer) as never);
+  const value: unknown = typeof answer === 'function' ? Reflect.apply(answer, undefined, args) : answer;
+  // Each test says what main answers, also what the type rules out (a picked folder is a text).
+  return Promise.resolve(unchecked<ApiAnswer | undefined>(value));
 };
 const callsOf = (name: string) => calls.filter(([n]) => n === name);
 

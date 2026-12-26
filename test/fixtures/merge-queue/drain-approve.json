@@ -1,0 +1,1 @@
+{"target_branch":"main","target_sha":"f7b2561f0628f7303e5fcabdad8874ae769ccd67","batch_number":7,"landed":[],"quarantined":[],"verify_calls":1,"paused":false,"pending_approval":true,"next_action":"1 item(s) queued. Run `git mq drain --once` or start the daemon."}

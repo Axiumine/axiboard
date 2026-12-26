@@ -16,25 +16,33 @@ import { gitChangesConfirm } from '../git-workspace/workspace';
 import type { ViewerPageHooks } from '../viewer/page-hooks';
 import { editor, editorGlobal } from '../../editor/factories';
 import { openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
+import { present } from '../../../common/present';
 
 /** A diff view of the editor bundle (a merge view, or the unified one), as the panel uses it. */
 export interface DiffView {
   dom: HTMLElement;
   destroy(): void;
-  state: { doc: { toString(): string } };
+  /** An editor's text: a side by side view has none of its own. */
+  state?: { doc: { toString(): string } };
   /** The editable side of a side by side view. */
   b?: DiffView;
 }
 
+/** The editor's cmGetText, given a diff view: it takes every view of its own, which these are. */
+type ReadText = { read(view: DiffView | null | undefined): string }['read'];
+
 /** A session as the shell keeps it, as far as the panel reads it. */
-interface SessionLike { projectPath?: string }
+interface SessionLike { sessionId: string; projectPath?: unknown }
 interface OpenSessionLike { session?: SessionLike; fitAddon?: { fit(): void } }
+/** The shell's maps, read as far as the panel needs. */
+const openEntries = (): Map<string, OpenSessionLike> => openSessions;
+const pendingEntries = (): Map<string, OpenSessionLike> => pendingSessions;
 
 export const page = {
   /** What the viewers call that only index.html has and the Files tab and the git tab define (installFilePanel hands it to them). */
   indexHooks: (): ViewerPageHooks => ({
     applyProjectFileAction,
-    projectTreeReveal: projectTreeReveal as ViewerPageHooks['projectTreeReveal'],
+    projectTreeReveal,
     gitChangesConfirm,
   }),
   editorTabs: (): typeof EditorTabs => EditorTabs,
@@ -51,24 +59,24 @@ export const page = {
   /** What is typed in every viewer goes into the drafts now; false when one could not be written. */
   flushViewerDrafts: (): boolean => flushViewerDrafts(),
   /** Reveal in Explorer View of the project's Files tab (a session window has none: it answers null). */
-  projectTreeReveal: (tab: { path: string; data?: unknown }): (() => void) | null => projectTreeReveal(tab as Parameters<typeof projectTreeReveal>[0]) as (() => void) | null,
+  projectTreeReveal: (tab: Parameters<typeof projectTreeReveal>[0]): (() => unknown) | null => projectTreeReveal(tab),
   // The diff views are the editor bundle's (a classic script: importing them would put a second CodeMirror in the page).
-  createMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createMergeViewer(parent, oldContent, newContent, filePath) as unknown as DiffView,
-  createUnifiedMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createUnifiedMergeViewer(parent, oldContent, newContent, filePath) as unknown as DiffView,
+  createMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createMergeViewer(parent, oldContent, newContent, filePath),
+  createUnifiedMergeViewer: (parent: HTMLElement, oldContent: string, newContent: string, filePath: string): DiffView => editor.createUnifiedMergeViewer(parent, oldContent, newContent, filePath),
   /** A diff editor's text with its file's line breaks (CRLF stays CRLF). */
   diffEditorText: (view: DiffView): string => {
-    const getText = editorGlobal('cmGetText');
-    return getText ? getText(view as unknown as Parameters<typeof getText>[0]) : view.state.doc.toString();
+    const getText: ReadText | null = editorGlobal('cmGetText');
+    return getText ? getText(view) : present(view.state, 'text of the diff').doc.toString();
   },
   /** The session as the shell knows it: open, listed or pending. */
   session(sessionId: string): SessionLike | null {
-    let session: SessionLike | null | undefined = (openSessions.get(sessionId) as OpenSessionLike | undefined)?.session;
-    if (!session) session = sessionMap().get(sessionId) as SessionLike | undefined;
-    if (!session) session = (pendingSessions.get(sessionId) as OpenSessionLike | undefined)?.session;
+    let session: SessionLike | null | undefined = openEntries().get(sessionId)?.session;
+    if (!session) session = sessionMap().get(sessionId);
+    if (!session) session = pendingEntries().get(sessionId)?.session;
     return session || null;
   },
   /** The terminal of an open session, to refit. */
   terminalOf(sessionId: string): { fit(): void } | null {
-    return (openSessions.get(sessionId) as OpenSessionLike | undefined)?.fitAddon || null;
+    return openEntries().get(sessionId)?.fitAddon || null;
   },
 };

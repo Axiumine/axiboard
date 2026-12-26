@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterAll, describe, expect, test } from 'vitest';
+import { byName } from '../../../testing/must';
 
-const w = window as unknown as Record<string, unknown>;
+const w = byName(window);
 
 describe('islands-index entry', () => {
   afterAll(() => {

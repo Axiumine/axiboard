@@ -10,6 +10,7 @@ import { FakeEditorTabs, panelPage, world } from '../../../../testing/page-doubl
 import type { TabsCallbacks } from '../../../../testing/page-doubles/cov12-file-panel-page';
 import * as panel from './file-panel';
 import type { PanelFileData } from './file-panel';
+import { unchecked } from '../../../../testing/stand-in';
 
 setUpFilePanel();
 
@@ -46,7 +47,7 @@ describe('openFileInPanel', () => {
   test('a file already open is not read again: its tab comes forward, at the line, with the focus', async () => {
     ready();
     const first = await panel.openFileInPanel('s1', '/p/a.ts');
-    const viewer = must(first) as unknown as { goToLocation: ReturnType<typeof vi.fn>; editorView: { focus: ReturnType<typeof vi.fn> } };
+    const viewer = unchecked<{ goToLocation: ReturnType<typeof vi.fn>; editorView: { focus: ReturnType<typeof vi.fn> } }>(must(first));
     panel.switchPanel('s2');
     const again = await panel.openFileInPanel('s1', '/p/a.ts', { line: 8, column: 1 });
     expect(again).toBe(first);
@@ -306,7 +307,7 @@ describe('the state of a session when its id changes', () => {
     await panel.openFileInPanel('s1', '/p/a.ts');
     const moved = panel.getSessionState('s1');
     const replaced = panel.getSessionState('s2');
-    replaced.editors = new FakeEditorTabs(document.createElement('div'), {} as TabsCallbacks) as never;
+    replaced.editors = unchecked<never>(new FakeEditorTabs(document.createElement('div'), unchecked<TabsCallbacks>({})));
     panel.rekeyFilePanelState('s1', 's2');
     expect(panel.filePanelState.get('s2')).toBe(moved);
     expect(panel.filePanelState.has('s1')).toBe(false);

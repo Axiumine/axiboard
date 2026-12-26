@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Projects view's UI state (legacy projectsUi) and the constants beside it.
+import { installBridge } from '../../state/bridge';
 import type { ProjectsUi } from './types';
 
 const parse = <T>(storage: () => string | null, fallback: T): T => {
@@ -14,9 +15,24 @@ const writeKept = (key: string, value: string | null): void => {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* storage may be unavailable */ }
 };
 
+/** The signal (state.signals) of another project being selected. */
+export const SELECTED_PROJECT = 'selectedProject';
+
+/** `ui`, telling SELECTED_PROJECT whenever its selected project is written. */
+function tellingSelection(ui: ProjectsUi): ProjectsUi {
+  let selected = ui.selectedProjectId;
+  return Object.defineProperty(ui, 'selectedProjectId', {
+    get: () => selected,
+    set: (id: ProjectsUi['selectedProjectId']) => {
+      selected = id;
+      installBridge().state.signals.notify(SELECTED_PROJECT);
+    },
+  });
+}
+
 /** A fresh state, read from the window's storage as the page starts. */
 export function createProjectsUi(): ProjectsUi {
-  return {
+  return tellingSelection({
     selectedProjectId: sessionStorage.getItem('projects.selected') || null,
     // Each project owns its runtime-only navigation state. Nothing here is
     // persisted: projects start on their Overview tab after an app restart.
@@ -51,7 +67,7 @@ export function createProjectsUi(): ProjectsUi {
     archivedOpen: parse(() => sessionStorage.getItem('projects.archivedOpen'), {}),
     files: new Map(), // `${projectId}:${name}` -> { content, at }
     git: new Map(), // projectId -> { at, byPath } from get-project-git-status
-  };
+  });
 }
 
 /** Writes the state that outlives a reload (legacy saveProjectsUi). */
@@ -67,7 +83,7 @@ export function saveProjectsUi(ui: ProjectsUi): void {
   writeKept('projects.otherOpen', ui.otherOpen ? '1' : null);
 }
 
-export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings']);
+export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
 // The two tabs drawn from the project's plan data (get-project-plan): the phases and the todos.
 export const PLAN_TABS: ReadonlySet<string> = new Set(['plan', 'todos']);
 

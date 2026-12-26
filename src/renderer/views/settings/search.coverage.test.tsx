@@ -14,6 +14,8 @@ vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')
 
 import { SettingsController } from './SettingsPanel';
 import { settingsSearchMark, settingsSearchResultsHtml } from './search';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let api: Api;
 let controller: SettingsController | undefined;
@@ -48,7 +50,7 @@ test('a word is marked in a text, its characters made safe; the results are the 
   expect(html).toContain('<mark>Th</mark>eme');
   expect(html.match(/data-index="(\d)"/g)).toEqual(['data-index="0"', 'data-index="1"', 'data-index="2"']);
   expect(settingsSearchResultsHtml({ titles: [], descriptions: [] }, 'x')).toBe('');
-  expect(settingsSearchResultsHtml({ titles: [entry('A')] } as never, 'a')).toContain('Found in titles');
+  expect(settingsSearchResultsHtml(unchecked({ titles: [entry('A')] }), 'a')).toContain('Found in titles');
 });
 
 test('typing shows the results in place of the settings, with what was found; emptying the box shows them again', async () => {
@@ -86,7 +88,7 @@ test('a result leads to its setting, in its tab, marked for a moment; the search
   expect(q('.settings-form').classList.contains('searching')).toBe(false);
   expect(search().value).toBe('');
   expect(q('#sv-tab-agents').classList.contains('active')).toBe(true);
-  const field = q('#sv-worktree').closest('.settings-field') as HTMLElement;
+  const field = must(q('#sv-worktree').closest<HTMLElement>('.settings-field'));
   expect(field.classList.contains('settings-field-found')).toBe(true);
   expect(document.activeElement).toBe(field);
   vi.advanceTimersByTime(1000);
@@ -136,7 +138,7 @@ test('in the results the arrows move between them, the ends stay, Escape goes ba
   expect(document.activeElement).toBe(nth(all, 0));
   key(nth(all, 0), 'ArrowUp');
   expect(document.activeElement).toBe(search());
-  const last = all.at(-1) as HTMLElement;
+  const last = must(all.at(-1));
   last.focus();
   key(last, 'ArrowDown');
   expect(document.activeElement).toBe(last);
@@ -168,12 +170,12 @@ test('the result in focus stays in focus when the list is drawn again, or the ne
   // The page changes under the search: a locked toggle's text, which draws the list again.
   act(() => { api.getAppVersion?.mockClear(); });
   type('them');
-  const focusedTitle = (document.activeElement as HTMLElement).querySelector('.settings-label')?.textContent ?? '';
+  const focusedTitle = must(document.activeElement?.closest<HTMLElement>('*')).querySelector('.settings-label')?.textContent ?? '';
   expect(focusedTitle).toBe(title);
 
   buttons().at(-1)?.focus();
   type('themes');
-  expect(document.activeElement === search() || buttons().includes(document.activeElement as HTMLElement)).toBe(true);
+  expect(document.activeElement === search() || buttons().includes(must(document.activeElement?.closest<HTMLElement>('*')))).toBe(true);
   buttons().at(0)?.focus();
   type('qqqzz');
   expect(document.activeElement).toBe(search());
@@ -184,10 +186,10 @@ test('a result whose title is gone when the list is drawn again leaves the focus
   type('font');
   const all = buttons();
   expect(all.length).toBeGreaterThan(1);
-  (all.at(-1) as HTMLElement).focus();
+  must(all.at(-1)).focus();
   type('code font');
   expect(buttons().length).toBeGreaterThan(0);
-  expect(buttons().includes(document.activeElement as HTMLElement)).toBe(true);
+  expect(buttons().includes(must(document.activeElement?.closest<HTMLElement>('*')))).toBe(true);
 });
 
 test('the page changing while a search is on draws the results again', async () => {
@@ -231,7 +233,7 @@ test('a folder\'s page is searched without tabs, and a result leads to its setti
 
 test('a tab bar scrolled so that the chosen tab is out of sight is moved to it', async () => {
   await open();
-  const bar = q('#sv-tab-improver').parentElement as HTMLElement;
+  const bar = must(q('#sv-tab-improver').parentElement);
   vi.spyOn(q('#sv-tab-improver'), 'getBoundingClientRect').mockReturnValue({ left: 700, right: 900, top: 0, bottom: 20, width: 200, height: 20, x: 700, y: 0, toJSON: () => ({}) });
   vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 400, top: 0, bottom: 20, width: 400, height: 20, x: 0, y: 0, toJSON: () => ({}) });
   type('improver');
@@ -242,9 +244,9 @@ test('a tab bar scrolled so that the chosen tab is out of sight is moved to it',
 
 test('a setting that lost its label or its description, a tab with no text and a section with no title are still searched', async () => {
   await open();
-  const version = q('#sv-current-version').closest('.settings-field') as HTMLElement;
+  const version = must(q('#sv-current-version').closest<HTMLElement>('.settings-field'));
   version.querySelector('.settings-description')?.remove();
-  (q('#sv-github-btn').closest('.settings-field')?.querySelector('.settings-label') as HTMLElement).textContent = '';
+  must(q('#sv-github-btn').closest('.settings-field')?.querySelector<HTMLElement>('.settings-label')).textContent = '';
   q('#sv-tab-agents').textContent = '';
   q('#sv-licenses-btn').closest('.settings-section')?.querySelector('.settings-section-title')?.remove();
   type('licenses');
@@ -258,7 +260,7 @@ test('a setting that lost its label or its description, a tab with no text and a
 });
 
 test('a group the model draws that the search did not fill is skipped', async () => {
-  const groups = (await import('../../../../shared/src/settings-model')).SEARCH_GROUPS as { key: string; label: string }[];
+  const groups = unchecked<{ key: string; label: string }[]>((await import('../../../../shared/src/settings-model')).SEARCH_GROUPS);
   groups.push({ key: 'extra', label: 'Extra' });
   try {
     await open();

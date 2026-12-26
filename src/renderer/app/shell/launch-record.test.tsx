@@ -15,7 +15,7 @@ afterEach(() => {
 
 /** A row as the window of a session that main started for it has it: in the session map, with its folder. */
 function sessionAt(sessionId: string, runtime = 'claude'): AppSession {
-  const session = { sessionId, projectPath: '/work/p', runtime, summary: 'New session' } as unknown as AppSession;
+  const session: AppSession = { sessionId, projectPath: '/work/p', runtime, summary: 'New session' };
   sessionMap().set(sessionId, session);
   return session;
 }

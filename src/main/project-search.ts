@@ -6,8 +6,9 @@
 // and replacing all of them, the ones of a file, or one match.
 //
 // Which files: in a Git checkout, the ones Git knows plus the untracked ones it
-// does not ignore (git ls-files), so .gitignore is respected; elsewhere, every
-// file but the folders a code editor leaves out (node_modules, .git, …).
+// does not ignore (git ls-files), so .gitignore is respected; with includeIgnored,
+// the ignored ones too (a .env), but the dependency and build folders. Elsewhere,
+// every file but the folders a code editor leaves out (node_modules, .git, …).
 // Binary files and files over 2 MB are not searched.
 //
 // The work runs in a worker thread (workers/search-files.js), so a big folder
@@ -19,8 +20,11 @@ import { execFileSync } from 'child_process';
 import * as textSearchModule from '../../shared/src/text-search';
 import type { Worker as WorkerThread } from 'worker_threads';
 import { writeFileThrough } from './atomic-write';
+import { listedFiles, ownWriteAsync } from './agent-setup/own-writes';
 import { beginWrite, changesOf, createGate, endWrite, requestStop } from './replace-gate';
 import type { ReplaceGate } from './replace-gate';
+import { outsideToolFolders } from './search-ignored';
+import { fieldsOf, messageOf as errorMessage, isList } from '../common/unknown-values';
 
 /** What this module uses of the search helpers the window shares (shared/src/text-search.ts). */
 interface TextSearchApi {
@@ -31,7 +35,7 @@ interface TextSearchApi {
   preserveCase(matched: string, replacement: string): string;
   globListMatcher(list: string): ((relPath: string) => boolean) | null;
 }
-const textSearch = textSearchModule as unknown as TextSearchApi;
+const textSearch: TextSearchApi = textSearchModule;
 
 /** The options of a search or a replace, as the window or a phone sends them. */
 interface SearchOptions {
@@ -42,6 +46,8 @@ interface SearchOptions {
   preserveCase: boolean;
   include: string;
   exclude: string;
+  /** Also the files .gitignore ignores, outside the folders tools fill (search-ignored.ts). */
+  includeIgnored: boolean;
   maxResults: number;
 }
 
@@ -97,6 +103,7 @@ export interface RawSearchOptions {
   preserveCase?: unknown;
   include?: unknown;
   exclude?: unknown;
+  includeIgnored?: unknown;
   maxResults?: unknown;
   replace?: unknown;
   files?: unknown;
@@ -138,16 +145,11 @@ const MAX_MATCHES_PER_LINE = 1000;
 // Left out of a folder that is not a Git checkout, as VS Code's files.exclude and search.exclude do.
 const SKIPPED_NAMES = new Set(['.git', '.svn', '.hg', 'CVS', '.DS_Store', 'Thumbs.db', 'node_modules', 'bower_components']);
 
-// The message of a thrown value.
-function errorMessage(err: unknown): string {
-  return (err as Error).message;
-}
-
 // --- Which files ---
 
-function gitFiles(root: string): string[] | null {
+function gitFiles(root: string, which: string[]): string[] | null {
   try {
-    const out = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    const out = execFileSync('git', ['ls-files', '-z', ...which, '--exclude-standard'], {
       cwd: root, maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
       env: { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' },
     });
@@ -161,7 +163,7 @@ function walkFiles(root: string): string[] {
   const out: string[] = [];
   const stack = [''];
   while (stack.length && out.length < MAX_FILES) {
-    const rel = stack.pop() as string;
+    const rel = String(stack.pop());
     let entries: fs.Dirent[];
     try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { continue; }
     for (const entry of entries) {
@@ -175,9 +177,11 @@ function walkFiles(root: string): string[] {
   return out.sort();
 }
 
-/** The folder's files, relative with '/' separators, in a stable order. */
-export function listFiles(root: string): string[] {
-  const files = gitFiles(root) || walkFiles(root);
+/** The folder's files, relative with '/' separators, in a stable order; with `includeIgnored`, the ones .gitignore ignores too. */
+export function listFiles(root: string, includeIgnored = false): string[] {
+  const known = gitFiles(root, ['--cached', '--others']);
+  const ignored = known && includeIgnored ? outsideToolFolders(gitFiles(root, ['--others', '--ignored'])) : [];
+  const files = known ? known.concat(ignored) : walkFiles(root);
   // A node_modules committed to the repository is still left out, as VS Code does.
   return files.filter(rel => !rel.split('/').some(part => SKIPPED_NAMES.has(part))).slice(0, MAX_FILES).sort();
 }
@@ -203,6 +207,7 @@ function normalizeOptions(opts: RawSearchOptions = {}): SearchOptions {
     preserveCase: !!opts.preserveCase,
     include: typeof opts.include === 'string' ? opts.include : '',
     exclude: typeof opts.exclude === 'string' ? opts.exclude : '',
+    includeIgnored: !!opts.includeIgnored,
     maxResults: typeof opts.maxResults === 'number' && Number.isInteger(opts.maxResults) && opts.maxResults > 0 ? Math.min(opts.maxResults, DEFAULT_MAX_RESULTS) : DEFAULT_MAX_RESULTS,
   };
 }
@@ -231,7 +236,7 @@ export function searchRoot(root: string, rawOptions: RawSearchOptions | undefine
   let matchCount = 0;
   let limitHit = false;
   let timedOut = false;
-  for (const rel of listFiles(root)) {
+  for (const rel of listFiles(root, options.includeIgnored)) {
     if (include && !include(rel)) continue;
     if (exclude && exclude(rel)) continue;
     if (Date.now() > deadline) { timedOut = true; break; }
@@ -333,9 +338,9 @@ function planEdits(pieces: string[], target: ReplaceTarget, run: ReplaceRun): { 
     if (list) list.push(edit); else edits.set(index, [edit]);
   };
   let stale = 0;
-  if (Array.isArray(target.matches)) {
-    for (const match of target.matches as ReplaceMatch[]) {
-      const edit = editForMatch(pieces, match, run);
+  if (isList(target.matches)) {
+    for (const match of target.matches) {
+      const edit = editForMatch(pieces, fieldsOf(match), run);
       if (edit) add(edit.index, edit); else stale += 1;
     }
     return { edits, stale };
@@ -386,7 +391,7 @@ function writeReplaced({ absolute, rel, next, count }: ReplacedFile, run: Replac
 
 /** Replace in one file of the list; false when it was asked to stop before writing it. */
 function replaceInFile(root: string, target: ReplaceTarget, run: ReplaceRun): boolean {
-  const raw = target?.path;
+  const raw = target.path;
   const rel = String(raw);
   const { skipped } = run.out;
   let absolute: string;
@@ -419,9 +424,9 @@ export function replaceInRoot(root: string, rawOptions: RawSearchOptions | undef
   const out: ReplaceSuccess = { ok: true, replaced: 0, files: 0, skipped: [] };
   const replace = typeof rawOptions?.replace === 'string' ? rawOptions.replace : '';
   const run: ReplaceRun = { options, replace, regex, sticky: new RegExp(regex.source, regex.flags.replace('g', '') + 'y'), gate, out };
-  const targets: ReplaceTarget[] = Array.isArray(rawOptions?.files) ? rawOptions.files : [];
+  const targets: unknown[] = isList(rawOptions?.files) ? rawOptions.files : [];
   for (const target of targets) {
-    if (Date.now() > deadline || !replaceInFile(root, target, run)) { out.timedOut = true; break; }
+    if (Date.now() > deadline || !replaceInFile(root, fieldsOf(target), run)) { out.timedOut = true; break; }
   }
   return out;
 }
@@ -490,5 +495,5 @@ export function search(root: string, options: RawSearchOptions, { caller = 'wind
 
 export function replace(root: string, options: RawSearchOptions): Promise<SearchResult | ReplaceResult> {
   if (!checkedRoot(root)) return Promise.resolve({ ok: false, error: 'Folder not found' });
-  return runInWorker(null, { type: 'replace', root, options, deadline: Date.now() + SEARCH_TIMEOUT_MS, gate: createGate() });
+  return ownWriteAsync(listedFiles(root, fieldsOf(options).files), () => runInWorker(null, { type: 'replace', root, options, deadline: Date.now() + SEARCH_TIMEOUT_MS, gate: createGate() }));
 }

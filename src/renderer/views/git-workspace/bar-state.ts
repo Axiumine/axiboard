@@ -10,10 +10,13 @@
 import { gitViewFor, gitViewsFor } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import type { RepoForges } from '../../../../shared/src/remote/dto-issues';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
 import type { RepoSelection, RepoTabRepo, RepoTabsProps } from '../../ui/RepoTabs';
 
 /** The services are read again when the tab is drawn after this long: the remotes are git's, and cheap to read. */
 export const FORGES_STALE_MS = 30_000;
+/** While glab has not said which of the other hosts are GitLab servers, they are read again after this. */
+const ASK_AGAIN_MS = 2000;
 
 interface GitBar {
   view: GitViewId;
@@ -28,6 +31,8 @@ interface GitBar {
 
 interface ProjectForges {
   list: RepoForges[] | null;
+  /** glab is still being asked: a repository on neither service may be on GitLab. */
+  isAsking: boolean;
   readAt: number;
   reading: boolean;
 }
@@ -59,9 +64,10 @@ export function resetGitBars(): void {
 
 /** The services of a repository; the project's first one's for a path main did not list (a repository inside a folder), null while they are not known. */
 export function forgesOfRepo(projectId: string, path: string | null | undefined): RepoForges | null {
-  const list = forges.get(projectId)?.list;
+  const { list, isAsking } = forges.get(projectId) ?? {};
   if (!list) return null;
-  return list.find(repo => repo.path === path) ?? list.at(0) ?? NO_REPOSITORY;
+  const found = list.find(repo => repo.path === path) ?? list.at(0) ?? NO_REPOSITORY;
+  return isAsking && !found.github && !found.gitlab && found.otherHosts.length ? null : found;
 }
 
 /** The repositories shown now: the view's own, or the ones handed to it while it reads. */
@@ -116,25 +122,32 @@ export function rowOfView(projectId: string, view: GitViewId): RepoTabsProps | n
   return bar?.rowView === view ? bar.row : null;
 }
 
+async function askForges(projectId: string, fresh: boolean): Promise<Pick<ProjectForges, 'list' | 'isAsking'> | null> {
+  try {
+    const answer = await window.api.getProjectForges(projectId, fresh ? { fresh } : {});
+    return Array.isArray(answer?.repositories) ? { list: answer.repositories, isAsking: answer.isAsking === true } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads which services the project's repositories are on. A read that fails leaves what was known. */
 export async function readForges(projectId: string, { fresh = false }: { fresh?: boolean } = {}): Promise<void> {
-  const known = forges.get(projectId) ?? { list: null, readAt: 0, reading: false };
+  const known = forges.get(projectId) ?? { list: null, isAsking: false, readAt: 0, reading: false };
   forges.set(projectId, known);
   if (known.reading) return;
   known.reading = true;
   if (fresh) changed();
-  try {
-    const answer = await window.api.getProjectForges(projectId, fresh ? { fresh } : {}) as { repositories?: RepoForges[] } | null;
-    if (Array.isArray(answer?.repositories)) known.list = answer.repositories;
-  } catch { /* what was known stays */ }
-  known.reading = false;
-  known.readAt = Date.now();
+  Object.assign(known, await askForges(projectId, fresh) ?? { isAsking: false }, { reading: false, readAt: Date.now() });
+  if (known.isAsking) setTimeout(() => { void readForges(projectId); }, ASK_AGAIN_MS);
   changed();
   settle(projectId);
 }
 
 /** The same, unless it was read a moment ago. */
 export function refreshForges(projectId: string): void {
+  // Mercurial repositories are on neither service: nothing to read.
+  if (splitVcsId(projectId).vcs === 'hg') return;
   const known = forges.get(projectId);
   if (!known || Date.now() - known.readAt >= FORGES_STALE_MS) void readForges(projectId);
 }

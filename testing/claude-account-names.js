@@ -5,9 +5,12 @@
 // the processes of their sessions.
 const srcPaths = require('./paths');
 
-function claudeAccountNames({ home, projectsDir } = {}) {
+function claudeAccountNames(/** @type {{ home?: string, projectsDir?: string }} */ { home, projectsDir } = {}) {
+  /** @type {typeof import('../src/main/claude-accounts')} */
   const { createClaudeAccounts } = require(srcPaths.file('claude-accounts'));
+  /** @type {Record<string, unknown>} */
   const settings = {};
+  /** @type {typeof import('../src/main/shell-profiles')} */
   const shells = require(srcPaths.file('shell-profiles'));
   const claudeAccounts = createClaudeAccounts({ getSetting: key => settings[key] ?? null, setSetting: (key, value) => { settings[key] = value; }, env: {}, defaultProjectsDir: projectsDir, ...(home ? { home } : {}) });
   return {

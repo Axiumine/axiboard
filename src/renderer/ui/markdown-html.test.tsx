@@ -18,7 +18,7 @@ function shown(html: string): string {
 }
 
 /** The preview's HTML for `md`. */
-const preview = (md: string): string => sanitizeMarkdownHtml(marked.parse(md) as string);
+const preview = (md: string): string => sanitizeMarkdownHtml(marked.parse(md, { async: false }));
 
 const BENIGN: Record<string, string> = {
   headings: '# Title\n\n## Second *level*\n\n### Third `code`\n\n###### Sixth\n\nSetext\n===\n',

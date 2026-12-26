@@ -3,6 +3,7 @@
 // The page globals of views/git-graph/dialogs/island.ts (legacy git-graph-dialogs.js's names), for the tests that
 // drive a page by them (testing/page-names/README.md): every gitGraph*Dialog and helper, and the two consts.
 import * as dialogs from '../../../../../src/renderer/views/git-graph/dialogs/dialogs';
+import { pageWindow } from '../../../publish';
 
 type DialogsModule = typeof dialogs;
 
@@ -69,6 +70,6 @@ export const GIT_GRAPH_DIALOGS_VALUES = {
 };
 
 /** git-graph-dialogs.js's globals: every gitGraph*Dialog and helper, and the two consts. */
-export function installGitGraphDialogs(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installGitGraphDialogs(target: Record<string, unknown> = pageWindow()): void {
   Object.assign(target, GIT_GRAPH_DIALOGS_GLOBALS, GIT_GRAPH_DIALOGS_VALUES);
 }

@@ -21,6 +21,14 @@
         "track": "internal",
         "releaseStatus": "draft"
       }
+    },
+    "nightly": {
+      "ios": {
+        "ascAppId": "6851856405",
+        "ascApiKeyPath": "$APPLE_API_KEY",
+        "ascApiKeyId": "$APPLE_API_KEY_ID",
+        "ascApiKeyIssuerId": "$APPLE_API_ISSUER"
+      }
     }
   }
 }

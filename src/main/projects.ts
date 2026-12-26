@@ -23,20 +23,36 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
-import { createPlanStore } from './plan-store';
-import type { PlanOp, PlanStore } from './plan-store';
+import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { entryNamed } from './plan-marks';
+import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
-import type { PlanDb } from './plan-types';
+import type { PlanLinkInsert } from './plan-types';
 import { planLineText } from './remote-plan';
+import { copyFromArchive } from './archive-copy';
 import { writeFileThrough } from './atomic-write';
+import { isInside, realOrResolved } from './real-path';
+import { withoutOtherCheckouts } from './other-checkouts';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
-import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
+import { briefRules } from './brief-rules';
+import { listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
+import { askBeforeDelete, sessionFiled } from './project-hooks';
+import { ADDED_FILES_DIR, REPOS_DIR } from './project-layout';
+import { recentFilesIn } from './recent-files';
 import { readRepositories } from './git-overview';
-import * as scheduleTiming from '../common/schedule-timing';
-import { normalizeScheduleTiming } from './schedule-input';
+import * as localFiles from './local-ignore';
+import { present } from '../common/present';
+import { codeOf, fieldsOf, messageOf as errMessage, isList } from '../common/unknown-values';
+import { hasPlanTables } from './plan-tables';
+import {
+  createSchedule, deleteSchedule, dueSchedules, importLegacySchedules, initSchedules, listSchedules, missedSchedules,
+  recordScheduleRun, resolveScheduleLaunch, scheduleNode, updateSchedule,
+} from './project-schedules';
+import type { ScheduleRow, SchedulesDb } from './project-schedules';
+import { GENERATED_NOTE, isWritten, NOTE_FILE } from './project-note';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -44,8 +60,6 @@ type AsyncResult = (...args: unknown[]) => Promise<Result>;
 interface GitApi {
   run: (args: string[], cwd?: string) => Promise<string>;
   gitCommonDir: (...args: unknown[]) => Promise<string>;
-  isIgnored: (...args: unknown[]) => Promise<boolean | null>;
-  excludeLocally: AsyncResult;
   repoRoot: (...args: unknown[]) => Promise<string>;
   worktreeAdd: (...args: unknown[]) => Promise<unknown>;
   worktreeRemove: (...args: unknown[]) => Promise<unknown>;
@@ -70,9 +84,9 @@ interface ProjectIconsApi {
   removeIcons: (dir: string, id: string, keepVersion?: string) => void;
 }
 
-const git = require('./git') as GitApi;
+const git = shareAware(require('./git') as GitApi);
 const gitActions = require('./git-actions') as { readStagedChanges: (...args: unknown[]) => Promise<unknown> };
-const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => unknown };
+const commitMessage = require('./commit-message') as { generateCommitMessage: (...args: unknown[]) => Result | null };
 const projectIcons = require('./project-icons') as ProjectIconsApi;
 const { uniqueNames } = require('../common/new-project-model') as { uniqueNames: (names: string[]) => string[] };
 const { ENV_FILE_NAME, ENV_FILE_TEMPLATE } = require('../../shared/src/env-files-model') as { ENV_FILE_NAME: string; ENV_FILE_TEMPLATE: string };
@@ -118,12 +132,9 @@ interface PlanParserApi {
 }
 
 const planParser = require('../../shared/src/plan-parser') as PlanParserApi;
-const sessionConfig = require('../../shared/src/session-config') as { normalizeByCli: (value: unknown) => Record<string, unknown> };
 
 // ~/Axiboard, and ~/Axiboard-test in a test package (test-package.ts).
 const DEFAULT_ROOT_NAME = (require('./test-package') as typeof import('./test-package')).defaultProjectsRootName(process.execPath);
-const REPOS_DIR = 'repos';
-const ADDED_FILES_DIR = 'added-files';
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git
 // repository: the project's own local files and the repositories inside it.
 const GITIGNORE_FILE = '.gitignore';
@@ -135,12 +146,6 @@ const BRANCH_NAME_RE = /^(?!-)[A-Za-z0-9._\/-]+$/;
 const SLUG_MAX = 60;
 const FOLDER_MODES = new Set(['in-place', 'worktree']);
 const PROJECT_STATUSES = new Set(['active', 'done']);
-
-interface ScheduleTimeApi {
-  presetFromCron: (cron: unknown) => { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
-}
-
-const scheduleTime = require('../common/schedule-time') as ScheduleTimeApi;
 
 // The rows and inputs of db.ts (a CommonJS module with no exported types), as this module uses them.
 interface ProjectRow {
@@ -164,6 +169,8 @@ interface ProjectRow {
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
   planStore?: string | null;
+  /** From when what is closed in its plan has its date (plan-marks.ts). */
+  planDatesSince?: string | null;
 }
 
 interface ProjectFolderRow {
@@ -184,29 +191,6 @@ interface TrackRow {
   status: string;
   sortOrder: number;
   created: string;
-}
-
-interface ScheduleRow {
-  id: string;
-  name: string;
-  projectId: string | null;
-  trackId: string | null;
-  cwd: string | null;
-  prompt: string;
-  every: string;
-  atHour: number | null;
-  atMinute: number | null;
-  weekday: number | null;
-  cron: string | null;
-  runAt: string | null;
-  cli: string | null;
-  enabled: number;
-  catchUp: number;
-  sourceFile: string | null;
-  lastRunAt: string | null;
-  lastSessionId: string | null;
-  created: string;
-  sessionConfig: Record<string, unknown>;
 }
 
 interface PlanLinkRow {
@@ -251,34 +235,18 @@ interface TrackInput {
   created: string;
 }
 
-/** What a caller may leave out of a row, or pass as null: every column but the key. */
-type Loose<T> = { [K in keyof T]?: T[K] | null };
-
-type ScheduleKey = 'id' | 'name' | 'prompt' | 'every' | 'created';
-type ScheduleInput = Pick<ScheduleRow, ScheduleKey> & Loose<Omit<ScheduleRow, ScheduleKey | 'enabled' | 'catchUp' | 'sessionConfig'>>
-  & { enabled?: boolean | null; catchUp?: boolean | null; sessionConfig?: unknown };
-
-interface PlanLinkInput {
-  projectId: string;
-  file: string;
-  itemText: string;
-  sessionId: string;
-  kind: string;
-  at?: string | null;
-}
-
 type Patch = Record<string, unknown>;
 
 /** The db.js methods this module calls. */
-interface ProjectsDb {
+interface ProjectsDb extends SchedulesDb {
   getSetting?: (key: string) => Record<string, unknown> | null | undefined;
   listProjects(): ProjectRow[];
   getProject(id: string): ProjectRow | null;
   getProjectBySlug(slug: string): ProjectRow | null;
   insertProject(row: ProjectInput): void;
   updateProject(id: string, patch: Patch): number;
-  deleteProject(id: string): void;
-  insertPlanLink(row: PlanLinkInput): void;
+  deleteProject(id: string, clean?: () => void): void;
+  insertPlanLink(row: PlanLinkInsert): void;
   listPlanLinks(projectId: string): PlanLinkRow[];
   listProjectFolders(projectId: string): ProjectFolderRow[];
   listAllProjectFolders(): ProjectFolderRow[];
@@ -290,15 +258,7 @@ interface ProjectsDb {
   insertTrack(row: TrackInput): void;
   updateTrack(id: string, patch: Patch): number;
   deleteTrack(id: string, options: { archiveSessions: boolean }): string[];
-  listSchedules(): ScheduleRow[];
   listSchedulesByProject(projectId: string): ScheduleRow[];
-  getSchedule(id: string): ScheduleRow | null;
-  insertSchedule(row: ScheduleInput): void;
-  updateSchedule(id: string, patch: Patch): number;
-  deleteSchedule(id: string): void;
-  getImportedScheduleFiles(): string[];
-  importLegacySchedule(row: ScheduleInput): boolean;
-  recordScheduleRun(scheduleId: string, sessionId: string, at: string): void;
   setSessionAssignment(sessionId: string, projectId?: string | null, trackId?: string | null): void;
   setSessionLaunch(sessionId: string, launch?: { launchedBy?: string | null; squadId?: string | null; squadName?: string | null }): void;
 }
@@ -362,6 +322,7 @@ function init(ctx: ProjectsInitCtx) {
   templatesDir = ctx.templatesDir || null;
   // The projects' pictures (project-icons.js); tests point this at a temp folder.
   iconsDir = ctx.iconsDir || null;
+  initSchedules({ db, log, isDirectory, isHarnessId, normalizeCli: normalizeTrackCli, notify: notifyRendererProjectsChanged });
   // The plan in the database (plan-store.ts), with the move of the old files.
   startPlans(ctx.db);
 }
@@ -445,10 +406,10 @@ const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'n
 function managedBlock(name: string, root: string, folderPaths: string[] = [], extra = '') {
   return `${MANAGED_START}
 ${MANAGED_NOTE}
-# ${name}
+# ${name.replace(/<(?=[<!])/g, '').replace(/\s+/g, ' ')}
 Project folder: ${root}
 
-${briefRules(root)}
+${briefRules(root, NOTE_FILE)}
 ${foldersSection(folderPaths)}${extra ? `\n${extra.endsWith('\n') ? extra : `${extra}\n`}` : ''}${MANAGED_END}
 `;
 }
@@ -538,37 +499,6 @@ function defaultBrief(name: string, root: string, folderPaths: string[] = [], he
   return header ? `${block}\n${header}` : block;
 }
 
-function briefRules(root: string) {
-  const memory = path.join(root, 'memory.md');
-  const note = path.join(root, NOTE_FILE);
-  return `## Working rules
-- This folder is the project. Keep notes and drafts here, not in the attached folders.
-- The project's plan (its phases with their items) and its todos are kept in Axiboard,
-  not in files. Use Axiboard's tools: read_plan reads them, first as an index of the
-  active phases with their ids, then, when you ask for them, the items of a phase, the
-  open todos or the archive; update_plan adds, ticks, edits, moves and deletes them,
-  several at once.
-- When the user asks for a plan, write it with update_plan as phases: one phase per step
-  of the work, each with its items. The plan has no free text: say what each step does
-  in its items. Tick an item when it is finished, and a phase when the whole phase is
-  done. Axiboard shows this progress, and puts a finished phase and a ticked todo in the
-  archive: do not delete them.
-- Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
-  add it there. Tick a todo when it is done. Work that is already a phase or an item of
-  the plan does not belong in the todos as well.
-- Never create or edit plan.md, plan-tracker.md or todos.md, and do not write the plan in
-  any other file: Axiboard no longer reads them. Without Axiboard's tools (a session
-  started outside Axiboard, or Axiboard is closed), tell the user the change you would make.
-- Anything you want to remember across sessions goes in ${memory}. It may not exist yet:
-  create it when you first need it.
-- ${note} is the user's own notes pad. Do not write in it unless the user asks
-  you to.
-- Read the plan or the todos only when the user brings up the plan or the todos. Not at
-  the start of a session, and not again before each task. What you have already read
-  stays current until you change it.
-`;
-}
-
 function writeIfMissing(filePath: string, content: string) {
   if (fs.existsSync(filePath)) return false;
   fs.writeFileSync(filePath, content, 'utf8');
@@ -596,7 +526,7 @@ function writeProjectFiles(root: string, name: string, folderPaths: string[], he
 // CLAUDE.md is the top of the brief; the working rules and the folder block
 // are still appended, so every project keeps the same contract.
 
-const BUNDLED_TEMPLATES_DIR: string = require('./app-paths').asset('templates');
+const BUNDLED_TEMPLATES_DIR = (require('./app-paths') as typeof import('./app-paths')).asset('templates');
 const TEMPLATE_META = 'template.json';
 const TEMPLATE_KIND_RE = /^[a-z0-9][a-z0-9-]*$/;
 let templatesDir: string | null = null;
@@ -617,10 +547,9 @@ function templatesRoot() {
 /** Copy the bundled templates in when the folder does not exist yet. Never overwrites. */
 function seedTemplates() {
   const dir = templatesRoot();
-  if (fs.existsSync(dir)) return false;
-  if (!fs.existsSync(BUNDLED_TEMPLATES_DIR)) return false;
+  if (fs.existsSync(dir) || !fs.existsSync(BUNDLED_TEMPLATES_DIR)) return false;
   try {
-    fs.cpSync(BUNDLED_TEMPLATES_DIR, dir, { recursive: true });
+    copyFromArchive(BUNDLED_TEMPLATES_DIR, dir);
     return true;
   } catch (err) {
     log.error?.(`[projects] could not seed templates into ${dir}`, err);
@@ -648,9 +577,9 @@ function readTemplate(kind: unknown): Template | null {
   if (!fs.existsSync(metaPath)) return null;
   let meta: { name?: unknown; description?: unknown; tracks?: unknown };
   try { meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')); } catch { return null; }
-  const tracks = (Array.isArray(meta.tracks) ? meta.tracks as unknown[] : [])
-    .map(t => (typeof t === 'string' ? { name: t } : t) as { name?: unknown; cli?: unknown } | null)
-    .filter((t): t is { name: string; cli?: unknown } => !!t && typeof t.name === 'string' && !!t.name.trim())
+  const tracks = (isList(meta.tracks) ? meta.tracks : [])
+    .map(t => fieldsOf(typeof t === 'string' ? { name: t } : t))
+    .filter((t): t is { name: string; cli?: unknown } => typeof t.name === 'string' && !!t.name.trim())
     .map(t => ({ name: t.name.trim(), cli: typeof t.cli === 'string' && t.cli ? t.cli : null }));
   return { kind, dir, name: typeof meta.name === 'string' && meta.name.trim() ? meta.name.trim() : kind, description: typeof meta.description === 'string' ? meta.description : '', tracks };
 }
@@ -709,20 +638,7 @@ function applyTemplate(template: { dir: string }, root: string, vars: Record<str
   return header;
 }
 
-/** The message of a caught value, as `err.message` gave it. */
-function errMessage(err: unknown): string {
-  return (err as { message: string }).message;
-}
-
-const NOTE_FILE = 'note.md';
-// What older versions wrote in a new note: its title and nothing else.
-const GENERATED_NOTE = /^# [^\n]* note\s*$/;
-
-/** True when the note holds something of the user's: not empty, and not only the title it was once made with. */
-function hasNote(root: string) {
-  const text = readTextOrEmpty(path.join(root, NOTE_FILE));
-  return !!text.trim() && !GENERATED_NOTE.test(text);
-}
+const hasNote = (root: string) => isWritten(readTextOrEmpty(path.join(root, NOTE_FILE)));
 
 /** A note that still holds only the title it was made with is emptied: the pad is the user's. */
 function emptyUntouchedNote(filePath: string) {
@@ -790,46 +706,12 @@ function addedFilesAtRoot(root: string) {
   return { dirPath, files };
 }
 
-// Bounds for the Overview's Recent Files walk, so a project folder that
-// collects something huge cannot stall the page.
-const RECENT_FILES_MAX_DEPTH = 6;
-const RECENT_FILES_MAX_ENTRIES = 5000;
-
-/**
- * The newest files in the project folder, by when each was created, so a plan
- * edited every hour does not crowd out a file added today. Skips the briefs
- * and the local.sh every project starts with, attached repositories under repos/, hidden
- * entries and dependency folders. Symlinks are not followed.
- */
-function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
+/** The newest files in the project folder, by when each came (recent-files.ts), so a plan edited every hour does not crowd out a file added today. */
+async function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const count = Math.max(1, Math.min(50, Number(limit) || 5));
-  const root = project.root;
-  const found: Array<{ name: string; relativePath: string; added: string; size: number; addedMs: number }> = [];
-  let visited = 0;
-  const walk = (rel: string, depth: number): void => {
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      if (++visited > RECENT_FILES_MAX_ENTRIES) return;
-      if (entry.name.startsWith('.')) continue;
-      const childRel = rel ? path.join(rel, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        if ((!rel && entry.name === REPOS_DIR) || ENV_SKIP_DIRS.has(entry.name) || depth >= RECENT_FILES_MAX_DEPTH) continue;
-        walk(childRel, depth + 1);
-      } else if (entry.isFile() && !(!rel && (BRIEF_FILES.includes(entry.name) || entry.name === ENV_FILE_NAME))) {
-        let stat: fs.Stats;
-        try { stat = fs.lstatSync(path.join(root, childRel)); } catch { continue; }
-        // Filesystems that do not record creation time report 0; use mtime there.
-        const addedMs = stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs;
-        found.push({ name: entry.name, relativePath: childRel, added: new Date(addedMs).toISOString(), size: stat.size, addedMs });
-      }
-    }
-  };
-  walk('', 0);
-  found.sort((a, b) => b.addedMs - a.addedMs || a.relativePath.localeCompare(b.relativePath));
-  return { ok: true, files: found.slice(0, count).map(({ addedMs, ...file }) => file) };
+  const { files } = await recentFilesIn(project.root, Math.max(1, Math.min(50, Number(limit) || 5)));
+  return { ok: true, files: files.map(({ addedMs, ...file }) => ({ ...file, added: new Date(addedMs).toISOString() })) };
 }
 
 function listAddedFiles(projectId: string) {
@@ -866,7 +748,7 @@ async function addedFilesFolderProblem(root: string, dirPath: string): Promise<s
 async function addProjectFiles(projectId: string, sourcePaths: unknown) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  if (!Array.isArray(sourcePaths) || !sourcePaths.length) return { error: 'No files were dropped' };
+  if (!isList(sourcePaths) || !sourcePaths.length) return { error: 'No files were dropped' };
 
   const dirPath = path.join(project.root, ADDED_FILES_DIR);
   const added: string[] = [];
@@ -875,7 +757,8 @@ async function addProjectFiles(projectId: string, sourcePaths: unknown) {
   for (const raw of sourcePaths) {
     const source = typeof raw === 'string' && path.isAbsolute(raw) ? path.resolve(raw) : '';
     if (!source) {
-      errors.push(`${path.basename(String(raw || 'File')) || 'File'}: Source path must be absolute`);
+      const given: unknown = raw || 'File';
+      errors.push(`${path.basename(String(given)) || 'File'}: Source path must be absolute`);
       continue;
     }
     if (seen.has(source)) continue;
@@ -1014,10 +897,10 @@ async function migrateLegacyEnvFiles(project: ProjectRow) {
     const legacy = path.join(dir.path, LEGACY_ENV_FILE_NAME);
     const current = path.join(dir.path, ENV_FILE_NAME);
     if (!isFile(legacy) || fs.existsSync(current)) continue;
-    const wasIgnored = await git.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
+    const wasIgnored = await localFiles.isIgnored(dir.path, LEGACY_ENV_FILE_NAME);
     fs.renameSync(legacy, current);
-    if (wasIgnored && (await git.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
-      try { await git.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
+    if (wasIgnored && (await localFiles.isIgnored(dir.path, ENV_FILE_NAME)) === false) {
+      try { await localFiles.excludeLocally(dir.path, ENV_FILE_NAME); } catch {}
     }
   }
 }
@@ -1110,7 +993,7 @@ async function envFilesState(projectId: string) {
   if (!project) return { error: 'Project not found' };
   const entries = await Promise.all(envFileDirs(project).map(async dir => {
     const filePath = path.join(dir.path, ENV_FILE_NAME);
-    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await git.isIgnored(dir.path, ENV_FILE_NAME) };
+    return { ...dir, filePath, exists: isFile(filePath), gitIgnored: await localFiles.isIgnored(dir.path, ENV_FILE_NAME) };
   }));
   return { ok: true, fileName: ENV_FILE_NAME, entries };
 }
@@ -1131,7 +1014,7 @@ function createEnvFile(projectId: string, folderPath: unknown) {
   try {
     fs.writeFileSync(filePath, ENV_FILE_TEMPLATE, { encoding: 'utf8', flag: 'wx' });
   } catch (err) {
-    return { error: (err as { code?: string }).code === 'EEXIST' ? `${ENV_FILE_NAME} already exists` : `Could not create ${ENV_FILE_NAME}: ${errMessage(err)}` };
+    return { error: codeOf(err) === 'EEXIST' ? `${ENV_FILE_NAME} already exists` : `Could not create ${ENV_FILE_NAME}: ${errMessage(err)}` };
   }
   return { ok: true, filePath };
 }
@@ -1141,7 +1024,7 @@ async function excludeEnvFile(projectId: string, folderPath: unknown) {
   const { dir, error } = envFileDir(projectId, folderPath);
   if (error || !dir) return { error };
   try {
-    return { ok: true, ...(await git.excludeLocally(dir.path, ENV_FILE_NAME)) };
+    return { ok: true, ...(await localFiles.excludeLocally(dir.path, ENV_FILE_NAME)) };
   } catch (err) {
     return { error: `Could not exclude ${ENV_FILE_NAME}: ${errMessage(err)}` };
   }
@@ -1180,40 +1063,17 @@ type NormalizedFolder =
   | { error: string; path?: undefined; mode?: undefined; branch?: undefined; copyEnv?: undefined }
   | { error?: undefined; path: string; mode: string; branch: string; copyEnv: string[] };
 
-function normalizeFolderSpec(spec: FolderSpec | null | undefined): NormalizedFolder {
-  if (!spec || typeof spec !== 'object') return { error: 'Folder must be an object' };
+function normalizeFolderSpec(given: unknown): NormalizedFolder {
+  if (!given || typeof given !== 'object') return { error: 'Folder must be an object' };
+  const spec = fieldsOf(given);
   const folderPath = typeof spec.path === 'string' ? spec.path.trim() : '';
   if (!folderPath || !path.isAbsolute(folderPath)) return { error: 'Folder path must be absolute' };
   if (!isDirectory(folderPath)) return { error: `Not a directory: ${folderPath}` };
-  const mode = spec.mode || 'in-place';
-  if (!FOLDER_MODES.has(mode)) return { error: `Unknown folder mode: ${mode}` };
+  const mode: unknown = spec.mode || 'in-place';
+  if (typeof mode !== 'string' || !FOLDER_MODES.has(mode)) return { error: `Unknown folder mode: ${String(mode)}` };
   // Only a worktree needs .env copied; an in-place folder already has its own.
-  const copyEnv = mode === 'worktree' && Array.isArray(spec.copyEnv)
-    ? (spec.copyEnv as unknown[]).filter((name): name is string => typeof name === 'string')
-    : [];
+  const copyEnv = mode === 'worktree' && isList(spec.copyEnv) ? spec.copyEnv.filter((name): name is string => typeof name === 'string') : [];
   return { path: path.resolve(folderPath), mode, branch: typeof spec.branch === 'string' ? spec.branch.trim() : '', copyEnv };
-}
-
-// realpath of the longest existing ancestor, with the rest joined back on.
-// A session cwd may be a directory that no longer exists (a removed worktree),
-// and on macOS /var is a symlink to /private/var, so comparing a resolved
-// path against a realpath'd root would miss.
-function realOrResolved(p: string) {
-  const resolved = path.resolve(p);
-  let current = resolved;
-  const tail: string[] = [];
-  for (;;) {
-    try { return path.join(fs.realpathSync(current), ...tail); } catch {}
-    const parent = path.dirname(current);
-    if (parent === current) return resolved;
-    tail.unshift(path.basename(current));
-    current = parent;
-  }
-}
-
-function isInside(child: string, parent: string) {
-  if (child === parent) return true;
-  return child.startsWith(parent.endsWith(path.sep) ? parent : parent + path.sep);
 }
 
 // --- Tree node shape handed to the renderer ---
@@ -1236,22 +1096,6 @@ function trackNode(row: TrackRow): TrackNode {
     cwd: row.cwd || null, cli: row.cli || null, status: row.status || 'active',
     sortOrder: row.sortOrder || 0, created: row.created,
     sessions: [],
-  };
-}
-
-/** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
-function scheduleNode(row: ScheduleRow) {
-  return {
-    id: row.id, name: row.name,
-    projectId: row.projectId || null, trackId: row.trackId || null, cwd: row.cwd || null,
-    prompt: row.prompt,
-    every: row.every, atHour: row.atHour ?? null, atMinute: row.atMinute ?? null,
-    weekday: row.weekday ?? null, cron: row.cron || null, runAt: row.runAt || null,
-    cli: row.cli || null, enabled: !!row.enabled, catchUp: !!row.catchUp,
-    sessionConfig: row.sessionConfig || {},
-    sourceFile: row.sourceFile || null,
-    lastRunAt: row.lastRunAt || null, lastSessionId: row.lastSessionId || null,
-    created: row.created,
   };
 }
 
@@ -1352,7 +1196,7 @@ async function createProject(spec?: CreateProjectSpec | null) {
   if (!spec || !name) return { error: 'Project name is required' };
 
   const folders: Array<Extract<NormalizedFolder, { path: string }>> = [];
-  for (const raw of (Array.isArray(spec.folders) ? spec.folders as FolderSpec[] : [])) {
+  for (const raw of (isList(spec.folders) ? spec.folders : [])) {
     const normalized = normalizeFolderSpec(raw);
     if (normalized.error !== undefined) return { error: normalized.error };
     if (folders.some(f => f.path === normalized.path)) continue;
@@ -1405,7 +1249,7 @@ async function createProject(spec?: CreateProjectSpec | null) {
   const dirNames = uniqueNames(worktrees.map(f => path.basename(f.path)));
   for (const [i, f] of worktrees.entries()) {
     const spec = { path: f.path, branch: f.branch, copyEnv: f.copyEnv, dirName: dirNames[i] };
-    const result = await attachWorktree(db.getProject(row.id)!, spec, { notify: false });
+    const result = await attachWorktree(present(db.getProject(row.id), 'new project'), spec, { notify: false });
     if (result.error) errors.push(`${f.path}: ${result.error}`);
   }
 
@@ -1440,7 +1284,7 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
     clean.name = name;
   }
   if (patch?.status !== undefined) {
-    if (!PROJECT_STATUSES.has(patch.status as string)) return { error: `Unknown status: ${patch.status}` };
+    if (typeof patch.status !== 'string' || !PROJECT_STATUSES.has(patch.status)) return { error: `Unknown status: ${patch.status}` };
     clean.status = patch.status;
   }
   if (patch?.sharedBranch !== undefined) clean.sharedBranch = !!patch.sharedBranch;
@@ -1476,7 +1320,7 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
   if (Object.keys(clean).some(key => key !== 'starred' && key !== 'starRank')) clean.modified = new Date().toISOString();
   db.updateProject(id, clean);
   // The brief's title comes from the project name, so a rename rewrites it.
-  if (clean.name) syncProjectBrief(id).catch(err => log.error?.('[projects] could not retitle the brief', err));
+  if (clean.name) syncProjectBrief(id).catch((err: unknown) => log.error?.('[projects] could not retitle the brief', err));
   notifyRendererProjectsChanged();
   return { ok: true, project: loadProjectNode(id) };
 }
@@ -1487,10 +1331,10 @@ function updateProject(id: string, patch?: ProjectPatch | null) {
  * place. Like a star, an order is not work on a project.
  */
 function setStarredOrder(ids: unknown) {
-  if (!Array.isArray(ids)) return { error: 'The order is a list of projects' };
-  const rows = (ids as unknown[]).map(id => (typeof id === 'string' ? db.getProject(id) : null));
-  if (rows.some(row => !row)) return { error: 'Unknown project in the order' };
-  (rows as ProjectRow[]).forEach((row, rank) => { if (row.starred) db.updateProject(row.id, { starRank: rank }); });
+  if (!isList(ids)) return { error: 'The order is a list of projects' };
+  const rows = ids.map(id => (typeof id === 'string' ? db.getProject(id) : null)).filter((row): row is ProjectRow => !!row);
+  if (rows.length !== ids.length) return { error: 'Unknown project in the order' };
+  rows.forEach((row, rank) => { if (row.starred) db.updateProject(row.id, { starRank: rank }); });
   notifyRendererProjectsChanged();
   return { ok: true };
 }
@@ -1553,16 +1397,14 @@ function projectIcon(id: string) {
 function deleteProject(id: string) {
   const row = db.getProject(id);
   if (!row) return { error: 'Project not found' };
+  const before = askBeforeDelete(row);
+  if ('error' in before) return { error: before.error };
   const folders = db.listProjectFolders(id);
   // Its plan is only in the database: kept as files first, or the project stays.
   const kept = exportPlanBeforeDelete(row);
   if ('error' in kept) return { error: kept.error };
-  db.deleteProject(id);
-  try {
-    projectIcons.removeIcons(projectIconsDir(), id);
-  } catch (err) {
-    log.error?.('[projects] could not remove the icon', err);
-  }
+  db.deleteProject(id, before.clean);
+  try { projectIcons.removeIcons(projectIconsDir(), id); } catch (err) { log.error?.('[projects] could not remove the icon', err); }
   log.info?.(`[projects] removed "${row.name}" (folder kept at ${row.root})`);
   for (const folder of folders) folderChanged(id, folder, 'detached');
   projectDeleted(id, row.root);
@@ -1610,7 +1452,7 @@ function makeEnvParents(target: string, name: string): void {
   let parent = target;
   for (const part of name.split(path.sep).slice(0, -1)) {
     parent = path.join(parent, part);
-    try { fs.mkdirSync(parent); } catch (err) { if ((err as { code?: string }).code !== 'EEXIST') throw err; }
+    try { fs.mkdirSync(parent); } catch (err) { if (codeOf(err) !== 'EEXIST') throw err; }
     if (!fs.lstatSync(parent).isDirectory()) throw new Error('Unsafe destination directory'); // a symlink is not one
   }
 }
@@ -1809,22 +1651,20 @@ async function moveFolderPath(projectId: string, fromPath: unknown, toPath: unkn
 // --- Launch context ---
 
 /**
- * Extra directories for a session that belongs to a project: the project
- * folder and every attached folder, except the cwd itself and anything
- * already under it. A parent of the cwd (the project folder above a worktree,
- * a repo above a track that starts in one of its subfolders) is added too:
- * the CLI only edits under the cwd unless told otherwise, and the plan and
- * todos live in the project folder. Claude loads CLAUDE.md from added
- * directories when CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD is set, so a
- * session started in a repo still gets the brief and a session started in the
- * project folder sees each repo's instructions.
+ * Extra directories for a session that belongs to a project: the project folder and every attached folder, except
+ * the cwd itself and anything already under it, and, for a session in a linked worktree, the other checkouts of its
+ * repository. A parent of the cwd (the project folder above a worktree, a repo above a track that starts in one of
+ * its subfolders) is added too: the CLI only edits under the cwd unless told otherwise, and the plan and todos live
+ * in the project folder. Claude loads CLAUDE.md from added directories when
+ * CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD is set, so a session started in a repo still gets the brief and a
+ * session started in the project folder sees each repo's instructions.
  */
 function launchContext(projectId: string, cwd?: string | null) {
   const project = db.getProject(projectId);
   if (!project) return null;
   const real = realOrResolved(cwd || project.root);
   const folders = db.listProjectFolders(projectId);
-  const candidates = [project.root, ...folders.map(f => f.path)];
+  const candidates = [project.root, ...withoutOtherCheckouts(real, folders.map(f => f.path))];
   const addDirs: string[] = [];
   for (const p of candidates) {
     const realP = realOrResolved(p);
@@ -1926,7 +1766,7 @@ function updateTrack(id: string, patch?: { name?: unknown; cwd?: unknown; cli?: 
     clean.cli = cli.cli;
   }
   if (patch?.status !== undefined) {
-    if (!PROJECT_STATUSES.has(patch.status as string)) return { error: `Unknown status: ${patch.status}` };
+    if (typeof patch.status !== 'string' || !PROJECT_STATUSES.has(patch.status)) return { error: `Unknown status: ${patch.status}` };
     clean.status = patch.status;
   }
   if (patch?.sortOrder !== undefined) clean.sortOrder = Number(patch.sortOrder) || 0;
@@ -1934,7 +1774,7 @@ function updateTrack(id: string, patch?: { name?: unknown; cwd?: unknown; cli?: 
   db.updateTrack(id, clean);
   db.updateProject(track.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
-  return { ok: true, track: trackNode(db.getTrack(id)!) };
+  return { ok: true, track: trackNode(present(db.getTrack(id), 'updated track')) };
 }
 
 /** Sessions keep their project and a snapshot of the deleted track's name. */
@@ -1945,335 +1785,6 @@ function deleteTrack(id: string, { archiveSessions = false }: { archiveSessions?
   db.updateProject(track.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
   return { ok: true, projectId: track.projectId, formerTrackName: track.name, sessionIds };
-}
-
-// --- Schedules ---
-// A saved prompt plus a time. When it fires, the renderer starts an ordinary
-// session with the prompt as its first message (initialPrompt) and the
-// schedule's id on the launch options, so the session row can show where it
-// came from. A row lives in exactly one place: with a projectId it belongs to
-// the project view (under trackId, null = General) and runs in the track's
-// cwd; without one it is a folder schedule listed on the Sessions tab under
-// `cwd`. Timing is fields, not cron, except for rows imported from the old
-// schedule-*.md files (every = 'cron'). A one-shot (every = 'once') runs at the
-// minute of its `runAt` and never again; moving `runAt` later arms it again.
-
-const SCHEDULE_TIMING_KEYS: Array<keyof ScheduleSpec> = ['every', 'atHour', 'atMinute', 'weekday', 'cron', 'runAt'];
-
-/** Validate the timing fields of a spec. Returns { timing } or { error }. */
-interface ScheduleSpec {
-  every?: unknown;
-  atHour?: unknown;
-  atMinute?: unknown;
-  weekday?: unknown;
-  cron?: unknown;
-  runAt?: unknown;
-  projectId?: unknown;
-  trackId?: unknown;
-  cwd?: unknown;
-  name?: unknown;
-  prompt?: unknown;
-  cli?: unknown;
-  sessionConfig?: unknown;
-  enabled?: unknown;
-  catchUp?: unknown;
-  sourceFile?: unknown;
-}
-
-/** Where a schedule belongs: { projectId, trackId, cwd } or { error }. */
-type PlaceResult =
-  | { error: string; projectId?: undefined; trackId?: undefined; cwd?: undefined }
-  | { error?: undefined; projectId: string | null; trackId: string | null; cwd: string | null };
-
-function normalizeSchedulePlace(spec: ScheduleSpec): PlaceResult {
-  const projectId = (spec.projectId || null) as string | null;
-  if (projectId) {
-    const project = db.getProject(projectId);
-    if (!project) return { error: 'Project not found' };
-    let trackId = (spec.trackId || null) as string | null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== projectId) return { error: 'Track not found in that project' };
-    }
-    return { projectId, trackId, cwd: null };
-  }
-  const cwd = typeof spec.cwd === 'string' ? spec.cwd.trim() : '';
-  if (!cwd || !path.isAbsolute(cwd)) return { error: 'A folder schedule needs a folder' };
-  if (!isDirectory(cwd)) return { error: `Not a directory: ${cwd}` };
-  return { projectId: null, trackId: null, cwd: path.resolve(cwd) };
-}
-
-function listSchedules() {
-  return db.listSchedules().map(scheduleNode);
-}
-
-function normalizeScheduleConfig(value: unknown): { error: string; config?: undefined } | { config: Record<string, unknown>; error?: undefined } {
-  try {
-    const config = sessionConfig.normalizeByCli(value);
-    for (const runtime of Object.keys(config)) {
-      if (!isHarnessId(runtime)) return { error: `Unknown CLI: ${runtime}` };
-    }
-    return { config };
-  } catch (err) { return { error: errMessage(err) }; }
-}
-
-function createSchedule(spec?: ScheduleSpec | null) {
-  const name = typeof spec?.name === 'string' ? spec.name.trim() : '';
-  if (!spec || !name) return { error: 'Give the task a name' };
-  const prompt = typeof spec.prompt === 'string' ? spec.prompt.trim() : '';
-  if (!prompt) return { error: 'The task needs a prompt' };
-  const place = normalizeSchedulePlace(spec);
-  if (place.error !== undefined) return { error: place.error };
-  const timing = normalizeScheduleTiming(spec);
-  if (timing.error !== undefined) return { error: timing.error };
-  const cli = normalizeTrackCli(spec.cli);
-  if (cli.error !== undefined) return { error: cli.error };
-  const config = normalizeScheduleConfig(spec.sessionConfig === undefined ? {} : spec.sessionConfig);
-  if (config.error !== undefined) return config;
-  const row: ScheduleInput = {
-    id: crypto.randomUUID(), name, ...place, prompt, ...timing.timing, cli: cli.cli,
-    sessionConfig: config.config,
-    enabled: spec.enabled !== false, catchUp: !!spec.catchUp,
-    sourceFile: typeof spec.sourceFile === 'string' ? spec.sourceFile : null,
-    created: new Date().toISOString(),
-  };
-  db.insertSchedule(row);
-  if (row.projectId) db.updateProject(row.projectId, { modified: row.created });
-  notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(db.getSchedule(row.id)!) };
-}
-
-function updateSchedule(id: string, patch?: ScheduleSpec | null) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  const clean: Patch = {};
-  if (patch?.sessionConfig !== undefined) {
-    const config = normalizeScheduleConfig(patch.sessionConfig);
-    if (config.error) return config;
-    clean.sessionConfig = config.config;
-  }
-  if (typeof patch?.name === 'string') {
-    const name = patch.name.trim();
-    if (!name) return { error: 'Give the task a name' };
-    clean.name = name;
-  }
-  if (typeof patch?.prompt === 'string') {
-    const prompt = patch.prompt.trim();
-    if (!prompt) return { error: 'The task needs a prompt' };
-    clean.prompt = prompt;
-  }
-  // A schedule can move between tracks of its project, but never between a
-  // project and a folder: that is a different row in a different place.
-  if (patch?.trackId !== undefined) {
-    if (!row.projectId) return { error: 'A folder schedule has no track' };
-    const trackId = (patch.trackId || null) as string | null;
-    if (trackId) {
-      const track = db.getTrack(trackId);
-      if (!track || track.projectId !== row.projectId) return { error: 'Track not found in that project' };
-    }
-    clean.trackId = trackId;
-  }
-  if (SCHEDULE_TIMING_KEYS.some(k => patch?.[k] !== undefined)) {
-    const timing = normalizeScheduleTiming(patch!, row);
-    if (timing.error) return { error: timing.error };
-    Object.assign(clean, timing.timing);
-  }
-  if (patch?.cli !== undefined) {
-    const cli = normalizeTrackCli(patch.cli);
-    if (cli.error) return { error: cli.error };
-    clean.cli = cli.cli;
-  }
-  if (patch?.enabled !== undefined) clean.enabled = !!patch.enabled;
-  if (patch?.catchUp !== undefined) clean.catchUp = !!patch.catchUp;
-  if (!Object.keys(clean).length) return { ok: true, schedule: scheduleNode(row) };
-  db.updateSchedule(id, clean);
-  if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
-  notifyRendererProjectsChanged();
-  return { ok: true, schedule: scheduleNode(db.getSchedule(id)!) };
-}
-
-function deleteSchedule(id: string) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  db.deleteSchedule(id);
-  if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
-  notifyRendererProjectsChanged();
-  return { ok: true };
-}
-
-/**
- * Why a schedule is not firing right now, in words, or null when it would.
- * Pausing is derived: a done project or track pauses its schedules and
- * reopening resumes them, with nothing stored.
- */
-function schedulePausedReason(row: ScheduleRow) {
-  if (!row.enabled) return 'off';
-  if (!row.projectId) return null;
-  const project = db.getProject(row.projectId);
-  if (!project) return 'project missing';
-  if (project.status === 'done') return 'project done';
-  if (row.trackId) {
-    const track = db.getTrack(row.trackId);
-    if (track && track.status === 'done') return 'track done';
-  }
-  return null;
-}
-
-/**
- * Everything the renderer needs to start the session for a schedule, resolved
- * now rather than stored: a project schedule runs where its track's sessions
- * start, so moving the track moves it. { schedule, target, runtime } or
- * { error }.
- */
-function resolveScheduleLaunch(id: string) {
-  const row = db.getSchedule(id);
-  if (!row) return { error: 'Schedule not found' };
-  const context = resolveScheduleContext(row);
-  if (context.error !== undefined) return context;
-  if (!isDirectory(context.target.projectPath)) return { error: `Not a directory: ${context.target.projectPath}` };
-  return { schedule: scheduleNode(row), ...context };
-}
-
-// Shared by the dialog's preview and the actual launch. Defaults are resolved
-// from the current track/project folder, never copied into the schedule row.
-interface ScheduleTarget {
-  projectPath: string;
-  projectId: string | null;
-  trackId: string | null;
-  projectName: string | null;
-}
-
-function resolveScheduleContext(row: ScheduleRow): { error: string; target?: undefined; runtime?: undefined } | { error?: undefined; target: ScheduleTarget; runtime: string } {
-  let target: ScheduleTarget;
-  let runtime: string | null = row.cli || null;
-  if (row.projectId) {
-    const project = db.getProject(row.projectId);
-    if (!project) return { error: 'Project not found' };
-    const track = row.trackId ? db.getTrack(row.trackId) : null;
-    if (row.trackId && (!track || track.projectId !== project.id)) return { error: 'Track not found in that project' };
-    target = {
-      projectPath: track?.cwd || project.defaultCwd || project.root,
-      projectId: project.id,
-      trackId: track ? track.id : null,
-      projectName: project.name,
-    };
-    if (!runtime && track?.cli) runtime = track.cli;
-  } else {
-    if (typeof row.cwd !== 'string' || !path.isAbsolute(row.cwd)) return { error: 'A folder schedule needs a folder' };
-    target = { projectPath: row.cwd, projectId: null, trackId: null, projectName: null };
-  }
-  return { target, runtime: runtime || 'claude' };
-}
-
-/**
- * The schedules that should fire in the minute containing `now`. `isBusy`
- * says whether a session id is still working (the CLI busy, not merely the
- * terminal open): a schedule whose last run has not finished is skipped
- * rather than doubled up.
- */
-function dueSchedules(now: Date, isBusy: (sessionId: string) => boolean = () => false) {
-  const out: string[] = [];
-  for (const row of db.listSchedules()) {
-    if (schedulePausedReason(row)) continue;
-    if (!scheduleTiming.dueThisMinute(row, now)) continue;
-    // A one-shot has no other run to double up with: a hand-made run that is still going does not take its only one.
-    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) {
-      log.info?.(`[schedule] Skipping ${row.name} — previous run still working`);
-      continue;
-    }
-    out.push(row.id);
-  }
-  return out;
-}
-
-/** Schedules that asked to catch up and were due while the app was closed. */
-function missedSchedules(now: Date, isBusy: (sessionId: string) => boolean = () => false) {
-  const out: string[] = [];
-  for (const row of db.listSchedules()) {
-    if (schedulePausedReason(row)) continue;
-    if (!scheduleTiming.missedRun(row, now.getTime())) continue;
-    if (row.every !== 'once' && row.lastSessionId && isBusy(row.lastSessionId)) continue;
-    out.push(row.id);
-  }
-  return out;
-}
-
-/** Called from open-terminal when the launch options name a schedule. */
-function recordScheduleRun(scheduleId: string | null | undefined, sessionId: string) {
-  if (!scheduleId || !db.getSchedule(scheduleId)) return false;
-  db.recordScheduleRun(scheduleId, sessionId, new Date().toISOString());
-  notifyRendererProjectsChanged();
-  return true;
-}
-
-/** Preserve the old runner's options without inheriting new folder defaults. */
-function legacyScheduleConfig(cli: Record<string, unknown> = {}) {
-  return sessionConfig.normalizeByCli({ claude: {
-    permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
-    allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
-    appendSystemPrompt: cli['append-system-prompt'] || '',
-    addDirs: cli['add-dirs'] || '',
-    dangerouslySkipPermissions: false,
-    worktree: false, worktreeName: '', chrome: false, mcpEmulation: false,
-    preLaunchCmd: '', customArgs: '',
-    // The old runner passed --model. Effort did not exist, so it is pinned
-    // unset rather than picking up a folder default the old run never had.
-    model: cli.model || '',
-    effort: '',
-    // Budget is deliberately omitted from legacy migration.
-  } });
-}
-
-/**
- * Import each old file-based schedule once. Each schedule-*.md becomes
- * a folder schedule on the folder it sits in. The file stays the source of
- * truth: the prompt tells the CLI to read it. Returns how many were imported.
- */
-interface ScannedSchedule {
-  filePath?: string;
-  projectPath?: string;
-  cli?: Record<string, unknown>;
-  cron?: unknown;
-  name?: string;
-  enabled?: boolean;
-}
-
-function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
-  // The old global completion flag could represent an empty or partial scan.
-  // Only individual files committed to the import ledger count as finished.
-  // Ledger entries outlive deleted schedules so retries cannot resurrect them.
-  const existing = new Set(db.getImportedScheduleFiles());
-  let count = 0;
-  for (const s of scanned || []) {
-    if (!s.filePath || existing.has(s.filePath)) continue;
-    if (!isDirectory(s.projectPath as string)) continue;
-    let config: Record<string, unknown>;
-    try {
-      config = legacyScheduleConfig(s.cli);
-    } catch (err) {
-      // An invalid file must not prevent other imports or mark itself complete.
-      log.error?.(`[schedule] Failed to import ${s.filePath}: ${errMessage(err)}`);
-      continue;
-    }
-    const preset = scheduleTime.presetFromCron(s.cron);
-    const timing = preset
-      ? { every: preset.every, atHour: preset.atHour ?? null, atMinute: preset.atMinute ?? null, weekday: preset.weekday ?? null, cron: null }
-      : { every: 'cron', atHour: null, atMinute: null, weekday: null, cron: String(s.cron).trim() };
-    const imported = db.importLegacySchedule({
-      id: crypto.randomUUID(),
-      name: s.name || path.basename(s.filePath, '.md').replace(/^schedule-/, ''),
-      projectId: null, trackId: null, cwd: s.projectPath,
-      prompt: `Run the scheduled task defined in ${s.filePath}. Read that file and follow its instructions.`,
-      ...timing,
-      cli: 'claude', sessionConfig: config, enabled: s.enabled !== false, catchUp: false,
-      sourceFile: s.filePath,
-      created: new Date().toISOString(),
-    });
-    existing.add(s.filePath);
-    if (imported) count++;
-  }
-  if (count) notifyRendererProjectsChanged();
-  return count;
 }
 
 // --- Session assignment ---
@@ -2294,6 +1805,7 @@ function assignSession(sessionId: string | null | undefined, projectId?: string 
     cleanTrack = trackId;
   }
   db.setSessionAssignment(sessionId, projectId, cleanTrack);
+  sessionFiled();
   notifyRendererProjectsChanged();
   return { ok: true };
 }
@@ -2368,7 +1880,7 @@ function buildProjectTree(showArchived?: boolean) {
   const cwdCache = new Map<string, string | null>();
   const projectIdForCwd = (cwd: string | null | undefined): string | null => {
     if (!cwd) return null;
-    if (cwdCache.has(cwd)) return cwdCache.get(cwd) as string | null;
+    const known = cwdCache.get(cwd); if (known !== undefined) return known;
     const real = realOrResolved(cwd);
     let found: string | null = null;
     for (const [id, root] of rootsById) {
@@ -2384,7 +1896,7 @@ function buildProjectTree(showArchived?: boolean) {
       let pid: string | null | undefined = session.projectId && byId.has(session.projectId) ? session.projectId : null;
       if (!pid) pid = projectIdForCwd(session.projectPath);
       if (!pid) continue;
-      const node = byId.get(pid)!;
+      const node = present(byId.get(pid), 'project of the session');
       const track = session.trackId ? node.tracks.find(t => t.id === session.trackId) : null;
       (track ? track.sessions : node.sessions).push(session);
     }
@@ -2440,6 +1952,7 @@ const TRACKER_FILE = 'plan-tracker.md';
 const TODOS_FILE = 'todos.md';
 const PLAN_FILE_BY_KIND: Record<string, string | undefined> = { plan: TRACKER_FILE, todos: TODOS_FILE };
 const STRAGGLER_FILES = new Set<string>(PLAN_FILES);
+const isPlanFile = (name: string): name is PlanFile => STRAGGLER_FILES.has(name);
 
 let planStore: PlanStore | null = null;
 let planMigration: PlanMigration | null = null;
@@ -2448,12 +1961,10 @@ const stragglerSessions = new Set<string>();
 
 /** The store and the move, made by init() from a db that has the plan tables. */
 function startPlans(planDb: ProjectsDb) {
-  const full = planDb as ProjectsDb & Partial<PlanDb>;
-  if (typeof full.planTransaction !== 'function') { planStore = null; planMigration = null; return; }
-  const tables = full as ProjectsDb & PlanDb;
-  planStore = createPlanStore({ db: tables, onChange: id => planCtx?.send?.('project-plan-changed', id) });
+  if (!hasPlanTables(planDb)) { planStore = null; planMigration = null; return; }
+  planStore = createPlanStore({ db: planDb, onChange: id => planCtx?.send?.('project-plan-changed', id) });
   planMigration = createPlanMigration({
-    db: tables as PlanDb & { getProject(id: string): ProjectRow | null; listProjects(): ProjectRow[] },
+    db: planDb,
     store: planStore,
     log,
     onStraggler: (projectId, { file, sessionId }) => {
@@ -2561,6 +2072,7 @@ function readProjectPlan(projectId: string, { archive = true }: { archive?: bool
     hasTracker: shot.plan.phases.length > 0,
     hasTodos: shot.todos.length > 0,
     store: 'db',
+    datesSince: project.planDatesSince ?? null,
     migrationError: null,
     backupDir: migration.backupDir(project.id),
   };
@@ -2614,7 +2126,7 @@ function entryText(parts: PlanParts, id: string): string {
   if (phase) return phase.title;
   // The id is of an entry that is there: a phase, an item of one, or a todo.
   const item = shot.plan.phases.flatMap(p => p.items).find(it => it.id === id) || shot.todos.find(t => t.id === id);
-  return (item as { text: string }).text;
+  return present(item, 'plan entry').text;
 }
 
 /**
@@ -2677,10 +2189,10 @@ function changePlanLine(projectId: string, kind: string, lineNo: unknown, expect
 function planFileAt(filePath: unknown): { projectId: string; name: PlanFile } | null {
   if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) return null;
   const name = path.basename(filePath);
-  if (!(PLAN_FILES as readonly string[]).includes(name)) return null;
+  if (!isPlanFile(name)) return null;
   const dir = path.resolve(path.dirname(filePath));
   const project = db.listProjects().find(row => row.planStore === 'db' && path.resolve(row.root) === dir);
-  return project ? { projectId: project.id, name: name as PlanFile } : null;
+  return project ? { projectId: project.id, name } : null;
 }
 
 const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(text, 'utf8')).digest('hex');
@@ -2693,8 +2205,9 @@ const sha1Of = (text: string) => crypto.createHash('sha1').update(Buffer.from(te
 function readPlanFile(projectId: string, name: unknown) {
   const parts = planInDb(projectId);
   if ('error' in parts) return { ok: false as const, error: parts.error };
-  if (!(PLAN_FILES as readonly string[]).includes(String(name))) return { ok: false as const, error: `Not a plan file: ${String(name)}` };
-  const content = name === PLAN_FILE ? '' : parts.store.markdown(parts.project.id, parts.project.name)[name as 'plan-tracker.md' | 'todos.md'];
+  const file = String(name);
+  if (!isPlanFile(file)) return { ok: false as const, error: `Not a plan file: ${file}` };
+  const content = file === PLAN_FILE ? '' : parts.store.markdown(parts.project.id, parts.project.name)[file];
   return { ok: true as const, content, version: sha1Of(content), modified: 0, readOnly: true };
 }
 
@@ -2732,7 +2245,7 @@ function planTools() {
       const shot = parts.store.snapshot(parts.project.id);
       return { ok: true as const, phases: shot.plan.phases, todos: shot.todos };
     },
-    applyOps(projectId: string, ops: PlanOp[], sessionId: string) {
+    applyOps(projectId: string, ops: PlanOp[], sessionId: string | null) {
       const parts = planInDb(projectId);
       if ('error' in parts) return { ok: false as const, error: parts.error };
       return parts.store.applyOps(parts.project.id, ops, sessionId);
@@ -2743,7 +2256,11 @@ function planTools() {
 /** Remember which session started or finished an item (of the plan, the todos, the issues, or GitLab's merge requests and issues). */
 function recordPlanLink(projectId: string, kind: string, itemText: unknown, sessionId: string | null | undefined, linkKind: string) {
   if (!db.getProject(projectId) || !itemText || !sessionId) return false;
-  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
+  const file = ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan';
+  // The entry too: a new text does not lose the session.
+  const text = String(itemText);
+  const entryId = planStore && entryNamed(planStore.snapshot(projectId), file, text);
+  db.insertPlanLink({ projectId, file, itemText: text, sessionId, kind: linkKind, at: new Date().toISOString(), entryId });
   return true;
 }
 
@@ -2860,8 +2377,8 @@ function startPlanWatcher(row: ProjectRow) {
         pending.clear();
         for (const n of names) {
           try {
-            if (n === NOTE_FILE) planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
-            else onPlanFileChanged(row.id, n as PlanFile);
+            if (isPlanFile(n)) onPlanFileChanged(row.id, n);
+            else planCtx?.send?.('project-note-changed', row.id, hasNote(row.root));
           } catch (err) { log.error?.('[projects] plan watch failed', err); }
         }
       }, 300);
@@ -2877,7 +2394,7 @@ function startPlanWatcher(row: ProjectRow) {
 /** The running session of a project that most recently started, or null. */
 function runningProjectSession(projectId: string) {
   let best: { id: string; at: number } | null = null;
-  for (const [id, session] of planCtx!.activeSessions || []) {
+  for (const [id, session] of planCtx?.activeSessions || []) {
     if (session.exited || session.isPlainTerminal || session.projectId !== projectId) continue;
     const at = session._openedAt || 0;
     if (!best || at > best.at) best = { id: session.realSessionId || id, at };
@@ -2920,7 +2437,7 @@ async function folderGitInfo(folderPath: string, { force = false }: { force?: bo
   try {
     if (await git.isGitRepo(folderPath)) status = { git: true, ...(await git.status(folderPath)) };
   } catch (err) {
-    log.info!('[projects] git status failed for', folderPath, errMessage(err));
+    log.info?.('[projects] git status failed for', folderPath, errMessage(err));
   }
   gitStatusCache.set(folderPath, { at: Date.now(), status });
   return status;
@@ -3092,7 +2609,7 @@ async function stageProjectGitFiles(projectId: string, folderPath: string, paths
 async function projectGitCommitMessage(projectId: string, folderPath: string) {
   const folder = requireGitFolder(projectId, folderPath);
   const result = commitMessage.generateCommitMessage(await gitActions.readStagedChanges(folder.path));
-  return result ? { ok: true, empty: false, ...(result as Result) } : { ok: true, empty: true };
+  return result ? { ok: true, empty: false, ...result } : { ok: true, empty: true };
 }
 
 /** Stage (side 'unstaged') or unstage (side 'staged') the picked lines of a file's diff. */
@@ -3101,7 +2618,7 @@ async function stageProjectGitLines(projectId: string, folderPath: string, fileP
   try {
     return { ok: true, ...(await git.stageLines(folder.path, filePath, side, diffId, lines)) };
   } catch (err) {
-    if ((err as { code?: string }).code === 'STALE') return { ok: false, code: 'STALE', error: errMessage(err) };
+    if (codeOf(err) === 'STALE') return { ok: false, code: 'STALE', error: errMessage(err) };
     throw err;
   }
 }
@@ -3406,8 +2923,10 @@ export {
   listEnvFiles, defaultEnvSelection, copyEnvFiles,
   registerWorktreeFolder, moveFolderPath, realOrResolved, isInside,
   createTrack, updateTrack, deleteTrack,
-  listSchedules, createSchedule, updateSchedule, deleteSchedule, resolveScheduleLaunch, resolveScheduleContext,
-  dueSchedules, missedSchedules, recordScheduleRun, importLegacySchedules, schedulePausedReason,
+  listSchedules, createSchedule, updateSchedule, deleteSchedule, resolveScheduleLaunch,
+  dueSchedules, missedSchedules, recordScheduleRun, importLegacySchedules,
   assignSession, recordLaunchAssignment, recordSessionLaunch,
   projectForCwd, buildProjectTree,
 };
+// What callers ask of the scheduled tasks and this module never calls itself.
+export * from './project-schedules';

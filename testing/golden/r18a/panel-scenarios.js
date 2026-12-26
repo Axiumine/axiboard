@@ -13,12 +13,12 @@
 // testing/golden/r18a/__goldens__/panel-*.json.
 const { loadPanelPage } = require('./panel-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
 /**
  * Runs `body(page, step)`, where step(name) records a snapshot; closes the page.
- * @param {any} golden
+ * @param {typeof import('../index')} golden
  * @param {(page: import('./panel-page').PanelPage, step: (name: string, selector?: string) => void) => Promise<object | void>} body
  * @param {import('./panel-page').PanelPageOptions} [opts]
  */
@@ -28,7 +28,7 @@ async function steps(golden, body, opts) {
   const out = [];
   const step = (/** @type {string} */ name, /** @type {string} */ selector = '#overview-panel') => { out.push({ step: name, ...page.snap(selector) }); };
   try {
-    const extra = /** @type {object | undefined} */ (await body(page, step));
+    const extra = await body(page, step);
     return { ...(extra || {}), steps: out };
   } finally {
     page.env.close();
@@ -67,7 +67,7 @@ SCENARIOS['tab-in-another-window'] = golden => steps(golden, async (page, step) 
 });
 
 SCENARIOS['tab-harnesses'] = async golden => {
-  const out = {};
+  const /** @type {Record<string, object>} */ out = {};
   for (const [name, list] of Object.entries({
     'every cli': [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: true }],
     'claude only': [{ id: 'claude', enabled: true }, { id: 'codex', enabled: false }],
@@ -386,8 +386,8 @@ SCENARIOS['search-keep-and-rekey'] = golden => steps(golden, async (page, step) 
 });
 
 SCENARIOS['search-leave-out-items'] = golden => steps(golden, async (page, step) => {
-  const items = (/** @type {any} */ win, /** @type {any} */ ids) => win.overviewLeaveOutItems(ids).map((/** @type {any} */ item) => (item.sep ? '-' : `${item.label} ${item.icon}`));
-  const out = {};
+  const items = (/** @type {import('./types').OverviewWindow} */ win, /** @type {(string | null)[] | undefined} */ ids) => win.overviewLeaveOutItems(ids).map(item => (item.sep ? '-' : `${item.label} ${item.icon}`));
+  const /** @type {Record<string, string[]>} */ out = {};
   out.none = await page.env.run(win => items(win, ['s1']));
   await page.showTab();
   await page.type('.ovp-search-input', 'alpha');
@@ -395,14 +395,14 @@ SCENARIOS['search-leave-out-items'] = golden => steps(golden, async (page, step)
   out.searching = await page.env.run(win => items(win, ['s1', '', null, 's2']));
   out.empty = await page.env.run(win => items(win, []));
   out.undefined = await page.env.run(win => items(win, undefined));
-  await page.env.run(win => win.overviewLeaveOutItems(['s1', 's2'])[1].onClick());
+  await page.env.run(win => win.overviewLeaveOutItems(['s1', 's2'])[1]?.onClick());
   step('the item takes the sessions off the page');
   return { out };
 });
 
 SCENARIOS['pure-helpers'] = golden => steps(golden, async page => {
   const call = (/** @type {string} */ code) => page.env.run(win => JSON.parse(JSON.stringify(win.eval(code))));
-  const out = {};
+  const /** @type {Record<string, unknown>} */ out = {};
   out.cli = [
     await call('overviewCliChoices(null, [])'),
     await call('overviewCliChoices(["claude"], [])'),
@@ -435,7 +435,7 @@ SCENARIOS['pure-helpers'] = golden => steps(golden, async page => {
   ];
   out.constants = await call('({ debounce: OVP_SEARCH_DEBOUNCE_MS, min: OVP_MESSAGE_SEARCH_MIN, projects: OVP_MENU_PROJECTS, folders: OVP_MENU_FOLDERS })');
   // Searching by titles and folder names, from the first character.
-  const ids = async (/** @type {string} */ query) => page.env.run(async win => {
+  const /** @type {(query: string) => Promise<unknown>} */ ids = async query => page.env.run(async win => {
     await win.runOverviewSearch(query);
     return JSON.parse(JSON.stringify(win.eval('overviewSearch && { query: overviewSearch.query, ids: [...overviewSearch.ids].sort() }')));
   });
@@ -455,11 +455,11 @@ SCENARIOS['new-session-menu'] = golden => steps(golden, async (page, step) => {
   step('the menu: projects, recent folders, Choose folder');
   const menu = () => page.w.lastMenu;
   // A recent folder starts the folder's popover, kept inside the window.
-  await page.env.run(() => menu().find((/** @type {any} */ item) => item.label === 'alpha' || (item.label || '').endsWith('alpha'))?.onClick());
+  await page.env.run(() => menu().find(item => item.label === 'alpha' || (item.label || '').endsWith('alpha'))?.onClick());
   step('a recent folder');
   await page.env.settle();
   step('popover kept inside the window', 'body > .new-session-popover');
-  await page.env.run(() => menu().find((/** @type {any} */ item) => item.label === 'Choose folder…').onClick());
+  await page.env.run(() => menu().find(item => item.label === 'Choose folder…')?.onClick());
   step('Choose folder…');
   await page.env.run(win => win.lastAddOptions.onAdded('/demo/alpha'));
   step('a known folder added');
@@ -479,8 +479,8 @@ SCENARIOS['new-session-menu-empty'] = golden => steps(golden, async (page, step)
 
 SCENARIOS['new-session-menu-many'] = golden => steps(golden, async (page, step) => {
   await page.env.run(win => {
-    win.cachedProjectTree = { projects: Array.from({ length: 16 }, (_, i) => ({ id: `q${i}`, name: `Project ${i}`, path: `/demo/q${i}`, starred: i < 2, snoozed: i > 12 })) };
-    win.cachedProjects = Array.from({ length: 9 }, (_, i) => ({
+    win.cachedProjectTree = { projects: Array.from({ length: 16 }, (/** @type {unknown} */ _, i) => ({ id: `q${i}`, name: `Project ${i}`, path: `/demo/q${i}`, starred: i < 2, snoozed: i > 12 })) };
+    win.cachedProjects = Array.from({ length: 9 }, (/** @type {unknown} */ _, i) => ({
       projectPath: `/demo/f${i}`, sessions: [{ sessionId: `x${i}`, modified: new Date(Date.UTC(2026, 5, 1 + (i % 4), 9)).toISOString() }],
     })).concat([{ projectPath: '', sessions: [] }]);
   });
@@ -547,11 +547,10 @@ SCENARIOS['project-popover-one-folder'] = golden => steps(golden, async (page, s
 
 SCENARIOS['panel-host'] = golden => steps(golden, async (page, step) => {
   const host = () => page.env.run(win => ({
-    host: win.overviewPanelHost() && win.overviewPanelHost().id,
+    host: win.overviewPanelHost() && win.overviewPanelHost()?.id,
     shown: win.overviewPanelShown(),
   }));
-  /** @type {Record<string, any>} */
-  const out = { before: await host() };
+  const /** @type {Record<string, unknown>} */ out = { before: await host() };
   await page.showTab();
   out.sidebar = await host();
   await page.env.run(win => win.showOverviewPanelIn(win.document.getElementById('bar-popover')));

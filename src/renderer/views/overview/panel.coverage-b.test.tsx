@@ -6,6 +6,11 @@
 // Run: npx vitest run src/renderer/views/overview/panel.coverage-b.test.tsx
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
+import { menuRows, ovPanelOf } from '../../../../testing/overview-stand-ins';
+import { fieldsOf } from '../../../common/unknown-values';
+import { showContextMenu } from '../../ui/context-menu';
+import type { MenuItem } from '../../ui/menu-model';
+import { partly } from '../../../../testing/stand-in';
 import { fns, resetWorld, world } from '../../../../testing/overview-panel-world';
 import type { WorldSession } from '../../../../testing/overview-panel-world';
 import { setHtml } from '../../../../testing/test-dom';
@@ -29,11 +34,10 @@ import {
 } from './panel';
 
 const own = overviewPanelPage.functions;
-const state = overviewPanelPage.globals().ovPanel as { el: HTMLElement | null; timer: ReturnType<typeof setTimeout> | 0; seq: number; clis: string[] | null; listsKey: string; frame: number; sliders: Record<string, number>; popover: HTMLElement | null };
+const state = ovPanelOf(overviewPanelPage.globals());
 const session = (id: string, extra: Partial<WorldSession> = {}): WorldSession => ({ sessionId: id, projectPath: `/work/${id}`, ...extra });
 const panelEl = (): HTMLElement => must(document.getElementById('overview-panel'));
-type Item = { label?: string; head?: string; sep?: boolean; icon?: string; submenu?: unknown; onClick?: () => unknown };
-const lastMenu = (): Item[] => must(fns.showContextMenu.mock.calls.at(-1))[0] as Item[];
+const lastMenu = (): MenuItem[] => menuRows(must(vi.mocked(showContextMenu).mock.calls.at(-1))[0]);
 
 beforeEach(() => {
   resetWorld();
@@ -47,7 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('a search that changes', () => {
@@ -233,14 +237,14 @@ describe('+ New session', () => {
 
   test('lists the projects, the recent folders and Choose folder, in one menu at the anchor', () => {
     world.app.cachedProjectTree = { projects: [project('p1', { starred: true }), project('p2'), project('p3', { snoozed: true })] };
-    world.snoozed = p => !!(p as { snoozed?: boolean }).snoozed;
+    world.snoozed = p => !!fieldsOf(p).snoozed;
     world.app.cachedProjects = [
       { projectPath: '/work/old', sessions: [{ sessionId: 'o' }] },
       { projectPath: '/work/new', sessions: [{ sessionId: 'n' }] },
       { projectPath: '/work/empty' },
       { folder: 'no-path', sessions: [] },
     ];
-    world.eventTime = s => ((s as { sessionId: string }).sessionId === 'n' ? 20 : 10);
+    world.eventTime = s => (fieldsOf(s).sessionId === 'n' ? 20 : 10);
     fns.newSessionItems.mockReturnValue(['submenu']);
     const anchor = document.createElement('button');
     showOverviewNewSession(anchor);
@@ -267,7 +271,7 @@ describe('+ New session', () => {
 
   test('recent folders alone need no separator, and a folder with no event time sorts last', () => {
     world.app.cachedProjects = [{ projectPath: '/work/quiet', sessions: [{ sessionId: 'q' }] }, { projectPath: '/work/busy', sessions: [{ sessionId: 'b' }] }];
-    world.eventTime = s => ((s as { sessionId: string }).sessionId === 'b' ? 5 : 0);
+    world.eventTime = s => (fieldsOf(s).sessionId === 'b' ? 5 : 0);
     showOverviewNewSession(document.createElement('button'));
     expect(lastMenu().map(i => i.head ?? i.label ?? 'sep')).toEqual(['Recent folders', 'label /work/busy', 'label /work/quiet', 'sep', 'Choose folder…']);
   });
@@ -317,15 +321,15 @@ describe('the new session popover', () => {
 });
 
 describe('the page\'s start', () => {
-  const api = { onSessionDetected: vi.fn(), onSessionForked: vi.fn() };
-  beforeEach(() => { api.onSessionDetected.mockReset(); api.onSessionForked.mockReset(); (window as unknown as { api: unknown }).api = api; });
+  const api = { onSessionDetected: vi.fn<typeof window.api.onSessionDetected>(), onSessionForked: vi.fn<typeof window.api.onSessionForked>() };
+  beforeEach(() => { api.onSessionDetected.mockReset(); api.onSessionForked.mockReset(); window.api = partly<typeof window.api>(api); });
 
   test('waits for the document, then draws the sidebar panel on the Sessions tab and follows ids that change', () => {
     installOverviewPanel();
     document.dispatchEvent(new Event('DOMContentLoaded'));
     expect(state.el).toBe(document.getElementById('overview-panel'));
-    const detected = must(api.onSessionDetected.mock.calls.at(0))[0] as (oldId: string, newId: string) => void;
-    const forked = must(api.onSessionForked.mock.calls.at(0))[0] as (oldId: string, newId: string) => void;
+    const detected = must(api.onSessionDetected.mock.calls.at(0))[0];
+    const forked = must(api.onSessionForked.mock.calls.at(0))[0];
     setOverviewSearch({ query: 'q', ids: new Set(['a']) });
     detected('a', 'b');
     forked('a', 'c');
@@ -349,7 +353,7 @@ describe('the page\'s start', () => {
     world.unavailable = false;
     world.app.activeTab = 'projects';
     document.getElementById('main')?.remove();
-    (window as unknown as { api: unknown }).api = {};
+    window.api = partly<typeof window.api>({});
     installOverviewPanel();
     document.dispatchEvent(new Event('DOMContentLoaded'));
     expect(state.el).toBeNull();
@@ -382,7 +386,7 @@ describe('outside a page', () => {
     own.loadOverviewClis();
     vi.unstubAllGlobals();
     vi.stubGlobal('document', undefined);
-    showOverviewNewSessionPopover({ projectPath: '/w' }, {} as Element);
+    showOverviewNewSessionPopover({ projectPath: '/w' }, partly<HTMLElement>({}));
     installOverviewPanel();
     vi.unstubAllGlobals();
     expect(fns.showNewSessionPopover).toHaveBeenCalledTimes(1);

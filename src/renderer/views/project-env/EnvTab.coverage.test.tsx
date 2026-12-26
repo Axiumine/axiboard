@@ -7,16 +7,20 @@ import { deferred, queryOf } from '../../../../testing/test-dom';
 import { must } from '../../../../testing/must';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 type Options = { onSave(filePath: string, content: string, options: unknown): Promise<{ ok: boolean; code?: string; error?: string; version?: string }> };
 const h = vi.hoisted(() => ({
-  panels: [] as { host: HTMLElement; filePath: string | null; options: unknown; open: ReturnType<typeof vi.fn>; leave: boolean }[],
+  panels: [] as { host: HTMLElement; filePath: string | null; options: Options; open: Mock<(title: string, filePath: string) => void>; leave: boolean }[],
   filesRoots: vi.fn<(project: unknown) => unknown>(),
   findTreeProject: vi.fn<(id: string) => unknown>(),
   selectedProject: vi.fn<() => unknown>(),
   shortPathLabel: vi.fn<(path: string) => string | undefined>(),
   bindFilesDivider: vi.fn<(project: unknown, container: unknown) => void>(),
+  readSourcesAgain: vi.fn<(projectId: string, names: readonly string[]) => Promise<void>>(),
 }));
+vi.mock('./StaleSessions', () => ({ StaleSessions: () => null }));
+vi.mock('../overview/use-sources', () => ({ readSourcesAgain: h.readSourcesAgain }));
 
 vi.mock('../../ui/icons', () => ({ PICONS: new Proxy({}, { get: (_t, name) => (size: number) => `<i class="${String(name)}-${size}"></i>` }) }));
 vi.mock('../viewer/viewer-panel', () => ({
@@ -25,8 +29,8 @@ vi.mock('../viewer/viewer-panel', () => ({
     leave = true;
     open = vi.fn((_title: string, filePath: string) => { this.filePath = filePath; });
     host: HTMLElement;
-    options: unknown;
-    constructor(host: HTMLElement, options: unknown) { this.host = host; this.options = options; h.panels.push(this); }
+    options: Options;
+    constructor(host: HTMLElement, options: Options) { this.host = host; this.options = options; h.panels.push(this); }
     confirmLeave() { return Promise.resolve(this.leave); }
   },
 }));
@@ -39,6 +43,7 @@ vi.mock('../projects/helpers-island', () => ({
 
 import { EnvTab, Row, envEntries, resetEnvTabs } from './EnvTab';
 import { installEnvTab, renderEnvTab } from './env-island';
+import { wantEnvFolder } from './wanted-folder';
 
 const PROJECT = { id: 'p1', name: 'Demo', root: '/p', folders: [] };
 const ROOTS = [{ path: '/p', label: 'Project', kind: 'project' }, { path: '/f', label: 'Libs', kind: 'folder' }];
@@ -56,7 +61,7 @@ const open = async (project = PROJECT, body = newBody()): Promise<HTMLElement> =
   return body;
 };
 const error = (body: HTMLElement): string => must(body.querySelector('#ws-env-error')).textContent;
-const editor = (): Options => (must(h.panels.at(-1)).options as Options);
+const editor = (): Options => must(h.panels.at(-1)).options;
 
 beforeEach(() => {
   document.body.replaceChildren();
@@ -72,10 +77,10 @@ beforeEach(() => {
   api.saveFileForPanel.mockResolvedValue({ ok: true });
   api.createProjectEnvFile.mockResolvedValue({ ok: true });
   api.excludeProjectEnvFile.mockResolvedValue({ ok: true });
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('the editor', () => {
   test('a save is answered ok, or fails with the reason shown in the tab', async () => {
@@ -349,5 +354,55 @@ describe('drawing over and tearing down', () => {
 
   test('the page entry has nothing to start', () => {
     expect(() => installEnvTab()).not.toThrow();
+  });
+});
+
+describe('who shows what a local.sh changes, the list above and the Overview, reads it again', () => {
+  test('after a save; a refused one, and one for no project, change nothing', async () => {
+    api.readProjectFile.mockResolvedValue({ ok: false, error: 'No such file' });
+    await open();
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain).not.toHaveBeenCalled();
+    resetEnvTabs();
+    api.readProjectFile.mockResolvedValue({ ok: true, content: 'x', filePath: '/p/local.sh' });
+    await open();
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'changed' });
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain).not.toHaveBeenCalled();
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
+  });
+
+  test('after a file is made, and after one is ignored', async () => {
+    api.projectEnvFiles.mockResolvedValue({ ok: true, entries: [{ path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false }, { path: '/f', exists: false }] });
+    const body = await open();
+    for (const button of ['.ws-env-create', '.ws-env-exclude']) {
+      h.readSourcesAgain.mockClear();
+      fireEvent.click(must(body.querySelector(button)));
+      await flush();
+      expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
+    }
+  });
+});
+
+describe('a folder that another part of the page asked for', () => {
+  const picked = (body: HTMLElement): string | null | undefined => body.querySelector('.ws-env-row.selected')?.getAttribute('data-path');
+
+  test('is the one the tab opens on, once', async () => {
+    wantEnvFolder('p1', '/f');
+    const body = await open();
+    expect(picked(body)).toBe('/f');
+    expect(api.readProjectFile).toHaveBeenLastCalledWith('/f', 'local.sh');
+    resetEnvTabs();
+    expect(picked(await open())).toBe('/p');
+  });
+
+  test('gives way to the text the user keeps, and to a folder that has a file', async () => {
+    await open();
+    must(h.panels.at(-1)).leave = false;
+    wantEnvFolder('p1', '/f');
+    expect(picked(await open())).toBe('/p');
+    wantEnvFolder('p1', '/gone');
+    expect(picked(await open())).toBe('/p');
   });
 });

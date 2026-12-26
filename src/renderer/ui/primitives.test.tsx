@@ -18,14 +18,17 @@ import { Splitter, dragSize } from './Splitter';
 import { showNewSessionPopover } from '../views/dialogs/new-session-popover';
 import { startSidebarTips } from '../views/sidebar/tips';
 import { createRequire } from 'node:module';
+import { first } from '../../../testing/must';
+import { createTooltip } from '../../../shared/src/terminal-links';
+import { unchecked } from '../../../testing/stand-in';
+import { nth } from '../../../testing/nth';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 const LEGACY = path.join(import.meta.dirname, '../legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
 const { legacyOrClassic } = createRequire(import.meta.url)('../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
 const read = (f: string) => fs.readFileSync(legacyOrClassic(LEGACY, f), 'utf8');
-const w = window as unknown as Record<string, unknown>;
 
 const VIEW = { innerWidth: 800, innerHeight: 600 };
 const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() { return this; } }) as DOMRect;
@@ -38,7 +41,7 @@ function layout(sizes: Record<string, [number, number]>) {
   Object.defineProperty(proto, 'offsetWidth', { configurable: true, get(this: HTMLElement) { return size(this)?.[0] ?? 0; } });
   Object.defineProperty(proto, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return size(this)?.[1] ?? 0; } });
   proto.getBoundingClientRect = function (this: HTMLElement) {
-    if (this.dataset.box) { const [l, t, wd, h] = this.dataset.box.split(',').map(Number) as [number, number, number, number]; return rect(l, t, wd, h); }
+    if (this.dataset.box) { const sides = this.dataset.box.split(',').map(Number); return rect(nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3)); }
     const s = size(this);
     return s ? rect(parseFloat(this.style.left) || 0, parseFloat(this.style.top) || 0, s[0], s[1]) : rect(0, 0, 0, 0);
   };
@@ -62,13 +65,12 @@ describe('Popover', () => {
     layout({ 'new-session-popover': [220, 150] });
     // dialogs.js is now views/dialogs/new-session-popover.ts (R16, equal to the legacy goldens).
     window.eval([read('session-config.js'), read('utils.js'), read('action-icons.js'), read('icons.js')].join('\n'));
-    w.__showNewSessionPopover = showNewSessionPopover;
-    w.api = { getHarnesses: () => new Promise(() => {}) };
+    Reflect.set(window, 'api', { getHarnesses: () => new Promise(() => {}) });
     for (const box of ANCHORS) {
       const anchor = document.body.appendChild(document.createElement('button'));
       anchor.dataset.box = box;
-      (w.__showNewSessionPopover as (p: unknown, a: Element) => void)({ id: 'p' }, anchor);
-      const legacy = document.querySelector('.new-session-popover') as HTMLElement;
+      showNewSessionPopover(unchecked({ id: 'p' }), anchor);
+      const legacy = first(document, '.new-session-popover');
       const mine = popoverPlacement(anchor.getBoundingClientRect(), { w: 220, h: 150 }, VIEW);
       expect([legacy.style.left, legacy.style.top], box).toEqual([`${mine.left}px`, `${mine.top}px`]);
       // The popover is a React portal since D2d: the next showNewSessionPopover unmounts it (removing it by hand
@@ -85,13 +87,13 @@ describe('Popover', () => {
     const outside = document.body.appendChild(document.createElement('div'));
     const onClose = vi.fn();
     render(createElement(Popover, { anchor, className: 'new-session-popover', onClose }, createElement('button', { className: 'popover-option' }, 'Claude')));
-    const pop = document.querySelector('.new-session-popover') as HTMLElement;
+    const pop = first(document, '.new-session-popover');
     expect(pop.parentElement).toBe(document.body);
     expect([pop.style.left, pop.style.top]).toEqual(['100px', '406px']);
     outside.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     expect(onClose).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(1); });
-    pop.querySelector('button')!.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
+    first(pop, 'button').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     anchor.dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
     expect(onClose).not.toHaveBeenCalled();
@@ -104,21 +106,29 @@ describe('Tooltip', () => {
   test('pointerTooltipPlacement equals terminal-links.js createTooltip', () => {
     layout({ 'terminal-link-tooltip': [160, 24] });
     window.eval(read('terminal-links.js'));
-    const links = w.TerminalFileLinks as { createTooltip(c: Element): { show(e: unknown, t: string): void; hide(): void } };
+    const links = unchecked<{ createTooltip(c: Element): { show(e: unknown, t: string): void; hide(): void } }>(Reflect.get(window, 'TerminalFileLinks'));
     const container = document.body.appendChild(document.createElement('div'));
     const tip = links.createTooltip(container);
     for (const [clientX, clientY] of [[10, 10], [700, 300], [400, 590], [0, 0], [799, 599]] as const) {
       tip.show({ clientX, clientY }, 'src/app.ts:12');
-      const legacy = container.querySelector('.terminal-link-tooltip') as HTMLElement;
+      const legacy = first(container, '.terminal-link-tooltip');
       const mine = pointerTooltipPlacement({ clientX, clientY }, { w: 160, h: 24 }, VIEW);
       expect([legacy.style.left, legacy.style.top], `${clientX},${clientY}`).toEqual([`${mine.left}px`, `${mine.top}px`]);
     }
     tip.hide();
     const host = document.body.appendChild(document.createElement('div'));
     render(createElement(Tooltip, { className: 'xterm-hover terminal-link-tooltip', at: { pointer: { clientX: 700, clientY: 590 } } }, 'src/app.ts:12'), host);
-    const el = host.querySelector('[role="tooltip"]') as HTMLElement;
+    const el = first(host, '[role="tooltip"]');
     const mine = pointerTooltipPlacement({ clientX: 700, clientY: 590 }, { w: 160, h: 24 }, VIEW);
     expect([el.className, el.textContent, el.style.left, el.style.top]).toEqual(['xterm-hover terminal-link-tooltip', 'src/app.ts:12', `${mine.left}px`, `${mine.top}px`]);
+  });
+
+  test('createTooltip shows nothing in a document that has no window', () => {
+    const doc = document.implementation.createHTMLDocument('adrift');
+    const container = doc.body.appendChild(doc.createElement('div'));
+    const tip = createTooltip<HTMLElement>(container);
+    tip.show({ clientX: 1, clientY: 1 }, 'src/app.ts:12');
+    expect(doc.querySelector('.terminal-link-tooltip')).toBeNull();
   });
 
   test('anchorTooltipPlacement equals sidebar-tips.js place()', () => {
@@ -132,7 +142,7 @@ describe('Tooltip', () => {
     for (const tab of document.querySelectorAll<HTMLElement>('.sidebar-tab')) {
       tab.dispatchEvent(new window.MouseEvent('mouseenter'));
       vi.advanceTimersByTime(400);
-      const legacy = document.querySelector('.sidebar-tip') as HTMLElement;
+      const legacy = first(document, '.sidebar-tip');
       const mine = anchorTooltipPlacement(tab.getBoundingClientRect(), 120, VIEW);
       expect([legacy.style.left, legacy.style.top], tab.dataset.box).toEqual([`${mine.left}px`, `${mine.top}px`]);
     }
@@ -150,7 +160,7 @@ describe('Splitter', () => {
     const sizes: number[] = [];
     const ends: number[] = [];
     render(createElement(Splitter, { className: 'file-panel-resize-handle', min: 200, startSize: () => 300, onResize: (s: number) => sizes.push(s), onResizeEnd: (s: number) => ends.push(s) }));
-    const handle = document.querySelector('.file-panel-resize-handle') as HTMLElement;
+    const handle = first(document, '.file-panel-resize-handle');
     const down = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: 500 });
     act(() => { handle.dispatchEvent(down); });
     expect([down.defaultPrevented, handle.className, document.body.style.cursor, document.body.style.userSelect]).toEqual([true, 'file-panel-resize-handle dragging', 'col-resize', 'none']);

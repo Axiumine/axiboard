@@ -11,6 +11,36 @@
       ],
       "calls": [
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getProjectPlan",
           "args": [
             "p1",
@@ -41,6 +71,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -115,8 +152,20 @@
         "    </button>",
         "  </span>",
         "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"queue\" title=\"The merge queue: the commits sessions sent, their checks and what landed\" type=\"button\">Queue</button>",
+        "    <button aria-label=\"Open Queue in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"queue\" title=\"Open Queue in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
         "    <button class=\"ws-tab\" data-tab=\"factory\" title=\"Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose\" type=\"button\">Factory</button>",
         "    <button aria-label=\"Open Factory in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"factory\" title=\"Open Factory in a window of its own\" type=\"button\">",
+        "      <svg data-icon=\"5fc60c16\"></svg>",
+        "    </button>",
+        "  </span>",
+        "  <span class=\"ws-tab-group\">",
+        "    <button class=\"ws-tab\" data-tab=\"activity\" title=\"What the agents did in the project: their actions and how they ended, tokens and cost, signals of what could go better\" type=\"button\">Activity</button>",
+        "    <button aria-label=\"Open Activity in a window of its own\" class=\"ws-tab-window\" data-window-tab=\"activity\" title=\"Open Activity in a window of its own\" type=\"button\">",
         "      <svg data-icon=\"5fc60c16\"></svg>",
         "    </button>",
         "  </span>",

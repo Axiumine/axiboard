@@ -124,7 +124,7 @@ test('before each build round of a stacked job the branch of its parent is merge
   h.job({ seq: 2, stage: 'build', round: 1, worktree: '/wt/2', branch: 'job/002-job', parentJobId: '001-job' });
   await h.settle();
   assert.deepEqual(h.names('fetch')[0], ['fetch', '/repo', ['job/001-job']]);
-  assert.deepEqual(h.names('merge')[0], ['merge', '/wt/2', 'origin/job/001-job']);
+  assert.deepEqual(h.names('merge')[0], ['merge', '/wt/2', 'origin/job/001-job', { keep: true }]);
   assert.equal(h.stage('002-job'), 'pr-ready');
   h.cleanup();
 });
@@ -153,7 +153,7 @@ test('in local mode the parent branch is merged as it is, and a parent with no b
   parent(local, 1);
   local.job({ seq: 2, stage: 'build', round: 1, worktree: '/wt/2', branch: 'job/002-job', parentJobId: '001-job' });
   await local.settle();
-  assert.deepEqual(local.names('merge')[0], ['merge', '/wt/2', 'job/001-job']);
+  assert.deepEqual(local.names('merge')[0], ['merge', '/wt/2', 'job/001-job', { keep: true }]);
   assert.deepEqual(local.names('fetch'), []);
   local.cleanup();
 

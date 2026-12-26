@@ -7,6 +7,7 @@ import type { TileNode } from '../tiles/tile-layout-model';
 import { keepSplitsWhole, listShows, shownItems, splitTarget, splitsOf } from './split-groups';
 import type { SplitGroup } from './split-groups';
 import type { PSession } from './types';
+import { unchecked } from '../../../../testing/stand-in';
 
 const leaf = (session: string): TileNode => ({ session });
 const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5, a, b });
@@ -14,7 +15,7 @@ const col = (a: TileNode, b: TileNode): TileNode => ({ split: 'col', ratio: 0.5,
 
 /** A session whose last event was at `time`. */
 const at = (sessionId: string, time = 0, extra: Partial<PSession> = {}): PSession => ({ sessionId, time, ...extra });
-const timeOf = (session: PSession): number => session.time as number;
+const timeOf = (session: PSession): number => unchecked<number>(session.time);
 const ids = (sessions: readonly PSession[]): string[] => sessions.map(s => s.sessionId);
 const split = (id: string, head: PSession, ...others: PSession[]): SplitGroup => ({ id, head, sessions: [head, ...others] });
 

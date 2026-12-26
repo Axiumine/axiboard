@@ -65,3 +65,14 @@ test('a cache folder that cannot be made does not stop the refresh: the new page
   assert.equal(refresher.current('x').entries.length, 2);
   assert.equal(fs.existsSync(path.join(blocker, 'cache')), false);
 });
+
+test('without a cache folder the parts are kept in memory only, and the version of the CLI goes to the parser', async () => {
+  const { catalog } = fakeCatalog();
+  const options = [];
+  const build = catalog.buildCli;
+  catalog.buildCli = (cli, pages, given) => { options.push(given); return build(cli, pages); };
+  const refresher = createDocsRefresher({ catalog, fetchImpl: serving([]), versionOf: () => '1.2.3', now: () => NOW });
+  assert.equal(await refresher.maybeRefresh('x'), 'updated');
+  assert.equal(options[0].version, '1.2.3');
+  assert.equal(refresher.current('x').entries.length, 2);
+});

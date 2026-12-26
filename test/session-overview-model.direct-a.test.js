@@ -64,8 +64,8 @@ test('the choices and defaults are the agreed ones', () => {
   assert.deepEqual(constant('OVERVIEW_LAYOUTS').map(([v]) => v), ['grid-fit', 'grid-down', 'grid-across', 'rows', 'columns']);
   assert.deepEqual(labels('OVERVIEW_SORTS'), ['Recent activity', 'Running & pinned first', 'Created', 'Name', 'Status', 'Folder or project']);
   assert.deepEqual(constant('OVERVIEW_SORTS').map(([v]) => v), ['activity', 'priority', 'created', 'name', 'status', 'place']);
-  assert.deepEqual(labels('OVERVIEW_GROUPS'), ['None', 'Folder', 'Project', 'CLI', 'Kind', 'Status', 'Period', 'Pinned', 'Launched by']);
-  assert.deepEqual(constant('OVERVIEW_GROUPS').map(([v]) => v), ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher']);
+  assert.deepEqual(labels('OVERVIEW_GROUPS'), ['None', 'Folder', 'Project', 'CLI', 'Kind', 'Status', 'Period', 'Pinned', 'Launched by', 'Next step']);
+  assert.deepEqual(constant('OVERVIEW_GROUPS').map(([v]) => v), ['none', 'folder', 'project', 'cli', 'kind', 'status', 'period', 'pinned', 'launcher', 'next']);
   assert.deepEqual(labels('OVERVIEW_PERIODS'), ['Any time', 'Today', 'Yesterday', 'Last 3 days', 'Last week', 'Last month']);
   assert.deepEqual(constant('OVERVIEW_PERIODS').map(([v]) => v), ['any', 'today', 'yesterday', '3d', '7d', '30d']);
   assert.deepEqual(labels('OVERVIEW_PERIOD_BUCKETS'), ['Today', 'Yesterday', 'Last 3 days', 'Last week', 'Last month', 'Older']);

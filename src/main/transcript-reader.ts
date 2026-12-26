@@ -6,6 +6,7 @@
 // hundreds of megabytes: they are read in pieces and parsed a line at a time.
 
 import fs from 'fs';
+import { cleanText } from '../../shared/src/chat/transcript';
 import { parseLines } from './transcript-lines';
 
 /** A block of a message's content, as far as the reader looks at it. */
@@ -38,9 +39,10 @@ export interface ConversationPart {
 
 /** What readViewerEntriesSince asks of a harness. */
 export interface TranscriptHarness {
-  readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead;
+  readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead<TranscriptEntry>;
+  messagesStamp?: (row: Record<string, unknown>) => string;
   transcriptPath: (row: unknown) => string;
-  toViewerEntries: (entries: unknown[]) => unknown[];
+  toViewerEntries: (entries: unknown[]) => TranscriptEntry[];
 }
 
 /**
@@ -83,12 +85,12 @@ const FIRST_WINDOW_BYTES = 256 * 1024;
 
 /**
  * Asks `enough` about the entries at the end of a transcript: the last window's
- * worth, then four times more, until it has an answer, or the window is the
- * whole file and `whole` answers. With `unterminated` the text after the last
+ * worth, then four times more, until it has an answer (`bytes` is the size of
+ * the window asked about), or the window is the whole file and `whole` answers. With `unterminated` the text after the last
  * newline counts as a line, as when a transcript is read whole to its end;
  * without it, as when it is read from a cursor, it waits for its newline.
  */
-export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[]) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
+export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[], bytes: number) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
   const handle = await fs.promises.open(filePath, 'r');
   try {
     const { size } = await handle.stat();
@@ -98,7 +100,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       // what is left is whole lines.
       const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
       if (from === 0) return whole(entries);
-      return enough(entries) ?? await window(bytes * 4);
+      return enough(entries, bytes) ?? await window(bytes * 4);
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {
@@ -112,7 +114,7 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
  * keeps its sessions in a database, asked of the harness itself. The cursor is
  * opaque to callers either way: a byte offset, or the harness's own position.
  */
-export async function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): Promise<TranscriptRead> {
+export async function readViewerEntriesSince(harness: TranscriptHarness, row: unknown, cursor: number = 0): Promise<TranscriptRead<TranscriptEntry>> {
   if (typeof harness.readEntriesSince === 'function') return harness.readEntriesSince(row, cursor || 0);
   const read = await readTranscriptSince(harness.transcriptPath(row), cursor || 0);
   return { entries: harness.toViewerEntries(read.entries), cursor: read.cursor, reset: read.reset };
@@ -123,6 +125,22 @@ export async function readViewerEntriesSince(harness: TranscriptHarness, row: un
 // titles, modes…), hundreds in a row at times. Parts are cut from the
 // conversation alone, so one is never made only of entries no view shows.
 
+/**
+ * The most the entries of one answer hold, in bytes of their JSON. A device decrypts an answer and lays it out in one
+ * go, and gets it whole or not at all: a transcript of hundreds of megabytes, sent as one, ended the app for lack of memory.
+ */
+export const MAX_ANSWER_BYTES = 8 * 1024 * 1024;
+
+/** Where the entries up to `end` start, from `start` on, to hold `maxBytes` at most. The last one is in, whatever its size. */
+export function startWithin(entries: readonly unknown[], start: number, end: number, maxBytes: number = MAX_ANSWER_BYTES): number {
+  let from = end;
+  for (let bytes = 0; from > start; from--) {
+    bytes += Buffer.byteLength(JSON.stringify(entries[from - 1]));
+    if (bytes > maxBytes && from < end) break;
+  }
+  return from;
+}
+
 /** Whether a viewer entry belongs to the conversation: its messages, tool calls and their results. */
 function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean {
   return !!entry && (entry.type === 'user' || entry.type === 'assistant') && !entry.isMeta;
@@ -130,8 +148,8 @@ function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean
 
 /**
  * Whether an entry is a message, the user's or the agent's: something to read,
- * as the phone's chat shows it (cleanText in its sessions/transcript.ts). Tool
- * calls, their results, thinking and a command's output are not.
+ * as the chat shows it. Tool calls, their results, thinking and a command's
+ * output are not.
  */
 export function isMessageEntry(entry: TranscriptEntry): boolean {
   const content = entry.message?.content;
@@ -141,10 +159,7 @@ export function isMessageEntry(entry: TranscriptEntry): boolean {
     if (block?.type === 'image') return true;
     if (block?.type !== 'text' || typeof block.text !== 'string') return false;
     if (entry.type === 'user' && /<local-command-stdout>/.test(block.text)) return false;
-    return !!block.text
-      .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
-      .replace(/<\/?[a-zA-Z][a-zA-Z0-9_-]*(?:\s[^>]*)?\/?>/g, '')
-      .trim();
+    return !!cleanText(block.text);
   });
 }
 
@@ -161,14 +176,15 @@ function conversationPart(conversation: TranscriptEntry[], start: number, end: n
   };
 }
 
-/** The last `count` entries of the conversation. */
-export function conversationTail(entries: TranscriptEntry[], count: number): ConversationPart {
+/** The last `count` entries of the conversation, or fewer when they are more than `maxBytes`. */
+export function conversationTail(entries: TranscriptEntry[], count: number, maxBytes?: number): ConversationPart {
   const conversation = entries.filter(isConversationEntry);
-  return conversationPart(conversation, Math.max(0, conversation.length - count), conversation.length);
+  const end = conversation.length;
+  return conversationPart(conversation, startWithin(conversation, Math.max(0, end - count), end, maxBytes), end);
 }
 
-/** The last `count` messages before the place `before`, with the tool calls between them. */
-export function conversationBefore(entries: TranscriptEntry[], before: number, count: number): ConversationPart {
+/** The last `count` messages before the place `before`, with the tool calls between them, or fewer when they are more than `maxBytes`. */
+export function conversationBefore(entries: TranscriptEntry[], before: number, count: number, maxBytes?: number): ConversationPart {
   const conversation = entries.filter(isConversationEntry);
   const end = Math.min(before, conversation.length);
   let start = end;
@@ -176,5 +192,5 @@ export function conversationBefore(entries: TranscriptEntry[], before: number, c
     start--;
     if (isMessageEntry(conversation[start])) found++;
   }
-  return conversationPart(conversation, start, end);
+  return conversationPart(conversation, startWithin(conversation, start, end, maxBytes), end);
 }

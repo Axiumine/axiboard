@@ -16,17 +16,23 @@ vi.mock('../tiles/tile-view', async () => (await import('./host.scenarios')).fac
 vi.mock('./session-window', async () => (await import('./host.scenarios')).factories.sessionWindow());
 
 import * as host from './host';
-import { app, openSessions } from '../../app/shell/state';
+import { app } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
-import { api, entry, resetHostWorld, stubs, w } from './host.scenarios';
+import { api, entry, resetHostWorld, stubs } from './host.scenarios';
 import { callArg } from '../../../../testing/must';
+import { keepOpen } from '../../../../testing/open-session-fake';
+import { unchecked } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
 
 beforeEach(resetHostWorld);
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
 });
+
+/** A start as a session window asks for it, its arguments as the test makes them, partial or wrong. */
+const runFor = (name: string, args: unknown, windowId: string): Promise<void> => host.runForSessionWindow(name, unchecked(args), windowId);
 
 function rect(width: number, height: number) {
   return { width, height, x: 0, y: 0, top: 0, left: 0, right: width, bottom: height, toJSON: () => ({}) };
@@ -35,7 +41,7 @@ function rect(width: number, height: number) {
 function reattachable(id: string, extra: Record<string, unknown> = {}) {
   const e = entry(id, extra);
   vi.spyOn(e.element, 'getBoundingClientRect').mockReturnValue(rect(400, 300));
-  openSessions.set(id, e as never);
+  keepOpen(id, e);
   return e;
 }
 
@@ -96,7 +102,7 @@ test('what the terminal still had buffered for writing is dropped before the res
 test('a terminal that is not laid out here is not fitted, and one never fitted waits for its first fit', async () => {
   const hidden = entry('h');
   vi.spyOn(hidden.element, 'getBoundingClientRect').mockReturnValue(rect(0, 0));
-  openSessions.set('h', hidden as never);
+  keepOpen('h', hidden);
   await host.reattachHere('h');
   expect(stubs.safeFit).not.toHaveBeenCalled();
   expect(api().resizeTerminal).toHaveBeenCalledWith('h', 80, 24);
@@ -108,12 +114,12 @@ test('a terminal that is not laid out here is not fitted, and one never fitted w
 
   const sized = entry('s', { unfitted: true });
   vi.spyOn(sized.element, 'getBoundingClientRect').mockReturnValue(rect(10, 0));
-  openSessions.set('s', sized as never);
+  keepOpen('s', sized);
   await host.reattachHere('s');
   expect(api().resizeTerminal).not.toHaveBeenCalled();
   const tall = entry('u', { unfitted: true });
   vi.spyOn(tall.element, 'getBoundingClientRect').mockReturnValue(rect(0, 10));
-  openSessions.set('u', tall as never);
+  keepOpen('u', tall);
   await host.reattachHere('u');
   expect(api().resizeTerminal).not.toHaveBeenCalled();
 });
@@ -218,7 +224,7 @@ test('what is on screen takes the panes that came back: the overview, the layout
   app.activeSessionId = 'a';
   const e = entry('a');
   e.element.classList.add('visible');
-  openSessions.set('a', e as never);
+  keepOpen('a', e);
   host.showReturnedPanes(['a']);
   expect(stubs.syncTileLayout).toHaveBeenCalledWith('a');
 
@@ -256,7 +262,7 @@ test('a session that changes owner: back here, to a window, or to this window ag
   expect(api().openTerminal).toHaveBeenCalledTimes(1);
 
   const e = entry('b');
-  openSessions.set('b', e as never);
+  keepOpen('b', e);
   expect(host.onSessionOwnerChangedHere('b', 'window')).toBeNull();
   expect(e.shadow).toBe(true);
   expect(host.onSessionOwnerChangedHere('b', 'main')).toBeNull();
@@ -268,55 +274,56 @@ test('a session that changes owner: back here, to a window, or to this window ag
 test('a start asked for by a session window: the session starts here unseen and moves to the window', async () => {
   stubs.launchNewSession.mockResolvedValue('new-id');
   const made = entry('new-id');
-  stubs.launchNewSession.mockImplementation(() => { openSessions.set('new-id', made as never); return Promise.resolve('new-id'); });
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1, relayId: 'launch-1' }], 'win1');
-  expect(stubs.launchNewSession.mock.calls[0]?.slice(0, 2)).toEqual([{ id: 'p' }, { runtime: 'claude' }]);
+  stubs.launchNewSession.mockImplementation(() => { keepOpen('new-id', made); return Promise.resolve('new-id'); });
+  await runFor('launchNewSession', [{ id: 'p' }, { runtime: 'claude' }, { focus: true, extra: 1, relayId: 'launch-1' }], 'win1');
+  expect(callsOf(stubs.launchNewSession)[0]?.slice(0, 2)).toEqual([{ id: 'p' }, { runtime: 'claude' }]);
   // The token of the start is for the window that sent it: the start itself is not given it.
   expect(callArg(stubs.launchNewSession, 0, 2)).toMatchObject({ focus: false, extra: 1 });
   expect(callArg(stubs.launchNewSession, 0, 2)).not.toHaveProperty('relayId');
-  expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
+  expect(callArg(stubs.launchNewSession, 0, 2)).toHaveProperty('onFailed', expect.any(Function));
   expect(made.unfitted).toBe(true);
-  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1');
+  // With the token, so that window knows which of its launches this is.
+  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1', 'launch-1');
 
   stubs.launchNewSession.mockClear();
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
-  expect(stubs.launchNewSession.mock.calls[0]?.slice(0, 2)).toEqual([{ id: 'p' }, undefined]);
+  await runFor('launchNewSession', [{ id: 'p' }], 'win1');
+  expect(callsOf(stubs.launchNewSession)[0]?.slice(0, 2)).toEqual([{ id: 'p' }, undefined]);
   expect(callArg(stubs.launchNewSession, 0, 2)).toMatchObject({ focus: false });
-  expect((callArg(stubs.launchNewSession, 0, 2) as { onFailed: unknown }).onFailed).toBeTypeOf('function');
+  expect(callArg(stubs.launchNewSession, 0, 2)).toHaveProperty('onFailed', expect.any(Function));
 });
 
 test('a start that fails here is told to the window that asked for it, by its token, with its reason, and moves nothing', async () => {
-  stubs.launchNewSession.mockImplementation((_project, _options, { onFailed }: { onFailed(error: string): void }) => {
-    onFailed('claude not found');
+  stubs.launchNewSession.mockImplementation((_project: unknown, _options: unknown, how: unknown) => {
+    unchecked<{ onFailed(error: string): void }>(how).onFailed('claude not found');
     return Promise.resolve(undefined);
   });
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, null, { relayId: 'launch-2' }], 'win1');
+  await runFor('launchNewSession', [{ id: 'p' }, null, { relayId: 'launch-2' }], 'win1');
   expect(stubs.tellStartFailed).toHaveBeenCalledTimes(1);
   expect(stubs.tellStartFailed).toHaveBeenCalledWith('win1', 'launch-2', 'claude not found');
   expect(api().moveSessionToWindow).not.toHaveBeenCalled();
   // One that sent no token (or a bad one) names none: the window still hears why.
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }, null, { relayId: 7 }], 'win1');
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
-  expect(stubs.tellStartFailed.mock.calls.slice(1)).toEqual([['win1', null, 'claude not found'], ['win1', null, 'claude not found']]);
+  await runFor('launchNewSession', [{ id: 'p' }, null, { relayId: 7 }], 'win1');
+  await runFor('launchNewSession', [{ id: 'p' }], 'win1');
+  expect(callsOf(stubs.tellStartFailed).slice(1)).toEqual([['win1', null, 'claude not found'], ['win1', null, 'claude not found']]);
   stubs.tellStartFailed.mockClear();
   stubs.launchNewSession.mockResolvedValue('new-id');
-  await host.runForSessionWindow('launchNewSession', [{ id: 'p' }], 'win1');
+  await runFor('launchNewSession', [{ id: 'p' }], 'win1');
   expect(stubs.tellStartFailed).not.toHaveBeenCalled();
 });
 
 test('a start that gives no session, or a bad one, moves nothing', async () => {
-  await host.runForSessionWindow('launchNewSession', 'not an array', 'w');
+  await runFor('launchNewSession', 'not an array', 'w');
   stubs.launchNewSession.mockResolvedValue(undefined);
-  await host.runForSessionWindow('launchNewSession', [{}], 'w');
+  await runFor('launchNewSession', [{}], 'w');
   stubs.launchNewSession.mockResolvedValue('');
-  await host.runForSessionWindow('launchNewSession', [{}], 'w');
-  await host.runForSessionWindow('somethingElse', [{}], 'w');
+  await runFor('launchNewSession', [{}], 'w');
+  await runFor('somethingElse', [{}], 'w');
   expect(api().moveSessionToWindow).not.toHaveBeenCalled();
 });
 
 test('a terminal asked for by a session window starts here, joins the lists and moves; one that did not start moves nothing', async () => {
   stubs.openRawTerminalSession.mockResolvedValue({ ok: true });
-  await host.runForSessionWindow('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
+  await runFor('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
   expect(stubs.openRawTerminalSession).toHaveBeenCalledWith({ sessionId: 'raw' }, { show: false });
   expect(stubs.tellTerminalFailed).toHaveBeenCalledWith('w', { sessionId: 'raw' }, { ok: true });
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
@@ -324,20 +331,44 @@ test('a terminal asked for by a session window starts here, joins the lists and 
 
   api().moveSessionToWindow.mockClear();
   stubs.openRawTerminalSession.mockResolvedValue({ ok: false });
-  await host.runForSessionWindow('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
+  await runFor('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
   // The window that asked hears it did not open (tellTerminalFailed decides from the answer, and says why).
   expect(stubs.tellTerminalFailed).toHaveBeenLastCalledWith('w', { sessionId: 'raw' }, { ok: false });
-  await host.runForSessionWindow('openRawTerminalSession', [null], 'w');
-  await host.runForSessionWindow('openRawTerminalSession', [{}], 'w');
+  await runFor('openRawTerminalSession', [null], 'w');
+  await runFor('openRawTerminalSession', [{}], 'w');
   expect(api().moveSessionToWindow).not.toHaveBeenCalled();
 });
 
 test('a terminal this window already had keeps what it knows about its layout', async () => {
   const had = entry('raw');
-  openSessions.set('raw', had as never);
+  keepOpen('raw', had);
   stubs.openRawTerminalSession.mockResolvedValue({ ok: true });
-  await host.runForSessionWindow('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
+  await runFor('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
   expect(had.unfitted).toBeUndefined();
+});
+
+test('a main window loaded again shows what is in a session window as being there, and leaves the rest', async () => {
+  const sessions = [{ sessionId: 'away' }, { sessionId: 'here' }, { sessionId: 'open' }];
+  const made = entry('away');
+  stubs.createTerminalEntry.mockImplementation(() => { keepOpen('away', made); return made; });
+  keepOpen('open', entry('open'));
+  api().getSessionOwners = vi.fn().mockResolvedValue(['away', 'open']);
+  expect(await host.shadowSessionsInWindows(sessions)).toEqual([{ sessionId: 'here' }]);
+  expect(callsOf(stubs.createTerminalEntry)).toEqual([[{ sessionId: 'away' }]]);
+  expect(stubs.endTerminalReplay).toHaveBeenCalledWith(made, null);
+  expect(made.shadow).toBe(true);
+});
+
+test('with nothing to ask about, in another window or with no answer, every session is left', async () => {
+  const sessions = [{ sessionId: 'a' }];
+  api().getSessionOwners = vi.fn().mockRejectedValue(new Error('gone'));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(warn).toHaveBeenCalled();
+  expect(await host.shadowSessionsInWindows([])).toEqual([]);
+  setProjectWindowInfo({});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(api().getSessionOwners).toHaveBeenCalledTimes(1);
 });
 
 test('the main window registers what main tells it, and nothing in another window', async () => {
@@ -349,40 +380,42 @@ test('the main window registers what main tells it, and nothing in another windo
   expect(stubs.dropStaleWindowLayouts).not.toHaveBeenCalled();
   setProjectWindowInfo(null);
 
-  const handlers = {} as Record<'onSessionOwnerChanged' | 'onSessionWindowRun' | 'onProcessExited' | 'onSessionDetected' | 'onSessionForked', (...args: unknown[]) => unknown>;
+  const handlers: Partial<Record<'onSessionOwnerChanged' | 'onSessionWindowRun' | 'onProcessExited' | 'onSessionDetected' | 'onSessionForked', (...args: unknown[]) => unknown>> = {};
   for (const name of ['onSessionOwnerChanged', 'onSessionWindowRun', 'onProcessExited', 'onSessionDetected', 'onSessionForked'] as const) {
     mainApi[name] = vi.fn((cb: (...args: unknown[]) => unknown) => { handlers[name] = cb; });
   }
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  mainApi.getSetting = vi.fn().mockResolvedValue({});
   host.installSessionWindowHost();
-  const stale = stubs.dropStaleWindowLayouts.mock.calls[0]?.[0] as (scope: string) => boolean;
+  await vi.waitFor(() => expect(stubs.dropStaleWindowLayouts).toHaveBeenCalled());
+  const stale = unchecked<(scope: string) => boolean>(callArg(stubs.dropStaleWindowLayouts, 0, 0));
   expect(stale('window:a')).toBe(true);
   expect(stale('main')).toBe(false);
 
   const e = entry('a');
-  openSessions.set('a', e as never);
-  await handlers.onSessionOwnerChanged('a', 'window');
+  keepOpen('a', e);
+  await handlers.onSessionOwnerChanged?.('a', 'window');
   expect(e.shadow).toBe(true);
   e.element.remove();
   const fails = vi.spyOn(host.sessionWindowHostPage.calls, 'onSessionOwnerChangedHere').mockRejectedValue(new Error('bad'));
-  await handlers.onSessionOwnerChanged('a', 'window');
+  await handlers.onSessionOwnerChanged?.('a', 'window');
   expect(warn).toHaveBeenCalledWith('[session window] Could not follow the session', 'a', expect.any(Error));
   fails.mockRestore();
 
   stubs.launchNewSession.mockResolvedValue(undefined);
-  await handlers.onSessionWindowRun('launchNewSession', [{}], 'w');
+  await handlers.onSessionWindowRun?.('launchNewSession', [{}], 'w');
   const runFails = vi.spyOn(host.sessionWindowHostPage.calls, 'runForSessionWindow').mockRejectedValue(new Error('no'));
-  await handlers.onSessionWindowRun('launchNewSession', [{}], 'w');
+  await handlers.onSessionWindowRun?.('launchNewSession', [{}], 'w');
   expect(warn).toHaveBeenCalledWith('[session window] launchNewSession for a session window failed:', expect.any(Error));
   runFails.mockRestore();
 
-  handlers.onProcessExited('a');
+  handlers.onProcessExited?.('a');
   expect(e.shadow).toBe(false);
-  handlers.onProcessExited('a');
-  handlers.onProcessExited('nobody');
+  handlers.onProcessExited?.('a');
+  handlers.onProcessExited?.('nobody');
 
-  handlers.onSessionDetected('o1', 'n1');
-  handlers.onSessionForked('o2', 'n2');
+  handlers.onSessionDetected?.('o1', 'n1');
+  handlers.onSessionForked?.('o2', 'n2');
   expect(stubs.rememberSessionRekey).toHaveBeenCalledWith('o1', 'n1');
   expect(stubs.rememberSessionRekey).toHaveBeenCalledWith('o2', 'n2');
 });

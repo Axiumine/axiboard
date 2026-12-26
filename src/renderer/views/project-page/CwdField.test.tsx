@@ -7,8 +7,9 @@ import { describe, expect, test, vi } from 'vitest';
 import { CwdField, buildCwdField, cwdOptions } from './CwdField';
 import type { ShellProject } from './shell-state';
 import { pickOf } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha', folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] });
 
 describe('cwdOptions', () => {
   test('the default first, then the extras, then each folder once', () => {
@@ -29,7 +30,7 @@ describe('cwdOptions', () => {
   });
 
   test('a project with no folders has only the default', () => {
-    const bare = { id: 'p2', name: 'Bare' } as unknown as ShellProject;
+    const bare = partly<ShellProject>({ id: 'p2', name: 'Bare' });
     expect(cwdOptions(bare, undefined, 'Project folder', null)).toEqual([{ value: '', label: 'Project folder' }]);
   });
 });

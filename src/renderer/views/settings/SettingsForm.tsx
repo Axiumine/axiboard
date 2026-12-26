@@ -6,16 +6,24 @@
 // for a folder. Same ids, classes, attributes, text and order as the legacy
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { ClaudeSection } from './ClaudeSection';
+import { DatabaseSection } from './DatabaseSection';
+import { ExternalAppsSection } from './ExternalAppsSection';
 import * as React from 'react';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
+import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
+import { VoiceSection } from './VoiceSection';
+import { WhoWorksSection } from './WhoWorksSection';
+import { FieldNote as SavedNote } from './FieldNote';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
+import { present } from '../../../common/present';
+import { fieldsOf } from '../../../common/unknown-values';
 
 export const FIRST_TAB = 'application';
 
@@ -25,7 +33,7 @@ export const FALLBACKS: Record<string, unknown> = {
   codexSandbox: '', codexApproval: '', codexModel: '', preLaunchCmd: '',
   visibleSessionCount: 10, sessionMaxAgeDays: 3, navBackDepth: 20, appTheme: 'axiboard', uiFont: 'default', codeFont: 'default', mcpEmulation: true, ideBasePort: 49746, shellProfile: 'auto',
   desktopNotifications: true,
-  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10,
+  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsQuotaPercent: 0,
   agentSessionsRead: 'squad', agentSessionsGuard: false, agentSessionsForbid: '',
 };
 
@@ -60,14 +68,14 @@ export function valuesOf(d: FormData) {
 }
 
 /** Whether the accent colour is on the page with the theme `id`: only the app's own look takes it. */
-export const accentShown = (id: string) => SettingsModel.isFieldShown(SettingsModel.FIELDS.find(f => f.key === 'accentColor')!, { appTheme: id });
+export const accentShown = (id: unknown) => SettingsModel.isFieldShown(present(SettingsModel.FIELDS.find(f => f.key === 'accentColor'), 'accent setting'), { appTheme: id });
 
 type Ctx = ReturnType<typeof valuesOf> & { d: FormData; fields: FieldState };
 const C = React.createContext<Ctx | null>(null);
-const useCtx = () => React.useContext(C)!;
+const useCtx = () => present(React.useContext(C), 'settings of the form');
 
 /** A select whose option `value` carries `selected` as the legacy markup did (only when it matches). */
-const selectedValue = (values: string[], value: unknown) => (values.includes(value as string) ? (value as string) : undefined);
+const selectedValue = (values: string[], value: unknown) => values.find(v => v === value);
 
 function UseGlobal({ field }: { field: string }) {
   const { d, usesGlobal } = useCtx();
@@ -75,11 +83,8 @@ function UseGlobal({ field }: { field: string }) {
   return <label className="settings-use-global"><input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />{' Use global default'}</label>;
 }
 
-/** The note after a field's label: "Saved" for a moment, or why the change was refused (the element stays, empty, once it has timed out). */
-function FieldNote({ slot }: { slot: string }) {
-  const { fields } = useCtx();
-  const note = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(slot));
-  return note ? <span className={`settings-field-note${note.error ? ' error' : ''}`} role="status">{note.text}</span> : null;
+function FieldNote({ slot }: Readonly<{ slot: string }>) {
+  return <SavedNote fields={useCtx().fields} slot={slot} />;
 }
 
 /** The notice under a field's description. */
@@ -89,8 +94,8 @@ function FieldNotice({ slot }: { slot: string }) {
   return text === undefined ? null : <div className="settings-notice">{text}</div>;
 }
 
-/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key). */
-function Field({ name, slot, label, wide, description, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; children: React.ReactNode }) {
+/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key); `whyOff`: it is not for this computer yet. */
+function Field({ name, slot, label, wide, description, whyOff, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; whyOff?: unknown; children: React.ReactNode }) {
   const where = slot ?? name ?? label;
   return (
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
@@ -99,6 +104,7 @@ function Field({ name, slot, label, wide, description, children }: { name?: stri
           ? <div className="settings-field-header"><span className="settings-label">{label}</span><FieldNote slot={where} /><UseGlobal field={name} /></div>
           : <><span className="settings-label">{label}</span><FieldNote slot={where} /></>}
         <div className="settings-description">{description}</div>
+        {typeof whyOff === 'string' && <div className="settings-notice">{whyOff}</div>}
         <FieldNotice slot={where} />
       </div>
       <div className="settings-field-control">{children}</div>
@@ -152,12 +158,15 @@ function AgentSessionsSection() {
           <Field slot="agentSessionsMaxRunning" label="Most sessions started by sessions running at once" description="Across all projects. Sessions you start yourself do not count.">
             <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
           </Field>
+          <Field slot="agentSessionsQuotaPercent" label="Usage at which sessions start no more sessions (%)" description="Percent of the 5-hour or weekly limit of the account the new session would use. 0 turns this off. Sessions you start yourself are never held.">
+            <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-quota" min="0" max="100" defaultValue={String(fieldValue('agentSessionsQuotaPercent'))} />
+          </Field>
           <Field slot="agentSessionsRead" label="What sessions can read of other sessions" description="What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.">
-            <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => c.value as string), fieldValue('agentSessionsRead'))}>
+            <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => String(c.value)), fieldValue('agentSessionsRead'))}>
               {SettingsModel.SESSION_READ_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
             </select>
           </Field>
-          <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
+          <Field slot="agentSessionsGuard" label="Hold dangerous commands in Claude sessions started by sessions" description="Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.">
             <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
           </Field>
           <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
@@ -169,13 +178,9 @@ function AgentSessionsSection() {
   );
 }
 
-function AgentsSections() {
-  const { d, fieldValue, usesGlobal } = useCtx();
-  const off = (name: string) => usesGlobal(name);
-  const str = (name: string) => String(fieldValue(name) ?? '');
-  const modes = SessionConfig.PERMISSION_MODES as readonly { value: string | null; label: string }[];
-  const sandbox = SessionConfig.CODEX_SANDBOX_MODES as readonly { value: string; label: string }[];
-  const approval = SessionConfig.CODEX_APPROVAL_POLICIES as readonly { value: string; label: string }[];
+/** Which CLIs there are, and which of them does what: the second for the global settings only. */
+function CliSections() {
+  const { d, fields } = useCtx();
   return (
     <>
       {d.harnesses.length ? (
@@ -184,11 +189,26 @@ function AgentsSections() {
           {d.harnesses.map(h => <HarnessRow key={h.id} harness={h} />)}
         </div>
       ) : null}
+      {d.isProject ? null : <WhoWorksSection settings={d.current} harnesses={d.harnesses} fields={fields} />}
+    </>
+  );
+}
+
+function AgentsSections() {
+  const { fieldValue, usesGlobal } = useCtx();
+  const off = (name: string) => usesGlobal(name);
+  const str = (name: string) => String(fieldValue(name) ?? '');
+  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
+  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
+  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
+  return (
+    <>
+      <CliSections />
 
       <div className="settings-section">
         <div className="settings-section-title">Claude CLI Options</div>
         <Field name="permissionMode" label="Permission Mode" description={<>Permission mode passed to the <code>claude</code> command</>}>
-          <select className="settings-select" id="sv-perm-mode" disabled={off('permissionMode')} defaultValue={selectedValue(modes.filter(m => m.value !== null).map(m => m.value as string), fieldValue('permissionMode'))}>
+          <select className="settings-select" id="sv-perm-mode" disabled={off('permissionMode')} defaultValue={selectedValue(modes.filter(m => m.value !== null).map(m => String(m.value)), fieldValue('permissionMode'))}>
             {modes.map(m => (m.value === null
               ? <option key="" value="">Default (none)</option>
               : <option key={m.value} value={m.value}>{m.label}</option>))}
@@ -239,12 +259,12 @@ function AgentsSections() {
 
 function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
   const { d, fieldValue } = useCtx();
-  const appThemeValue = (d.current.appTheme as string) || (FALLBACKS.appTheme as string);
+  const appThemeValue = String(d.current.appTheme || FALLBACKS.appTheme);
   const themes = AppThemes.listAppThemes();
   const allThemeIds = [AppThemes.DEFAULT_THEME_ID, ...themes.map(t => t.id)];
   const accent = d.accent;
   const accentValue = accent ? accent.normalize(d.current.accentColor) : '#8088ff';
-  const font = (key: 'uiFont' | 'codeFont') => (d.current[key] as string) || (FALLBACKS[key] as string);
+  const font = (key: 'uiFont' | 'codeFont') => String(d.current[key] || FALLBACKS[key]);
   const shellProfileValue = fieldValue('shellProfile');
   const terminalEngineValue = d.current.terminalEngine === 'inside' ? 'inside' : 'hc';
   const projectsRootValue = typeof d.current.projectsRoot === 'string' ? d.current.projectsRoot : '';
@@ -279,12 +299,12 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           </div>
         ) : null}
         <Field slot="uiFont" label="Interface Font" description="The font of the app’s text, in every window, terminals apart. It changes as you choose it.">
-          <select className="settings-select" id="sv-ui-font" defaultValue={selectedValue(SettingsModel.UI_FONT_CHOICES.map(c => c.value as string), font('uiFont'))}>
+          <select className="settings-select" id="sv-ui-font" defaultValue={selectedValue(SettingsModel.UI_FONT_CHOICES.map(c => String(c.value)), font('uiFont'))}>
             {SettingsModel.UI_FONT_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
           </select>
         </Field>
         <Field slot="codeFont" label="Code Font" description="The fixed-width font of editors, diffs, code and logs, in every window, terminals apart. It changes as you choose it.">
-          <select className="settings-select" id="sv-code-font" defaultValue={selectedValue(SettingsModel.CODE_FONT_CHOICES.map(c => c.value as string), font('codeFont'))}>
+          <select className="settings-select" id="sv-code-font" defaultValue={selectedValue(SettingsModel.CODE_FONT_CHOICES.map(c => String(c.value)), font('codeFont'))}>
             {SettingsModel.CODE_FONT_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
           </select>
         </Field>
@@ -322,13 +342,23 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           <input type="number" className="settings-input settings-input-compact" id="sv-ide-base-port" min="1024" max="65535" defaultValue={String(fieldValue('ideBasePort'))} />
         </Field>
       </div>
+      <AboutSections repositoryUrl={repositoryUrl} />
+    </>
+  );
+}
 
+/** What is about Axiboard itself: its licences and versions, its database, how to support it. */
+function AboutSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
+  return (
+    <>
       <div className="settings-section">
         <div className="settings-section-title">About &amp; licenses</div>
         <Field label="Licenses" description="The licence of Axiboard and of the software it ships.">
           <button className="settings-check-updates-btn" id="sv-licenses-btn" type="button">View Licenses</button>
         </Field>
       </div>
+
+      <InstallationSection />
 
       <div className="settings-section">
         <div className="settings-section-title">Updates</div>
@@ -337,6 +367,8 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           <button className="settings-check-updates-btn" id="sv-github-btn" title={repositoryUrl}>Open on GitHub</button>
         </Field>
       </div>
+
+      <DatabaseSection />
 
       <div className="settings-section">
         <div className="settings-section-title">Support</div>
@@ -349,19 +381,20 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
 /** The control of a setting drawn from the catalog: sv-notify-agents for notifyAgents. */
 const controlId = (key: string): string => 'sv-' + key.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase());
 
-/** The Notifications tab: switches and numbers of days, as the shared catalog lists them. */
-function NotificationsSections() {
-  const { fieldValue } = useCtx();
-  const fields = SettingsModel.FIELDS.filter(field => field.tab === 'notifications');
+/** A tab of switches and numbers (Notifications, Features), as the shared catalog lists them. */
+function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }>) {
+  const { fieldValue, d: { appDefaults } } = useCtx();
+  const notHere = fieldsOf(appDefaults.notHere);
+  const fields = SettingsModel.FIELDS.filter(field => field.tab === tab);
   return (
     <>
       {[...new Set(fields.map(field => field.section))].map(section => (
         <div key={section} className="settings-section">
           <div className="settings-section-title">{section}</div>
           {fields.filter(field => field.section === section).map(({ key, kind, label, help, min, max, default: usual }) => (
-            <Field key={key} slot={key} label={label} description={help}>
+            <Field key={key} slot={key} label={label} description={help} whyOff={notHere[key]}>
               {kind === 'bool'
-                ? <Toggle id={controlId(key)} on={!!(fieldValue(key) ?? usual)} />
+                ? <Toggle id={controlId(key)} on={!notHere[key] && !!(fieldValue(key) ?? usual)} disabled={!!notHere[key]} />
                 : <input type="number" className="settings-input settings-input-compact" id={controlId(key)} min={min} max={max} defaultValue={String(fieldValue(key) ?? usual)} />}
             </Field>
           ))}
@@ -372,7 +405,7 @@ function NotificationsSections() {
 }
 
 // The phone's Settings have the shared tabs; these three more are the desktop's alone.
-const TABS = [SettingsModel.DESKTOP_TABS[0]!, { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
+const TABS = [...SettingsModel.DESKTOP_TABS.slice(0, 1), { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
 
 function TabBar() {
   return (
@@ -404,8 +437,10 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
           <>
             <div className="settings-pane" data-tab="application" id="sv-pane-application" role="tabpanel" aria-labelledby="sv-tab-application"><ApplicationSections repositoryUrl={repositoryUrl} /></div>
             <div className="settings-pane" data-tab="claude" id="sv-pane-claude" role="tabpanel" aria-labelledby="sv-tab-claude" hidden><ClaudeSection /></div>
-            <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><NotificationsSections /></div>
-            <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /></div>
+            <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><CatalogSections tab="notifications" /></div>
+            <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden><CatalogSections tab="features" /></div>
+            <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /><ExternalAppsSection /></div>
+            <div className="settings-pane" data-tab="voice" id="sv-pane-voice" role="tabpanel" aria-labelledby="sv-tab-voice" hidden><VoiceSection settings={data.current} fields={ctx.fields} /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />
             </div>

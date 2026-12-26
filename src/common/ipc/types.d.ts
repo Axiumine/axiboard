@@ -2,85 +2,191 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
+import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
+import type { ClaudeAccountsAnswer, ContextUsage, SessionQuiet } from '../../../shared/src/remote/dto';
+import type { SessionRead } from '../../../shared/src/remote/dto-files';
+import type { Stats, Usage } from '../../renderer/views/stats/types';
+import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
+import type { ActivityApi } from './activity-api';
+import type { AgentSetupApi } from './agent-setup-api';
+import type { ConfirmationsApi } from './confirmations-api';
+import type { SessionChangesApi } from './session-changes-api';
 import type { CommandsApi } from './commands-api';
+import type { ExternalAppsApi } from './external-apps-api';
 import type { FactoryApi } from './factory-api';
+import type { ForgeApi } from './forge-api';
+import type { HandoffApi } from './handoff-answers';
+import type { SessionLaterApi } from './session-later-api';
+import type { SessionPullRequestsApi } from './session-pull-requests-api';
+import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
+import type { InstallationApi } from './installation-api';
+import type { ListeningApi } from './listening-api';
+import type { LocalModelApi } from './local-model-api';
+import type { MaintenanceApi } from './maintenance-api';
+import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { OverviewApi } from './overview-api';
+import type {
+  EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
+  ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
+} from './p3-answers';
+import type { PlanData } from './plan-api';
+import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
+import type { VoiceApi } from './voice-api';
+import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
+import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-files';
+import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
+import type { TerminalFileTarget } from './terminal-answers';
+import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
+import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer, KnowledgeConfigAnswer, LicenseDocument, PatchSettingAnswer, TerminalEngineAnswer } from './settings-answers';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
+export type { FoundReposAnswer, GitGraphActionAnswer } from './forge-api';
+
+/** A file read for a viewer or the Files tab: `content` is its text, or what the viewer of its kind takes. */
+export interface FileReadAnswer { ok?: boolean; error?: string; content?: unknown; filePath?: string; code?: string; missing?: boolean; version?: string }
+
+/** What a save answers; `content` is what a project brief holds once written. */
+export interface FileSaveAnswer { ok?: boolean; error?: string; code?: string; version?: string; content?: unknown }
+
+/** What an action on a file or folder of a tree answers. */
+export interface FileEntryAnswer {
+  ok?: boolean; error?: string; cancelled?: boolean; action?: string; relativePath?: string; removed?: string[];
+  failed?: { rel: string; error: string }[]; changes?: FileEntryAnswer[]; projectPath?: string; newProjectPath?: string; newRelativePath?: string;
+  filePath?: string; newFilePath?: string;
+}
+
+/** One entry of a folder's listing. */
+export interface DirEntryAnswer { name: string; relativePath: string; type: string; viewable?: boolean }
+export type DirListingAnswer = { ok: true; entries: DirEntryAnswer[] } | { ok?: false; error?: string };
+
+/** One commit of a file's Timeline (and the uncommitted changes, with no hash). */
+export interface TimelineEntryAnswer {
+  hash: string | null; shortHash?: string; subject: string; authorName?: string; authorEmail?: string; date?: number; path?: string; oldPath?: string;
+}
+export interface TimelineAnswer { ok?: boolean; error?: string; repoRoot?: string | null; uncommitted?: boolean; entries?: TimelineEntryAnswer[] }
+export type FileDiffAnswer = { ok: true; oldContent: string; newContent: string; error?: undefined } | { ok?: false; error?: string };
+export type FileAtCommitAnswer = { ok: true; content: string; error?: undefined } | { ok?: false; error?: string };
+
+/** What opening a file in an application answers: the application picked, when one was. */
+export type OpenWithAnswer = { ok?: boolean; error?: string; appPath?: undefined } | { ok?: boolean; error?: string; appPath: string; appName: string };
+
+/** One match of a search across a folder's files. */
+export interface SearchMatchAnswer { line: number; column: number; length: number; text: string; before: string; after: string }
+export interface SearchFileAnswer { path: string; matches: SearchMatchAnswer[] }
+export interface SearchFilesAnswer { ok?: boolean; files?: SearchFileAnswer[]; limitHit?: boolean; timedOut?: boolean; cancelled?: boolean; error?: string }
+export interface ReplaceFilesAnswer { ok?: boolean; error?: string; replaced?: number; files?: number; skipped?: { path: string; reason: string }[]; timedOut?: boolean }
+
+/** What open-terminal answers: `reattached` when the session already ran and its screen is replayed. */
+export interface OpenTerminalAnswer { ok?: boolean; error?: string; reattached?: boolean; mcpActive?: unknown; ideLost?: unknown }
+
+/** A session row of the project lists, and the folders and projects that hold them. */
+export interface SessionRowAnswer { sessionId: string; [key: string]: unknown }
+export interface ProjectRowAnswer { projectPath: string; sessions: SessionRowAnswer[]; [key: string]: unknown }
+
+/** What stopping a session, a task or one of their processes answers. */
+export type StopAnswer = { ok?: boolean; error?: string } | null;
+
+/** One entry of the codex model catalog getCodexModels() answers. */
+export interface CodexModelAnswer { slug: string; label?: string; visible?: boolean; efforts?: string[] }
+
+/** A CLI's input box as read from its terminal. */
+export type PromptRead = { text: string; confident: boolean; reason?: string | null };
+
+/** What the Improve prompt window holds, as the main window hands it to a window of its own. */
+export type ImproverState = {
+  sessionId: string; cli: string; title?: string; folder?: string; read: PromptRead; original: string;
+  improved?: string | null; mode?: string; engine?: string; ms?: number;
+};
+
+/** What a window of its own asks the main window to put into the session. */
+export type ApplyRequest = { sessionId: string; cli: string; how: string; readText: string; readConfident: boolean; text: string };
+export interface ProjectTreeAnswer { projects: { id: string; name: string; root: string; sessions: SessionRowAnswer[]; [key: string]: unknown }[] }
+
+/** What a save answers: `code` CHANGED when the file on disk is not the version read, `version` that of the file now. */
+export type SaveAnswer = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined;
+
+/** What lsp-open answers: a session to join, or why there is none (`unavailable`). */
+export type LspOpenAnswer =
+  | { unavailable?: undefined; sessionId: string; rootUri: string; languageId: string; timeout?: number; state?: string; message?: string; label?: string; projectId?: string; install?: string; error?: string }
+  | ({ unavailable: string } & { [K in 'label' | 'message' | 'error' | 'install' | 'command' | 'projectId']?: string | undefined });
+
+/** What the code graph answers to editor-find-definition. */
+export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; column?: number; name?: string; label?: string }[] }
+
+/** What the code graph answers to editor-find-usages and editor-find-relatives: 1-based lines and columns; `more` when there are others. */
+export interface PlacesAnswer { error?: string; message?: string; more?: boolean; locations?: { file: string; line: number; column: number; name: string; label: string; text: string }[] }
+
+/** What it answers to editor-usage-counts: how many symbols use, and implement, each symbol of the file. */
+export interface UsageCountsAnswer { error?: string; message?: string; symbols?: { name: string; line: number; users: number; implementers: number }[] }
+
+/** A session main runs, as get-session-states describes it. */
+export interface SessionStateAnswer {
+  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; busy?: boolean; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
+}
+
+/** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */
+export type SessionWindowArgs = [
+  subject?: { projectPath: string; sessionId?: string; [key: string]: unknown } | null,
+  options?: Record<string, unknown> | null,
+  how?: Record<string, unknown> | null,
+];
 
 export interface LicenseDocumentsApi {
-  list(): Promise<unknown>;
-  read(id?: unknown): Promise<unknown>;
-  open(id?: unknown): Promise<unknown>;
+  list(): Promise<LicenseDocument[]>;
+  read(id?: unknown): Promise<{ text?: string; error?: string }>;
+  open(id?: unknown): Promise<{ error?: string }>;
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
-  getPlans(): Promise<unknown>;
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, ScreenControlApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
+  getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
-  getGitlabMergeRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabMergeRequestCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editGitlabMergeRequest(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabStatus(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editGitlabIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  getGitlabPipelines(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabPipeline(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabJob(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabCiFile(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabRunForm(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitlabPipelinesManage(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editGitlabPipelines(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  saveGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  saveGitlabJobArtifacts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getSidebarCounts(): Promise<unknown>;
-  readPlan(filename?: unknown, dir?: unknown): Promise<unknown>;
-  savePlan(filePath?: unknown, content?: unknown): Promise<unknown>;
-  getStats(account?: unknown): Promise<unknown>;
-  refreshStats(account?: unknown): Promise<unknown>;
-  getUsage(account?: unknown, force?: unknown): Promise<unknown>;
-  getClaudeAccounts(sessionId?: unknown, cwd?: unknown): Promise<unknown>;
-  addClaudeFolder(folder?: unknown, confirmed?: unknown): Promise<unknown>;
-  forgetClaudeFolder(account?: unknown): Promise<unknown>;
-  chooseClaudeFolder(): Promise<unknown>;
+  getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
+  readPlan(filename?: unknown, dir?: unknown): Promise<{ content: string; filePath: string }>;
+  savePlan(filePath?: unknown, content?: unknown): Promise<SaveAnswer>;
+  getStats(account?: unknown): Promise<Stats | null>;
+  refreshStats(account?: unknown): Promise<RefreshStatsAnswer>;
+  getUsage(account?: unknown, force?: unknown): Promise<UsageAnswer>;
+  getClaudeAccounts(sessionId?: unknown, cwd?: unknown): Promise<ClaudeAccountsAnswer>;
+  addClaudeFolder(folder?: unknown, confirmed?: unknown): Promise<{ ok?: boolean; id?: string; error?: string; confirm?: string } | null | undefined>;
+  forgetClaudeFolder(account?: unknown): Promise<{ ok?: boolean; error?: string }>;
+  chooseClaudeFolder(): Promise<string | null>;
   onClaudeAccountsChanged(callback: (sessionId: string | null) => void): Unsubscribe;
-  getCodexUsage(): Promise<unknown>;
-  getMemories(): Promise<unknown>;
+  getCodexUsage(): Promise<UsageAnswer>;
+  getMemories(): Promise<AgentFiles | null>;
   readMemory(filePath?: unknown): Promise<unknown>;
   saveMemory(filePath?: unknown, content?: unknown): Promise<unknown>;
-  getOpenedFiles(): Promise<unknown>;
-  addOpenedFiles(paths?: unknown): Promise<unknown>;
-  removeOpenedFile(filePath?: unknown): Promise<unknown>;
-  setFilePinned(filePath?: unknown, pinned?: unknown): Promise<unknown>;
-  movePinnedFile(filePath?: unknown, toIndex?: unknown): Promise<unknown>;
-  setFilesProjectPinned(key?: unknown, pinned?: unknown): Promise<unknown>;
-  movePinnedFilesProject(key?: unknown, toIndex?: unknown): Promise<unknown>;
+  getOpenedFiles(): Promise<OpenedFiles | null>;
+  addOpenedFiles(paths?: unknown): Promise<AddedFilesAnswer>;
+  removeOpenedFile(filePath?: unknown): Promise<OpenedFilesAnswer>;
+  setFilePinned(filePath?: unknown, pinned?: unknown): Promise<OpenedFilesAnswer>;
+  movePinnedFile(filePath?: unknown, toIndex?: unknown): Promise<OpenedFilesAnswer>;
+  setFilesProjectPinned(key?: unknown, pinned?: unknown): Promise<OpenedFilesAnswer>;
+  movePinnedFilesProject(key?: unknown, toIndex?: unknown): Promise<OpenedFilesAnswer>;
   openFileWindow(filePath?: unknown): Promise<unknown>;
-  getProjects(showArchived?: unknown): Promise<unknown>;
-  getHarnesses(): Promise<unknown>;
-  getCodexModels(): Promise<unknown>;
-  getActiveSessions(): Promise<unknown>;
-  getActiveTerminals(): Promise<unknown>;
-  stopSession(id?: unknown): Promise<unknown>;
+  getProjects(showArchived?: unknown): Promise<ProjectRowAnswer[]>;
+  getHarnesses(): Promise<Harness[]>;
+  getCodexModels(): Promise<CodexModelAnswer[]>;
+  getActiveSessions(): Promise<string[]>;
+  getActiveTerminals(): Promise<{ sessionId: string; projectPath: string; projectId?: string | null; trackId?: string | null }[]>;
+  stopSession(id?: unknown): Promise<{ ok?: boolean; unconfirmed?: boolean; error?: string } | null | undefined>;
   getProcessUsage(): Promise<unknown>;
   getDiskFolderChildren(dir?: unknown, force?: unknown, limit?: unknown): Promise<unknown>;
   getGraphUsage(force?: unknown): Promise<unknown>;
   deleteGraphs(state?: unknown, names?: unknown): Promise<unknown>; reindexGraph(name?: unknown): Promise<unknown>;
-  stopOwner(owner?: unknown): Promise<unknown>;
-  killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<unknown>;
-  forceStopOwner(owner?: unknown): Promise<unknown>;
+  stopOwner(owner?: unknown): Promise<StopAnswer>;
+  killOwnedProcess(owner?: unknown, pid?: unknown, force?: unknown): Promise<StopAnswer>;
+  forceStopOwner(owner?: unknown): Promise<StopAnswer>;
   openToolWindow(kind?: unknown): Promise<unknown>;
+  /** The window's zoom, as the View menu's: 1 in, -1 out, 0 back to the start. */
+  zoomPage(step?: unknown): void;
   closeSidebarWindow(): Promise<unknown>;
   focusSidebarWindow(): Promise<unknown>;
   getSidebarWindowOnTop(): Promise<unknown>;
@@ -93,198 +199,122 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   runInMainWindow(name?: unknown, args?: unknown): Promise<unknown>;
   onProjectWindowRun(callback: (name: unknown, args: unknown, windowId: unknown) => void): Unsubscribe;
   relayedStartFailed(windowId?: unknown, startId?: unknown, error?: unknown): Promise<unknown>;
-  onRelayedStartFailed(callback: (startId: unknown, error: unknown) => void): Unsubscribe;
+  onRelayedStartFailed(callback: (startId: string | null, error: string) => void): Unsubscribe;
   openSessionWindow(sessionId?: unknown): Promise<unknown>;
   focusSessionWindow(sessionId?: unknown): Promise<unknown>;
   closeSessionWindow(sessionId?: unknown): Promise<unknown>;
-  onSessionOwnerChanged(callback: (sessionId: unknown, ownerKind: unknown, mine: unknown) => void): Unsubscribe;
+  onSessionOwnerChanged(callback: (sessionId: string, ownerKind: string, mine: boolean) => void): Unsubscribe;
   sessionWindowRun(name?: unknown, args?: unknown): Promise<unknown>;
-  onSessionWindowRun(callback: (name: unknown, args: unknown, windowId: unknown) => void): Unsubscribe;
-  moveSessionToWindow(sessionId?: unknown, windowId?: unknown): Promise<unknown>;
-  onMoveSessionToWindow(callback: (sessionId: unknown) => void): Unsubscribe;
+  onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => void): Unsubscribe;
+  moveSessionToWindow(sessionId?: unknown, windowId?: unknown, relayId?: unknown): Promise<unknown>;
+  onMoveSessionToWindow(callback: (sessionId: string, relayId?: string) => void): Unsubscribe;
   setSessionWindowViewing(sessionId?: unknown): void;
-  onTerminalReplayed(callback: (sessionId: unknown) => void): Unsubscribe;
-  getWindowOnTop(): Promise<unknown>;
-  setWindowOnTop(onTop?: unknown): Promise<unknown>;
+  onTerminalReplayed(callback: (sessionId: string) => void): Unsubscribe;
+  getWindowOnTop(): Promise<boolean>;
+  setWindowOnTop(onTop?: unknown): Promise<boolean>;
   openInMainWindow(owner?: unknown): Promise<unknown>;
   onTaskManagerOpenOwner(callback: (owner: unknown) => void): Unsubscribe;
-  getTerminalEngine(): Promise<unknown>;
-  toggleStar(id?: unknown): Promise<unknown>;
-  setPinnedOrder(sessionIds?: unknown): Promise<unknown>;
+  getTerminalEngine(): Promise<TerminalEngineAnswer | null>;
+  toggleStar(id?: unknown): Promise<boolean | { starred?: boolean; starTint?: number | null } | null>;
+  setPinnedOrder(sessionIds?: unknown): Promise<{ error?: string } | undefined>;
   renameSession(id?: unknown, name?: unknown): Promise<unknown>;
-  archiveSession(id?: unknown, archived?: unknown): Promise<unknown>;
-  openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<unknown>;
-  getSessionLaunch(sessionId?: unknown): Promise<unknown>;
+  archiveSession(id?: unknown, archived?: unknown): Promise<{ error?: string } | null | undefined>;
+  openTerminal(id?: unknown, projectPath?: unknown, isNew?: unknown, sessionOptions?: unknown): Promise<OpenTerminalAnswer>;
+  getSessionLaunch(sessionId?: unknown): Promise<{ options: Record<string, unknown> | null } | null | undefined>;
   forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
-  search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<unknown>;
+  search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<{ id: string }[]>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
-  searchSessions(query?: unknown, options?: unknown): Promise<unknown>;
-  getSessionPreviews(sessionIds?: unknown): Promise<unknown>;
-  readSessionJsonl(sessionId?: unknown): Promise<unknown>;
-  getSessionLastMessage(sessionId?: unknown): Promise<unknown>;
-  readSessionEntries(sessionId?: unknown, cursor?: unknown): Promise<unknown>;
-  readSessionTail(sessionId?: unknown, count?: unknown): Promise<unknown>;
+  searchSessions(query?: unknown, options?: unknown): Promise<string[] | null | undefined>;
+  getSessionPreviews(sessionIds?: unknown): Promise<Record<string, string> | null | undefined>;
+  readSessionJsonl(sessionId?: unknown): Promise<TranscriptReply>;
+  getSessionLastMessage(sessionId?: unknown): Promise<{ error?: unknown; text?: string; truncated?: boolean } | null | undefined>;
+  readSessionEntries(sessionId?: unknown, cursor?: unknown): Promise<SessionReadAnswer | null | undefined>;
+  readSessionTail(sessionId?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
   getGenUi(id?: unknown): Promise<GenUiRecord | null>;
-  readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<unknown>;
-  getSquadStory(sessionId?: unknown): Promise<unknown>;
-  startSquad(request?: unknown): Promise<unknown>;
-  getSessionStates(): Promise<unknown>;
-  remoteAccessStatus(): Promise<unknown>;
-  setRemoteAccessEnabled(enabled?: unknown): Promise<unknown>;
-  setRemoteAccessPort(port?: unknown): Promise<unknown>;
-  startRemotePairing(asLink?: unknown): Promise<unknown>;
-  setupRemoteTunnel(provider?: unknown, params?: unknown): Promise<unknown>;
-  removeRemoteTunnel(provider?: unknown, params?: unknown): Promise<unknown>;
+  readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
+  getSquadStory(sessionId?: unknown): Promise<{ file?: string; error?: string }>;
+  startSquad(request?: unknown): Promise<SquadResult | null | undefined>;
+  getSessionOwners(): Promise<string[]>;
+  getSessionStates(): Promise<SessionStateAnswer[] | null | undefined>;
+  remoteAccessStatus(): Promise<RemoteStatus>;
+  setRemoteAccessEnabled(enabled?: unknown): Promise<RemoteStatus>;
+  setRemoteAccessPort(port?: unknown): Promise<RemoteStatus & { error?: string }>;
+  startRemotePairing(asLink?: unknown): Promise<RemotePairingAnswer>;
+  setupRemoteTunnel(provider?: unknown, params?: unknown): Promise<RemoteTunnelAnswer>;
+  removeRemoteTunnel(provider?: unknown, params?: unknown): Promise<RemoteTunnelAnswer>;
   cancelRemotePairing(): Promise<unknown>;
-  listRemoteDevices(): Promise<unknown>;
-  revokeRemoteDevice(id?: unknown): Promise<unknown>;
+  listRemoteDevices(): Promise<RemoteDevice[]>;
+  revokeRemoteDevice(id?: unknown): Promise<RemoteDevice[]>;
   getSetting(key?: unknown): Promise<unknown>;
   setSetting(key?: unknown, value?: unknown): Promise<unknown>;
-  patchSetting(key?: unknown, patch?: unknown): Promise<unknown>;
-  onGlobalSettingsChanged(callback: (payload: unknown) => void): Unsubscribe;
+  patchSetting(key?: unknown, patch?: unknown): Promise<PatchSettingAnswer | null>;
+  onGlobalSettingsChanged(callback: (payload: { settings?: Record<string, unknown> | null; changed?: string[] | null }) => void): Unsubscribe;
   deleteSetting(key?: unknown): Promise<unknown>;
-  getEffectiveSettings(projectPath?: unknown): Promise<unknown>;
-  getShellProfiles(): Promise<unknown>;
-  listProjectTasks(projectPath?: unknown): Promise<unknown>;
-  listTasksForProjects(projectPaths?: unknown): Promise<unknown>;
-  getTaskRun(projectPath?: unknown, label?: unknown): Promise<unknown>;
-  startTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
-  stopTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
+  getEffectiveSettings(projectPath?: unknown): Promise<{ shellProfile?: string; [key: string]: unknown }>;
+  getShellProfiles(): Promise<{ id: string; name: string }[]>;
+  listProjectTasks(projectPath?: unknown): Promise<TaskListing>;
+  listTasksForProjects(projectPaths?: unknown): Promise<Record<string, TaskListing | undefined>>;
+  getTaskRun(projectPath?: unknown, label?: unknown): Promise<TaskRun | null>;
+  startTask(projectPath?: unknown, label?: unknown): Promise<TaskRun>;
+  /** `startedAt`: only the run that started then; `code` is 'other-run' when it is no longer the one that runs. */
+  stopTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<{ ok?: boolean; error?: string; code?: string }>;
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
-  restartTask(projectPath?: unknown, label?: unknown): Promise<unknown>;
-  browseFolder(lastAdded?: unknown): Promise<unknown>;
-  browseFolders(lastAdded?: unknown): Promise<unknown>;
-  addProject(projectPath?: unknown): Promise<unknown>;
+  restartTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<TaskRun & { code?: string } | null>;
+  browseFolder(lastAdded?: unknown): Promise<string | null | undefined>;
+  browseFolders(lastAdded?: unknown): Promise<string[] | null | undefined>;
+  addProject(projectPath?: unknown): Promise<{ error?: string; projectPath?: string }>;
   removeProject(projectPath?: unknown): Promise<unknown>;
-  getProjectTree(showArchived?: unknown): Promise<unknown>;
-  createProject(spec?: unknown): Promise<unknown>;
-  updateProject(id?: unknown, patch?: unknown): Promise<unknown>;
-  setStarredOrder(ids?: unknown): Promise<unknown>;
-  setProjectIcon(id?: unknown, png?: unknown): Promise<unknown>;
-  deleteProject(id?: unknown): Promise<unknown>;
-  attachProjectFolder(id?: unknown, spec?: unknown): Promise<unknown>;
-  detachProjectFolder(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  setSessionAssignment(sessionId?: unknown, projectId?: unknown, trackId?: unknown): Promise<unknown>;
-  getProjectsRoot(): Promise<unknown>;
-  getSideAnswers(): Promise<unknown>;
-  setSideAnswers(on?: unknown): Promise<unknown>;
-  getProjectGitStatus(id?: unknown, opts?: unknown): Promise<unknown>;
-  getProjectForges(id?: unknown, opts?: unknown): Promise<unknown>;
-  getProjectGitInfo(id?: unknown): Promise<unknown>;
-  /** git init in the project folder, with its .gitignore block: { ok, path } or { ok: false, error }. */
-  initProjectFolderGit(id?: unknown): Promise<unknown>;
-  getProjectGitDiff(id?: unknown, folderPath?: unknown, filePath?: unknown, side?: unknown): Promise<unknown>;
-  stageProjectGitFiles(id?: unknown, folderPath?: unknown, paths?: unknown, stage?: unknown): Promise<unknown>;
-  getProjectGitCommitMessage(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  stageProjectGitLines(id?: unknown, folderPath?: unknown, filePath?: unknown, side?: unknown, diffId?: unknown, lines?: unknown): Promise<unknown>;
-  discardProjectGitFiles(id?: unknown, folderPath?: unknown, paths?: unknown): Promise<unknown>;
-  ignoreProjectGitPaths(id?: unknown, folderPath?: unknown, paths?: unknown, untrack?: unknown, folders?: unknown): Promise<unknown>;
-  readProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown): Promise<unknown>;
-  saveProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown, content?: unknown, version?: unknown): Promise<unknown>;
-  getFolderGitStatus(folderPath?: unknown): Promise<unknown>;
-  getFolderRepoUrl(folderPath?: unknown): Promise<unknown>;
-  findFolderRepositories(folderPath?: unknown): Promise<unknown>;
-  getProjectGitGraph(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getGitGraphCommitDetail(id?: unknown, folderPath?: unknown, hash?: unknown): Promise<unknown>;
-  getGitGraphCompareDetail(id?: unknown, folderPath?: unknown, fromHash?: unknown, toHash?: unknown): Promise<unknown>;
-  getGitGraphFileAtRevision(id?: unknown, folderPath?: unknown, rev?: unknown, filePath?: unknown): Promise<unknown>;
-  getGitGraphFileDiffBetween(id?: unknown, folderPath?: unknown, fromRev?: unknown, toRevOrNull?: unknown, filePath?: unknown): Promise<unknown>;
-  getGitGraphRepoConfig(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  setGitGraphRepoConfig(id?: unknown, folderPath?: unknown, patch?: unknown): Promise<unknown>;
-  trustGitGraphRepoConfig(id?: unknown, folderPath?: unknown, trusted?: unknown): Promise<unknown>;
-  exportGitGraphRepoConfig(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  getGitGraphUserDetails(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  getGitGraphGlobalPreferences(): Promise<unknown>;
-  setGitGraphGlobalPreferences(patch?: unknown): Promise<unknown>;
-  getGitGraphRemotes(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  getGitGraphTagDetails(id?: unknown, folderPath?: unknown, tagName?: unknown): Promise<unknown>;
-  getGitGraphAvatarUrl(id?: unknown, folderPath?: unknown, email?: unknown): Promise<unknown>;
-  clearGitGraphAvatarCache(): Promise<unknown>;
-  runGitGraphAction(id?: unknown, folderPath?: unknown, actionId?: unknown, params?: unknown): Promise<unknown>;
-  cancelGitGraphAction(id?: unknown, folderPath?: unknown, actionId?: unknown): Promise<unknown>;
-  saveGitGraphArchive(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  confirmGitGraphAvatarsGitLabHost(id?: unknown, folderPath?: unknown, host?: unknown): Promise<unknown>;
-  onGitGraphRepoChanged(callback: (folderPath: unknown, info: unknown) => void): Unsubscribe;
-  onGitGraphActionProgress(callback: (payload: unknown) => void): Unsubscribe;
-  getIssues(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getIssue(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getIssueCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getIssueTemplates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editIssue(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  getPullRequests(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestsPage(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestFiles(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestFileDiff(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  runPullRequestAction(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  getPullRequestConversation(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestCommits(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestCommitFiles(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestChecks(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestViewed(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestBranches(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestCandidates(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  renderPullRequestMarkdown(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getPullRequestTexts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editPullRequest(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  getActionsWorkflows(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsRuns(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsRun(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsJob(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsStepLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsWorkflowFile(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsDispatchForm(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsRefs(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsCaches(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsRunners(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  getActionsDeployments(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  editActions(id?: unknown, folderPath?: unknown, params?: unknown): Promise<unknown>;
-  saveActionsArtifact(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  saveActionsLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<unknown>;
-  listEnvFiles(folderPath?: unknown): Promise<unknown>;
-  saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<unknown>;
-  createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<unknown>;
-  projectEnvFiles(id?: unknown): Promise<unknown>;
-  createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  excludeProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<unknown>;
-  addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<unknown>;
-  listRecentProjectFiles(id?: unknown): Promise<unknown>;
-  getProjectPlan(id?: unknown, opts?: unknown): Promise<unknown>;
-  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<unknown>;
+  getProjectTree(showArchived?: unknown): Promise<ProjectTreeAnswer | null>;
+  createProject(spec?: unknown): Promise<CreateProjectAnswer | null | undefined>;
+  updateProject(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
+  setStarredOrder(ids?: unknown): Promise<{ error?: string } | undefined>;
+  setProjectIcon(id?: unknown, png?: unknown): Promise<{ error?: string; project: { icon?: unknown; iconUrl?: unknown } } | undefined>;
+  deleteProject(id?: unknown): Promise<{ error?: string } | undefined>;
+  attachProjectFolder(id?: unknown, spec?: unknown): Promise<{ error?: string } | undefined>;
+  detachProjectFolder(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<{ error?: string; dirty?: boolean } | undefined>;
+  setSessionAssignment(sessionId?: unknown, projectId?: unknown, trackId?: unknown): Promise<{ error?: string } | undefined>;
+  getProjectsRoot(): Promise<string | null | undefined>;
+  listEnvFiles(folderPath?: unknown): Promise<EnvFilesAnswer | null | undefined>;
+  saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<FileSaveAnswer | null | undefined>;
+  createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<{ ok?: boolean; error?: string; filePath?: string } | null | undefined>;
+  projectEnvFiles(id?: unknown): Promise<{ ok?: boolean; entries?: EnvFileAnswer[]; error?: string } | null>;
+  createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
+  excludeProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
+  addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<{ ok?: boolean; error?: string; files?: { name: string; relativePath: string }[]; dirPath?: string; errors?: string[] } | undefined>;
+  getProjectPlan(id?: unknown, opts?: unknown): Promise<PlanData | { ok?: false; error?: string; links?: undefined } | null | undefined>;
+  setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<{ error?: string } | undefined>;
   appendPlanItem(id?: unknown, kind?: unknown, text?: unknown): Promise<unknown>;
-  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown, expected?: unknown): Promise<unknown>;
-  adoptPlan(id?: unknown, filename?: unknown, opts?: unknown): Promise<unknown>;
-  applyPlanOps(id?: unknown, ops?: unknown): Promise<unknown>;
-  exportPlanFiles(id?: unknown): Promise<unknown>;
-  openPlanBackup(id?: unknown): Promise<unknown>;
-  retryPlanMigration(id?: unknown): Promise<unknown>;
-  listTemplates(): Promise<unknown>;
-  getKnowledgeStatus(id?: unknown): Promise<unknown>;
-  getKnowledgeSettings(id?: unknown): Promise<unknown>;
-  setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<unknown>;
-  knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<unknown>;
-  knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgePrompt(id?: unknown, folder?: unknown, name?: unknown, args?: unknown): Promise<unknown>;
-  knowledgeIndex(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeIndexAll(id?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeLinkCrossRepo(id?: unknown): Promise<unknown>;
-  knowledgeDeleteIndex(id?: unknown, folder?: unknown): Promise<unknown>;
-  knowledgeModules(id?: unknown, folder?: unknown): Promise<unknown>;
-  knowledgeDeleteInnerGraph(id?: unknown, folder?: unknown, name?: unknown): Promise<unknown>;
-  knowledgeAdr(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
+  editPlanItem(id?: unknown, kind?: unknown, line?: unknown, text?: unknown, expected?: unknown): Promise<{ error?: string } | undefined>;
+  adoptPlan(id?: unknown, filename?: unknown, opts?: unknown): Promise<{ ok?: boolean; phases?: number; error?: string } | null | undefined>;
+  applyPlanOps(id?: unknown, ops?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
+  exportPlanFiles(id?: unknown): Promise<{ ok?: boolean; dir?: string; error?: string } | null | undefined>;
+  openPlanBackup(id?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
+  retryPlanMigration(id?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
+  listTemplates(): Promise<{ dir?: string } | null>;
+  getKnowledgeStatus(id?: unknown): Promise<KnStatus>;
+  setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<KnResult>;
+  knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<KnResult>;
+  knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgePrompt(id?: unknown, folder?: unknown, name?: unknown, args?: unknown): Promise<KnResult & { text?: string }>;
+  knowledgeIndex(id?: unknown, folder?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgeIndexAll(id?: unknown, opts?: unknown): Promise<KnResult>;
+  knowledgeLinkCrossRepo(id?: unknown): Promise<KnResult>;
+  knowledgeDeleteIndex(id?: unknown, folder?: unknown): Promise<KnResult>;
+  knowledgeModules(id?: unknown, folder?: unknown): Promise<KnResult>;
+  knowledgeDeleteInnerGraph(id?: unknown, folder?: unknown, name?: unknown): Promise<KnResult>;
+  knowledgeAdr(id?: unknown, folder?: unknown, opts?: unknown): Promise<KnResult & { content?: unknown }>;
   knowledgeIngestTraces(id?: unknown, folder?: unknown, opts?: unknown): Promise<unknown>;
-  knowledgeImportTracesFile(id?: unknown, folder?: unknown, label?: unknown): Promise<unknown>;
-  getKnowledgeConfig(): Promise<unknown>;
-  setKnowledgeConfig(key?: unknown, value?: unknown): Promise<unknown>;
+  knowledgeImportTracesFile(id?: unknown, folder?: unknown, label?: unknown): Promise<KnTraceImport>;
+  getKnowledgeConfig(): Promise<KnowledgeConfigAnswer | null>;
+  setKnowledgeConfig(key?: unknown, value?: unknown): Promise<KnResult>;
   getKnowledgeGlobal(): Promise<unknown>;
-  setKnowledgeGlobal(patch?: unknown): Promise<unknown>;
-  knowledgePickBinary(): Promise<unknown>;
-  knowledgeLens(id?: unknown, folder?: unknown, workspace?: unknown): Promise<unknown>;
-  knowledgeDownloadBinary(): Promise<unknown>;
+  setKnowledgeGlobal(patch?: unknown): Promise<KnResult>;
+  knowledgePickBinary(): Promise<KnResult>;
+  knowledgeLens(id?: unknown, folder?: unknown, workspace?: unknown): Promise<KnLensInfo>;
+  knowledgeDownloadBinary(): Promise<KnResult>;
   knowledgeRestart(): Promise<unknown>;
-  getKnowledgeBinary(): Promise<unknown>;
-  knowledgeInstallAgents(opts?: unknown): Promise<unknown>;
+  getKnowledgeBinary(): Promise<KnowledgeBinaryAnswer | null>;
+  knowledgeInstallAgents(opts?: unknown): Promise<KnResult & { output?: string }>;
   getProjectWorktrees(id?: unknown): Promise<unknown>;
   getWorktreeSettings(id?: unknown): Promise<unknown>;
   setWorktreeSettings(id?: unknown, patch?: unknown): Promise<unknown>;
@@ -309,102 +339,112 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   onProjectPlanStraggler(callback: (projectId: unknown, info: unknown) => void): Unsubscribe;
   onProjectNoteChanged(callback: (projectId: unknown, hasNote: unknown) => void): Unsubscribe;
   listSchedules(): Promise<unknown>;
-  createSchedule(spec?: unknown): Promise<unknown>;
-  updateSchedule(id?: unknown, patch?: unknown): Promise<unknown>;
-  deleteSchedule(id?: unknown): Promise<unknown>;
-  resolveScheduleLaunch(id?: unknown): Promise<unknown>;
-  getScheduleContext(spec?: unknown): Promise<unknown>;
-  onScheduleDue(callback: (launch: unknown) => void): Unsubscribe;
-  createTrack(projectId?: unknown, spec?: unknown): Promise<unknown>;
-  updateTrack(id?: unknown, patch?: unknown): Promise<unknown>;
-  deleteTrack(id?: unknown, options?: unknown): Promise<unknown>;
+  createSchedule(spec?: unknown): Promise<{ error?: string } | null | undefined>;
+  updateSchedule(id?: unknown, patch?: unknown): Promise<{ error?: string } | null | undefined>;
+  deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
+  resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
+  getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
+  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
+  onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
+  createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
+  updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
+  deleteTrack(id?: unknown, options?: unknown): Promise<{ error?: string; sessionIds?: string[]; formerTrackName?: string | null } | undefined>;
   openExternal(url?: unknown): Promise<unknown>;
-  openPath(target?: unknown): Promise<unknown>;
-  revealFile(filePath?: unknown): Promise<unknown>;
+  openPath(target?: unknown): Promise<{ error?: string } | null | undefined>;
+  revealFile(filePath?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   reportPageError(entry?: unknown): void;
   writeClipboard(text?: unknown): Promise<unknown>;
   openWebWindow(url?: unknown, title?: unknown): Promise<unknown>;
   openCommandsWindow(info?: unknown): Promise<unknown>;
+  insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
+  answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' | 'said' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;
   sendTaskInput(projectPath?: unknown, label?: unknown, data?: unknown): void;
   resizeTask(projectPath?: unknown, label?: unknown, cols?: unknown, rows?: unknown): void;
-  onTerminalData(callback: (sessionId: unknown, data: unknown) => void): Unsubscribe;
-  onSessionDetected(callback: (tempId: unknown, realId: unknown) => void): Unsubscribe;
-  onProcessExited(callback: (sessionId: unknown, exitCode: unknown, signal: unknown, userStopped: unknown) => void): Unsubscribe;
-  onTerminalNotification(callback: (sessionId: unknown, message: unknown, kind: unknown) => void): Unsubscribe;
-  onCliBusyState(callback: (sessionId: unknown, busy: unknown) => void): Unsubscribe;
-  onCliSubagentState(callback: (sessionId: unknown, running: unknown) => void): Unsubscribe;
-  onSessionForked(callback: (oldId: unknown, newId: unknown) => void): Unsubscribe;
-  onRemoteAccessStatus(callback: (status: unknown) => void): Unsubscribe;
-  onWindowVisibility(callback: (visible: unknown) => void): Unsubscribe;
-  onRemoteViewing(callback: (sessionIds: unknown) => void): Unsubscribe;
-  onRemoteMarkRead(callback: (sessionId: unknown, read: unknown) => void): Unsubscribe;
+  onTerminalData(callback: (sessionId: string, data: string) => void): Unsubscribe;
+  onSessionDetected(callback: (tempId: string, realId: string) => void): Unsubscribe;
+  onProcessExited(callback: (sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean) => void): Unsubscribe;
+  onTerminalNotification(callback: (sessionId: string, message: string, kind: unknown) => void): Unsubscribe;
+  onCliBusyState(callback: (sessionId: string, busy: boolean) => void): Unsubscribe;
+  onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
+  onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
+  onSessionQuiet(callback: (sessionId: string, quiet: SessionQuiet | null) => void): Unsubscribe;
+  onSessionForked(callback: (oldId: string, newId: string) => void): Unsubscribe;
+  onRemoteAccessStatus(callback: (status: RemoteStatus) => void): Unsubscribe;
+  onWindowVisibility(callback: (visible: boolean) => void): Unsubscribe;
+  onRemoteViewing(callback: (sessionIds: string[]) => void): Unsubscribe;
+  onRemoteMarkRead(callback: (sessionId: string, read: unknown) => void): Unsubscribe;
   publishSessionNotices(notices?: unknown): void;
   setFrontSession(sessionId?: unknown): void;
-  onOpenSessionAlert(callback: (sessionId: unknown) => void): Unsubscribe;
-  onStatusUpdate(callback: (text: unknown, type: unknown) => void): Unsubscribe;
-  onTaskOutput(callback: (projectPath: unknown, label: unknown, data: unknown) => void): Unsubscribe;
-  onTaskStateChanged(callback: (run: unknown) => void): Unsubscribe;
-  onProjectTasksChanged(callback: (projectPath: unknown) => void): Unsubscribe;
-  getAppVersion(): Promise<unknown>;
-  onMcpOpenDiff(callback: (sessionId: unknown, diffId: unknown, data: unknown) => void): Unsubscribe;
-  onMcpOpenFile(callback: (sessionId: unknown, data: unknown) => void): Unsubscribe;
-  onMcpCloseAllDiffs(callback: (sessionId: unknown) => void): Unsubscribe;
-  onMcpCloseTab(callback: (sessionId: unknown, diffId: unknown) => void): Unsubscribe;
-  onMcpDiffResolved(callback: (sessionId: unknown, diffId: unknown, action: unknown) => void): Unsubscribe;
-  mcpDiffResponse(sessionId?: unknown, diffId?: unknown, action?: unknown, editedContent?: unknown): Promise<unknown>;
-  readFileForPanel(filePath?: unknown): Promise<unknown>;
+  onOpenSessionAlert(callback: (sessionId: string) => void): Unsubscribe;
+  onStatusUpdate(callback: (text: string, type: unknown) => void): Unsubscribe;
+  onTaskOutput(callback: (projectPath: string, label: string, data: string) => void): Unsubscribe;
+  onTaskStateChanged(callback: (run: TaskRun) => void): Unsubscribe;
+  onProjectTasksChanged(callback: (projectPath: string) => void): Unsubscribe;
+  getAppVersion(): Promise<string>;
+  onMcpOpenDiff(callback: (sessionId: string, diffId: string, data: McpDiffData) => void): Unsubscribe;
+  onMcpOpenFile(callback: (sessionId: string, data: FileReadAnswer & { filePath: string; line?: number; column?: number }) => void): Unsubscribe;
+  onMcpCloseAllDiffs(callback: (sessionId: string) => void): Unsubscribe;
+  onMcpCloseTab(callback: (sessionId: string, diffId: string) => void): Unsubscribe;
+  onMcpDiffResolved(callback: (sessionId: string, diffId: string, action: unknown) => void): Unsubscribe;
+  mcpDiffResponse(sessionId?: unknown, diffId?: unknown, action?: unknown, editedContent?: unknown): Promise<boolean | undefined>;
+  readFileForPanel(filePath?: unknown): Promise<FileReadAnswer | null | undefined>;
   getFileChangeBase(filePath?: unknown): Promise<unknown>;
-  lspOpen(filePath?: unknown): Promise<unknown>;
+  lspOpen(filePath?: unknown): Promise<LspOpenAnswer | null>;
   lspSend(sessionId?: unknown, message?: unknown): void;
   lspClose(sessionId?: unknown): Promise<unknown>;
   lspRestart(sessionId?: unknown): Promise<unknown>;
   onLspMessage(callback: (sessionId: unknown, message: unknown) => void): Unsubscribe;
-  onLspState(callback: (sessionId: unknown, state: unknown) => void): Unsubscribe;
-  lspProjectServers(projectId?: unknown): Promise<unknown>;
-  setProjectLspServer(projectId?: unknown, serverId?: unknown, on?: unknown): Promise<unknown>;
-  lspDetect(projectId?: unknown): Promise<unknown>;
-  getLanguageServers(): Promise<unknown>;
+  onLspState(callback: (sessionId: string, state: { state: string; message?: string; label?: string | null }) => void): Unsubscribe;
+  lspProjectServers(projectId?: unknown): Promise<LanguageServerRow[] | { error?: string }>;
+  setProjectLspServer(projectId?: unknown, serverId?: unknown, on?: unknown): Promise<{ error?: string } | null>;
+  lspDetect(projectId?: unknown): Promise<LanguageServerRow[] | { error?: string }>;
+  getLanguageServers(): Promise<boolean>;
   setLanguageServers(on?: unknown): Promise<unknown>;
   onLanguageServersChanged(callback: (on: unknown) => void): Unsubscribe;
-  lspApplyEdits(fileEdits?: unknown, options?: unknown): Promise<unknown>;
-  editorFindDefinition(filePath?: unknown, word?: unknown): Promise<unknown>;
-  editorFormat(request?: unknown): Promise<unknown>;
-  openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<unknown>;
+  lspApplyEdits(fileEdits?: unknown, options?: unknown): Promise<{ error?: string } | null | undefined>;
+  editorFindDefinition(filePath?: unknown, word?: unknown): Promise<DefinitionAnswer | null>;
+  editorFindUsages(filePath?: unknown, at?: unknown): Promise<PlacesAnswer | null>;
+  editorFindRelatives(filePath?: unknown, at?: unknown, relation?: unknown): Promise<PlacesAnswer | null>;
+  editorUsageCounts(filePath?: unknown): Promise<UsageCountsAnswer | null>;
+  editorFormat(request?: unknown): Promise<{ formatted?: string; unsupported?: boolean; ignored?: boolean; error?: string; message?: string } | null>;
+  openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   shareFile(filePath?: unknown): Promise<unknown>;
-  resolveTerminalFiles(references?: unknown, context?: unknown): Promise<unknown>;
+  resolveTerminalFiles(references?: unknown, context?: unknown): Promise<(TerminalFileTarget | null | undefined)[] | null | undefined>;
   resolveDocumentLink(reference?: unknown, fromFile?: unknown): Promise<unknown>;
-  improvePrompt(sessionId?: unknown, prompt?: unknown, options?: unknown): Promise<unknown>;
+  improvePrompt(sessionId?: unknown, prompt?: unknown, options?: unknown): Promise<{ ok?: boolean; text?: string; engine?: string; ms?: number; cancelled?: boolean; error?: string } | null>;
   cancelPromptImprovement(sessionId?: unknown): Promise<unknown>;
-  getPromptImproverSettings(): Promise<unknown>;
-  setPromptImproverSettings(changes?: unknown): Promise<unknown>;
-  onPromptImproverSettingsChanged(callback: (settings: unknown) => void): Unsubscribe;
-  openPromptImproverWindow(state?: unknown): Promise<unknown>;
-  getPromptImproverWindowState(token?: unknown): Promise<unknown>;
-  applyPromptImprovement(request?: unknown): Promise<unknown>;
-  onPromptImproverApplyRequest(callback: (request: unknown) => void): Unsubscribe;
+  getPromptImproverSettings(): Promise<ImproverInfoAnswer>;
+  setPromptImproverSettings(changes?: unknown): Promise<ImproverSavedAnswer | null>;
+  onPromptImproverSettingsChanged(callback: (settings: ImproverSettingsAnswer) => void): Unsubscribe;
+  openPromptImproverWindow(state?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
+  getPromptImproverWindowState(token?: unknown): Promise<ImproverState | null>;
+  applyPromptImprovement(request?: unknown): Promise<{ ok: boolean; error?: string } | null>;
+  onPromptImproverApplyRequest(callback: (request: (ApplyRequest & { id?: string }) | null) => void): Unsubscribe;
   promptImproverApplied(id?: unknown, result?: unknown): void;
-  listProjectDirectory(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  readProjectFile(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  searchProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
-  replaceInProjectFiles(root?: unknown, options?: unknown): Promise<unknown>;
-  manageProjectEntry(projectPath?: unknown, relativePath?: unknown, action?: unknown, newName?: unknown): Promise<unknown>;
-  trashProjectEntries(projectPath?: unknown, relativePaths?: unknown): Promise<unknown>;
-  createProjectEntry(projectPath?: unknown, folderRelative?: unknown, name?: unknown, kind?: unknown): Promise<unknown>;
-  duplicateProjectEntry(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  pasteProjectEntry(sourcePath?: unknown, sourceRelative?: unknown, targetPath?: unknown, targetRelative?: unknown, mode?: unknown): Promise<unknown>;
-  getFileTimeline(projectPath?: unknown, relativePath?: unknown): Promise<unknown>;
-  getFileTimelineDiff(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown, oldPath?: unknown): Promise<unknown>;
-  getFileAtCommit(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown): Promise<unknown>;
-  openFileWithApp(filePath?: unknown, projectRoot?: unknown, appPath?: unknown): Promise<unknown>;
-  saveFileForPanel(filePath?: unknown, content?: unknown, options?: unknown): Promise<unknown>;
+  listProjectDirectory(projectPath?: unknown, relativePath?: unknown): Promise<DirListingAnswer | null | undefined>;
+  readProjectFile(projectPath?: unknown, relativePath?: unknown): Promise<FileReadAnswer | null | undefined>;
+  listProjectFileNames(folders?: unknown): Promise<{ folder: string; files: string[] }[]>;
+  searchProjectFiles(root?: unknown, options?: unknown): Promise<SearchFilesAnswer | null | undefined>;
+  replaceInProjectFiles(root?: unknown, options?: unknown): Promise<ReplaceFilesAnswer | null | undefined>;
+  manageProjectEntry(projectPath?: unknown, relativePath?: unknown, action?: unknown, newName?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  trashProjectEntries(projectPath?: unknown, relativePaths?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  createProjectEntry(projectPath?: unknown, folderRelative?: unknown, name?: unknown, kind?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  duplicateProjectEntry(projectPath?: unknown, relativePath?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  pasteProjectEntry(sourcePath?: unknown, sourceRelative?: unknown, targetPath?: unknown, targetRelative?: unknown, mode?: unknown): Promise<FileEntryAnswer | null | undefined>;
+  getFileTimeline(projectPath?: unknown, relativePath?: unknown): Promise<TimelineAnswer | null | undefined>;
+  getFileTimelineDiff(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown, oldPath?: unknown): Promise<FileDiffAnswer | null | undefined>;
+  getFileAtCommit(projectPath?: unknown, relativePath?: unknown, hash?: unknown, repoPath?: unknown): Promise<FileAtCommitAnswer | null | undefined>;
+  openFileWithApp(filePath?: unknown, projectRoot?: unknown, appPath?: unknown): Promise<OpenWithAnswer | null | undefined>;
+  saveFileForPanel(filePath?: unknown, content?: unknown, options?: unknown): Promise<FileSaveAnswer | null | undefined>;
   confirmUnsavedChanges(fileName?: unknown): Promise<unknown>;
-  getDraft(filePath?: unknown): unknown;
+  getDraft(filePath?: unknown): { base?: unknown } | null | undefined;
   setDraft(filePath?: unknown, draft?: unknown): unknown;
   removeDraft(filePath?: unknown, change?: unknown): unknown;
-  listDrafts(): Promise<unknown>;
+  listDrafts(): Promise<DraftAnswer[] | null>;
   onDraftChanged(callback: (change: unknown) => void): Unsubscribe;
   watchFile(filePath?: unknown): Promise<unknown>;
   unwatchFile(filePath?: unknown): Promise<unknown>;
@@ -415,11 +455,36 @@ export interface WindowApi extends CommandsApi, FactoryApi, NotificationsApi, Se
   revealMainFromSidebar(takeFocus?: unknown): Promise<unknown>;
   setSidebarWindowOnTop(onTop?: unknown): Promise<unknown>;
   onSidebarWindowCloseRequested(callback: () => void): Unsubscribe;
-  onKnowledgeChanged(callback: (payload: unknown) => void): Unsubscribe;
+  onKnowledgeChanged(callback: (payload?: { reason?: string }) => void): Unsubscribe;
   onHarnessesChanged(callback: () => void): Unsubscribe;
   onProjectsChanged(callback: (reason: unknown) => void): Unsubscribe;
   /** The path of a file dropped or picked in the page (webUtils.getPathForFile). */
   getPathForFile(file: unknown): string;
+  /** Saves a file that has no path of its own (a pasted image) for a session; answers where it is. */
+  savePastedAttachment(sessionId: string, name: string, bytes: Uint8Array): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   readonly platform: string;
   readonly licenseDocuments: LicenseDocumentsApi;
 }
+
+/** A CLI's usage: the rows the usage API describes, or the flat 5-hour keys; `_error` when it could not be read. */
+export interface UsageAnswer {
+  limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
+  session?: number;
+  sessionReset?: string;
+  /** Codex says its account has no quota left. */
+  limitReached?: boolean;
+  _error?: boolean;
+  _rateLimited?: boolean;
+  message?: string;
+}
+
+/** What refresh-stats answers: the statistics read again, or why not, and Claude's usage. */
+export type RefreshStatsAnswer = { stats?: Stats | null; statsError?: string; usage?: Usage } | null | undefined;
+
+/** What read-session-tail, -entries and -before answer: SessionRead, its entries unread here. */
+export type SessionReadAnswer = Omit<SessionRead, 'entries'> & { entries?: unknown[] };
+
+/** The environment files of a folder, and those a new worktree copies unless told otherwise. */
+export interface EnvFilesAnswer { files?: string[]; defaults?: string[] }
+
+export interface CreateProjectAnswer { error?: string; project?: { id?: string }; errors?: string[] }

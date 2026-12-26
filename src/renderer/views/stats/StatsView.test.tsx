@@ -8,6 +8,7 @@ import type { ClaudeAccount, ClaudeAccountsAnswer } from '../../../../shared/src
 import { resetStatsCache, StatsBody, StatsWindow } from './StatsView';
 import type { LoadStats } from './StatsView';
 import type { Stats, Usage } from './types';
+import { must } from '../../../../testing/must';
 
 const stats: Stats = { lastComputedDate: '2025-12-30', totalSessions: 3, totalMessages: 9, dailyActivity: [{ date: '2025-12-30', messageCount: 4 }] };
 const claude: Usage = { limits: [{ label: 'Current session', percent: 12, reset: 'in 3 h' }] };
@@ -45,7 +46,7 @@ beforeEach(() => {
     getClaudeAccounts: undefined,
     getCodexUsage: vi.fn(() => Promise.resolve({})),
   };
-  window.api = api as unknown as typeof window.api;
+  Object.assign(window, { api });
 });
 
 afterEach(() => {
@@ -215,7 +216,7 @@ describe('the Claude accounts', () => {
   test('a tab not seen yet is loaded, one seen before comes back as it was, and the tab on show asks nothing', async () => {
     const { container } = body();
     await run();
-    const tab = (name: string) => [...container.querySelectorAll<HTMLElement>('.stats-account-tab')].find(el => el.textContent === name) as HTMLElement;
+    const tab = (name: string) => must([...container.querySelectorAll<HTMLElement>('.stats-account-tab')].find(el => el.textContent === name));
     fireEvent.click(tab('b'));
     expect(api.refreshStats).toHaveBeenCalledTimes(1);
     api.refreshStats.mockResolvedValueOnce({ stats: null, usage: {}, statsError: 'account a' });
@@ -247,7 +248,7 @@ describe('the Claude accounts', () => {
   test('the refresh of a panel with an account asks for that account\'s limits', async () => {
     const { container } = body();
     await run();
-    act(() => { fireEvent.click(container.querySelector('.usage-container-claude .usage-refresh-btn') as HTMLElement); });
+    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn'))); });
     await vi.waitFor(() => { expect(api.getUsage).toHaveBeenCalledWith('b', true); });
   });
 });
@@ -258,7 +259,7 @@ describe('a panel\'s refresh', () => {
     const { container } = body();
     await run();
     api.getUsage.mockResolvedValue({ limits: [{ label: 'Current session', percent: 90 }] });
-    act(() => { fireEvent.click(container.querySelector('.usage-container-claude .usage-refresh-btn') as HTMLElement); });
+    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-claude .usage-refresh-btn'))); });
     await vi.waitFor(() => { expect(container.querySelector('.usage-container-claude .usage-card-pct')?.textContent).toBe('90%'); });
     expect(api.getUsage).toHaveBeenCalledWith();
     expect([...container.querySelectorAll('.usage-container')].map(el => el.className.split(' ')[1])).toEqual(['usage-container-codex', 'usage-container-claude']);
@@ -269,7 +270,7 @@ describe('a panel\'s refresh', () => {
     const { container } = body();
     await run();
     api.getCodexUsage?.mockResolvedValue({ limits: [{ label: '5 h', percent: 7 }] });
-    act(() => { fireEvent.click(container.querySelector('.usage-container-codex .usage-refresh-btn') as HTMLElement); });
+    act(() => { fireEvent.click(must(container.querySelector<HTMLElement>('.usage-container-codex .usage-refresh-btn'))); });
     await vi.waitFor(() => { expect(container.querySelector('.usage-container-codex .usage-card-pct')?.textContent).toBe('7%'); });
   });
 });
@@ -282,7 +283,7 @@ describe('StatsWindow', () => {
 
   test('loads at once, and the refresh button loads again while it spins', async () => {
     windowPage();
-    const button = document.getElementById('stats-window-refresh') as HTMLElement;
+    const button = must(document.getElementById('stats-window-refresh'));
     await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
     await vi.waitFor(() => { expect(button.classList.contains('spinning')).toBe(false); });
     let finish: (value: unknown) => void = () => {};
@@ -309,7 +310,7 @@ describe('StatsWindow', () => {
   test('the button stops listening when the window goes', async () => {
     const { unmount } = windowPage();
     await vi.waitFor(() => { expect(api.refreshStats).toHaveBeenCalledTimes(1); });
-    const button = document.getElementById('stats-window-refresh') as HTMLElement;
+    const button = must(document.getElementById('stats-window-refresh'));
     unmount();
     button.click();
     expect(api.refreshStats).toHaveBeenCalledTimes(1);

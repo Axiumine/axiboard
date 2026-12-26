@@ -135,7 +135,7 @@ test('a complete valid value is kept as it is', () => {
     autopilotConsentAt: '2026-12-04T10:00:00.000Z',
     paused: true,
     defaultFolder: '/work/app',
-    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional', worktreeGraph: true } },
+    folders: { '/work/app': { checkCommand: 'npm test', setupCommand: 'npm ci', baseBranch: 'develop', protectedPaths: ['a/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false, screenshotCommand: 'npm run shots' } },
     issueLabel: 'bot',
     trustedBots: ['sentry[bot]'],
     concurrency: 2,
@@ -149,6 +149,7 @@ test('a complete valid value is kept as it is', () => {
     hours: { from: 22, to: 6 },
     models: { intake: 'haiku', spec: 'sonnet', build: 'fable', approve: 'opus' },
     budgets: { judgeUsd: 3.5, buildUsd: 25 },
+    rules: { ...defaultFactorySettings().rules, checksWaitMinutes: 45, checkBase: false },
   };
   assert.deepEqual(normalizeFactorySettings(full), full);
 });
@@ -162,7 +163,7 @@ test('unknown keys are dropped at every level', () => {
     hours: { from: 1, to: 2, extra: 3 },
   });
   assert.equal('extra' in settings, false);
-  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['baseBranch', 'checkCommand', 'commitStyle', 'protectedPaths', 'setupCommand', 'worktreeGraph']);
+  assert.deepEqual(Object.keys(settings.folders['/a']).sort(), ['askOnTestRemoval', 'baseBranch', 'checkCommand', 'commitStyle', 'leaveLockFilesOut', 'protectedPaths', 'screenshotCommand', 'setupCommand', 'worktreeGraph']);
   assert.deepEqual(settings.models, { intake: 'haiku', spec: 'opus', build: 'sonnet', approve: 'opus' });
   assert.deepEqual(settings.budgets, { judgeUsd: 1, buildUsd: 10 });
   assert.deepEqual(settings.hours, { from: 1, to: 2 });
@@ -287,7 +288,7 @@ test('folders are kept only under an absolute path, each with its own defaults',
     folders: { '/a': null, 'C:\\work': { baseBranch: 'dev' }, 'D:/work': {}, relative: {}, '../x': {}, '': {} },
   });
   assert.deepEqual(Object.keys(folders).sort(), ['/a', 'C:\\work', 'D:/work']);
-  assert.deepEqual(folders['/a'], defaultFolderSettings());
+  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true, screenshotCommand: '' });
   assert.equal(folders['C:\\work'].baseBranch, 'dev');
 });
 
@@ -299,7 +300,7 @@ test('a folder keeps its valid parts and defaults the rest', () => {
       '/c': { protectedPaths: [] },
     },
   });
-  assert.deepEqual(folders['/a'], defaultFolderSettings());
+  assert.deepEqual(folders['/a'], { ...defaultFolderSettings(), leaveLockFilesOut: true, askOnTestRemoval: true, screenshotCommand: '' });
   assert.deepEqual(folders['/b'].protectedPaths, ['a/**', 'b']);
   assert.equal(folders['/b'].commitStyle, 'conventional');
   assert.deepEqual(folders['/c'].protectedPaths, []);
@@ -321,6 +322,18 @@ test('a folder asks for the code graph of its worktrees only with true', () => {
     folders: { '/a': { worktreeGraph: true }, '/b': { worktreeGraph: 'yes' }, '/c': { worktreeGraph: false }, '/d': {} },
   });
   assert.deepEqual([folders['/a'].worktreeGraph, folders['/b'].worktreeGraph, folders['/c'].worktreeGraph, folders['/d'].worktreeGraph], [true, false, false, false]);
+});
+
+test('a folder asks about removed tests unless it says no', () => {
+  const { folders } = normalizeFactorySettings({ folders: { '/a': {}, '/b': { askOnTestRemoval: false } } });
+  assert.deepEqual([folders['/a'].askOnTestRemoval, folders['/b'].askOnTestRemoval], [true, false]);
+  assert.ok(!('askOnTestRemoval' in defaultFolderSettings()));
+});
+
+test('the switch of the review diff is on unless a folder turns it off; the defaults do not name it, as an older computer would refuse it', () => {
+  const { folders } = normalizeFactorySettings({ folders: { '/a': {}, '/b': { leaveLockFilesOut: false }, '/c': { leaveLockFilesOut: 'no' } } });
+  assert.deepEqual([folders['/a'].leaveLockFilesOut, folders['/b'].leaveLockFilesOut, folders['/c'].leaveLockFilesOut], [true, false, true]);
+  assert.ok(!('leaveLockFilesOut' in defaultFolderSettings()));
 });
 
 test('the trusted bots keep only non-empty text', () => {
@@ -355,9 +368,9 @@ test('a base branch that is empty stays empty (automatic), and one that is set i
   assert.equal(folders['/c'].baseBranch, 'develop');
 });
 
-test('who runs each stage: the three providers, and never OpenCode for the build; a stage left out stays on Claude Code', () => {
+test('who runs each stage: the three providers, and OpenCode only where it is offered; a stage left out stays on Claude Code', () => {
   const given = { opencodeOffered: true, providers: { intake: 'codex', spec: 'opencode', build: 'opencode', review: 'claude', approve: 'gemini', extra: 'codex' } };
-  assert.deepEqual(normalizeFactorySettings(given).providers, { intake: 'codex', spec: 'opencode', review: 'claude' });
+  assert.deepEqual(normalizeFactorySettings(given).providers, { intake: 'codex', spec: 'opencode', build: 'opencode', review: 'claude' });
   assert.deepEqual(normalizeFactorySettings({ providers: { build: 'codex' } }).providers, { build: 'codex' });
   for (const providers of [{}, { build: 'opencode' }, { intake: 'nobody' }, 'codex', null, [], 3]) {
     assert.ok(!('providers' in normalizeFactorySettings({ providers })), JSON.stringify(providers));
@@ -376,6 +389,10 @@ test('the project\'s consent to send its code to a provider: an ISO date for Cod
   const at = '2026-12-18T10:00:00.000Z';
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: at, opencode: at, claude: at } }).providerConsents, { codex: at, opencode: at });
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: 'yesterday', opencode: at } }).providerConsents, { opencode: at });
+  const builder = (given) => normalizeFactorySettings({ opencodeOffered: true, providerConsents: given }).providerConsents;
+  assert.deepEqual(builder({ opencode: at, opencodeBuilder: at }), { opencode: at, opencodeBuilder: at });
+  assert.equal(builder({ opencodeBuilder: at }), undefined, 'it is a part of the consent for OpenCode');
+  assert.ok(!('providerConsents' in normalizeFactorySettings({ providerConsents: { opencode: at, opencodeBuilder: at } })));
   for (const providerConsents of [{}, { codex: true }, { codex: 5 }, 'x', null, []]) assert.ok(!('providerConsents' in normalizeFactorySettings({ providerConsents })));
 });
 

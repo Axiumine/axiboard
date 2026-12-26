@@ -100,14 +100,14 @@
 //    #terminals), dock, header hidden, root removed, scope reset.
 const { loadOverviewPage, mouse, key, GOLDENS, legacyOverview } = require('./overview-page');
 
-/** @type {Record<string, (golden: any) => Promise<object>>} */
+/** @typedef {Awaited<ReturnType<typeof loadOverviewPage>>} OverviewPage */ /** @type {Record<string, (golden: typeof import('../index')) => Promise<object>>} */
 const SCENARIOS = {};
 
 /**
  * Loads the page, runs `body(page, add)` (add(name, extra) takes a snapshot) and closes it.
- * @param {any} golden
+ * @param {typeof import('../index')} golden
  * @param {import('./overview-page').OverviewPageOptions} opts
- * @param {(page: any, add: (name: string, extra?: object) => void) => Promise<void>} body
+ * @param {(page: OverviewPage, add: (name: string, extra?: object) => void) => Promise<void>} body
  */
 async function run(golden, opts, body) {
   const page = await loadOverviewPage(golden, opts);
@@ -122,7 +122,7 @@ async function run(golden, opts, body) {
   return { steps };
 }
 
-/** Saved prefs under the page's key. @param {any} prefs */
+/** Saved prefs under the page's key. @param {import('./types').OverviewSavedPrefs} prefs */
 const saved = prefs => ({ 'overview.prefs.v1': JSON.stringify(prefs) });
 
 const rect = (/** @type {number} */ width, /** @type {number} */ height) => () => ({ left: 0, top: 0, width, height, right: width, bottom: height, x: 0, y: 0 });
@@ -230,7 +230,7 @@ SCENARIOS['lifecycle-12'] = golden => run(golden, { sessions: 12, ready: true },
 // ---- Statuses ----
 
 SCENARIOS['statuses'] = golden => run(golden, {
-  sessions: 6, ready: true, state: i => /** @type {any} */ (['running', 'busy', 'attention', 'ready', 'stopped', 'closed'][i]),
+  sessions: 6, ready: true, state: i => { const /** @type {import('./types').SessionState[]} */ states = ['running', 'busy', 'attention', 'ready', 'stopped', 'closed']; return states[i] ?? 'closed'; },
   localStorage: saved({ includeClosed: true, layout: { mode: 'grid-down', cols: 3, rows: 2 } }),
 }, async (page, add) => {
   const { w, env, ids } = page;
@@ -297,7 +297,7 @@ SCENARIOS['select-click'] = golden => run(golden, { sessions: 4, ready: true }, 
 });
 
 /** A grid of cards at known places: `cols` columns (the page's getBoundingClientRect stand-in). */
-function arrange(/** @type {any} */ page, /** @type {number} */ cols) { page.geometry.cols = cols; }
+function arrange(/** @type {OverviewPage} */ page, /** @type {number} */ cols) { page.geometry.cols = cols; }
 
 SCENARIOS['select-keys'] = golden => run(golden, {
   sessions: 6, ready: true, state: () => 'running', localStorage: saved({ layout: { mode: 'grid-down', cols: 3, rows: 2 } }),
@@ -309,7 +309,7 @@ SCENARIOS['select-keys'] = golden => run(golden, {
   await env.tick(20);
   page.snap();
   const meta = { metaKey: true };
-  const press = async (/** @type {string} */ name, /** @type {string} */ keyName, /** @type {any} */ mods, /** @type {any} */ target = doc.body) => {
+  const press = async (/** @type {string} */ name, /** @type {string} */ keyName, /** @type {KeyboardEventInit} */ mods, /** @type {EventTarget} */ target = doc.body) => {
     const event = key(target, keyName, w, mods);
     await env.settle();
     add(name, { defaultPrevented: event.defaultPrevented });
@@ -437,7 +437,7 @@ SCENARIOS['prefs-filters'] = golden => run(golden, { sessions: 6, ready: true },
   const { w, doc, env } = page;
   w.openSessionOverview();
   add('no filter');
-  const set = async (/** @type {string} */ name, /** @type {any} */ patch) => { w.setOverviewPrefs(patch); await env.settle(); add(name); };
+  const set = async (/** @type {string} */ name, /** @type {import('./types').OverviewSavedPrefs} */ patch) => { w.setOverviewPrefs(patch); await env.settle(); add(name); };
   await set('status: running', { filters: { status: 'running' } });
   await set('pinned: pinned', { filters: { pinned: 'pinned' } });
   await set('status and pinned: nothing matches', { filters: { status: 'attention', pinned: 'pinned' } });
@@ -458,7 +458,7 @@ SCENARIOS['prefs-filters'] = golden => run(golden, { sessions: 6, ready: true },
 SCENARIOS['prefs-sort-group'] = golden => run(golden, { sessions: 6, ready: true }, async (page, add) => {
   const { w, doc, env } = page;
   w.openSessionOverview();
-  const set = async (/** @type {string} */ name, /** @type {any} */ patch) => { w.setOverviewPrefs(patch); await env.settle(); add(name); };
+  const set = async (/** @type {string} */ name, /** @type {import('./types').OverviewSavedPrefs} */ patch) => { w.setOverviewPrefs(patch); await env.settle(); add(name); };
   for (const by of ['name', 'status', 'priority', 'activity']) await set(`sort by ${by}`, { sort: { by } });
   await set('sort direction', { sort: { dir: 'asc' } });
   for (const by of ['folder', 'project', 'cli', 'status', 'pinned', 'period', 'launcher']) await set(`group by ${by}`, { group: { by } });
@@ -525,15 +525,15 @@ SCENARIOS['layout'] = golden => run(golden, { sessions: 6, ready: true, state: (
   w.layoutSessionOverview();
   add('no width: left as it was', { vars: cards().getAttribute('style') });
   // The resize observer: the cards' area (layout) and a card's terminal (fit).
-  const observer = env.observers.filter((/** @type {any} */ o) => o.type === 'ResizeObserver').pop();
+  const observer = env.observers.filter(o => o.type === 'ResizeObserver').pop();
   page.geometry.width = 700;
   page.geometry.height = 600;
-  observer.observer.callback([{ target: cards(), contentRect: { width: 700, height: 600 } }]);
+  observer?.observer.callback([{ target: cards(), contentRect: { width: 700, height: 600 } }]);
   add('the resize observer reports the cards\' area', { vars: cards().getAttribute('style') });
   const container = doc.querySelector('.ov-card .terminal-container');
-  observer.observer.callback([{ target: container, contentRect: { width: 300, height: 200 } }]);
+  observer?.observer.callback([{ target: container, contentRect: { width: 300, height: 200 } }]);
   add('and a terminal that has a size: fitAndScroll');
-  observer.observer.callback([{ target: container, contentRect: { width: 0, height: 0 } }]);
+  observer?.observer.callback([{ target: container, contentRect: { width: 0, height: 0 } }]);
   add('a terminal with no size: nothing');
 });
 
@@ -554,7 +554,7 @@ SCENARIOS['project-scope'] = golden => run(golden, { sessions: 6, ready: true, s
   add('a project\'s prefs have no project filter or grouping; a folder of another project filters nothing');
   card(ids[2]).querySelector('.ov-card-header').dispatchEvent(new w.MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
   add('selecting a card remembers it for the project');
-  add('the card menu in a project', { menu: w.overviewCardMenuItems(w.sessionMap.get(ids[0])).map((/** @type {any} */ i) => (i.sep ? '-' : i.label)) });
+  add('the card menu in a project', { menu: w.overviewCardMenuItems(w.sessionMap.get(ids[0])).map(i => (i.sep ? '-' : i.label)) });
   w.setOverviewPrefs({ group: { by: 'none' } });
   w.showSession(ids[2]);
   add('showSession of a session with a card here focuses it');
@@ -671,9 +671,9 @@ SCENARIOS['show-session'] = golden => run(golden, { sessions: 4, ready: true, st
 });
 
 SCENARIOS['windows'] = async golden => {
-  /** @type {object[]} */
-  const steps = [];
-  for (const kind of /** @type {Array<'project' | 'session'>} */ (['project', 'session'])) {
+  const /** @type {object[]} */ steps = [];
+  const /** @type {('project' | 'session')[]} */ kinds = ['project', 'session'];
+  for (const kind of kinds) {
     const page = await loadOverviewPage(golden, { sessions: 2, window: kind, ready: false, keepLoad: true });
     try {
       const { w, env, ids } = page;
@@ -777,8 +777,8 @@ SCENARIOS['new-terminal'] = golden => run(golden, { sessions: 3, ready: true, st
   w.pendingSessions.set(fresh, { restored: false });
   w.__openTerminal(fresh, w.__makeSession(23, { sessionId: fresh, name: 'Started during a search', modified: new Date(Date.UTC(2025, 11, 4)).toISOString() }));
   w.__syncFolders();
-  await env.settle();
-  add('started during a search: it joins the results', { search: [...w.eval('overviewSearch').ids].sort() });
+  await env.settle(); w.showSession(fresh); await env.settle(); // shown, as a launch from the page is once its terminal is open
+  add('started during a search: it joins the results', { search: [...(w.eval('overviewSearch')?.ids ?? [])].sort() });
 });
 
 SCENARIOS['session-closed'] = golden => run(golden, { sessions: 4, ready: true, state: () => 'running' }, async (page, add) => {
@@ -844,7 +844,7 @@ SCENARIOS['rekey'] = golden => run(golden, { sessions: 3, ready: true, state: ()
 
 SCENARIOS['card-menu'] = golden => run(golden, { sessions: 3, ready: true, state: () => 'running' }, async (page, add) => {
   const { w, env, ids } = page;
-  const labels = (/** @type {any[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
+  const labels = (/** @type {import('./types').MenuItem[]} */ items) => items.map(i => (i.sep ? '-' : i.label));
   w.openSessionOverview();
   const session = w.sessionMap.get(ids[0]);
   add('the menu of a card', { labels: labels(w.overviewCardMenuItems(session)) });
@@ -853,17 +853,17 @@ SCENARIOS['card-menu'] = golden => run(golden, { sessions: 3, ready: true, state
   await env.settle();
   add('during a search: Leave out of this search', { labels: labels(w.overviewCardMenuItems(session)) });
   const items = w.overviewCardMenuItems(session);
-  items[0].onClick();
+  items[0]?.onClick();
   await env.settle();
   add('Open in project');
   w.openSessionOverview();
   page.snap();
-  w.overviewCardMenuItems(session).find((/** @type {any} */ i) => i.label === 'Maximize').onClick();
+  w.overviewCardMenuItems(session).find(i => i.label === 'Maximize')?.onClick();
   add('Maximize from the menu');
-  w.overviewCardMenuItems(session).find((/** @type {any} */ i) => i.label === 'Leave out of this search').onClick();
+  w.overviewCardMenuItems(session).find(i => i.label === 'Leave out of this search')?.onClick();
   await env.settle();
   add('Leave out of this search from the menu');
-  w.overviewCardMenuItems(session).find((/** @type {any} */ i) => i.label === 'Open in new window').onClick();
+  w.overviewCardMenuItems(session).find(i => i.label === 'Open in new window')?.onClick();
   add('Open in new window (the session windows\' item)');
   w.dockInOverview(ids[2]);
   add('a docked session\'s menu', { labels: labels(w.overviewCardMenuItems(w.sessionMap.get(ids[2]))) });
@@ -1006,7 +1006,7 @@ SCENARIOS['hooks'] = golden => run(golden, { sessions: 3, ready: true, state: ()
     folder: w.overviewFolderOf({ projectPath: '/demo/alpha/.claude/worktrees/spike' }),
     folderLabel: w.overviewFolderLabel(''),
     project: w.overviewProjectOf(w.sessionMap.get(page.ids[0])),
-    sessions: w.overviewSessions().map((/** @type {any} */ s) => page.short(s.sessionId)),
+    sessions: w.overviewSessions().map(s => page.short(s.sessionId)),
   });
   add('merging prefs', { merged: JSON.stringify(w.mergeOverviewPrefs({ a: { x: 1 }, dock: { t: 1 }, list: [1] }, { a: { y: 2 }, dock: { t: 2 }, list: [2], b: 3 })) });
 });

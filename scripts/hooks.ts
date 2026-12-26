@@ -3,15 +3,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
  * The checks of the git hooks (.githooks/pre-commit and .githooks/pre-push call this). docs/quality-gates.md
- * has the whole pipeline and why each check runs where it does. The hooks are quick, about a minute at most: the
- * tests, and all the rest, run when a version is tagged, and its release waits for them.
+ * has the whole pipeline and why each check runs where it does. pre-commit takes seconds; pre-push takes minutes, as it
+ * runs the tests. Every check runs again when a version is tagged, and its release waits for them.
  *
  *   pre-commit  what the staged files can break, in seconds: secrets, ESLint on the staged files (companion/
  *               has its own), licence headers, code caps, shellcheck and actionlint (when installed).
  *   pre-push    the static checks of the whole tree side by side (typecheck, the strict-types ratchet, ESLint,
  *               Knip, dependency-cruiser, code caps, secrets, and companion/'s own when it or shared/ changed), then
- *               the tests with coverage and the coverage gate (every file at 100%, the baseline lists what is not
- *               yet). CI runs the same checks again, plus type coverage.
+ *               the two test suites with coverage, side by side too, and the coverage gate (every file at 100%).
+ *               CI runs the same checks again, plus type coverage.
  *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
  *               ESLint on the whole tree (companion/'s too), the tests and their coverage gate. pre-commit linted
  *               what changed, and the release runs them all.
@@ -136,7 +136,7 @@ function staticTasks(companion: Task, root: string): Task[] {
   return [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     script('check-strict-types.ts'),
-    { name: 'eslint', command: bin(root, 'eslint'), args: ['.', '--max-warnings', '0', '--concurrency', 'auto', ...ESLINT_CACHE] },
+    { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     script('check-knip.ts'),
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     script('check-code-caps.ts'),
@@ -145,9 +145,12 @@ function staticTasks(companion: Task, root: string): Task[] {
   ];
 }
 
-/** The static checks, then the tests with coverage, then the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none). */
+/** The two test suites with coverage, side by side: each writes its report in a folder of its own. */
+const MEASURED: Task[] = ['node', 'vitest'].map(suite => ({ name: `tests with coverage (${suite})`, command: 'npm', args: ['run', '--silent', `test:coverage:${suite}`] }));
+
+/** The static checks, then the tests with coverage, then the coverage gate (100% of every file). */
 function gated(statics: Task[]): Task[][] {
-  return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
+  return [statics, MEASURED, [script('check-coverage.ts')]];
 }
 
 function prePushTasks(refs: string, root: string = ROOT, { slow = true }: { readonly slow?: boolean } = {}): Task[][] {

@@ -8,25 +8,39 @@ const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
 const srcPaths = require('./paths');
 
+/** @type {typeof import('../src/main/lsp/framing')} */
 const { encodeMessage, MessageReader } = require(srcPaths.file('lsp/framing'));
+/** @type {import('./lsp-fakes').LspModule} */
 const { createLspManager } = require(srcPaths.file('lsp/manager'));
+
+/** @typedef {import('./lsp-fakes').FakeChild} FakeChild */
 
 /** A fake language server process: what the manager writes (`received`), and a way to answer (`reply`). */
 function fakeChild() {
-  const child = new EventEmitter();
-  child.stdin = new PassThrough();
-  child.stdout = new PassThrough();
-  child.stderr = new PassThrough();
-  child.received = [];
+  const emitter = new EventEmitter();
+  /** @type {unknown[]} */
+  const received = [];
+  /** @type {(string | number)[]} */
+  const killed = [];
+  const stdout = new PassThrough();
+  /** @type {FakeChild} */
+  const child = Object.assign(emitter, {
+    stdin: new PassThrough(), stdout, stderr: new PassThrough(), received, killed,
+    reply: (/** @type {unknown} */ message) => stdout.write(encodeMessage(message)),
+    kill: (/** @type {string | number} */ signal = 'SIGTERM') => {
+      killed.push(signal);
+      setImmediate(() => emitter.emit('exit', null, signal));
+      return true;
+    },
+  });
   const reader = new MessageReader();
-  child.stdin.on('data', (data) => child.received.push(...reader.push(data).map((text) => JSON.parse(text))));
-  child.reply = (message) => child.stdout.write(encodeMessage(message));
-  child.killed = [];
-  child.kill = (signal = 'SIGTERM') => {
-    child.killed.push(signal);
-    setImmediate(() => child.emit('exit', null, signal));
-    return true;
-  };
+  child.stdin.on('data', (/** @type {Buffer} */ data) => {
+    for (const text of reader.push(data)) {
+      /** @type {unknown} */
+      const message = JSON.parse(text);
+      received.push(message);
+    }
+  });
   return child;
 }
 
@@ -37,11 +51,18 @@ const tick = () => new Promise((resolve) => setImmediate(resolve));
  * `over` replaces the manager's options (spawn, platform, isOn…); `located`
  * is what the locator finds. `clock.now` is the time the manager sees.
  */
-function makeManager({ enabled = true, located = { bin: 'gopls', path: '/bin/gopls', args: [] }, ...over } = {}) {
+function makeManager(
+  /** @type {import('./lsp-fakes').ManagerOverrides} */ { enabled = true, located = { bin: 'gopls', path: '/bin/gopls', args: [] }, ...over } = {},
+) {
+  /** @type {FakeChild[]} */
   const children = [];
+  /** @type {[string, string[], unknown][]} */
   const spawned = [];
+  /** @type {unknown[][]} */
   const sent = [];
+  /** @type {import('./lsp-fakes').FakeTimer[]} */
   const timers = [];
+  /** @type {string[]} */
   const logs = [];
   const clock = { now: 1_000_000 };
   const manager = createLspManager({
@@ -74,9 +95,14 @@ function makeManager({ enabled = true, located = { bin: 'gopls', path: '/bin/gop
 }
 
 /** The lsp-state events sent so far, as { state, message }. */
-const states = (sent) => sent.filter(([, channel]) => channel === 'lsp-state').map(([, , , state]) => ({ state: state.state, message: state.message }));
+const states = (/** @type {unknown[][]} */ sent) => sent.filter(([, channel]) => channel === 'lsp-state').map(([, , , state]) => {
+  if (!isFields(state)) throw new TypeError('an lsp-state event carries no state');
+  return { state: state.state, message: state.message };
+});
+/** @returns {value is Record<string, unknown>} */
+const isFields = (/** @type {unknown} */ value) => !!value && typeof value === 'object';
 
 /** A message of the window's client to the manager, as the text it sends. */
-const rpc = (message) => JSON.stringify({ jsonrpc: '2.0', ...message });
+const rpc = (/** @type {object} */ message) => JSON.stringify({ jsonrpc: '2.0', ...message });
 
 module.exports = { fakeChild, tick, makeManager, states, rpc };

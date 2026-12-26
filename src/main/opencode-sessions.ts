@@ -26,6 +26,7 @@
 // history can hold hundreds of them.
 
 import crypto from 'crypto';
+import { fieldsOf, isList } from '../common/unknown-values';
 
 export const INSTRUCTIONS_ENTRY = 'axiboard';
 export const SESSION_ID = /^ses_[0-9A-Za-z]{1,64}$/;
@@ -47,14 +48,6 @@ interface SessionData {
   model?: { providerID?: unknown; id?: unknown; variant?: unknown } | null;
 }
 
-/** One entry of GET /api/model's list. */
-interface ModelData {
-  providerID?: unknown;
-  id?: unknown;
-  enabled?: unknown;
-  variants?: Array<{ id?: unknown } | null | undefined>;
-}
-
 interface ListedModel {
   id: string;
   variants: string[];
@@ -71,7 +64,7 @@ interface Timers {
   now(): number;
 }
 
-type Choice = { ok: true; model: string | undefined; variant: string | undefined } | { ok: false; error: string; refusal?: string };
+export type Choice = { ok: true; model: string | undefined; variant: string | undefined } | { ok: false; error: string; refusal?: string };
 type Failure = { ok: false; error: string };
 type Done = { ok: true } | Failure;
 
@@ -82,7 +75,7 @@ interface Walk {
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isSessionData = (value: unknown): value is SessionData => isObject(value);
 /** The `data` of an answer's body, which may be anything. */
-const dataOf = (body: unknown): unknown => (body as { data?: unknown } | null | undefined)?.data;
+const dataOf = (body: unknown): unknown => fieldsOf(body).data;
 
 const BAD_MODEL = 'The model must be "provider/model".';
 const BAD_EFFORT = 'The effort must be a name.';
@@ -149,6 +142,17 @@ function nameOf(model: unknown): string | null {
 }
 
 const isGiven = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
+
+/** The models of GET /api/model's list that can be used, as "provider/model" with their efforts. */
+function listedModels(data: unknown[]): ListedModel[] {
+  return data.map(fieldsOf).flatMap((model) => {
+    const id = nameOf(model);
+    if (!id || model.enabled === false) return [];
+    const variants = (isList(model.variants) ? model.variants : []).map(variant => fieldsOf(variant).id);
+    return [{ id, variants: variants.filter((variant): variant is string => typeof variant === 'string') }];
+  });
+}
 const isDone = (status: number): boolean => status >= 200 && status < 300;
 
 /**
@@ -216,13 +220,7 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
   async function models(directory: string, { signal }: { signal?: AbortSignal } = {}): Promise<ListedModel[] | null> {
     const { status, body } = await service.request('GET', '/api/model', { directory, signal });
     const data = dataOf(body);
-    if (status !== 200 || !Array.isArray(data)) return null;
-    return (data as ModelData[])
-      .filter(model => nameOf(model) && model.enabled !== false)
-      .map(model => ({
-        id: nameOf(model) as string,
-        variants: (Array.isArray(model.variants) ? model.variants : []).map(variant => variant?.id).filter((id): id is string => typeof id === 'string'),
-      }));
+    return status === 200 && isList(data) ? listedModels(data) : null;
   }
 
   /** The model a session without one of its own uses in a folder, as "provider/model", or null. */
@@ -251,23 +249,24 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
     if (!isGiven(model) && !isGiven(variant)) return { ok: true, model: undefined, variant: undefined };
     if (isGiven(model) && !modelOf(model)) return refused('not a model name', BAD_MODEL);
     if (isGiven(variant) && typeof variant !== 'string') return refused('not an effort name', BAD_EFFORT);
+    const [asked, effort] = [textOf(model), textOf(variant)];
     const giveUpAt = timers.now() + waitMs;
     let list: ListedModel[] | null;
     for (;;) {
       list = await models(directory, { signal });
-      const isThere = list && (!isGiven(model) || list.some(listedModel => listedModel.id === model));
+      const isThere = list && (!asked || list.some(listedModel => listedModel.id === asked));
       if (isThere || signal?.aborted || timers.now() >= giveUpAt) break;
       await sleep(Math.min(MODEL_RETRY_MS, giveUpAt - timers.now()));
     }
     if (!list) return refused('the service did not list its models');
-    let name: string | null = isGiven(model) ? (model as string) : null;
+    let name: string | null = asked ?? null;
     if (!name && !isNew) name = nameOf((await sessionInfo(id))?.model);
     if (!name) name = await defaultModel(directory);
     if (!name) return refused('there is no model to set the effort of');
     const found = list.find(listedModel => listedModel.id === name);
-    if (!found) return isGiven(model) ? refused('the model is not in the list', noModel(model as string, list.map(listedModel => listedModel.id))) : refused('its model is not in the list');
-    if (isGiven(variant) && !found.variants.includes(variant as string)) return refused('the effort is not in the list', noEffort(name, variant as string, found.variants));
-    return { ok: true, model: name, variant: isGiven(variant) ? (variant as string) : undefined };
+    if (!found) return asked ? refused('the model is not in the list', noModel(asked, list.map(listedModel => listedModel.id))) : refused('its model is not in the list');
+    if (effort && !found.variants.includes(effort)) return refused('the effort is not in the list', noEffort(name, effort, found.variants));
+    return { ok: true, model: name, variant: effort };
   }
 
   /** Set a session's model and effort with one request, then read them back. OpenCode's route takes no folder. */
@@ -367,11 +366,11 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
   }
 
   /** How many automations of the session and its subagents are active in the folder's project, or 'not checked'. */
-  async function automationsOf(walk: Walk, directory: string | undefined, signal?: AbortSignal): Promise<number | string> {
+  async function automationsOf(walk: Walk, directory: string | null, signal?: AbortSignal): Promise<number | string> {
     if (!directory || signal?.aborted) return NOT_CHECKED;
     const { status, body } = await service.request('GET', `/api/experimental/automation?directory=${encodeURIComponent(directory)}`, { signal });
     const data = dataOf(body);
-    if (status !== 200 || !Array.isArray(data)) return NOT_CHECKED;
+    if (status !== 200 || !isList(data)) return NOT_CHECKED;
     let count = 0;
     try {
       for (const automation of data) {
@@ -410,7 +409,7 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
    * started, and what runs under it). Once `signal` is aborted, nothing more is
    * asked, and the stop is not confirmed.
    */
-  async function stop(id: unknown, directory: string, { spare, signal }: { spare?: (sessionId: string) => boolean; signal?: AbortSignal } = {}): Promise<{ stopped: boolean; automations: number | string }> {
+  async function stop(id: unknown, directory: string | null, { spare, signal }: { spare?: (sessionId: string) => boolean; signal?: AbortSignal } = {}): Promise<{ stopped: boolean; automations: number | string }> {
     if (!SESSION_ID.test(String(id))) return { stopped: false, automations: NOT_CHECKED };
     const isLimit = deadlineIn(STOP_TIME_LIMIT_MS);
     const isLate = () => !!signal?.aborted || isLimit();
@@ -472,7 +471,7 @@ export function createOpencodeSessions({ service, timers = { setTimeout, clearTi
     if (!SESSION_ID.test(String(id)) || !MESSAGE_ID.test(String(messageId))) return 'unknown';
     const inbox = await service.request('GET', `/api/session/${id}/inbox`);
     const inboxData = dataOf(inbox.body);
-    const waiting = inbox.status === 200 && Array.isArray(inboxData) ? inboxData : null;
+    const waiting = inbox.status === 200 && isList(inboxData) ? inboxData : null;
     if (waiting?.some(item => isObject(item) && item.id === messageId)) return 'found';
     const { status } = await service.request('GET', `/api/session/${id}/message/${messageId}`);
     if (status === 200) return 'found';

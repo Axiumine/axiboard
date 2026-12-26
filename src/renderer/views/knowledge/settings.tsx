@@ -12,7 +12,7 @@ import {
   knAttachedFolders, knCall, knConfirmDelete, knEditIgnore, knFolderLabel, knFolders, knFolderStatus, knIndex, knIndexAll, knPickBinary, knRedraw,
   knToastError,
 } from './state';
-import type { KnFolderStatus, KnResult, KnSettings } from './state';
+import type { KnFolderStatus, KnSettings } from './state';
 
 function KnSwitch({ id, on, onChange }: { id: string; on: boolean | undefined; onChange: (checked: boolean) => void }) {
   return (
@@ -93,10 +93,10 @@ export function KnowledgeSettings({ project, state: s, body, hostRef }: Knowledg
   const found = bin.found;
   const folders = knFolders(project);
   const modeHint = (KnowledgeModel.INDEX_MODES.find(m => m.id === settings.mode) || KnowledgeModel.INDEX_MODES[0]).hint;
-  const sourceText = SOURCE_TEXT[found?.source as string] || '';
+  const sourceText = SOURCE_TEXT[String(found?.source)] || '';
 
   const save = async (patch: Record<string, unknown>): Promise<void> => {
-    const r = await knCall<KnResult>('setKnowledgeSettings', project.id, patch);
+    const r = await knCall('setKnowledgeSettings', project.id, patch);
     if (knToastError(r)) return;
     if (s.status) s.status.settings = r.settings;
     pageDeps.flashSaved(hostRef.current?.querySelector<HTMLElement>('#kn-set-saved'));

@@ -8,6 +8,9 @@ import { app, openSessions, sessionMap } from '../../app/shell/state';
 import * as dock from './dock';
 import * as ov from './overview';
 import { setOverviewSearch } from './panel';
+import { first, instance, must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import type { OverviewMenuItem, OverviewSession } from './overview';
 
 const card = (id: string): HTMLElement => {
   const found = document.querySelector<HTMLElement>(`#session-overview .ov-card[data-session-id="${id}"]`);
@@ -20,8 +23,7 @@ const press = (id: string, selector: string): HTMLButtonElement => {
   button.click();
   return button;
 };
-type Item = { label?: string; sep?: boolean; onClick?: () => unknown };
-const labels = (items: Item[]): (string | undefined)[] => items.map(item => item.label);
+const labels = (items: OverviewMenuItem[]): (string | undefined)[] => items.map(item => item.label);
 
 beforeEach(() => {
   installBrowserParts();
@@ -67,14 +69,14 @@ describe('the buttons of a card', () => {
   test('Maximize fills the page with the card, and again puts it back', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const first = card('S1-0000');
+    const maximized = card('S1-0000');
     const button = press('S1-0000', '.ov-btn-max');
-    expect(first.classList.contains('ov-maximized')).toBe(true);
+    expect(maximized.classList.contains('ov-maximized')).toBe(true);
     expect(button.classList.contains('active')).toBe(true);
     expect(ov.overviewMaximizedId()).toBe('S1-0000');
     expect(ov.ovState.maximized?.session.sessionId).toBe('S1-0000');
     press('S2-0000', '.ov-btn-max');
-    expect(first.classList.contains('ov-maximized')).toBe(false);
+    expect(maximized.classList.contains('ov-maximized')).toBe(false);
     expect(ov.overviewMaximizedId()).toBe('S2-0000');
     press('S2-0000', '.ov-btn-max');
     expect(ov.overviewMaximizedId()).toBeNull();
@@ -87,7 +89,7 @@ describe('the buttons of a card', () => {
     const entry = openSessions.get('S2-0000');
     openSessions.delete('S2-0000');
     ov.toggleOverviewMaximize('S2-0000');
-    openSessions.set('S2-0000', entry as never);
+    openSessions.set('S2-0000', must(entry));
     expect(ov.overviewMaximizedId()).toBeNull();
   });
 });
@@ -96,8 +98,8 @@ describe('the header of a card', () => {
   test('a press on it focuses the session, keeping the terminal\'s keys; a press on a button or with another button does not', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const header = card('S1-0000').querySelector('.ov-card-header') as HTMLElement;
-    const footer = card('S1-0000').querySelector('.grid-card-footer') as HTMLElement;
+    const header = first(card('S1-0000'), '.ov-card-header');
+    const footer = first(card('S1-0000'), '.grid-card-footer');
     const down = (target: Element, button = 0): MouseEvent => {
       const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button });
       target.dispatchEvent(event);
@@ -109,14 +111,14 @@ describe('the header of a card', () => {
     expect(down(footer).defaultPrevented).toBe(true);
     mocks.setActiveSession.mockClear();
     expect(down(header, 2).defaultPrevented).toBe(false);
-    expect(down(header.querySelector('.ov-btn-more') as Element).defaultPrevented).toBe(false);
+    expect(down(first(header, '.ov-btn-more')).defaultPrevented).toBe(false);
     expect(mocks.setActiveSession).not.toHaveBeenCalled();
   });
 
   test('a double click opens the session normally, except on a button', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const header = card('S1-0000').querySelector('.ov-card-header') as HTMLElement;
+    const header = first(card('S1-0000'), '.ov-card-header');
     header.querySelector('.ov-btn-more')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(ov.isSessionOverviewOpen()).toBe(true);
     header.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
@@ -137,7 +139,7 @@ describe('the header of a card', () => {
     demoSessions(2);
     ov.openSessionOverview();
     app.activeSessionId = 'S2-0000';
-    const input = card('S1-0000').querySelector('.xterm-helper-textarea') as HTMLElement;
+    const input = first(card('S1-0000'), '.xterm-helper-textarea');
     input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(mocks.setActiveSession).toHaveBeenLastCalledWith('S1-0000');
     expect(openSessions.get('S1-0000')?.terminal.focus).not.toHaveBeenCalled();
@@ -164,8 +166,8 @@ describe('the menu of a session', () => {
   test('on the page it is Open in project, Maximize, the window, the splits and the session\'s own items', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const items = ov.overviewCardMenuItems(makeSession(0)) as Item[];
-    expect(labels(items)).toEqual(['Open in project', 'Maximize', 'Open in new window', undefined, 'Split', 'New split session', undefined, 'Rename S1-0000', 'Star session']);
+    const items = ov.overviewCardMenuItems(makeSession(0));
+    expect(labels(items)).toEqual(['Open in project', 'Maximize', 'Open in new window', undefined, 'Split', 'New split session', undefined, 'Rename S1-0000', 'Pin session']);
     items[0]?.onClick?.();
     expect(ov.isSessionOverviewOpen()).toBe(false);
   });
@@ -173,7 +175,7 @@ describe('the menu of a session', () => {
   test('Maximize in the menu maximizes the card', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    (ov.overviewCardMenuItems(makeSession(1)) as Item[])[1]?.onClick?.();
+    ov.overviewCardMenuItems(makeSession(1))[1]?.onClick?.();
     expect(ov.overviewMaximizedId()).toBe('S2-0000');
   });
 
@@ -181,21 +183,21 @@ describe('the menu of a session', () => {
     demoSessions(2);
     ov.openSessionOverview();
     dock.dockInOverview('S1-0000');
-    expect(labels(ov.overviewCardMenuItems(makeSession(0)) as Item[])).toContain('Remove from split');
+    expect(labels(ov.overviewCardMenuItems(makeSession(0)))).toContain('Remove from split');
     setOverviewSearch({ query: 'x', ids: new Set(['S1-0000', 'S2-0000']) });
-    expect(labels(ov.overviewCardMenuItems(makeSession(0)) as Item[])).not.toContain('Leave out of this search');
-    expect(labels(ov.overviewCardMenuItems(makeSession(1)) as Item[])).toContain('Leave out of this search');
+    expect(labels(ov.overviewCardMenuItems(makeSession(0)))).not.toContain('Leave out of this search');
+    expect(labels(ov.overviewCardMenuItems(makeSession(1)))).toContain('Leave out of this search');
   });
 
   test('a project\'s Cards open the session in its Split, and a session with no id has no menu', () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });
-    const items = ov.overviewCardMenuItems(makeSession(0)) as Item[];
+    const items = ov.overviewCardMenuItems(makeSession(0));
     expect(items[0]?.label).toBe('Show in Split');
     items[0]?.onClick?.();
     expect(mocks.leaveProjectCards).toHaveBeenCalledWith('p1', 'S1-0000');
     expect(ov.overviewCardMenuItems(null)).toEqual([]);
-    expect(ov.overviewCardMenuItems({ name: 'x' } as never)).toEqual([]);
+    expect(ov.overviewCardMenuItems(partly<OverviewSession>({ name: 'x' }))).toEqual([]);
   });
 });
 
@@ -260,9 +262,9 @@ describe('the session in focus', () => {
     ov.openSessionOverview();
     app.activeSessionId = 'S2-0000';
     expect(ov.overviewCurrentCard()).toBe(card('S2-0000'));
-    (card('S1-0000').querySelector('.xterm-helper-textarea') as HTMLElement).focus();
+    first(card('S1-0000'), '.xterm-helper-textarea').focus();
     expect(ov.overviewCurrentCard()).toBe(card('S1-0000'));
-    (document.activeElement as HTMLElement).blur();
+    instance(document.activeElement, HTMLElement).blur();
     app.activeSessionId = null;
     expect(ov.overviewCurrentCard()).toBeUndefined();
   });
@@ -338,9 +340,9 @@ describe('the pages', () => {
     ov.setOverviewPrefs({ layout: { mode: 'grid-fit', cols: 1, rows: 1 } });
     ov.openSessionOverview();
     expect(document.querySelector<HTMLElement>('.ov-pager')?.hidden).toBe(false);
-    (document.querySelector('.ov-pager-next') as HTMLElement).click();
+    first(document, '.ov-pager-next').click();
     expect(ov.ovState.page).toBe(1);
-    (document.querySelector('.ov-pager-prev') as HTMLElement).click();
+    first(document, '.ov-pager-prev').click();
     expect(ov.ovState.page).toBe(0);
   });
 });

@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/after-pack.js: electron-builder's afterPack hook runs the three
+// scripts/after-pack.js: electron-builder's afterPack hook runs its
 // steps one after the other, with the build's context.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const stepPaths = ['herdr', 'gh', 'licenses'].map((name) => require.resolve(`../scripts/after-pack-${name}`));
+const stepPaths = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'core-ml', 'screen', 'licenses'].map((name) => require.resolve(`../scripts/after-pack-${name}`));
 const hookPath = require.resolve('../scripts/after-pack.js');
 
-test('the hook runs herdr, then gh, then the licences, each with the same context', async () => {
+test('the hook runs herdr, gh, glab, git-mq, the dictation library, the program for Core ML models, the program that sees a Mac\'s screen, then the licences, each with the same context', async () => {
   const saved = new Map([...stepPaths, hookPath].map((p) => [p, require.cache[p]]));
   const calls = [];
   try {
     for (const [i, p] of stepPaths.entries()) {
-      const name = ['herdr', 'gh', 'licenses'][i];
+      const name = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'core-ml', 'screen', 'licenses'][i];
       require.cache[p] = {
         id: p, filename: p, loaded: true, children: [], paths: [],
         exports: {
@@ -30,7 +30,7 @@ test('the hook runs herdr, then gh, then the licences, each with the same contex
     assert.equal(afterPack.default, afterPack);
     const context = { appOutDir: 'out' };
     await afterPack(context);
-    assert.deepEqual(calls.map(([name, phase]) => `${name}:${phase}`), ['herdr:start', 'herdr:end', 'gh:start', 'gh:end', 'licenses:start', 'licenses:end']);
+    assert.deepEqual(calls.map(([name, phase]) => `${name}:${phase}`), ['herdr:start', 'herdr:end', 'gh:start', 'gh:end', 'glab:start', 'glab:end', 'git-mq:start', 'git-mq:end', 'speech:start', 'speech:end', 'core-ml:start', 'core-ml:end', 'screen:start', 'screen:end', 'licenses:start', 'licenses:end']);
     assert.ok(calls.every(([, , seen]) => seen === context));
   } finally {
     for (const [p, entry] of saved) {
@@ -44,7 +44,7 @@ test('a step that fails stops the hook before the next one', async () => {
   const ran = [];
   try {
     for (const [i, p] of stepPaths.entries()) {
-      const name = ['herdr', 'gh', 'licenses'][i];
+      const name = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'core-ml', 'screen', 'licenses'][i];
       require.cache[p] = {
         id: p, filename: p, loaded: true, children: [], paths: [],
         exports: { afterPack: async () => { ran.push(name); if (name === 'gh') throw new Error('no gh'); } },

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// scripts/check-coverage.ts: the uncovered counts per file, read from canned c8 and vitest summaries.
+// scripts/check-coverage.ts: every file at 100%, read from canned c8 and vitest summaries.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { cli, collect, collectThrowing, copyScripts, loadScript, put, read, tempDir } = require('../testing/gate-fixtures');
+const { cli, collect, collectThrowing, copyScripts, loadScript, put, tempDir } = require('../testing/gate-fixtures');
 
 const load = () => loadScript('check-coverage.ts');
-const BASELINE = '.coverage-baseline.json';
 const FULL = [10, 10];
 
 /** The summary of one file: `[covered, total]` of lines, branches and functions. */
@@ -30,7 +29,6 @@ function root(t, node = {}, vitest = {}) {
   return dir;
 }
 
-const ceilings = (dir) => JSON.parse(read(dir, BASELINE)).files;
 const misses = (lines, branches, functions) => ({ lines, branches, functions });
 
 test('missed is what a metric leaves uncovered, never below 0', async () => {
@@ -68,43 +66,6 @@ test('a total that moves between runs with the same misses is the same coverage'
   assert.deepEqual(run1, run2);
 });
 
-test('compare tells a new file below 100% or a file with more misses from one that is better', async () => {
-  const { compare } = await load();
-  const current = {
-    'a.ts': misses(0, 0, 0),
-    'better.ts': misses(1, 2, 3),
-    'more.ts': misses(5, 0, 0),
-    'new.ts': misses(0, 1, 0),
-    'same.ts': misses(4, 4, 4),
-  };
-  const known = { 'better.ts': misses(2, 2, 3), 'more.ts': misses(4, 0, 0), 'same.ts': misses(4, 4, 4) };
-  const verdict = compare(current, known);
-  assert.deepEqual(verdict.over, [
-    'MORE  more.ts: uncovered lines 5, branches 0, functions 0 (allowed: lines 4, branches 0, functions 0)',
-    'NEW   new.ts: uncovered lines 0, branches 1, functions 0 (allowed: lines 0, branches 0, functions 0)',
-  ]);
-  assert.deepEqual(verdict.better, ['better: better.ts: uncovered lines 1, branches 2, functions 3']);
-  assert.deepEqual(compare({}, {}), { over: [], better: [] });
-});
-
-test('lowered brings the counts down to today\'s, drops the files at 100% and the files that are gone, adds nothing', async () => {
-  const { lowered } = await load();
-  const current = {
-    'down.ts': misses(1, 5, 0),
-    'full.ts': misses(0, 0, 0),
-    'new.ts': misses(9, 9, 9),
-    'higher.ts': misses(9, 1, 1),
-  };
-  const known = {
-    'down.ts': misses(2, 5, 1),
-    'full.ts': misses(1, 0, 0),
-    'gone.ts': misses(1, 1, 1),
-    'higher.ts': misses(3, 2, 1),
-  };
-  assert.deepEqual(lowered(current, known), { 'down.ts': misses(1, 5, 0), 'higher.ts': misses(3, 1, 1) });
-  assert.deepEqual(lowered(current, {}), {});
-});
-
 test('main exits 2 when a summary is missing, and names it', async (t) => {
   const { main } = await load();
   const dir = tempDir(t);
@@ -130,103 +91,28 @@ test('main exits 2 for an argument it does not know', async () => {
   assert.deepEqual(run.err, ['coverage: unknown argument: --nope']);
 });
 
-test('main --init writes the files below 100% with their misses, and needs --force to replace a baseline', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov([5, 10]), 'src/full.ts': cov(FULL) }, { 'src/b.ts': cov(FULL, [1, 2], FULL), 'src/a.ts': cov([6, 10]) });
-  const run = collect();
-  assert.equal(main(['--init'], run.io, dir), 0);
-  assert.deepEqual(run.out, ['coverage: wrote .coverage-baseline.json; 3 files, 1 at 100%; uncovered lines 4, branches 1, functions 0']);
-  assert.deepEqual(JSON.parse(read(dir, BASELINE)), {
-    version: 2,
-    files: { 'src/a.ts': misses(4, 0, 0), 'src/b.ts': misses(0, 1, 0) },
-  });
-
-  const refused = collect();
-  assert.equal(main(['--init'], refused.io, dir), 2);
-  assert.deepEqual(refused.err, ['coverage: .coverage-baseline.json exists: use --force to overwrite']);
-  assert.equal(main(['--init', '--force'], collect().io, dir), 0);
-});
-
-test('main checks the files: ok at 100% with no baseline, even with no file at all', async (t) => {
+test('main passes when every file is at 100%, even with no file at all', async (t) => {
   const { main } = await load();
   const full = collect();
   assert.equal(main([], full.io, root(t, { 'src/a.ts': cov(FULL) }, { 'src/b.ts': cov(FULL) })), 0);
-  assert.deepEqual(full.out, ['coverage ok: 2 files, 2 at 100%; uncovered lines 0, branches 0, functions 0']);
+  assert.deepEqual(full.out, ['coverage ok: 2 files, every one at 100% lines, branches and functions']);
+  assert.deepEqual(full.err, []);
   const none = collect();
   assert.equal(main([], none.io, root(t)), 0);
-  assert.deepEqual(none.out, ['coverage ok: 0 files, 0 at 100%; uncovered lines 0, branches 0, functions 0']);
+  assert.deepEqual(none.out, ['coverage ok: 0 files, every one at 100% lines, branches and functions']);
 });
 
-test('main fails for a new file below 100% and for a file with more misses, and says where the reports are', async (t) => {
+test('main fails for every file below 100% and says where the reports are', async (t) => {
   const { main } = await load();
-  const dir = root(t, { 'src/new.ts': cov([5, 10]), 'src/old.ts': cov([5, 10]) });
-  put(dir, BASELINE, JSON.stringify({ version: 2, files: { 'src/old.ts': misses(4, 0, 0) } }));
+  const dir = root(t, { 'src/a.ts': cov([5, 10]), 'src/ok.ts': cov(FULL), 'src/b.ts': cov(FULL, [1, 2], [3, 4]) });
   const run = collect();
   assert.equal(main([], run.io, dir), 1);
   assert.deepEqual(run.out, []);
   assert.deepEqual(run.err, [
-    'NEW   src/new.ts: uncovered lines 5, branches 0, functions 0 (allowed: lines 0, branches 0, functions 0)',
-    'MORE  src/old.ts: uncovered lines 5, branches 0, functions 0 (allowed: lines 4, branches 0, functions 0)',
-    'coverage FAILED: a new file below 100% or a file with more uncovered than before (see above). coverage/ has the reports.',
+    'BELOW src/a.ts: uncovered lines 5, branches 0, functions 0',
+    'BELOW src/b.ts: uncovered lines 0, branches 1, functions 1',
+    'coverage FAILED: 2 file(s) below 100% (see above). coverage/ has the reports.',
   ]);
-});
-
-test('main says how many files are better than the baseline, and writes nothing', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov([8, 10]), 'src/b.ts': cov([5, 10]) });
-  const before = JSON.stringify({ version: 2, files: { 'src/a.ts': misses(5, 0, 0), 'src/b.ts': misses(5, 0, 0) } });
-  put(dir, BASELINE, before);
-  const run = collect();
-  assert.equal(main([], run.io, dir), 0);
-  assert.deepEqual(run.out, [
-    'coverage: 1 file(s) better than the baseline (run --update-baseline to lock it in)',
-    'coverage ok: 2 files, 0 at 100%; uncovered lines 7, branches 0, functions 0',
-  ]);
-  assert.equal(read(dir, BASELINE), before);
-});
-
-test('main --update-baseline lowers the counts, drops the files that reached 100% and the ones that are gone', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov([8, 10]), 'src/b.ts': cov(FULL) });
-  put(dir, BASELINE, JSON.stringify({ version: 2, files: { 'src/a.ts': misses(5, 0, 0), 'src/b.ts': misses(5, 0, 0), 'src/gone.ts': misses(1, 1, 1) } }));
-  const run = collect();
-  assert.equal(main(['--update-baseline'], run.io, dir), 0);
-  assert.deepEqual(run.out, ['coverage: .coverage-baseline.json updated', 'coverage ok: 2 files, 1 at 100%; uncovered lines 2, branches 0, functions 0']);
-  assert.deepEqual(ceilings(dir), { 'src/a.ts': misses(2, 0, 0) });
-});
-
-test('main --update-baseline writes nothing while a file has more misses than its count', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov([4, 10]) });
-  const before = JSON.stringify({ version: 2, files: { 'src/a.ts': misses(5, 0, 0) } });
-  put(dir, BASELINE, before);
-  assert.equal(main(['--update-baseline'], collect().io, dir), 1);
-  assert.equal(read(dir, BASELINE), before);
-});
-
-test('main exits 2 when the baseline is not one', async (t) => {
-  const { main } = await load();
-  const dir = root(t);
-  const bad = [
-    '{}',
-    '{"files":null}',
-    '{"files":5}',
-    '{"files":{"a":null}}',
-    '{"files":{"a":7}}',
-    '{"files":{"a":{"lines":1,"branches":1}}}',
-    '{"files":{"a":{"lines":1,"branches":1,"functions":"1"}}}',
-    '{"files":{"a":{"lines":1,"branches":1.5,"functions":1}}}',
-  ];
-  for (const text of bad) {
-    put(dir, BASELINE, text);
-    const run = collect();
-    assert.equal(main([], run.io, dir), 2, text);
-    assert.deepEqual(run.err, ['coverage: .coverage-baseline.json is not a valid coverage baseline'], text);
-  }
-  put(dir, BASELINE, 'null');
-  const run = collect();
-  assert.equal(main([], run.io, dir), 2);
-  assert.match(run.err[0], /^coverage: /);
 });
 
 test('main exits 2 when something throws a value that is not an Error', async (t) => {
@@ -242,7 +128,7 @@ test('the command line of the repository exits 2 with a message for an argument 
   assert.equal(run.stderr, 'coverage: unknown argument: --nope\n');
 });
 
-test('the command line, in a root of its own: --init, then a check, then a file that drops fails', (t) => {
+test('the command line, in a root of its own: a check, then a file that drops fails', (t) => {
   const dir = copyScripts(t, ['check-coverage.ts', 'gates/ratchet.ts']);
   const summary = (files) =>
     JSON.stringify({ total: cov([1, 2]), ...Object.fromEntries(Object.entries(files).map(([file, entry]) => [path.join(dir, file), entry])) });
@@ -252,18 +138,15 @@ test('the command line, in a root of its own: --init, then a check, then a file 
   };
   const options = { from: dir, cwd: dir };
 
-  write({ 'src/a.ts': cov([5, 10]) });
-  const init = cli('check-coverage.ts', ['--init'], options);
-  assert.equal(init.status, 0, init.stderr);
-  assert.match(init.stdout, /^coverage: wrote \.coverage-baseline\.json; 1 files, 0 at 100%; uncovered lines 5,/);
+  write({ 'src/a.ts': cov(FULL) });
   const ok = cli('check-coverage.ts', [], options);
   assert.equal(ok.status, 0, ok.stderr);
-  assert.match(ok.stdout, /^coverage ok: 1 files, 0 at 100%; uncovered lines 5,/);
+  assert.match(ok.stdout, /^coverage ok: 1 files, every one at 100%/);
 
   write({ 'src/a.ts': cov([4, 10]) });
   const bad = cli('check-coverage.ts', [], options);
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /^MORE {2}src\/a\.ts: uncovered lines 6,/);
+  assert.match(bad.stderr, /^BELOW src\/a\.ts: uncovered lines 6,/);
   assert.match(bad.stderr, /coverage FAILED/);
 });
 
@@ -338,37 +221,5 @@ test('main does not count the loader: a file whose only misses are its helpers i
   writeDetail(dir, { 'src/a.ts': detail({ branches: [[0, 1], [0, 1]], functions: [['__copyProps', 0]] }) });
   const run = collect();
   assert.equal(main([], run.io, dir), 0, run.err.join('\n'));
-  assert.deepEqual(run.out, ['coverage ok: 1 files, 1 at 100%; uncovered lines 0, branches 0, functions 0']);
-});
-
-test('main --strict reads no baseline: a file the baseline allows is still a failure', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/old.ts': cov([5, 10]), 'src/ok.ts': cov(FULL) });
-  put(dir, BASELINE, JSON.stringify({ version: 2, files: { 'src/old.ts': misses(5, 0, 0) } }));
-  assert.equal(main([], collect().io, dir), 0, 'with the baseline, ok');
-  const run = collect();
-  assert.equal(main(['--strict'], run.io, dir), 1);
-  assert.deepEqual(run.err, [
-    'NEW   src/old.ts: uncovered lines 5, branches 0, functions 0 (allowed: lines 0, branches 0, functions 0)',
-    'coverage FAILED (strict): 1 file(s) below 100% (see above). coverage/ has the reports.',
-  ]);
-});
-
-test('main --strict passes when every file is at 100%, whatever the baseline lists', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov(FULL) }, { 'src/b.ts': cov(FULL) });
-  put(dir, BASELINE, JSON.stringify({ version: 2, files: { 'src/a.ts': misses(5, 0, 0) } }));
-  const run = collect();
-  assert.equal(main(['--strict'], run.io, dir), 0);
-  assert.deepEqual(run.out, ['coverage ok: 2 files, 2 at 100%; uncovered lines 0, branches 0, functions 0']);
-});
-
-test('main --strict does not go with --init or --update-baseline, which write a baseline', async (t) => {
-  const { main } = await load();
-  const dir = root(t, { 'src/a.ts': cov([5, 10]) });
-  for (const flag of ['--init', '--update-baseline']) {
-    const run = collect();
-    assert.equal(main(['--strict', flag], run.io, dir), 2);
-    assert.deepEqual(run.err, ['coverage: --strict reads no baseline: it cannot go with --init or --update-baseline']);
-  }
+  assert.deepEqual(run.out, ['coverage ok: 1 files, every one at 100% lines, branches and functions']);
 });

@@ -8,6 +8,7 @@ import type { Mock } from 'vitest';
 import { marked } from 'marked';
 import { ViewerPanel, viewerPanels } from './viewer-panel';
 import type { ViewerPanelOptions } from './viewer-panel';
+import { unchecked } from '../../../../testing/stand-in';
 
 interface Line { number: number; from: number; to: number; length: number }
 
@@ -58,7 +59,7 @@ export class FakeEditorView {
   constructor(host: HTMLElement, text: string, options: Record<string, unknown> = {}) {
     this.text = text;
     this.options = options;
-    this.onChange = options.onChange as (() => void) | undefined;
+    this.onChange = unchecked<(() => void) | undefined>(options.onChange);
     host.append(this.dom);
   }
 
@@ -168,7 +169,7 @@ function editorStubs({ editors, baseCalls }: Parts): Record<string, unknown> {
     cmRunEditorKeys: () => true,
     CMEditorView: { lineWrapping: 'LINE_WRAPPING', scrollIntoView: (position: number, options: object) => ({ scrollTo: position, options }) },
     cmNormalizeEol: (text: string | null | undefined) => (text ?? '').replace(/\r\n/g, '\n'),
-    marked: { parse: (text: string, options?: object) => marked.parse(text, { gfm: true, breaks: true, ...options }) as string },
+    marked: { parse: (text: string, options?: object) => unchecked<string>(marked.parse(text, { gfm: true, breaks: true, ...options })) },
   };
 }
 
@@ -245,14 +246,14 @@ export type PanelOptions = ViewerPanelOptions & { noSave?: boolean };
 export function makePanel({ noSave = false, ...options }: PanelOptions = {}, shown = true, PanelClass: typeof ViewerPanel = ViewerPanel): ViewerPanel {
   const container = document.createElement('div');
   document.body.append(container);
-  if (shown) container.getClientRects = () => [{}] as unknown as DOMRectList;
+  if (shown) container.getClientRects = () => unchecked<DOMRectList>([{}] as unknown);
   const save = noSave ? {} : { onSave: () => ({ ok: true }) };
   return new PanelClass(container, { language: 'auto', copyPath: true, copyContent: true, ...save, ...options });
 }
 
 /** The editor of a panel, which the test knows is there. */
 export function editorOf(panel: ViewerPanel): FakeEditorView {
-  const view = panel.editorView as unknown as FakeEditorView | null;
+  const view = unchecked<FakeEditorView | null>(panel.editorView);
   if (!view) throw new Error('the panel has no editor');
   return view;
 }

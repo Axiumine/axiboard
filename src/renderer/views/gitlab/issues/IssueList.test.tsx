@@ -9,6 +9,8 @@ import { PATH, TARGET, issue, makeCtl, renderLive, setUpWorld, tearDownWorld } f
 import type { IssuesController } from './controller';
 import { IssueList } from './IssueList';
 import type { IssuesData } from './model';
+import { first } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => { setUpWorld(); });
 afterEach(tearDownWorld);
@@ -16,7 +18,7 @@ afterEach(tearDownWorld);
 function draw(extra: Partial<IssuesData> = {}) {
   const ctl: IssuesController = makeCtl(extra);
   const view = renderLive(ctl, () => <IssueList ctl={ctl} repo={{ path: PATH }} target={TARGET} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ctl, pick };
 }
 
@@ -26,7 +28,7 @@ test('the heading names the project, and each issue is a row; a click on a row o
   expect(pick('#iss-summary').title).toBe(PATH);
   expect(container.querySelectorAll('.iss-item')).toHaveLength(2);
   vi.spyOn(ctl, 'go').mockImplementation(() => {});
-  fireEvent.click(container.querySelector('[data-issue="2"] .pr-row') as HTMLElement);
+  fireEvent.click(first(container, '[data-issue="2"] .pr-row'));
   expect(ctl.go).toHaveBeenCalledWith({ kind: 'issue', number: 2 });
 });
 
@@ -38,13 +40,13 @@ test('New issue opens the page to write one; Refresh reads again, and is off whi
   fireEvent.click(pick('#iss-refresh'));
   expect(ctl.go).toHaveBeenCalledWith({ kind: 'new' });
   expect(ctl.refresh).toHaveBeenCalled();
-  expect((pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(false);
+  expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(false);
 });
 
 test('a list that is being read says so, and the refresh button waits', () => {
   const { pick } = draw({ loadedAt: 0, loading: true });
   expect(pick('.git-loading').textContent).toBe('Reading issues…');
-  expect((pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
+  expect((unchecked<HTMLButtonElement>(pick('#iss-refresh'))).disabled).toBe(true);
 });
 
 test('a list never read says so too', () => {
@@ -81,7 +83,7 @@ test('the next page can fail while the rows stay, and Load more reads it', () =>
 
 test('Load more is off, and says so, while the page is read; with no next page there is none', () => {
   const reading = draw({ items: [issue(1)], nextPage: 2, loading: true });
-  expect([reading.pick('#iss-more').textContent, (reading.pick('#iss-more') as HTMLButtonElement).disabled]).toEqual(['Reading…', true]);
+  expect([reading.pick('#iss-more').textContent, (unchecked<HTMLButtonElement>(reading.pick('#iss-more'))).disabled]).toEqual(['Reading…', true]);
   reading.unmount();
   expect(draw({ items: [issue(1)], nextPage: null, loading: false }).container.querySelector('#iss-more')).toBeNull();
 });

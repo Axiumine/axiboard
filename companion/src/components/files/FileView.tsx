@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { FindBar } from '@/components/files/FindBar';
@@ -48,11 +49,14 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     queryFn: () => readSource(source),
     // A file of this phone opens without the computer.
     enabled: source.kind === 'local' || (online && !!root && !!path),
+    // Another app may have changed it since it was last open, and no event says so.
+    refetchOnMount: source.kind === 'local' ? 'always' : true,
   });
   // Formatted or raw as last chosen (markdown-mode.ts); a search result's line opens raw.
-  const [raw, setRaw] = useState(() => initialRaw(line));
+  const isToWrite = source.kind === 'project' && !!source.isNew;
+  const [raw, setRaw] = useState(() => isToWrite || initialRaw(line));
   const editor = useRef<CodeEditorHandle>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(isToWrite);
   const [edit, setEdit] = useState<EditorState>(CLEAN);
   const [saving, setSaving] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
@@ -101,17 +105,27 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     ]);
   };
 
-  const save = async () => {
+  // Another app changed the original of a file of this phone: written over only when told to.
+  const offerOverwrite = (why: string) => {
+    Alert.alert('The file changed', why, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Reload', onPress: () => { cancel(); file.refetch(); } },
+      { text: 'Overwrite', style: 'destructive', onPress: () => save(true) },
+    ]);
+  };
+
+  const save = async (overwrite = false) => {
     if (!editing || !editor.current) return;
     setSaving(true);
     try {
       const text = await editor.current.getText();
-      await saveSource(source, text, data?.version);
+      await saveSource(source, text, overwrite ? undefined : data?.version);
       // The saved file read back goes into the editor, which starts its history again.
       await file.refetch();
       setEditing(false);
     } catch (err: any) {
       if (source.kind === 'local' && err?.code === 'READ_ONLY') offerCopy(err.message);
+      else if (source.kind === 'local' && err?.code === 'CHANGED') offerOverwrite(err.message);
       else Alert.alert('Could not save', err.message);
     } finally {
       setSaving(false);
@@ -134,7 +148,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           <FontSizeButtons />
           <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} />
           <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!edit.canRedo || saving} />
-          <Pressable onPress={save} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
+          <Pressable onPress={() => save()} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
             <Text style={[styles.headerButton, !canSave && !saving && styles.off]}>{saving ? 'Saving…' : 'Save'}</Text>
           </Pressable>
         </View>
@@ -159,7 +173,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   };
 
   let body;
-  if (file.isLoading) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
+  // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.
+  if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!data?.ok) body = <Text style={styles.error}>{data?.error || 'Could not open the file.'}</Text>;
   else if (data.previewType === 'image' && data.base64) {
     body = <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}><Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" /></ScrollView>;
@@ -206,6 +221,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       {body}
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
+      <ScreenKeyboardSpacer />
     </KeyboardAvoidingView>
   );
 }

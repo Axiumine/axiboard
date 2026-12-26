@@ -6,12 +6,11 @@ import { pageGlobal } from '../../../testing/page-global';
 import { bridge, createBridge, installBridge, stateValue } from './bridge';
 import { ObservableMap } from './observable';
 import { useLegacy, useObservable, useValue } from './useStore';
-
-const g = globalThis as unknown as Record<string, unknown>;
+import { must } from '../../../testing/must';
 
 afterEach(() => {
   delete window.__ax;
-  delete g.activeSessionId;
+  Reflect.deleteProperty(globalThis, 'activeSessionId');
 });
 
 describe('window.__ax', () => {
@@ -27,9 +26,12 @@ describe('window.__ax', () => {
 
   test("app.js takes its sessionMap from the bridge when it is there, a plain Map otherwise", () => {
     // The same expression as the old app.js's declaration.
-    const take = new Function(
+    const expression = new Function(
       "return (typeof window !== 'undefined' && window.__ax && window.__ax.state && window.__ax.state.sessionMap) || new Map();",
-    ) as () => Map<string, unknown>;
+    );
+    const take = (): unknown => {
+      return Reflect.apply(expression, undefined, []);
+    };
     const plain = take();
     expect(plain).toBeInstanceOf(Map);
     expect(plain).not.toBeInstanceOf(ObservableMap);
@@ -46,7 +48,7 @@ describe('window.__ax', () => {
 
 describe('React reads bridged state', () => {
   function Count() {
-    const map = window.__ax!.state.sessionMap;
+    const map = must(window.__ax).state.sessionMap;
     useObservable(map);
     return <span data-testid="count">{map.size}</span>;
   }
@@ -57,7 +59,7 @@ describe('React reads bridged state', () => {
   }
 
   function LegacyActive() {
-    const id = useLegacy(window.__ax!.state.signals.observe('activeSessionId'), () => pageGlobal<string | null>('activeSessionId'));
+    const id = useLegacy(must(window.__ax).state.signals.observe('activeSessionId'), () => pageGlobal<string | null>('activeSessionId'));
     return <span data-testid="legacy-active">{id ?? 'none'}</span>;
   }
 
@@ -78,7 +80,7 @@ describe('React reads bridged state', () => {
 
   test('an ObservableValue and a legacy let with its signal', () => {
     installBridge();
-    g.activeSessionId = 'a';
+    Reflect.set(globalThis, 'activeSessionId', 'a');
     render(
       <>
         <Active />
@@ -89,8 +91,8 @@ describe('React reads bridged state', () => {
     expect(screen.getByTestId('legacy-active')).toHaveTextContent('a');
     act(() => {
       stateValue('activeSessionId', null as string | null).set('x');
-      g.activeSessionId = 'b';
-      window.__ax!.state.signals.notify('activeSessionId');
+      Reflect.set(globalThis, 'activeSessionId', 'b');
+      must(window.__ax).state.signals.notify('activeSessionId');
     });
     expect(screen.getByTestId('active')).toHaveTextContent('x');
     expect(screen.getByTestId('legacy-active')).toHaveTextContent('b');

@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the tests of the Task Manager's controller share: stand-ins for the page it reads, the owners it lists and a controller over them.
 import { vi } from 'vitest';
+import type { Mock } from 'vitest';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import type { GraphState, GraphUsage, GraphsDeleted } from '../../../../shared/src/graph-groups';
 import type { LegacyGlobals, MainWindowGlobals } from './legacy';
-import type { Owner, Proc, ProcessUsage, SessionInfo, TaskManagerHost } from './types';
+import type { Owner, Proc, ProcessUsage, ProjectDisk, SessionInfo, TaskManagerHost } from './types';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 export const GB = 1024 ** 3;
 export const MB = 1024 ** 2;
@@ -52,7 +55,7 @@ export const legacyModule = {
     cleanDisplayName: (name) => (name ?? '').replaceAll('<b>', '').replaceAll('</b>', '').trim(),
     shortProjectPath: (path) => path,
   }),
-  appGlobals: () => page.globals as unknown as MainWindowGlobals,
+  appGlobals: () => partly<MainWindowGlobals>(page.globals),
 };
 
 export const overlayModule = {
@@ -98,15 +101,28 @@ export function hostOf(sessions: Record<string, SessionInfo> = {}, standalone = 
   return { standalone, sessionFor: (id) => sessions[id] ?? null, ...calls, calls };
 }
 
-export const diskUsage = vi.fn<(again?: boolean) => Promise<unknown>>();
+export const diskUsage = vi.fn<(again?: boolean) => Promise<ProjectDisk | null>>();
 
 /** The answer of get-graph-usage before the graphs were measured. */
 export const noGraphs: GraphUsage = { ok: true, measuring: false, measuredAt: null, graphs: null, totalBytes: null, error: null };
 
-export const api = {
+/** window.api as the tests stand it up: getProjectDiskUsage can be taken away (an older preload has none). */
+interface TestApi {
+  getProcessUsage: Mock<() => Promise<ProcessUsage>>;
+  getProjectDiskUsage?: typeof diskUsage;
+  getDiskFolderChildren: Mock<typeof window.api.getDiskFolderChildren>;
+  getGraphUsage: Mock<(force: boolean) => Promise<GraphUsage>>;
+  deleteGraphs: Mock<(state: GraphState, names: string[]) => Promise<GraphsDeleted>>;
+  reindexGraph: Mock<(name: string) => Promise<{ ok: boolean; error?: string }>>;
+  stopOwner: Mock<(ref: unknown) => Promise<{ ok?: boolean; error?: string } | null>>;
+  forceStopOwner: Mock<(ref: unknown) => Promise<{ ok?: boolean; error?: string } | null>>;
+  killOwnedProcess: Mock<(ref: unknown, pid: number, force: boolean) => Promise<{ ok?: boolean; error?: string } | null>>;
+}
+
+export const api: TestApi = {
   getProcessUsage: vi.fn<() => Promise<ProcessUsage>>(),
-  getProjectDiskUsage: diskUsage as typeof diskUsage | undefined,
-  getDiskFolderChildren: vi.fn(),
+  getProjectDiskUsage: diskUsage,
+  getDiskFolderChildren: vi.fn<typeof window.api.getDiskFolderChildren>(),
   getGraphUsage: vi.fn<(force: boolean) => Promise<GraphUsage>>(),
   deleteGraphs: vi.fn<(state: GraphState, names: string[]) => Promise<GraphsDeleted>>(),
   reindexGraph: vi.fn<(name: string) => Promise<{ ok: boolean; error?: string }>>(),
@@ -133,7 +149,7 @@ export function resetTaskManagerPage(): void {
   api.stopOwner.mockImplementation(() => Promise.resolve({ ok: true }));
   api.forceStopOwner.mockImplementation(() => Promise.resolve({ ok: true }));
   api.killOwnedProcess.mockImplementation(() => Promise.resolve({ ok: true }));
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
   document.body.innerHTML = `
     <div id="placeholder" style="display: none"></div><div id="terminal-area" style="display: none"></div>
     <div id="terminal-header" style="display: none"></div><div id="plan-viewer"></div><div id="stats-viewer"></div>
@@ -141,7 +157,7 @@ export function resetTaskManagerPage(): void {
     <div id="process-viewer" style="display: none"></div><span id="pm-status"></span><button id="pm-refresh"></button>`;
 }
 
-export const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
+export const byId = (id: string): HTMLElement => must(document.getElementById(id));
 
 /** The elements of the page's viewer, as the controller is given them. */
 export const viewerElements = () => ({ viewer: byId('process-viewer'), status: byId('pm-status'), refresh: byId('pm-refresh') });

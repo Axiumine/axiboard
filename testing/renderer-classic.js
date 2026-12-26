@@ -266,14 +266,13 @@ function resolveFile(base) {
 function importedNames(importerFile, target) {
   const fs = require('node:fs');
   const source = fs.readFileSync(importerFile, 'utf8');
-  /** @type {Set<string>} */
-  const names = new Set();
-  for (const m of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
-    if (resolveFile(path.resolve(path.dirname(importerFile), m[2])) !== target) continue;
-    const clause = m[1].trim();
+  /** @type {Set<string>} */ const names = new Set();
+  for (const [, imports = '', from = ''] of source.matchAll(/^import\s+(?!type\s)([\s\S]*?)\s+from\s+['"]([^'"]+)['"]/gm)) {
+    if (resolveFile(path.resolve(path.dirname(importerFile), from)) !== target) continue;
+    const clause = imports.trim();
     const braces = clause.match(/\{([\s\S]*)}/);
     if (braces) {
-      for (const part of braces[1].split(',')) {
+      for (const part of (braces[1] ?? '').split(',')) {
         const spec = part.trim();
         if (!spec || spec.startsWith('type ')) continue;
         const [imported, local] = spec.split(/\s+as\s+/);
@@ -298,8 +297,7 @@ function exportNames(file, seen = new Set()) {
   seen.add(file);
   const fs = require('node:fs');
   const source = fs.readFileSync(file, 'utf8');
-  /** @type {Set<string>} */
-  const names = new Set();
+  /** @type {Set<string>} */ const names = new Set();
   for (const m of source.matchAll(/^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|var|class|enum)\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]);
   for (const m of source.matchAll(/^export\s+(?!type\s)\{([^}]*)}/gm)) {
     for (const part of m[1].split(',')) {
@@ -359,7 +357,7 @@ function live(name) {
 }
 `;
 
-/** app/shell/state.ts's exports that read the context's globals (the rest are the real module's). */
+/** app/shell/state.ts's exports that read the context's globals (the rest are the real module's). @type {Record<string, string>} */
 const STATE_DOUBLE = {
   app: 'new Proxy({}, { get: (_t, key) => read(key), set: (_t, key, value) => { write(key, value); return true; } })',
   sessionMap: "() => read('sessionMap')",
@@ -403,10 +401,10 @@ function pageGlobalImportsPlugin(modules) {
   void modules;
   return {
     name: 'page-global-imports',
-    /** @param {any} build */
+    /** @param {import('esbuild').PluginBuild} build */
     setup(build) {
-      build.onResolve({ filter: /^ax-real:/ }, (/** @type {any} */ args) => ({ path: args.path.slice('ax-real:'.length) }));
-      build.onResolve({ filter: /^\./ }, (/** @type {any} */ args) => {
+      build.onResolve({ filter: /^ax-real:/ }, (args) => ({ path: args.path.slice('ax-real:'.length) }));
+      build.onResolve({ filter: /^\./ }, (args) => {
         if (args.namespace !== 'file' || !args.importer) return undefined;
         const rel = path.relative(RENDERER, args.importer).split(path.sep).join('/');
         if (!PAGE_GLOBAL_IMPORTS[rel]) return undefined;
@@ -424,8 +422,8 @@ function pageGlobalImportsPlugin(modules) {
         if (!forwarded.length) return undefined;
         return { path: `${target}?for=${rel}`, namespace: 'page-global-import', pluginData: { target, rel, names } };
       });
-      build.onLoad({ filter: /.*/, namespace: 'page-global-import' }, (/** @type {any} */ args) => {
-        const { target, rel, names } = args.pluginData;
+      build.onLoad({ filter: /.*/, namespace: 'page-global-import' }, (args) => {
+        /** @type {{ target: string, rel: string, names: string[] }} */ const { target, rel, names } = Reflect.get(args, 'pluginData');
         const listed = listedNames(rel);
         const getterOf = getterGlobals(rel);
         const wrapOf = new Map((PAGE_GLOBAL_IMPORTS[rel] || [])
@@ -442,9 +440,9 @@ function pageGlobalImportsPlugin(modules) {
         /** @type {Set<string>} */
         const done = new Set();
         const once = (/** @type {string} */ name, /** @type {string} */ line) => { if (!done.has(name)) { done.add(name); lines.push(line); } };
-        for (const entry of /** @type {string[]} */ (names)) {
+        for (const entry of names) {
           if (entry === 'default') { once('default', `export { default } from ${real};`); continue; }
-          const [name, local] = entry.split(':');
+          const [name = '', local = ''] = entry.split(':');
           if (name === '*') {
             // A namespace that was a page global object (window.SessionConfig): each export is the global's member.
             if (!listed.has(local) && !listed.has(`${local}=`)) { lines.push(`export * from ${real};`); continue; }
@@ -453,7 +451,7 @@ function pageGlobalImportsPlugin(modules) {
             }
             continue;
           }
-          if (target === STATE_MODULE && name in STATE_DOUBLE) once(name, `export const ${name} = ${STATE_DOUBLE[/** @type {keyof typeof STATE_DOUBLE} */ (name)]};`);
+          if (target === STATE_MODULE && name in STATE_DOUBLE) once(name, `export const ${name} = ${STATE_DOUBLE[name]};`);
           else if (listed.has(name)) once(name, `export const ${name} = fwd(${JSON.stringify(name)});`);
           // Marked `name(wrap) global`: the owner's hook around the page global `global` (wrapShowSession): in the
           // test's world it does what the classic script did, it replaces the global with the wrapped one.
@@ -480,6 +478,7 @@ function pageGlobalImportsPlugin(modules) {
 
 /**
  * esbuild's options for the IIFE that sets `globalName` to the exports of `modules`.
+ * @returns {import('esbuild').BuildOptions & { write: false }}
  * @param {string[]} modules
  * @param {string} globalName
  */
@@ -490,20 +489,20 @@ function bundleOptions(modules, globalName) {
         ...modules.map(m => `export * from './${m}';`),
         // R23g: the publishers of the modules' page globals (testing/page-names), each module's under its own name.
         ...modules.map((m, i) => [i, require('./page-names').mirrorOf(m)]).filter(([, mirror]) => mirror)
-          .map(([i, mirror]) => `export * as __axPageNames${i} from ${JSON.stringify(path.relative(RENDERER, /** @type {string} */ (mirror)).split(path.sep).join('/'))};`),
+          .map(([i, mirror]) => `export * as __axPageNames${i} from ${JSON.stringify(path.relative(RENDERER, String(mirror)).split(path.sep).join('/'))};`),
       ].join('\n'),
       resolveDir: RENDERER,
-      loader: /** @type {'ts'} */ ('ts'),
+      loader: 'ts',
       sourcefile: 'renderer-classic.ts',
     },
     bundle: true,
-    format: /** @type {'iife'} */ ('iife'),
+    format: 'iife',
     globalName,
-    platform: /** @type {'browser'} */ ('browser'),
+    platform: 'browser',
     target: 'es2022',
-    jsx: /** @type {'automatic'} */ ('automatic'),
+    jsx: 'automatic',
     write: false,
-    logLevel: /** @type {'silent'} */ ('silent'),
+    logLevel: 'silent',
   };
 }
 
@@ -533,21 +532,20 @@ function modulesScript(modules, globalName) {
   const shims = shellShimsFor(modules);
   const key = `${globalName}:${modules.join(',')}:${shims.join(',')}`;
   const cached = built.get(key);
-  if (cached) return cached;
+  if (cached) { return cached; }
   // R23c: a bundle of shell modules alone gets shims for the rest of the shell (testing/module-shims.js).
   // R23d and R23e: any other bundle whose modules import what were page globals reaches them through the test
   // page's globals, as it did by bare name: per importing module, the names of testing/page-global-imports.json
   // (pageGlobalImportsPlugin), and the page modules of testing/forward-globals.js for the other importers
   // (forwardGlobalsPlugin). Both plugins run in one build, in a child process (esbuild plugins are async).
-  /** @type {string} */
-  let text;
+  /** @type {string} */ let text;
   if (shims.length) {
     const { write: _write, ...options } = bundleOptions(modules, globalName);
     void _write;
-    text = buildWithShims(/** @type {Record<string, unknown>} */ (options), shims);
+    text = buildWithShims(options, shims);
   } else {
     const result = require('esbuild').buildSync({ ...bundleOptions(modules, globalName), metafile: true });
-    const inputs = Object.keys(/** @type {import('esbuild').Metafile} */ (result.metafile).inputs).map(input => path.resolve(process.cwd(), input));
+    const inputs = Object.keys(result.metafile.inputs).map(input => path.resolve(process.cwd(), input));
     const listed = Object.keys(PAGE_GLOBAL_IMPORTS).some(rel => inputs.includes(path.join(RENDERER, rel)));
     const { needsForwarding } = require('./forward-globals');
     if (listed || needsForwarding(inputs, '/', modules)) {
@@ -557,7 +555,7 @@ function modulesScript(modules, globalName) {
         maxBuffer: 64 * 1024 * 1024,
       });
     } else {
-      text = /** @type {{ text: string }[]} */ (result.outputFiles)[0].text;
+      text = result.outputFiles[0].text;
     }
   }
   built.set(key, text);
@@ -669,17 +667,17 @@ module.exports = { rendererScript, legacyScript, legacyScriptViaNode, convertedS
 // the modules' IIFE and --build-json <{ options, own }> any build (both with the page global imports' plugin).
 if (require.main === module) {
   if (process.argv[2] === '--build-json') {
-    const { options, own } = JSON.parse(process.argv[3]);
+    /** @type {{ options: import('esbuild').BuildOptions, own: string[] }} */ const { options, own } = JSON.parse(process.argv[3]);
     require('esbuild')
       .build({ ...options, write: false, plugins: testPlugins(own) })
-      .then((/** @type {any} */ result) => process.stdout.write(result.outputFiles[0].text))
-      .catch((/** @type {any} */ error) => { process.stderr.write(String(error && error.stack || error)); process.exit(1); });
+      .then((result) => process.stdout.write(result.outputFiles[0].text))
+      .catch((/** @type {unknown} */ error) => { process.stderr.write(String(Reflect.get(Object(error), 'stack') || error)); process.exit(1); });
   } else if (process.argv[2] === '--bundle') {
-    const modules = JSON.parse(process.argv[3]);
+    /** @type {string[]} */ const modules = JSON.parse(process.argv[3]);
     require('esbuild')
       .build({ ...bundleOptions(modules, process.argv[4]), plugins: testPlugins(modules) })
-      .then((/** @type {any} */ result) => process.stdout.write(result.outputFiles[0].text))
-      .catch((/** @type {any} */ error) => { process.stderr.write(String(error && error.stack || error)); process.exit(1); });
+      .then((result) => process.stdout.write(result.outputFiles[0].text))
+      .catch((/** @type {unknown} */ error) => { process.stderr.write(String(Reflect.get(Object(error), 'stack') || error)); process.exit(1); });
   } else {
     process.stdout.write(legacyScript(process.argv[2]));
   }

@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A session's name where it is named by itself, outside the lists: in an alert, in what waits for the user.
+
+/** What the app knows of a session's name: the user's, the one in its transcript, the one its terminal shows. */
+export interface TitleSources {
+  /** The app outside Axiboard whose id this is, which has no session. */
+  client?: string | null;
+  meta: { name?: string | null } | null | undefined;
+  row: { aiTitle?: string | null; summary?: string | null } | null | undefined;
+  live: { _cliTitle?: string | null } | null | undefined;
+}
+
+/** The name as the lists show it, on one short line; '' without one. */
+export function sessionTitle({ client, meta, row, live }: TitleSources): string {
+  const name = client || meta?.name || row?.aiTitle || row?.summary || live?._cliTitle || '';
+  return name.replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+}

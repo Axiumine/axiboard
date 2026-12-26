@@ -10,6 +10,8 @@ import { getSidebarSearchShown, renderFlatSessions, renderProjects, setSidebarSe
 import * as sessionList from '../../../../src/renderer/views/sidebar/session-list';
 import { defineSessionListLazyGlobals } from './session-list';
 import * as searchResults from '../../../../src/renderer/views/sidebar/search-results';
+import { byName } from '../../../must';
+import { pageWindow } from '../../publish';
 
 /** The names of session-list.ts published as page globals (the two lists made from SessionViewModel come separately). */
 export const SESSION_LIST_GLOBALS = [
@@ -26,7 +28,7 @@ export const SEARCH_RESULTS_GLOBALS = [
 type Page = Record<string, unknown>;
 
 /** The Sessions tab list's globals. */
-export function installSidebarSessions(target: Page = window as unknown as Page): void {
+export function installSidebarSessions(target: Page = pageWindow()): void {
   target.isSessionRunning = isSessionRunning;
   target.slugId = slugId;
   target.folderId = folderId;
@@ -40,9 +42,9 @@ export function installSidebarSessions(target: Page = window as unknown as Page)
   target.toggleSessionStar = toggleSessionStar;
 
   // Plain values and functions, then the two lists made from SessionViewModel when first read (it loads after the islands bundle).
-  for (const name of SESSION_LIST_GLOBALS) target[name] = (sessionList as unknown as Page)[name];
+  for (const name of SESSION_LIST_GLOBALS) target[name] = byName(sessionList)[name];
   defineSessionListLazyGlobals(target);
-  for (const name of SEARCH_RESULTS_GLOBALS) target[name] = (searchResults as unknown as Page)[name];
+  for (const name of SEARCH_RESULTS_GLOBALS) target[name] = byName(searchResults)[name];
 
   // app.js reads `sidebarSearchShown` by name: a window accessor answers the same.
   Object.defineProperty(target, 'sidebarSearchShown', {

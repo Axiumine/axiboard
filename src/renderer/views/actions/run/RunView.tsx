@@ -15,46 +15,15 @@ import { AM } from './format';
 import { JobPage } from './JobPage';
 import { PICONS } from './icons';
 import { RunPage, fitZoom } from './RunPage';
-import type { ConfirmRequest, Entry, JobAnswer, JobInfo, MenuItem, RunAnswer, RunInfo, RunViewProps, StepLog, StepLogAnswer } from './types';
+import type { ConfirmRequest, Entry, JobAnswer, JobInfo, MenuItem, RunAnswer, RunInfo, RunViewProps, StepLogAnswer } from './types';
+import { present } from '../../../../common/present';
+import { optionalApi } from '../../../state/optional-api';
+import { actApi } from './act-api';
+import { kept } from '../kept';
+import { dropOldest, entryFor, newStore } from './store';
+import type { KeptStore, Store } from './store';
 
-type Api = Record<string, ((...args: unknown[]) => Promise<unknown>) | undefined>;
-type Answer<T> = Partial<T> & { ok?: boolean; error?: string; code?: string };
-
-/** Call a preload method; a missing one or a throw comes back as { error } (actApi). */
-async function actApi<T>(name: string, ...args: unknown[]): Promise<Answer<T>> {
-  const fn = (window as unknown as { api?: Api }).api?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' } as Answer<T>;
-  try {
-    return ((await fn(...args)) || { error: 'No answer from Axiboard.' }) as Answer<T>;
-  } catch (err) {
-    return { error: err instanceof Error ? err.message : String(err) } as Answer<T>;
-  }
-}
-
-const entry = <T,>(): Entry<T> => ({ data: null, error: null, errorCode: null, loading: false, request: 0 });
 const runKey = (runId: number | string, attempt: number | null | undefined): string => `${runId}@${attempt || ''}`;
-
-interface Store {
-  runs: Map<string, Entry<RunAnswer>>;
-  jobs: Map<string, Entry<JobAnswer>>;
-  stepLogs: Map<string, StepLog>;
-  openSteps: Map<string, Set<number>>;
-  folded: Map<string, Set<number>>;
-  timestamps: boolean;
-  logSearch: string;
-  logHit: number;
-  current: number | null;
-  graphOpen: Set<string>;
-  zoom: number;
-  seq: number;
-  /** The time of the last paint: what the page's relative times and running durations are computed against. */
-  now: Date;
-}
-
-const newStore = (): Store => ({
-  runs: new Map(), jobs: new Map(), stepLogs: new Map(), openSteps: new Map(), folded: new Map(),
-  timestamps: false, logSearch: '', logHit: 0, current: null, graphOpen: new Set(), zoom: 1, seq: 0, now: new Date(),
-});
 
 const GHOST_ERRORS: Record<string, string> = {
   'gh-missing': 'The GitHub CLI is needed',
@@ -76,7 +45,12 @@ function BackHead({ title, onBack }: { title: string; onBack: () => void }): Rea
   return <div className="act-page-head"><div className="act-page-title"><button type="button" className="act-back act-back--inline" data-act="back" onClick={onBack}>{PICONS.back(12)}</button><h2>{title}</h2></div></div>;
 }
 
-function findJob(store: Store, jobId: number | string): JobInfo | null {
+/** A commit of the repository, on GitHub's page in the app (a full hash only). */
+function openCommit(host: RunViewProps['host'], repo: RunViewProps['repo'], sha: string | undefined): void {
+  if (repo && sha && /^[0-9a-f]{40}$/.test(sha)) host.openWeb(`https://${repo.host}/${repo.owner}/${repo.repo}/commit/${sha}`, sha.slice(0, 7));
+}
+
+function findJob(store: Store, jobId: number | string | undefined): JobInfo | null {
   const e = store.jobs.get(String(jobId));
   if (e?.data?.job) return e.data.job;
   for (const run of store.runs.values()) {
@@ -90,13 +64,13 @@ interface OpenDialog extends ConfirmRequest { key: number; focusSelector?: strin
 
 export function RunView(props: RunViewProps): React.ReactElement {
   const { projectId, repoPath, remote, canWrite, repo, page, host, refreshToken = 0, keep } = props;
-  const storeRef = React.useRef<{ id: string; store: Store } | null>(null);
+  const storeRef = React.useRef<KeptStore | null>(null);
   const scope = `${projectId}|${repoPath}|${remote || ''}`;
   if (keep) {
     // The tab's repository data keeps the store across visits, as the legacy view kept it there.
-    let kept = keep.get('run-store') as { id: string; store: Store } | undefined;
-    if (!kept || kept.id !== scope) { kept = { id: scope, store: newStore() }; keep.set('run-store', kept); }
-    storeRef.current = kept;
+    let held = kept(keep, 'run-store');
+    if (!held || held.id !== scope) { held = { id: scope, store: newStore() }; keep.set('run-store', held); }
+    storeRef.current = held;
   } else if (!storeRef.current || storeRef.current.id !== scope) storeRef.current = { id: scope, store: newStore() };
   const store = storeRef.current.store;
   const [version, bump] = React.useReducer((n: number) => n + 1, 0);
@@ -139,9 +113,9 @@ export function RunView(props: RunViewProps): React.ReactElement {
     if (kept && ('loading' in kept || 'text' in kept)) return;
     store.stepLogs.set(key, { loading: true });
     repaint();
-    const result = await actApi<StepLogAnswer>('getActionsStepLog', projectId, repoPath, opts({ jobId: Number(jobId), step: Number(step) }));
-    store.stepLogs.set(key, result.ok ? { text: result.text as string, truncated: !!result.truncated } : { error: result.error as string, pending: !!result.pending });
-    while (store.stepLogs.size > 200) store.stepLogs.delete(store.stepLogs.keys().next().value as string);
+    const result = await actApi<StepLogAnswer & { text: string }>('getActionsStepLog', projectId, repoPath, opts({ jobId: Number(jobId), step: Number(step) }));
+    store.stepLogs.set(key, result.ok ? { text: result.text, truncated: !!result.truncated } : { error: result.error, pending: !!result.pending });
+    dropOldest(store.stepLogs, 200);
     repaint();
   }, [store, projectId, repoPath, opts, repaint]);
 
@@ -149,8 +123,8 @@ export function RunView(props: RunViewProps): React.ReactElement {
   const openStepsOf = React.useCallback((job: JobInfo, before: JobInfo | null) => {
     const key = String(job.id);
     const first = !store.openSteps.has(key);
-    if (first) store.openSteps.set(key, new Set());
-    const open = store.openSteps.get(key) as Set<number>;
+    const open = store.openSteps.get(key) ?? new Set<number>();
+    store.openSteps.set(key, open);
     for (const step of job.steps) {
       const was = before && before.steps.find(s => s.number === step.number);
       if (first && (step.conclusion === 'failure' || step.status === 'in_progress')) open.add(step.number);
@@ -163,11 +137,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
 
   const loadRun = React.useCallback(async (runId: number, attempt: number | null, quiet: boolean) => {
     const key = runKey(runId, attempt);
-    if (!store.runs.has(key)) {
-      store.runs.set(key, entry<RunAnswer>());
-      keep?.set(`run:${key}`, store.runs.get(key));
-    }
-    const e = store.runs.get(key) as Entry<RunAnswer>;
+    const e = entryFor(store.runs, key, keep, 'run');
     const request = ++store.seq;
     e.request = request;
     e.loading = true;
@@ -176,7 +146,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
     if (e.request !== request) return;
     e.loading = false;
     if (result.ok) {
-      e.data = result as RunAnswer;
+      e.data = result;
       e.error = null;
       if (result.rate) latest.current.props.host.rate?.(result.rate);
     } else {
@@ -184,22 +154,14 @@ export function RunView(props: RunViewProps): React.ReactElement {
       e.errorCode = result.code || null;
       if (quiet && e.data) latest.current.props.host.notice({ kind: 'error', text: result.error || '' });
     }
-    while (store.runs.size > 30) {
-      const oldest = store.runs.keys().next().value as string;
-      store.runs.delete(oldest);
-      keep?.delete(`run:${oldest}`);
-    }
+    dropOldest(store.runs, 30, keep, 'run');
     repaint();
-    latest.current.props.host.loaded?.('run', result.ok ? result as RunAnswer : null);
+    latest.current.props.host.loaded?.('run', result.ok ? result : null);
   }, [store, projectId, repoPath, opts, repaint, keep]);
 
   const loadJob = React.useCallback(async (jobId: number, quiet: boolean) => {
     const key = String(jobId);
-    if (!store.jobs.has(key)) {
-      store.jobs.set(key, entry<JobAnswer>());
-      keep?.set(`job:${key}`, store.jobs.get(key));
-    }
-    const e = store.jobs.get(key) as Entry<JobAnswer>;
+    const e = entryFor(store.jobs, key, keep, 'job');
     const request = ++store.seq;
     e.request = request;
     e.loading = true;
@@ -209,21 +171,17 @@ export function RunView(props: RunViewProps): React.ReactElement {
     e.loading = false;
     const before = e.data?.job || null;
     if (result.ok) {
-      e.data = result as JobAnswer;
+      e.data = result;
       e.error = null;
       if (result.rate) latest.current.props.host.rate?.(result.rate);
     } else {
       e.error = result.error ?? null;
       e.errorCode = result.code || null;
     }
-    while (store.jobs.size > 40) {
-      const oldest = store.jobs.keys().next().value as string;
-      store.jobs.delete(oldest);
-      keep?.delete(`job:${oldest}`);
-    }
-    if (result.ok) openStepsOf((result as JobAnswer).job, before);
+    dropOldest(store.jobs, 40, keep, 'job');
+    if (result.ok) openStepsOf(result.job, before);
     repaint();
-    latest.current.props.host.loaded?.('job', result.ok ? result as JobAnswer : null);
+    latest.current.props.host.loaded?.('job', result.ok ? result : null);
   }, [store, projectId, repoPath, opts, repaint, openStepsOf, keep]);
 
   const pageKey = page.kind === 'job' ? `job:${page.runId}:${page.jobId}:${page.attempt || ''}` : `run:${page.runId}:${page.attempt || ''}`;
@@ -284,7 +242,8 @@ export function RunView(props: RunViewProps): React.ReactElement {
       params: (el: HTMLElement) => {
         const ids = [...el.querySelectorAll<HTMLInputElement>('[data-env]')].filter(x => x.checked).map(x => Number(x.dataset.env));
         if (!ids.length) throw new Error('Choose at least one environment.');
-        return { kind: 'review-deployments', runId: r.id, environmentIds: ids, state: reject ? 'rejected' : 'approved', comment: (el.querySelector('#act-review-comment') as HTMLTextAreaElement).value };
+        const comment = present(el.querySelector<HTMLTextAreaElement>('#act-review-comment'), 'comment field').value;
+        return { kind: 'review-deployments', runId: r.id, environmentIds: ids, state: reject ? 'rejected' : 'approved', comment };
       },
     });
   };
@@ -314,12 +273,12 @@ export function RunView(props: RunViewProps): React.ReactElement {
       case 'retry': return;
       case 'run-tab': host.go({ kind: 'run', runId: page.runId, attempt: page.attempt, tab: target.dataset.tab || 'summary' }); return;
       case 'open-job': {
-        const job = findJob(store, target.dataset.id as string);
-        host.go({ kind: 'job', runId: page.runId || (job?.runId as number), jobId: Number(target.dataset.id), attempt: page.attempt || null }, { replace: page.kind === 'job' });
+        const job = findJob(store, target.dataset.id);
+        host.go({ kind: 'job', runId: page.runId || Number(job?.runId), jobId: Number(target.dataset.id), attempt: page.attempt || null }, { replace: page.kind === 'job' });
         return;
       }
       case 'graph-toggle': {
-        const key = target.dataset.key as string;
+        const key = String(target.dataset.key);
         if (store.graphOpen.has(key)) store.graphOpen.delete(key); else store.graphOpen.add(key);
         repaint();
         return;
@@ -344,7 +303,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
       }
       case 'rerun-menu': {
         if (!run || !entryData) return;
-        const failed = entryData.jobs.some(j => ['failure', 'cancelled', 'timed_out'].includes(j.conclusion as string));
+        const failed = entryData.jobs.some(j => ['failure', 'cancelled', 'timed_out'].includes(String(j.conclusion)));
         const items: MenuItem[] = [{ label: 'Re-run all jobs', onClick: () => host.rerunDialog?.(run, { failedOnly: false }) }];
         if (failed) items.push({ label: 'Re-run failed jobs', onClick: () => host.rerunDialog?.(run, { failedOnly: true }) });
         host.menu(items, target);
@@ -369,15 +328,13 @@ export function RunView(props: RunViewProps): React.ReactElement {
         if (run) confirm({ title: 'Approve and run', body: <p>This pull request comes from a fork. Approving runs its workflows with this repository's settings: read its changes first.</p>, primaryLabel: 'Approve and run', params: { kind: 'approve-fork', runId: run.id } });
         return;
       case 'review-deployments': if (run && entryData) reviewDialog(run, entryData.pendingDeployments || []); return;
-      case 'artifact-download': if (run) void saveArtifact(run.id, target.dataset.name as string); return;
+      case 'artifact-download': if (run) void saveArtifact(run.id, String(target.dataset.name)); return;
       case 'artifact-delete':
         confirm({ title: `Delete ${target.dataset.name}?`, body: <p>The artifact is deleted on GitHub. This cannot be undone.</p>, primaryLabel: 'Delete artifact', danger: true, params: { kind: 'delete-artifact', artifactId: Number(target.dataset.id) } });
         return;
-      case 'open-commit':
-        if (repo && /^[0-9a-f]{40}$/.test(target.dataset.sha || '')) host.openWeb(`https://${repo.host}/${repo.owner}/${repo.repo}/commit/${target.dataset.sha}`, (target.dataset.sha as string).slice(0, 7));
-        return;
+      case 'open-commit': openCommit(host, repo, target.dataset.sha); return;
       case 'open-pr':
-        if (repo) host.openWeb(`https://${repo.host}/${repo.owner}/${repo.repo}/pull/${encodeURIComponent(target.dataset.number as string)}`, `#${target.dataset.number}`);
+        if (repo) host.openWeb(`https://${repo.host}/${repo.owner}/${repo.repo}/pull/${encodeURIComponent(String(target.dataset.number))}`, `#${target.dataset.number}`);
         return;
       case 'open-annotation': {
         const rel = target.dataset.path;
@@ -391,7 +348,7 @@ export function RunView(props: RunViewProps): React.ReactElement {
         return;
       }
       case 'rerun-job': {
-        const job = findJob(store, target.dataset.id as string);
+        const job = findJob(store, target.dataset.id);
         if (job && run) host.rerunDialog?.(run, { jobId: job.id, jobName: job.name });
         return;
       }
@@ -436,12 +393,12 @@ export function RunView(props: RunViewProps): React.ReactElement {
         return;
       }
       case 'log-group':
-        toggleSet(store.folded, target.dataset.stepKey as string, Number(target.dataset.line));
+        toggleSet(store.folded, String(target.dataset.stepKey), Number(target.dataset.line));
         repaint();
         return;
-      case 'link-view': host.openWeb(target.dataset.url as string, target.dataset.title || 'GitHub'); return;
-      case 'link-window': (window as unknown as { api?: { openWebWindow?: (url: string, title: string) => void } }).api?.openWebWindow?.(target.dataset.url as string, target.dataset.title || 'GitHub'); return;
-      case 'link-browser': (window as unknown as { api?: { openExternal?: (url: string) => void } }).api?.openExternal?.(target.dataset.url as string); return;
+      case 'link-view': host.openWeb(String(target.dataset.url), target.dataset.title || 'GitHub'); return;
+      case 'link-window': void optionalApi()?.openWebWindow?.(target.dataset.url, target.dataset.title || 'GitHub'); return;
+      case 'link-browser': void optionalApi()?.openExternal?.(target.dataset.url); return;
       default:
     }
   };

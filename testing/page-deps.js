@@ -16,39 +16,49 @@
 const BOUND = Symbol('pageDepsBound');
 
 /**
- * @param {Record<string | symbol, any>} deps a module's `pageDeps`
- * @param {() => any} [source] the object holding the test's stubs, read at each call (default: globalThis)
+ * What a bound seam keeps: where the stubs are, and the seam's own entries.
+ * @typedef {{ source: () => unknown, originals: Record<string, unknown> }} State
+ */
+/** @type {(bound: unknown) => bound is State} */
+const isState = (bound) => typeof bound === 'object' && bound !== null && 'source' in bound && 'originals' in bound;
+
+/**
+ * @param {Record<string | symbol, unknown>} deps a module's `pageDeps`
+ * @param {() => unknown} [source] the object holding the test's stubs, read at each call (default: globalThis)
  * @returns {() => void} puts the seam back
  */
 function bindPageDeps(deps, source = () => globalThis) {
-  if (!deps[BOUND]) {
+  const bound = deps[BOUND];
+  if (!isState(bound)) {
+    /** @type {Record<string, unknown>} */
     const originals = { ...deps };
-    /** @type {{ source: () => any, originals: Record<string, Function> }} */
+    /** @type {State} */
     const state = { source, originals };
     Object.defineProperty(deps, BOUND, { value: state, configurable: true, enumerable: false });
     for (const key of Object.keys(originals)) {
-      const isValue = !!(/** @type {any} */ (originals[key]).isValue);
+      const isValue = !!Reflect.get(Object(originals[key]), 'isValue');
       // A getter, so that a name the page lacks (a stub that is null) reads as undefined, as a missing global did.
       Object.defineProperty(deps, key, {
         configurable: true,
         enumerable: true,
         get() {
           const holder = state.source();
-          const stub = holder ? holder[key] : undefined;
+          /** @type {unknown} */
+          const stub = holder ? Reflect.get(Object(holder), key) : undefined;
           if (stub === null) return undefined;
           // A value entry (PICONS...) is the object a test put under that name, not a function to call.
           if (isValue) return stub !== undefined ? () => stub : state.originals[key];
           return typeof stub === 'function' ? stub : state.originals[key];
         },
-        set(value) { state.originals[key] = value; },
+        set(/** @type {unknown} */ value) { state.originals[key] = value; },
       });
     }
   } else {
-    deps[BOUND].source = source;
+    bound.source = source;
   }
   return () => {
     const state = deps[BOUND];
-    if (!state) return;
+    if (!isState(state)) return;
     for (const key of Object.keys(state.originals)) Object.defineProperty(deps, key, { value: state.originals[key], configurable: true, enumerable: true, writable: true });
     delete deps[BOUND];
   };
@@ -57,14 +67,14 @@ function bindPageDeps(deps, source = () => globalThis) {
 /**
  * A source for bindPageDeps: the test's holder, and for a name it lacks the entry of `fallbacks`, which stands for a
  * page without that module (no layout, no icons...): what the module's own code did before it imported its helpers.
- * @param {() => any} holder
- * @param {Record<string, unknown>} fallbacks
- * @returns {() => any}
+ * @param {() => Record<string | symbol, unknown>} holder
+ * @param {Record<string | symbol, unknown>} fallbacks
+ * @returns {() => Record<string | symbol, unknown>}
  */
 function pageLacking(holder, fallbacks) {
   return () => {
     const target = holder();
-    return new Proxy(target, { get: (t, key) => (t[key] !== undefined ? t[key] : fallbacks[/** @type {string} */ (key)]) });
+    return new Proxy(target, { get: (t, key) => (t[key] !== undefined ? t[key] : fallbacks[key]) });
   };
 }
 

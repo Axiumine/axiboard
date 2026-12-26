@@ -9,6 +9,7 @@ import { EditorView } from '@codemirror/view';
 import { ensureSyntaxTree } from '@codemirror/language';
 import type { BlockInfo } from '@codemirror/view';
 import { MinimapView, minimap } from '../../src/renderer/editor/minimap';
+import { partly, unchecked } from '../stand-in';
 
 /** What the canvas was told: each filled rectangle with its colour and the pass it belongs to. */
 export interface Fill { style: string; layer: 'plain' | 'token' | 'solid'; rect: number[] }
@@ -36,8 +37,8 @@ export function installCanvas(): void {
   context.globalAlpha = 1;
   context.clearRect.mockClear();
   context.setTransform.mockClear();
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D);
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(partly<CanvasRenderingContext2D>(context));
+  Range.prototype.getClientRects = () => partly<DOMRectList>([]);
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 }
 
@@ -68,7 +69,7 @@ export function open(doc: string, { extensions = [] as Extension[], width = 600,
   Object.defineProperty(view, 'documentTop', { get: () => -scroller.scrollTop, configurable: true });
   const blockOf = (number: number) => {
     const line = view.state.doc.line(number);
-    return { from: line.from, to: line.to, top: (number - 1) * LINE, bottom: number * LINE, height: LINE } as unknown as BlockInfo;
+    return partly<BlockInfo>({ from: line.from, to: line.to, top: (number - 1) * LINE, bottom: number * LINE, height: LINE });
   };
   view.lineBlockAtHeight = (h: number) => blockOf(Math.min(view.state.doc.lines, Math.floor(h / LINE) + 1));
   return { view, layout, scroller };
@@ -76,7 +77,7 @@ export function open(doc: string, { extensions = [] as Extension[], width = 600,
 
 /** The minimap plugin of an editor. */
 export function findPlugin(view: EditorView): MinimapView {
-  const plugin = (view as unknown as { plugins: { value?: unknown }[] }).plugins.map(p => p.value).find(v => v instanceof MinimapView);
+  const plugin = unchecked<{ plugins: { value?: unknown }[] }>(view).plugins.map(p => p.value).find(v => v instanceof MinimapView);
   if (!plugin) throw new Error('the editor has no minimap');
   return plugin;
 }

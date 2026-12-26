@@ -3,7 +3,8 @@
 // The page global of views/project-env/env-island.tsx: renderEnvTab(project, body), which the project page calls when
 // the tab shows, for the tests that drive a page by it (testing/page-names/README.md).
 import { renderEnvTab } from '../../../../src/renderer/views/project-env/env-island';
+import { pageWindow } from '../../publish';
 
-export function installEnvTab(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installEnvTab(target: Record<string, unknown> = pageWindow()): void {
   target.renderEnvTab = renderEnvTab;
 }

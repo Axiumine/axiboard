@@ -3,7 +3,7 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
@@ -11,6 +11,12 @@
     "calls": [
       {
         "method": "onCommandCatalogUpdated",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
+        "method": "onChatInsertRequest",
         "args": [
           "[fn]"
         ]
@@ -147,6 +153,13 @@
     "storage": {},
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -186,7 +199,7 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
@@ -319,6 +332,13 @@
     "storage": {},
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -358,7 +378,7 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
@@ -492,6 +512,13 @@
       "commandPalette.pinned": "1"
     },
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [
@@ -673,7 +700,7 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
@@ -810,6 +837,13 @@
     },
     "calls": [
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",
@@ -849,7 +883,7 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
@@ -898,12 +932,19 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [
@@ -949,12 +990,19 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [
@@ -1000,12 +1048,19 @@
     "html": [
       ""
     ],
-    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
+    "text": "All statuses\n            Running\n            Needs input\n            Not running\n          \n          \n            Pinned or not\n            Pinned\n            Not pinned\n          \n          \n            Most recent first\n            Running & pinned first\n          \n        \n        \n          Group by folders\n          \n          \n          \n        \n      \n    \n    \n      \n      ×\n      Tt\n      \n        Time\n        Track\n        State\n        Next step\n        Launched by\n      \n    \n    \n    \n    \n    \n      \n        All files\n        Agent files\n        Opened files\n      \n    \n    \n    \n      \n      All plans\n      \n    \n    \n      \n      \n      \n    \n    \n    \n    \n    \n    \n    \n      Click the Stats tab to view activity heatmap.\n    \n    \n    \n    \n      \n        \n        Open here\n        In the Files tab's editor\n      \n      \n        \n        Open in new window\n        An editor of its own\n      \n    \n  \n  \n  \n    \n      Select a session from the sidebar to begin.\n    \n    \n      \n        Activity\n      \n      \n    \n    \n    \n    \n    \n      \n        Settings\n      \n      \n    \n    \n      \n        Task Manager\n        \n        \n        ×\n      \n      \n    \n    \n      \n        Message History\n        \n      \n      \n      \n        \n          \n          \n            \n            \n          \n        \n        \n        \n        Resume\n        Resume with options…\n        Fork\n      \n    \n    \n      \n        \n          \n          \n          \n          \n        \n        \n          \n          \n          \n        \n      \n      \n        \n          Session Overview\n          \n        \n      \n      \n      \n    \n  \n  \n  \n    Update ready — restart to apply\n    Restart\n    Later",
     "bodyClass": "",
     "title": "Axiboard",
     "focus": null,
     "storage": {},
     "calls": [
+      {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
       {
         "method": "getCommandCatalog",
         "args": [

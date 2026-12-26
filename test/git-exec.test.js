@@ -62,12 +62,20 @@ test('the commands that only read are the ones with a time limit, whatever optio
 test('a command that only reads and does not answer in time is killed, and the error says git did not answer', skipWindows, async () => {
   const pidFile = path.join(tmp(), 'pid');
   fakeGit(`echo $$ > '${pidFile}'\nexec sleep 30`);
-  const { err } = await execute(['status'], { readTimeoutMs: 50 });
+  const { err } = await execute(['status'], { readTimeoutMs: 1000 });
   assert.equal(err.code, exec.TIMEOUT_CODE);
   assert.equal(err.message, 'git status did not answer within 1 s');
   assert.equal(exec.didNotAnswer(err), true);
   const pid = Number(fs.readFileSync(pidFile, 'utf8'));
   assert.ok(await waitUntil(() => !alive(pid), { timeout: 5000, interval: 10 }), 'the process of the stalled git is gone');
+});
+
+test('what is given as input reaches git, also one that ends before reading it', skipWindows, async () => {
+  fakeGit('cat');
+  assert.equal((await execute(['rev-list', '--stdin'], { input: 'a\nb' })).stdout, 'a\nb');
+  fakeGit('exit 3');
+  const early = await execute(['rev-list', '--stdin'], { input: 'x'.repeat(1 << 20) });
+  assert.equal(early.err.code, 3);
 });
 
 test('a command that runs hooks, talks to a remote or copies a tree is not killed by the limit', skipWindows, async () => {

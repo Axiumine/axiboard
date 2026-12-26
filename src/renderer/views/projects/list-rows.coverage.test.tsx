@@ -15,8 +15,10 @@ import {
   projectSublineHtml, projectSublineTail, syncProjectSide, toggleProjectStar, updateProjectTaskIndicator, updateProjectTaskIndicators,
 } from './list-rows';
 import type { PProject, PSession } from './types';
+import { callsOf, first } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const project = (extra: Record<string, unknown> = {}): PProject => ({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra }) as unknown as PProject;
+const project = (extra: Record<string, unknown> = {}): PProject => partly<PProject>({ id: 'p1', name: 'Shop', root: '/demo/shop', tracks: [], folders: [], ...extra });
 const session = (id: string): PSession => ({ sessionId: id });
 const HOUR = 3_600_000;
 
@@ -33,7 +35,7 @@ function makeEnv(values: Record<string, unknown>, live: Record<string, () => unk
     if (!made.has(name)) made.set(name, vi.fn());
     return made.get(name);
   };
-  return { env: new Proxy<ListEnv>({} as ListEnv, { get: (_t, name) => get(name) }), m: (name) => get(name) as Mock };
+  return { env: new Proxy<ListEnv>(partly<ListEnv>({}), { get: (_t, name) => get(name) }), m: (name) => unchecked<Mock>(get(name)) };
 }
 
 let m: Mocks;
@@ -65,7 +67,7 @@ beforeEach(() => {
   }, { searchMatchIds: () => searchIds });
   m = made.m;
   restore = setListEnv(made.env);
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -169,11 +171,11 @@ describe('a row built on its own', () => {
   test('its second line is rewritten when it changed, left alone when not', () => {
     const p = project();
     const row = rowOf('<div class="proj-sub"></div>');
-    const sub = row.querySelector('.proj-sub') as HTMLElement;
+    const sub = first(row, '.proj-sub');
     applyProjectSubline(row, p);
     expect(sub.innerHTML).toBe(projectSublineHtml(p));
     expect(sub.getAttribute('aria-label')).toBe(projectSubline(p));
-    const marker = sub.firstElementChild as Element;
+    const marker = first(sub, ':scope > *');
     applyProjectSubline(row, p);
     expect(sub.firstElementChild).toBe(marker);
   });
@@ -189,8 +191,8 @@ describe('a row built on its own', () => {
     setStandIns((name) => (name === 'syncProjectSide' ? sync : undefined));
     const p = project();
     const row = rowOf('<span class="proj-task-indicator"><b class="proj-task-running-count"></b></span>');
-    const badge = row.querySelector('.proj-task-indicator') as HTMLElement;
-    const count = row.querySelector('.proj-task-running-count') as HTMLElement;
+    const badge = first(row, '.proj-task-indicator');
+    const count = first(row, '.proj-task-running-count');
     m('runningTasksFor').mockReturnValue(2);
     updateProjectTaskIndicator(row, p);
     expect(badge.style.display).toBe('');
@@ -232,13 +234,13 @@ describe('a row built on its own', () => {
     m('runningTasksFor').mockReturnValue(1);
     updateProjectTaskIndicators('/demo/shared');
     expect(sync).toHaveBeenCalledTimes(2);
-    expect(sync.mock.calls.map(call => (call[1] as PProject).id)).toEqual(['a', 'b']);
+    expect(callsOf(sync).map(args => unchecked<PProject>(args[1]).id)).toEqual(['a', 'b']);
   });
 
   test('its status side makes room for the + when a state, a count or a task shows', () => {
     const p = project();
     const row = rowOf('<div class="proj-side"></div>');
-    const side = row.querySelector('.proj-side') as HTMLElement;
+    const side = first(row, '.proj-side');
     syncProjectSide(row, p, 'done');
     expect(side.classList.contains('has-status')).toBe(false);
     syncProjectSide(row, p, 'attention');
@@ -259,7 +261,7 @@ describe('a row built on its own', () => {
     const row = rowOf('<div class="proj-side"></div>');
     m('projectDotState').mockReturnValue('running');
     syncProjectSide(row, project());
-    expect((row.querySelector('.proj-side') as HTMLElement).classList.contains('has-status')).toBe(true);
+    expect((first(row, '.proj-side')).classList.contains('has-status')).toBe(true);
   });
 });
 

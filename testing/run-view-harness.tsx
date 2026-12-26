@@ -6,9 +6,10 @@ import { act, render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { RunView } from '../src/renderer/views/actions/run/RunView';
-import { must, reactHandler } from './must';
+import { must, reactHandler, callable } from './must';
 import type { ActionsApi } from './actions-api-names';
 import type { JobAnswer, JobInfo, MenuItem, RunAnswer, RunHost, RunInfo, RunPageRef, RunViewProps, StepInfo } from '../src/renderer/views/actions/run/types';
+import { partly, unchecked } from './stand-in';
 
 export const SHA = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678';
 export const REPO = { host: 'github.com', owner: 'acme', repo: 'widgets' };
@@ -53,10 +54,10 @@ export type Api = ActionsApi;
 export function installApi(results: Record<string, unknown>): Api {
   const api: Record<string, Mock> = {};
   for (const [name, value] of Object.entries(results)) {
-    api[name] = vi.fn(typeof value === 'function' ? value as (...args: unknown[]) => unknown : () => Promise.resolve(value));
+    api[name] = vi.fn(typeof value === 'function' ? callable(value) : () => Promise.resolve(value));
   }
-  (window as unknown as { api: Record<string, Mock> }).api = api;
-  return api as Api;
+  Object.assign(window, { api: api });
+  return partly<Api>(api);
 }
 
 export const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
@@ -95,7 +96,7 @@ export async function mountRunView(props: Partial<RunViewProps> = {}, host = mak
 }
 
 /** The items of the last menu the page opened. */
-export const lastMenu = (host: ReturnType<typeof makeHost>): MenuItem[] => host.menu.mock.calls.at(-1)?.[0] as MenuItem[];
+export const lastMenu = (host: ReturnType<typeof makeHost>): MenuItem[] => unchecked<MenuItem[]>(host.menu.mock.calls.at(-1)?.[0]);
 
 /** Item `index` of the last menu the page opened. */
 export const menuItem = (host: ReturnType<typeof makeHost>, index: number): MenuItem => must(lastMenu(host)[index], `menu item ${index}`);

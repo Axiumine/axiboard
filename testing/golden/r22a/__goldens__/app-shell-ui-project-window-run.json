@@ -30,6 +30,16 @@
           ]
         },
         {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -54,6 +64,24 @@
           ]
         },
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
@@ -66,6 +94,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         }
       ],
@@ -177,7 +212,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "openSession relayed",
@@ -265,7 +300,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "launchNewSession relayed",
@@ -276,7 +311,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">New session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -305,7 +340,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -334,7 +369,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Codex session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -363,7 +398,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Summary of a2</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -411,7 +446,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -440,7 +475,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -471,7 +506,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Only session of gamma</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -500,7 +535,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Starred and old</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -534,7 +569,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Written a month ago</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -715,7 +750,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "an unknown name, or arguments that are not a list: ignored",
@@ -733,7 +768,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 16
+      "pendingTimers": 17
     },
     {
       "step": "a session alert clicked: the session selected",
@@ -769,14 +804,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -792,7 +827,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">New session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -821,7 +856,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -850,7 +885,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Codex session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -879,7 +914,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Summary of a2</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -927,7 +962,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -956,7 +991,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -987,7 +1022,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Only session of gamma</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -1016,7 +1051,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Starred and old</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -1050,7 +1085,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Written a month ago</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -1250,7 +1285,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "an alert of an unknown session: nothing",
@@ -1268,7 +1303,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     }
   ]
 }

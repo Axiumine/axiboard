@@ -5,6 +5,7 @@
 // or a terminal keeps answering while a big folder is copied.
 import fs from 'fs';
 import path from 'path';
+import { codeOf } from '../common/unknown-values';
 
 const fsp = fs.promises;
 
@@ -89,7 +90,7 @@ export async function moveEntry(from: string, to: string): Promise<void> {
   try {
     await fsp.rename(from, to);
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code !== 'EXDEV') throw err;
+    if (codeOf(err) !== 'EXDEV') throw err;
     // Another volume: copy, then remove the original only once the copy is whole.
     await copyEntry(from, to);
     await fsp.rm(from, { recursive: true, force: true });

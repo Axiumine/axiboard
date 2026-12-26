@@ -8,28 +8,31 @@
 // where main.js registered the handlers, and main.js's state is read through
 // `get` when a page asks.
 
-import type { BrowserWindow, Dialog, Shell, WebContents } from 'electron';
+import type { BrowserWindow, Shell, WebContents } from 'electron';
+import { pendingJobs } from '../actions-pending';
 // What of the Issues view a paired phone may use: its module registers the phone's whitelist when it loads (main.ts is
 // over its line cap, so it is loaded here, as the GitLab one is in gitlab.ts).
 import '../remote-issues';
 import { githubStar } from '../github-star';
+import { overlapping } from '../pull-request-overlap';
 import { register as registerGitlab } from './gitlab';
 import { folderChecker } from './gitlab-common';
 import * as issueDetail from '../issue-detail';
 import * as issueEdits from '../issue-edits';
 import * as issues from '../issues';
 import { projectForges } from '../repo-forges';
-import type { IpcMainLike, Wrappers } from './handler-types';
-
-type Method = (...args: unknown[]) => unknown;
+import type { IpcMainLike, Method, Wrappers, Dialogs } from './handler-types';
+import { fieldsIn, present } from '../../common/unknown-values';
 
 interface IpcEvent {
   sender: WebContents;
 }
 
+/** What projects.ts answers of a download: saved (`ok`, at `path`), or why not. */
 interface Saved {
   ok?: boolean;
-  path: string;
+  path?: string;
+  error?: unknown;
 }
 
 export interface GithubDeps {
@@ -49,10 +52,13 @@ export interface GithubDeps {
     downloadProjectActionsArtifact(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
     saveProjectActionsLog(id: unknown, folderPath: string, opts: object): Promise<Saved | null | undefined>;
   };
-  dialog: Pick<Dialog, 'showOpenDialog' | 'showSaveDialog'>;
+  dialog: Pick<Dialogs, 'showOpenDialog' | 'showSaveDialog'>;
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
-  mainWindow: BrowserWindow;
+  mainWindow: BrowserWindow | null;
   shell: Pick<Shell, 'showItemInFolder'>;
+  /** The switch of the overlapping pull requests, and where its failures are written. */
+  getSetting: (key: 'global') => { overlappingPulls?: boolean } | null | undefined;
+  log: { warn: (...args: unknown[]) => void };
 }
 
 interface ArtifactOptions {
@@ -74,7 +80,7 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('get-github-star', () => githubStar());
   // Which services each repository of the project is on: the Git tab shows the views it has (repo-forges.ts).
   ipcMain.handle('get-project-forges', guarded((id: unknown, opts: unknown) => {
-    const fresh = (opts as { fresh?: unknown } | null | undefined)?.fresh === true;
+    const fresh = fieldsIn(opts).fresh === true;
     return projectForges(get().projects.projectGitFolders(id).map(folder => folder.path), { fresh });
   }));
   ipcMain.handle('get-pull-requests', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequests(id, String(folderPath || ''), opts || {})));
@@ -94,10 +100,12 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   ipcMain.handle('render-pull-request-markdown', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.renderProjectPullRequestMarkdown(id, String(folderPath || ''), opts || {})));
   // What the list's search looks through (pull-request-search.js).
   ipcMain.handle('get-pull-request-texts', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectPullRequestTexts(id, String(folderPath || ''), opts || {})));
+  registerOverlap(ipcMain, guarded, get);
   // Every other change to a pull request (pull-request-edits.js).
   ipcMain.handle('edit-pull-request', guarded((id: unknown, folderPath: unknown, params: unknown) => get().projects.editProjectPullRequest(id, String(folderPath || ''), params || {})));
   registerIssues(ipcMain, guarded, get);
   // --- IPC: Actions tab (actions.js, through the GitHub CLI) ---
+  ipcMain.handle('get-actions-pending', guarded((id: unknown, folderPath: unknown, opts: unknown) => pendingJobs(folderChecker(get)(id, folderPath), opts || {})));
   ipcMain.handle('get-actions-workflows', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsWorkflows(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-runs', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRuns(id, String(folderPath || ''), opts || {})));
   ipcMain.handle('get-actions-run', guarded((id: unknown, folderPath: unknown, opts: unknown) => get().projects.projectActionsRun(id, String(folderPath || ''), opts || {})));
@@ -116,6 +124,12 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   registerDownloads(ipcMain, guardedEvent, get);
   // GitLab's channels (gitlab.ts) go with these: the same folder check, the same wrappers.
   registerGitlab(ipcMain, { guarded, guardedEvent }, get);
+}
+
+/** The other open pull requests (or merge requests) that change the same files (pull-request-overlap.ts). */
+function registerOverlap(ipcMain: IpcMainLike, guarded: Wrappers['guarded'], get: () => GithubDeps): void {
+  const folderOf = folderChecker(get);
+  ipcMain.handle('get-overlapping-pulls', guarded((id: unknown, folderPath: unknown, opts: unknown) => overlapping(folderOf(id, folderPath), opts, get())));
 }
 
 /** The Issues view (issues.ts, issue-detail.ts, issue-edits.ts), after the same attached-folder check. */
@@ -144,7 +158,7 @@ function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guarded
     const result = await projects.downloadProjectActionsArtifact(id, String(folderPath || ''), {
       remote: opts.remote, runId: opts.runId, name: opts.name, destDir: picked.filePaths[0],
     });
-    if (result && result.ok) shell.showItemInFolder(result.path);
+    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
     return result;
   }));
   ipcMain.handle('save-actions-log', guardedEvent(async (event: IpcEvent, id: unknown, folderPath: unknown, opts: LogOptions = {}) => {
@@ -160,7 +174,7 @@ function registerDownloads(ipcMain: IpcMainLike, guardedEvent: Wrappers['guarded
     const result = await projects.saveProjectActionsLog(id, String(folderPath || ''), {
       remote: opts.remote, jobId: job ? opts.jobId : null, runId: job ? null : opts.runId, attempt: opts.attempt == null ? null : opts.attempt, filePath: picked.filePath,
     });
-    if (result && result.ok) shell.showItemInFolder(result.path);
+    if (result && result.ok) shell.showItemInFolder(present(result.path, 'saved file'));
     return result;
   }));
 }

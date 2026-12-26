@@ -8,15 +8,23 @@
 process.env.TZ = 'UTC';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { createRequire } from 'node:module';
 import {
   BRANCHES, LINEAR, SCENARIOS, baseResults, commit, detailOf, graphByRepo, graphOf, hashOf,
 } from './golden-scenarios';
 import { STEPS, drive, openView } from './golden-drive';
-import type { Driver, Golden, View } from './golden-drive';
+import type { Driver, View } from './golden-drive';
+import { first, must } from '../../../../testing/must';
+import { golden } from '../../../../testing/git-graph/kit';
+import { fieldsIn } from '../../../common/unknown-values';
+import { narrowed } from '../../../common/narrow';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js') as Golden & { missingDeps(): string };
+/** The answer of a repository that gave its commits. */
+function pageOf<T extends object>(answer: T): Extract<T, { commits: unknown }> {
+  if (!holdsCommits(answer)) throw new Error('the repository failed');
+  return answer;
+}
+const holdsCommits = <T extends object>(answer: T): answer is Extract<T, { commits: unknown }> => 'commits' in answer;
+
 
 afterEach(() => {
   Reflect.deleteProperty(SCENARIOS, 'zzHarness');
@@ -37,10 +45,10 @@ describe('the fixtures', () => {
 
   test('the answer for a repository pages by skip and limit, from the start when none is asked', async () => {
     const graph = graphOf(LINEAR);
-    const first = await graph('p', '/r') as { commits: unknown[]; hasMore: boolean; refs: unknown };
+    const first = pageOf(await graph('p', '/r'));
     expect(first.commits).toHaveLength(LINEAR.length);
     expect(first.hasMore).toBe(false);
-    const page = await graph('p', '/r', { skip: 1, limit: 2, refsUnchanged: true }) as { commits: unknown[]; hasMore: boolean; refs: unknown };
+    const page = pageOf(await graph('p', '/r', { skip: 1, limit: 2, refsUnchanged: true }));
     expect(page.commits).toHaveLength(2);
     expect(page.hasMore).toBe(true);
     expect(page.refs).toBeNull();
@@ -48,22 +56,22 @@ describe('the fixtures', () => {
 
   test('a repository can fail, and the checked-out branch alone is given its upstream', async () => {
     expect(await graphOf(LINEAR, { fail: 'boom' })('p', '/r')).toEqual({ ok: false, error: 'boom' });
-    const withUpstream = await graphOf(BRANCHES, { upstream: 'origin/main' })('p', '/r') as { refs: { heads: { isHead: boolean; upstream?: string }[] } };
-    const heads = withUpstream.refs.heads;
+    const withUpstream = pageOf(await graphOf(BRANCHES, { upstream: 'origin/main' })('p', '/r'));
+    const heads: { isHead: boolean; upstream?: string }[] = must(withUpstream.refs).heads;
     expect(heads.filter(head => head.upstream).map(head => head.isHead)).toEqual([true]);
     expect(heads.some(head => !head.isHead && head.upstream === undefined)).toBe(true);
   });
 
   test('a path with no answer of its own gets an empty history', async () => {
     const byRepo = graphByRepo({ '/known': graphOf(LINEAR) });
-    expect(((await byRepo('p', '/known', {})) as { commits: unknown[] }).commits).toHaveLength(LINEAR.length);
-    expect(((await byRepo('p', '/unknown', {})) as { commits: unknown[] }).commits).toEqual([]);
+    expect(pageOf(await byRepo('p', '/known', {})).commits).toHaveLength(LINEAR.length);
+    expect(pageOf(await byRepo('p', '/unknown', {})).commits).toEqual([]);
   });
 
   test('the record of a commit has its own body or a default one, and an unknown revision is an error', async () => {
     const detail = detailOf([commit('a1', [], 'S', { hours: 1, body: 'own body' }), commit('b2', [], 'T', { hours: 1 })], []);
     expect(await detail('p', '/r', hashOf('a1'))).toMatchObject({ ok: true, commit: { body: 'own body' }, files: [] });
-    expect(((await detail('p', '/r', hashOf('b2'))) as { commit: { body: string } }).commit.body).toContain('Longer text of the commit.');
+    expect(fieldsIn(fieldsIn(await detail('p', '/r', hashOf('b2'))).commit).body).toContain('Longer text of the commit.');
     expect(await detail('p', '/r', 'nope')).toEqual({ ok: false, error: 'unknown revision nope' });
   });
 });
@@ -82,11 +90,12 @@ function fakeView(calls: Calls, options: { stubs?: unknown[] | null; table?: boo
     const item = doc.body.appendChild(doc.createElement('div')).appendChild(doc.createElement('div'));
     item.parentElement?.setAttribute('class', 'ctx-menu');
     item.className = 'ctx-item';
-    item.appendChild(doc.createElement('span')).className = 'ctx-label';
-    (item.firstChild as HTMLElement).textContent = label;
+    const text = item.appendChild(doc.createElement('span'));
+    text.className = 'ctx-label';
+    text.textContent = label;
   }
-  const win = { document: doc, Event, closeContextMenu: () => { calls.list.push(['closeContextMenu']); } } as unknown as View['window'];
-  if (options.stubs !== null) (win as Record<string, unknown>).__ggStubCalls = options.stubs ?? [];
+  const win: View['window'] = { document: doc, Event, HTMLElement, MouseEvent, closeContextMenu: () => { calls.list.push(['closeContextMenu']); } };
+  if (options.stubs !== null) win.__ggStubCalls = options.stubs ?? [];
   const record = (name: string) => (...args: unknown[]) => { calls.list.push([name, ...args]); return Promise.resolve(name); };
   return {
     window: win, document: doc, localStorage: { dump: () => ({ 'gitGraph.ui.p1': '{"a":1}', 'gitGraph.raw': 'not json', other: 'x' }) },
@@ -95,7 +104,7 @@ function fakeView(calls: Calls, options: { stubs?: unknown[] | null; table?: boo
       setResult: (...args: unknown[]) => { calls.list.push(['setResult', ...args]); },
     },
     html: () => '<html/>', click: record('click'), input: record('input'), change: record('change'), keydown: record('keydown'),
-    dispatch: record('dispatch'), emit: () => Promise.resolve(2), tick: record('tick') as unknown as View['tick'],
+    dispatch: record('dispatch'), emit: () => Promise.resolve(2), tick: async (ms) => { await record('tick')(ms); },
     run: (fn: (win: View['window']) => unknown) => Promise.resolve().then(() => fn(win)), settle: () => Promise.resolve(), close: () => undefined,
   };
 }
@@ -168,7 +177,7 @@ describe('drive', () => {
 
   test('the table is scrolled to its end, with its measures standing for that scroll only, and a page with no table says so', async () => {
     register(async (d) => {
-      const wrap = d.view.document.querySelector('.gg-table-wrap') as HTMLElement;
+      const wrap = first(d.view.document, '.gg-table-wrap');
       let scrolled: number[] | null = null;
       wrap.addEventListener('scroll', () => { scrolled = [wrap.scrollTop, wrap.scrollHeight, wrap.clientHeight]; });
       await d.scrollToEnd();
@@ -180,6 +189,9 @@ describe('drive', () => {
     await drive(fakeView({ list: [] }, { table: false }), 'zzHarness');
   });
 });
+
+type PanelClass = new () => { open(): unknown; anythingAtAll(): unknown; constructor: unknown };
+const isPanelClass = (value: unknown): value is PanelClass => typeof value === 'function';
 
 describe('openView', () => {
   const skip = !!golden.missingDeps();
@@ -193,13 +205,13 @@ describe('openView', () => {
     const view = await openView(golden, 'zzHarness');
     try {
       expect(view.html('#r12-git-root')).toContain('gg-');
-      const Panel = view.window.ViewerPanel as new () => object;
-      const panel = new Panel() as unknown as { open(): unknown; anythingAtAll(): unknown; constructor: unknown };
+      const Panel = narrowed(view.window.ViewerPanel, isPanelClass, 'ViewerPanel');
+      const panel = new Panel();
       expect(panel.open()).toBeUndefined();
       expect(panel.anythingAtAll()).toBeUndefined();
       expect(panel.constructor).toBe(Panel);
       // The page's functions are reachable by their bare names from the test's realm while the view is open.
-      expect(typeof (globalThis as Record<string, unknown>).selectedProject).toBe('function');
+      expect(typeof Reflect.get(globalThis, 'selectedProject')).toBe('function');
     } finally {
       if (view.unmount) await view.unmount();
       view.close();

@@ -156,7 +156,7 @@ describe('the column box from the keyboard', () => {
         if (property === 'scrollDOM') return { clientHeight: 200 };
         if (property === 'defaultLineHeight') return 20;
         const value: unknown = Reflect.get(target, property);
-        return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        return typeof value === 'function' ? (...args: unknown[]): unknown => Reflect.apply(value, target, args) : value;
       },
     });
     columnSelectPageDown(sized);

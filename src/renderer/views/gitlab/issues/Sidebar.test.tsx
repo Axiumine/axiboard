@@ -15,6 +15,7 @@ import type { IssuesController } from './controller';
 import { pickItems, pickMilestone } from './pickers';
 import type { PickOptions } from './pickers';
 import { Sidebar } from './Sidebar';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 let ctl: IssuesController;
@@ -28,13 +29,13 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 function draw(headExtra: HeadExtra = {}) {
   const ctx = ctxOf(ctl, { head: headExtra });
   const view = renderLive(ctl, () => <Sidebar ctx={ctx} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   const section = (name: string): HTMLElement => pick(`[data-side="${name}"]`);
-  const gear = (name: string): HTMLElement => section(name).querySelector('.pr-side-edit') as HTMLElement;
+  const gear = (name: string): HTMLElement => unchecked<HTMLElement>(section(name).querySelector('.pr-side-edit'));
   return { ...view, ctx, pick, section, gear };
 }
 
-const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 test('every section says what the issue holds, and nothing can be edited without the right to write', () => {
   const { container, section } = draw({ can: { write: false, delete: false } });
@@ -59,13 +60,13 @@ test('an issue with a weight, a due date and a confidential mark says so', () =>
 test('the gears of assignees and labels open the popover with what is held, and what is chosen is saved', async () => {
   const { gear } = draw({ labels: [label('bug')], assignees: [person('ann', '10')] });
   fireEvent.click(gear('labels'));
-  const labels = vi.mocked(pickItems).mock.lastCall?.[0] as PickOptions;
+  const labels = unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0]);
   expect(labels).toMatchObject({ side: 'labels', current: [label('bug')] });
   labels.done([{ id: 'ui', name: 'ui' }]);
   await flush();
   expect(sent()).toMatchObject({ kind: 'labels', add: ['ui'], remove: ['bug'] });
   fireEvent.click(gear('assignees'));
-  const people = vi.mocked(pickItems).mock.lastCall?.[0] as PickOptions;
+  const people = unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0]);
   expect(people.side).toBe('assignees');
   people.done([{ id: '10' }, { id: '20' }]);
   await flush();
@@ -75,7 +76,7 @@ test('the gears of assignees and labels open the popover with what is held, and 
 test('the gear of the milestone picks one, or none', async () => {
   const { gear, ctx } = draw({ milestone: { id: '5', number: 1, title: 'v1', dueOn: null, state: 'active' } });
   fireEvent.click(gear('milestone'));
-  const [pickedCtl, , current, done] = vi.mocked(pickMilestone).mock.lastCall as unknown as [IssuesController, Element, { id: string }, (m: unknown) => void];
+  const [pickedCtl, , current, done] = unchecked<[IssuesController, Element, { id: string }, (m: unknown) => void]>(vi.mocked(pickMilestone).mock.lastCall);
   expect([pickedCtl, current.id]).toEqual([ctl, '5']);
   done(null);
   await flush();
@@ -87,7 +88,7 @@ test('the due date is edited in a form: saved, removed, or left', async () => {
   const { gear, pick, ctx } = draw({ dueDate: '2027-02-01' });
   fireEvent.click(gear('due date'));
   expect(ctx.detail.editing).toBe('due');
-  const input = pick('input[name="due"]') as HTMLInputElement;
+  const input = unchecked<HTMLInputElement>(pick('input[name="due"]'));
   expect(input.value).toBe('2027-02-01');
   fireEvent.change(input, { target: { value: '2027-03-04' } });
   fireEvent.submit(pick('form.iss-due'));
@@ -117,7 +118,7 @@ test('a due date form for an issue with none has no Remove, and an empty date is
   const { gear, pick } = draw();
   fireEvent.click(gear('due date'));
   expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
-  expect((pick('input[name="due"]') as HTMLInputElement).value).toBe('');
+  expect((unchecked<HTMLInputElement>(pick('input[name="due"]'))).value).toBe('');
   fireEvent.submit(pick('form.iss-due'));
   await flush();
   expect(sent()).toEqual({ remote: 'origin', number: 7, kind: 'due-date' });

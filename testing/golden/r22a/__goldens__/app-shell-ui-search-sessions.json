@@ -11,6 +11,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -107,7 +108,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 11
+      "pendingTimers": 12
     },
     {
       "step": "the search ran: matches by id and by title, the list redrawn, the actions bar",
@@ -119,7 +120,7 @@
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
         "          <button aria-label=\"Leave out of this search\" class=\"session-exclude-btn\" title=\"Leave out of this search\" type=\"button\"></button>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -265,7 +266,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "titles only: saved, the search runs again with titlesOnly",
@@ -281,6 +282,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -315,7 +317,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "titles only matches project names too",
@@ -414,7 +416,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "the X clears the search: everything back, the input focused",
@@ -425,7 +427,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Fix the login bug</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -454,7 +456,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Codex session</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -483,7 +485,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Summary of a2</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -531,7 +533,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -560,7 +562,7 @@
         "          <div class=\"session-row\">",
         "            <div class=\"session-header\">",
         "              <div class=\"session-summary\">Refactor the parser, round two</div>",
-        "              <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
         "              <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -591,7 +593,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Only session of gamma</div>",
-        "          <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -620,7 +622,7 @@
         "      <div class=\"session-row\">",
         "        <div class=\"session-header\">",
         "          <div class=\"session-summary\">Starred and old</div>",
-        "          <button aria-label=\"Unstar session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unstar session\" type=\"button\"></button>",
+        "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
         "          <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -654,7 +656,7 @@
         "        <div class=\"session-row\">",
         "          <div class=\"session-header\">",
         "            <div class=\"session-summary\">Written a month ago</div>",
-        "            <button aria-label=\"Star session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Star session\" type=\"button\"></button>",
+        "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
         "            <span class=\"session-project\" title=\"Project: Alpha\">Alpha</span>",
@@ -692,6 +694,7 @@
         "    <option value=\"time\">Time</option>",
         "    <option value=\"track\">Track</option>",
         "    <option value=\"state\">State</option>",
+        "    <option value=\"next\">Next step</option>",
         "    <option value=\"launcher\">Launched by</option>",
         "  </select>",
         "</div>"
@@ -790,7 +793,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "only spaces: the search is cleared",
@@ -808,7 +811,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     }
   ]
 }

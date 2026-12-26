@@ -12,6 +12,7 @@ import { TaskManagerBody } from './TaskManager';
 import { deleteQuestion, graphTitle, groupGraphs, indexedTwice, notDeleted, withGraphs } from '../../../../shared/src/graph-groups';
 import type { Graph, GraphUsage } from '../../../../shared/src/graph-groups';
 import type { TaskManagerHost } from './types';
+import { callsOf, must } from '../../../../testing/must';
 
 const GB = 1e9;
 const graph = (name: string, path: string, bytes: number, extra: Partial<Graph> = {}): Graph => ({
@@ -54,7 +55,7 @@ beforeEach(() => {
   });
   api.getProjectDiskUsage.mockResolvedValue({ ok: true, measuring: false, measuredAt: 1, projects: [], totalBytes: 0 });
   api.getGraphUsage.mockResolvedValue(usageOf(GRAPHS));
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   localStorage.clear();
   vi.spyOn(window, 'confirm').mockReturnValue(true);
   vi.spyOn(window, 'alert').mockReturnValue();
@@ -202,7 +203,7 @@ test('the disk that fills the page goes through the folders of every project, as
   await press(screen.getByText('p7'));
   await press(screen.getByText('src'));
   expect(legend()).toEqual(['P6', 'P7', 'p7', 'src', 'api', 'a.txt']);
-  expect(api.getDiskFolderChildren.mock.calls.map(call => String(call[0]))).toEqual(['/home/demo/p7', '/home/demo/p7/src']);
+  expect(callsOf(api.getDiskFolderChildren).map(call => String(call[0]))).toEqual(['/home/demo/p7', '/home/demo/p7/src']);
   await press(screen.getByText('P7'));
   expect(legend()).toEqual(['P6', 'P7']);
 });
@@ -217,7 +218,7 @@ test('the code graphs of the ring do not open as the other files do', async () =
 
 test('the ring has the graphs, and the card says how much of them can go', async () => {
   await open();
-  const ring = screen.getByRole('img', { name: /^Disk: / }).closest('.pm-card') as HTMLElement;
+  const ring = must(screen.getByRole('img', { name: /^Disk: / }).closest<HTMLElement>('.pm-card'));
   expect(within(ring).getByText('Code graphs').closest('li')).toHaveTextContent('12.8 GB');
   expect(summary().getByText('12.8 GB')).toBeInTheDocument();
   expect(summary().getByRole('img')).toHaveAccessibleName('In your projects 2.8 GB, Not in a project 1.0 GB, Folder gone 9.0 GB');

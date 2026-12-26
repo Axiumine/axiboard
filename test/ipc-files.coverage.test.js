@@ -217,6 +217,13 @@ test('the explorer actions answer the result spread into ok, or the error', asyn
   assert.deepEqual(await refused.ipc.invoke('duplicate-project-entry', '/p', 'a'), { ok: true, duplicated: true });
 });
 
+test('Go to File asks for the names of the files of the folders', async () => {
+  const { ipc } = filesWorld();
+  const [{ folder, files }] = await ipc.invoke('list-project-file-names', [__dirname]);
+  assert.equal(folder, __dirname);
+  assert.ok(files.includes('ipc-files.coverage.test.js'));
+});
+
 test('search and replace take the folder as a string and the options or {}', async () => {
   const { ipc, calls } = filesWorld();
   assert.equal(await ipc.invoke('search-project-files', '/p', { q: 'x' }), 'found');

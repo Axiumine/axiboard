@@ -15,11 +15,12 @@ import type { FilesState } from '../views/project-files/files-tab';
 import { pageDeps as gitChangesDeps } from '../views/git-changes/page-deps';
 import { pageDeps as worktreesDeps } from '../views/worktrees/page-deps';
 import { pageDeps as pullRequestsDeps } from '../views/pull-requests/page-deps';
+import { unchecked } from '../../../testing/stand-in';
 
 const iconOf = (html: string): string | undefined => /src="[^"]*\/([^/"]+)\.svg"/.exec(html)?.[1];
 
 beforeAll(() => {
-  expect((globalThis as { FILE_ICON_THEME?: unknown }).FILE_ICON_THEME).toBeUndefined();
+  expect(Reflect.get(globalThis, 'FILE_ICON_THEME')).toBeUndefined();
 });
 
 afterEach(() => {
@@ -56,10 +57,10 @@ describe('file icons in the real renderer modules', () => {
     };
     const list = document.createElement('div');
     document.body.appendChild(list);
-    await renderFileTree(project as never, list, state);
+    await renderFileTree(unchecked(project), list, state);
     expect(listProjectDirectory).toHaveBeenCalledWith('/work/demo-alpha', '');
-    const icons = Object.fromEntries([...list.querySelectorAll<HTMLElement>('.ws-file-row')].map(row => [
-      row.dataset.rel, iconOf(row.querySelector('img.file-type-icon')?.outerHTML ?? ''),
+    const icons = Object.fromEntries([...list.querySelectorAll<HTMLElement>('.ws-file-row')].map((row): [string, string | undefined] => [
+      String(row.dataset.rel), iconOf(row.querySelector('img.file-type-icon')?.outerHTML ?? ''),
     ]));
     expect(icons).toEqual({ src: 'folder-src', 'NOTES.md': 'markdown', 'index.ts': 'typescript' });
   });

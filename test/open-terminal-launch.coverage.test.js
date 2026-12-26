@@ -72,12 +72,17 @@ test('a fork keeps what it has: a plain terminal, no source, a project of its ow
 function guards(over = {}) {
   const calls = { written: [], followed: [], errors: [], settings: [] };
   const rules = createGuardRules(() => ({
+    getMeta: (sessionId) => (sessionId === 'of-an-app' ? { launchedBy: 'client:c1' } : null),
     path,
     sessionMcpDir: () => '/run/mcp',
     effectiveSettings: (projectPath) => ({ agentSessionsGuard: over.guard, agentSessionsForbid: `forbid for ${projectPath}` }),
     launchedClaudeSettings: (hooks) => { calls.settings.push(hooks); return { settings: hooks ?? 'plain' }; },
     writeGuardRules: (file, forbid) => { calls.written.push([file, forbid]); if (over.writeThrows) throw new Error('disk full'); },
     guardHooks: (file) => ({ hooksFor: file }),
+    settingsArgument: (file, settings) => {
+      if (over.settingsThrows) throw new Error('read only');
+      return over.asFile ? `file beside ${file}` : settings;
+    },
     followGuardRules: (file, forbid) => { calls.followed.push([file, forbid]); if (over.followThrows) throw new Error('cannot follow'); },
     log: { error: (...args) => calls.errors.push(args.map(String).join(' ')) },
   }));
@@ -102,6 +107,28 @@ test('with the guard off the session gets the app\'s hooks only, and a rules fil
   const failing = guards({ guard: true, writeThrows: true });
   assert.deepEqual(failing.rules.launchedSessionSettings('claude', { launch: {} }, null), { settings: { hooksFor: path.join('/run/mcp', 'forbid.txt') } }, 'the session starts anyway');
   assert.match(failing.calls.errors[0], /could not write the command rules.*disk full/);
+});
+
+test('the settings are given as settingsArgument says, or as they are when their file cannot be written', () => {
+  const asFile = guards({ guard: true, asFile: true });
+  assert.equal(asFile.rules.launchedSessionSettings('claude', { launch: {} }, null), `file beside ${path.join('/run/mcp', 'forbid.txt')}`);
+
+  const failing = guards({ guard: true, settingsThrows: true });
+  assert.deepEqual(failing.rules.launchedSessionSettings('claude', { launch: {} }, null), { settings: { hooksFor: path.join('/run/mcp', 'forbid.txt') } });
+  assert.match(failing.calls.errors[0], /could not write the settings file.*read only/);
+});
+
+test('a session an app outside Axiboard asked for has the guard even when it is off, also resumed', () => {
+  const file = path.join('/run/mcp', 'forbid.txt');
+  const { rules, calls } = guards({ guard: false });
+  const guarded = { settings: { hooksFor: file } };
+  assert.deepEqual(rules.launchedSessionSettings('claude', { launch: { launchedBy: 'client:c1' } }, '/p', 'new'), guarded);
+  assert.deepEqual(rules.launchedSessionSettings('claude', null, '/p', 'of-an-app'), guarded, 'resumed: what was kept of it says so');
+  assert.equal(rules.launchedSessionSettings('codex', null, '/p', 'of-an-app'), null);
+  assert.equal(rules.guardAgain('/bin/zsh', null, 'of-an-app', guarded), ` '--settings' '${JSON.stringify(guarded)}'`, 'and again after the folder\'s own arguments');
+  assert.equal(rules.guardAgain('/bin/zsh', { launch: { launchedBy: 'client:c1' } }, 'new', '/run/guard.json'), " '--settings' '/run/guard.json'");
+  assert.deepEqual([rules.guardAgain('zsh', { launch: { launchedBy: 'lead' } }, 'new', guarded), rules.guardAgain('zsh', null, 'of-an-app', null)], ['', '']);
+  assert.deepEqual(calls.written, [[file, 'forbid for /p'], [file, 'forbid for /p']]);
 });
 
 test('a change of the rules is handed to the sessions the guard checks, and a failure is logged', () => {

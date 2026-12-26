@@ -4,21 +4,32 @@
 // islands/index.tsx imports this module, so what it imports closes no cycle.
 import { createElement } from 'react';
 import { LinkedBadge } from '../project-page/LinkedBadge';
-import type { PlanData } from '../project-page/plan-model';
 import { showStartItemMenu } from '../project-page/start-menu';
 import { prLoadRepositories, prRepoPaths, prSavedRemote, prSaveRemote } from '../pull-requests/tab';
 import { openWebPagePanel } from '../web/WebPage';
 import { pageDeps } from './page-deps';
+import type { IssuesProject, IssuesRepository } from './page-deps';
 
-// What these modules pass the callees: their own loose types, cast at the edge.
+/**
+ * The page's functions as the view calls them. The project the Git tab hands the view is the tree's own, which these take
+ * whole: a method's parameter is not held to the view's narrower type.
+ */
+interface PageCalls {
+  repoPaths(project: IssuesProject): string[];
+  loadRepositories(project: IssuesProject, holder: { repositories: IssuesRepository[] | null }): Promise<void>;
+  startItemMenu(project: IssuesProject, kind: string, itemText: string, prompt: string, anchor: Element): void;
+}
+
 export function installIssuesIsland(): void {
+  const calls: PageCalls = { repoPaths: prRepoPaths, loadRepositories: prLoadRepositories, startItemMenu: showStartItemMenu };
   Object.assign(pageDeps, {
-    repoPaths: project => prRepoPaths(project as never),
-    loadRepositories: (project, holder) => prLoadRepositories(project as never, holder as never),
+    repoPaths: project => calls.repoPaths(project),
+    loadRepositories: (project, holder) => calls.loadRepositories(project, holder),
     savedRemote: (projectId, path) => prSavedRemote(projectId, path),
     saveRemote: (projectId, path, remote) => prSaveRemote(projectId, path, remote),
-    startMenu: (project, item, anchor) => showStartItemMenu(project as never, 'issues', item.itemText, item.prompt, anchor),
+    startMenu: (project, item, anchor) => calls.startItemMenu(project, 'issues', item.itemText, item.prompt, anchor),
     openHere: (url, title) => { openWebPagePanel({ url, title }); },
-    Badge: ({ links, itemText }) => createElement(LinkedBadge, { data: { links } as unknown as PlanData, kind: 'issues', text: itemText }),
+    // The badge reads the links only: the plan's paths are not asked for.
+    Badge: ({ links, itemText }) => createElement(LinkedBadge, { data: { links, trackerPath: '', planPath: '', todosPath: '' }, kind: 'issues', text: itemText }),
   } satisfies typeof pageDeps);
 }

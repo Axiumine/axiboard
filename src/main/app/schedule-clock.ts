@@ -15,10 +15,14 @@
 // schedule, however many times it comes due meanwhile) and goes out as soon as
 // the page is loaded, so a minute that passes with the window closed (macOS
 // keeps the app in the dock) or still loading is not lost.
+//
+// A task with a condition is checked first (schedules/watch.ts), and goes only
+// when the check finds news; the others go at once.
 
 import { attempt } from './steps';
 
-export type ScheduleLaunch = { error: string } | { error?: undefined; schedule: { name: string } };
+type Found = { error?: undefined; schedule: { name: string; condition?: object | null } };
+export type ScheduleLaunch = { error: string } | Found;
 
 type IsBusy = (sessionId: string) => boolean;
 
@@ -29,6 +33,13 @@ export interface ScheduleClockDeps {
     resolveScheduleLaunch(id: string): ScheduleLaunch;
   };
   isBusy: IsBusy;
+  /** The checks of the conditions: what a task would start for, and that it did. */
+  watch: {
+    check(id: string): Promise<string | null>;
+    started(id: string, news: string): void;
+  };
+  /** Why a task is not to start now, or null. */
+  pausedReason: (id: string) => string | null;
   emit: (channel: string, launch: ScheduleLaunch) => void;
   /** Whether the main window is there. */
   windowReady: () => boolean;
@@ -42,20 +53,55 @@ class ScheduleClock {
   /** The schedules due while the page was not there, with why each one came due. */
   private readonly kept = new Map<string, string>();
   private loaded = false;
+  /** The schedules whose condition is being checked. */
+  private readonly checking = new Set<string>();
 
   constructor(deps: ScheduleClockDeps) {
     this.deps = deps;
   }
 
+  private resolve(id: string): Found | null {
+    const found = this.deps.projects.resolveScheduleLaunch(id);
+    if (found.error === undefined) return found;
+    this.deps.log.warn(`[schedule] ${id}: ${found.error}`);
+    return null;
+  }
+
+  private send(found: Found, reason: string): void {
+    this.deps.log.info(`[schedule] ${reason}: ${found.schedule.name}`);
+    this.deps.emit('schedule-due', found);
+  }
+
   private launch(id: string, reason: string): void {
-    const { projects, log, emit } = this.deps;
-    const found = projects.resolveScheduleLaunch(id);
-    if (found.error !== undefined) {
-      log.warn(`[schedule] ${id}: ${found.error}`);
+    const found = this.resolve(id);
+    if (!found) return;
+    if (found.schedule.condition) this.checkFirst(id, reason);
+    else this.send(found, reason);
+  }
+
+  private checkFirst(id: string, reason: string): void {
+    const { watch, pausedReason, log } = this.deps;
+    if (this.checking.has(id) || pausedReason(id)) return;
+    this.checking.add(id);
+    void watch.check(id)
+      .then(news => { if (news) this.startChecked(id, reason, news); })
+      .catch((err: unknown) => { log.error(`[schedule] checking ${id} failed`, err); })
+      .finally(() => { this.checking.delete(id); });
+  }
+
+  /** A check takes a while: the task, its pause and the page are asked about again. */
+  private startChecked(id: string, reason: string, news: string): void {
+    const { watch, pausedReason, windowReady } = this.deps;
+    if (pausedReason(id)) return;
+    // Nothing was kept of the news: it is checked again when the page is there.
+    if (!this.loaded || !windowReady()) {
+      this.kept.set(id, reason);
       return;
     }
-    log.info(`[schedule] ${reason}: ${found.schedule.name}`);
-    emit('schedule-due', found);
+    const found = this.resolve(id);
+    if (!found) return;
+    this.send(found, reason);
+    watch.started(id, news);
   }
 
   /** Launches what is kept, with `ids` (due now), once the page is there; until then they wait. */

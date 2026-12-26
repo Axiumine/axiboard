@@ -72,9 +72,9 @@ async function remoteRefs(git: Git, repoDir: string): Promise<Record<string, str
   return refs;
 }
 
-function createBranchOps(git: Git) {
+function createBranchOps(git: Git, read: Git = git) {
   return {
-    remoteRefs: (repoDir: string) => remoteRefs(git, repoDir),
+    remoteRefs: (repoDir: string) => remoteRefs(read, repoDir),
     resolveRef: (dir: string, ref: string) => resolveRef(git, dir, ref),
     worktreeBranch: (dir: string) => worktreeBranch(git, dir),
     defaultBranch: (dir: string) => defaultBranch(git, dir),

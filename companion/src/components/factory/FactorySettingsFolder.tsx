@@ -64,6 +64,11 @@ export function FactorySettingsFolder({ projectId, folder, draft, view, onChange
       <FieldBlock label={FIELD_TEXT.setupCommand.label} hint={FIELD_TEXT.setupCommand.hint}>
         <Field mono value={draft.setupCommand} onChangeText={(setupCommand) => onChange({ setupCommand })} accessibilityLabel="Setup command" />
       </FieldBlock>
+      {view?.screenshots ? (
+        <FieldBlock label={FIELD_TEXT.screenshotCommand.label} hint={FIELD_TEXT.screenshotCommand.hint}>
+          <Field mono value={draft.screenshotCommand ?? ''} onChangeText={(screenshotCommand) => onChange({ screenshotCommand })} accessibilityLabel="Screenshot command" />
+        </FieldBlock>
+      ) : null}
       <FieldBlock label={FIELD_TEXT.baseBranch.label} hint={fields.baseHint}>
         <Field mono value={draft.baseBranch} placeholder={fields.basePlaceholder} onChangeText={(baseBranch) => onChange({ baseBranch })} accessibilityLabel="Base branch" />
       </FieldBlock>
@@ -77,8 +82,19 @@ export function FactorySettingsFolder({ projectId, folder, draft, view, onChange
       <FieldBlock label={FIELD_TEXT.worktreeGraph.label} hint={FIELD_TEXT.worktreeGraph.hint}>
         <SwitchRow label={SWITCH_TEXT.worktreeGraph} value={draft.worktreeGraph} onChange={(worktreeGraph) => onChange({ worktreeGraph })} />
       </FieldBlock>
+      {view?.reviewSwitches ? <Review draft={draft} onChange={onChange} /> : null}
       <Check projectId={projectId} folder={folder} />
     </View>
+  );
+}
+
+/** The switches of the review of a folder, which only a newer computer knows. */
+function Review({ draft, onChange }: { draft: FolderDraft; onChange: (patch: Partial<FolderDraft>) => void }) {
+  return (
+    <FieldBlock label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
+      <SwitchRow label={SWITCH_TEXT.leaveLockFilesOut} value={draft.leaveLockFilesOut !== false} onChange={(leaveLockFilesOut) => onChange({ leaveLockFilesOut })} />
+      <SwitchRow label={SWITCH_TEXT.askOnTestRemoval} value={draft.askOnTestRemoval !== false} onChange={(askOnTestRemoval) => onChange({ askOnTestRemoval })} />
+    </FieldBlock>
   );
 }
 

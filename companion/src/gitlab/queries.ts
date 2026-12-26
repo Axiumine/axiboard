@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
+import { firstAge } from '@/git/chosen-remotes';
 import type { IssueState } from '@/issues/model';
 import { projectNotices } from '@/issues/notices';
 import { queryClient } from '@/remote/query';
@@ -11,7 +12,7 @@ import {
   isActive, pollDelay,
   type GitlabRef, type IssueAnswer, type IssueEditAnswer, type IssuesAnswer, type JobAnswer, type JobLogAnswer,
   type MergeRequestAnswer, type MergeRequestEditAnswer, type MergeRequestsAnswer, type MrState, type PipelineAnswer, type PipelinesAnswer,
-  type PipelinesEditAnswer, type StatusAnswer,
+  type PipelinesEditAnswer, type CiFileAnswer, type PipelinesManageAnswer, type PipelinesSection, type RunFormAnswer, type StatusAnswer,
 } from './model';
 
 // GitLab through glab on the computer: a merge request page, a pipeline with its jobs are a few requests.
@@ -56,8 +57,8 @@ export function useMergeRequests(ref: GitlabRef | null, state: MrState, enabled 
   return useInfiniteQuery({
     queryKey: ref ? key('mrs', ref, state) : ['gitlab', 'mrs', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam })], READ_TIMEOUT_MS),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
+      await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
       'The merge requests could not be read.',
     ),
     getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
@@ -83,8 +84,8 @@ export function useIssues(ref: GitlabRef | null, state: IssueState, enabled = tr
   return useInfiniteQuery({
     queryKey: ref ? key('issues', ref, state) : ['gitlab', 'issues', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam })], READ_TIMEOUT_MS),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
+      await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
       'The issues could not be read.',
     ),
     getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
@@ -169,6 +170,46 @@ export function useJobLog(ref: GitlabRef, id: number, going: boolean) {
     enabled: online && id > 0,
     staleTime: going ? 0 : 60_000,
     refetchInterval: going ? 5_000 : false,
+  });
+}
+
+/** The branches and tags that match `query`, and the variables the CI file declares at `at` (the default branch without it). */
+export function useRunForm(ref: GitlabRef, at: string | undefined, query: string) {
+  const online = useOnline();
+  return useQuery({
+    queryKey: key('run-form', ref, at ?? '', query),
+    queryFn: () => ask<RunFormAnswer>('get-gitlab-run-form', [ref.projectId, ref.folder, opts(ref, { ref: at, query })], READ_TIMEOUT_MS),
+    enabled: online,
+    staleTime: STALE_MS,
+  });
+}
+
+/** One Manage list of the Pipelines view, a page at a time; `filter` is the state of the environments, or the environment of the deployments. */
+export function useManageList<S extends PipelinesSection>(ref: GitlabRef, section: S, filter: { state?: string; environment?: string } = {}) {
+  const online = useOnline();
+  return useInfiniteQuery({
+    queryKey: key(section, ref, filter.state ?? '', filter.environment ?? ''),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => okOrThrow(
+      await ask<PipelinesManageAnswer<S>>('get-gitlab-pipelines-manage', [ref.projectId, ref.folder, { ...opts(ref), ...filter, section, page: pageParam }], READ_TIMEOUT_MS),
+      'The list could not be read.',
+    ),
+    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    enabled: online,
+    staleTime: STALE_MS,
+  });
+}
+
+export const useSchedules = (ref: GitlabRef) => useManageList(ref, 'schedules');
+
+/** The CI file at `at` (the default branch without it), with GitLab's check of it. */
+export function useCiFile(ref: GitlabRef, at: string | undefined) {
+  const online = useOnline();
+  return useQuery({
+    queryKey: key('ci-file', ref, at ?? ''),
+    queryFn: () => ask<CiFileAnswer>('get-gitlab-ci-file', [ref.projectId, ref.folder, opts(ref, { ref: at })], READ_TIMEOUT_MS),
+    enabled: online,
+    staleTime: STALE_MS,
   });
 }
 

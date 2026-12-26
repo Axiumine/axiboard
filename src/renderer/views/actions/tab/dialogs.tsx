@@ -15,6 +15,7 @@ import { actApi, actRemoteOpts, actWorkflow } from './controller';
 import type { ActionsTabController, Answer } from './controller';
 import { PICONS } from './icons';
 import type { DispatchField as DispatchFieldSpec, DispatchForm, Entry, Page, RepoData, Run, Workflow } from './types';
+import { optionalApi } from '../../../state/optional-api';
 
 export function actOpenWeb(url: string | null | undefined, title: string): void {
   if (!url) return;
@@ -129,7 +130,7 @@ function BadgeDialog({ controller, base, events }: { controller: ActionsTabContr
       title="Create status badge" primaryLabel="Copy status badge Markdown" focusSelector="#act-badge-branch" className="pr-dialog act-dialog"
       onCancel={() => { state.dialogOpen = false; controller.closeDialog(); }}
       onSubmit={async () => {
-        (window.api as unknown as { writeClipboard?: (text: string) => void }).writeClipboard?.(markdownField.current?.value ?? '');
+        void optionalApi()?.writeClipboard?.(markdownField.current?.value ?? '');
         controller.closeDialog();
         state.dialogOpen = false;
         controller.setNotice({ kind: 'ok', text: 'The status badge\'s Markdown is copied.' });
@@ -146,11 +147,11 @@ function BadgeDialog({ controller, base, events }: { controller: ActionsTabContr
 
 export function actBadgeDialog(controller: ActionsTabController, workflow: Workflow): void {
   const current = controller.current();
-  if (!current || !current.data.repo) return;
+  const repo = current?.data.repo;
+  if (!current || !repo) return;
   const { data } = current;
-  const repo = data.repo as NonNullable<RepoData['repo']>;
   const form = data.dispatch.get(`${workflow.id}@`)?.data;
-  const events = (form?.events || []).length ? form?.events as string[] : ['push', 'pull_request', 'schedule', 'workflow_dispatch'];
+  const events = form?.events?.length ? form.events : ['push', 'pull_request', 'schedule', 'workflow_dispatch'];
   const base = { name: workflow.name, host: repo.host, owner: repo.owner, repo: repo.repo, file: workflow.file };
   controller.state.dialogOpen = true;
   controller.showDialog(<BadgeDialog controller={controller} base={base} events={events} />);
@@ -189,7 +190,7 @@ export function DispatchFields({ form, errors = {} }: { form: DispatchForm | nul
 function actDispatchValues(root: HTMLElement): Record<string, string> {
   const values: Record<string, string> = {};
   root.querySelectorAll<HTMLInputElement>('[data-input]').forEach((el) => {
-    values[el.dataset.input as string] = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.value;
+    values[String(el.dataset.input)] = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.value;
   });
   return values;
 }
@@ -271,7 +272,7 @@ export function actDispatchDialog(controller: ActionsTabController, workflow: Wo
   const submit = async (values: Record<string, string>) => {
     const form = session.form;
     if (!form || !form.available) throw new Error(form?.reason || 'This workflow cannot be run at that branch or tag.');
-    const checked = AM.validateDispatch(form.fields as AM.DispatchField[], values);
+    const checked = AM.validateDispatch(form.fields, values);
     session.errors = checked.errors ? { ...checked.errors } : {};
     session.changed();
     if (checked.error) throw new Error(checked.error);
@@ -288,9 +289,9 @@ export function actDispatchDialog(controller: ActionsTabController, workflow: Wo
     session.errors = {};
     session.fieldsKey++;
     session.changed();
-    const answer = await actApi('getActionsDispatchForm', controller.project.id, repo.path, actRemoteOpts(data, { workflowId: workflow.id, ref: value || null }));
+    const answer = await actApi<DispatchForm>('getActionsDispatchForm', controller.project.id, repo.path, actRemoteOpts(data, { workflowId: workflow.id, ref: value || null }));
     if (session.closed || session.ref !== value) return;
-    session.form = answer?.ok ? answer as unknown as DispatchForm : { error: answer?.error || 'The workflow\'s inputs could not be read.', fields: [] };
+    session.form = answer?.ok ? answer : { error: answer?.error || 'The workflow\'s inputs could not be read.', fields: [] };
     session.fieldsKey++;
     session.changed();
   };
@@ -325,7 +326,7 @@ export function actRunMenu(controller: ActionsTabController, button: HTMLElement
     'rerun-failed': () => { actRerunDialog(controller, run2, { failedOnly: true }); },
     approve: () => { actConfirm(controller, { title: 'Approve and run', body: <p>This pull request comes from a fork. Approving runs its workflows with this repository&apos;s settings: read its changes first.</p>, primaryLabel: 'Approve and run', params: { kind: 'approve-fork', runId: run.id } }); },
     web: () => actOpenWeb(run.url, `${run.workflow} #${run.number}`),
-    browser: () => (window.api as unknown as { openExternal?: (url: string) => void }).openExternal?.(run.url),
+    browser: () => { void optionalApi()?.openExternal?.(run.url); },
     delete: () => {
       actConfirm(controller, {
         title: 'Delete workflow run?', body: <><p>Are you sure you want to permanently delete this workflow run? This cannot be undone.</p><p className="act-subtle">{runMetaText(run)}</p></>,
@@ -335,7 +336,7 @@ export function actRunMenu(controller: ActionsTabController, button: HTMLElement
     },
   };
   showMenu(actRunMenuItems(run, { canWrite: !!data.repo?.canWrite }).map(item => (item.sep ? { sep: true } : {
-    label: item.label, danger: !!item.danger, onClick: handlers[item.key as string],
+    label: item.label, danger: !!item.danger, onClick: handlers[String(item.key)],
   })), button);
 }
 

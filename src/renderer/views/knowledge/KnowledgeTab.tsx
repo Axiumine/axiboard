@@ -15,6 +15,7 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { present } from '../../../common/present';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { KnBusy, KnIcon, KnOption } from './components';
@@ -62,7 +63,7 @@ export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElem
       <div className="kn-subnav-side">
         {folders.length > 1
           ? (
-            <select className="ws-select kn-folder-select" aria-label="Folder" value={folder as string} onChange={onFolder}>
+            <select className="ws-select kn-folder-select" aria-label="Folder" value={present(folder, 'folder shown')} onChange={onFolder}>
               {folders.map(f => {
                 const st = knFolderStatus(s, f.path);
                 const mark = st?.job && KnowledgeModel.jobActive(st.job) ? ' (indexing)' : st?.indexed ? '' : ' (not indexed)';
@@ -72,7 +73,7 @@ export function KnSubnav({ project, body }: { project: KnProject; body: HTMLElem
             </select>
           )
           : folders.length
-            ? <span className="kn-folder-one" title={folder as string}><KnIcon name="folder" size={12} />{knFolderLabel(folders.find(f => f.path === folder))}</span>
+            ? <span className="kn-folder-one" title={present(folder, 'folder shown')}><KnIcon name="folder" size={12} />{knFolderLabel(folders.find(f => f.path === folder))}</span>
             : null}
         {meta ? <span className="kn-subnav-meta">{meta}</span> : null}
         {fstatus?.indexed
@@ -94,10 +95,10 @@ const KnView = memo(function KnView({ project, body }: { project: KnProject; bod
   const redraw = useCallback(() => { setTick(t => t + 1); }, []);
   const redrawTab = useCallback(() => { renderKnowledgeTab(project, body); }, [project, body]);
   const gate = knGate(project, s, folder, body);
-  let content;
+  let content: ReactNode;
   if (gate) content = <div className="kn-page">{gate}</div>;
   else {
-    const props = { project, folder: folder as string, body, state: s, hostRef, redraw, redrawTab };
+    const props = { project, folder: present(folder, 'folder shown'), body, state: s, hostRef, redraw, redrawTab };
     const View = s.view !== 'settings' && s.view !== 'overview' ? knowledgeViewComponent(s.view) : undefined;
     if (s.view === 'settings') content = <KnowledgeSettings {...props} />;
     else if (View) content = <View {...props} />;

@@ -34,14 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",
@@ -60,20 +60,26 @@
         "      </button>",
         "      <div id=\"sidebar-header\">",
         "        <div id=\"sidebar-tabs\">",
-        "          <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
-        "          <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
-        "          <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
-        "          <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
-        "          <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
-        "          <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
-        "          <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
-        "          <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\" style=\"--figure-side: 0.0%\"></button>",
-        "          <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
-        "            <span class=\"none-connected remote-access-count\"></span>",
-        "          </button>",
-        "          <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
-        "          <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
-        "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "          <div class=\"sidebar-pages\">",
+        "            <button aria-label=\"Task Manager\" class=\"sidebar-tab\" data-tip=\"Task Manager\" data-window=\"task-manager\" id=\"task-manager-tab\"></button>",
+        "            <button aria-label=\"Stats\" class=\"sidebar-tab\" data-tab=\"stats\" data-tip=\"Stats\" data-window=\"stats\"></button>",
+        "            <button aria-expanded=\"false\" aria-label=\"Notifications\" class=\"sidebar-tab\" data-tip=\"Notifications\" data-window=\"notifications\" id=\"notifications-btn\"></button>",
+        "            <button aria-label=\"Global settings\" class=\"sidebar-tab\" data-tip=\"Global settings\" id=\"global-settings-btn\">",
+        "              <span aria-hidden=\"true\" class=\"tab-number\">1.11.0</span>",
+        "            </button>",
+        "            <button aria-label=\"Mobile devices\" id=\"remote-access-devices-btn\" title=\"Mobile app access: Off\" type=\"button\">",
+        "              <span class=\"none-connected remote-access-count\"></span>",
+        "            </button>",
+        "            <button aria-label=\"Keep above other windows\" class=\"sidebar-window-btn\" id=\"sidebar-pin-btn\" title=\"Keep above other windows\" type=\"button\"></button>",
+        "            <button aria-label=\"Detach sidebar into its own window\" class=\"sidebar-window-btn\" id=\"sidebar-detach-btn\" title=\"Detach sidebar into its own window\" type=\"button\"></button>",
+        "          </div>",
+        "          <div class=\"sidebar-lists\">",
+        "            <button aria-label=\"Projects\" class=\"sidebar-tab\" data-tab=\"projects\" data-tip=\"Projects\" style=\"--figure-side: 31.4%\"></button>",
+        "            <button aria-label=\"Sessions\" class=\"active sidebar-tab\" data-tab=\"sessions\" data-tip=\"Sessions\" style=\"--figure-side: 31.4%\"></button>",
+        "            <button aria-label=\"Plans\" class=\"sidebar-tab\" data-tab=\"plans\" data-tip=\"Plans\"></button>",
+        "            <button aria-label=\"Files\" class=\"sidebar-tab\" data-tab=\"memory\" data-tip=\"Files\"></button>",
+        "            <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
+        "          </div>",
         "        </div>",
         "        <div id=\"session-filters\" style=\"display: none\">",
         "          <div class=\"session-filter-row\">",
@@ -112,6 +118,7 @@
         "          <option value=\"time\">Time</option>",
         "          <option value=\"track\">Track</option>",
         "          <option value=\"state\">State</option>",
+        "          <option value=\"next\">Next step</option>",
         "          <option value=\"launcher\">Launched by</option>",
         "        </select>",
         "      </div>",
@@ -230,6 +237,7 @@
         "            <option value=\"period\">Period</option>",
         "            <option value=\"pinned\">Pinned</option>",
         "            <option value=\"launcher\">Launched by</option>",
+        "            <option value=\"next\">Next step</option>",
         "          </select>",
         "          <div aria-label=\"Groups as\" class=\"ovp-seg\" data-pref=\"display\" hidden=\"\" role=\"group\">",
         "            <button aria-pressed=\"true\" class=\"active\" data-value=\"sections\" type=\"button\">Sections</button>",
@@ -433,6 +441,7 @@
         "            <button class=\"ax-add ax-btn\" title=\"Put another open session of the project beside the one in focus\" type=\"button\">+ Add to split</button>",
         "          </div>",
         "          <div class=\"ax-cards-tools ax-tools\">",
+        "            <input aria-label=\"Search sessions\" autocomplete=\"off\" class=\"ax-search\" placeholder=\"Search sessions...\" spellcheck=\"false\" type=\"search\" @value=\"\">",
         "            <select aria-label=\"Sort by\" class=\"ax-sort session-filter-select\" title=\"Sort the cards\" @value=\"activity\">",
         "              <option value=\"activity\">Recent activity</option>",
         "              <option value=\"priority\">Running &amp; pinned first</option>",
@@ -442,7 +451,7 @@
         "              <option value=\"place\">Folder</option>",
         "            </select>",
         "            <button aria-label=\"Reverse order\" aria-pressed=\"false\" class=\"ax-dir ax-icon-btn\" title=\"Reverse order\" type=\"button\">↑↓</button>",
-        "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Search, filters, groups and layout of the cards\" type=\"button\">",
+        "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" class=\"ax-btn ax-view\" title=\"Filters, groups and layout of the cards\" type=\"button\">",
         "              Filter &amp; view",
         "              <span class=\"ax-badge\" hidden=\"\"></span>",
         "            </button>",
@@ -462,8 +471,9 @@
         "          <div id=\"terminal-header-controls\">",
         "            <span id=\"terminal-header-status\"></span>",
         "            <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "            <span id=\"dictate-control\"></span>",
         "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
-        "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘P)\" type=\"button\"></button>",
+        "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
         "            <span class=\"enabled mcp-toggle\" style=\"display: none\" title=\"IDE Emulation is active. Go to Global Settings to disable.\">IDE Emulation</span>",
         "            <button aria-label=\"Split\" hidden=\"\" id=\"terminal-split-btn\" title=\"Split\" type=\"button\"></button>",
@@ -478,9 +488,9 @@
         "            <span id=\"grid-viewer-count\"></span>",
         "          </div>",
         "        </div>",
-        "        <div id=\"chat-view\"></div>",
         "        <div id=\"terminal-split\">",
         "          <div id=\"terminals\"></div>",
+        "          <div id=\"chat-view\"></div>",
         "          <div id=\"file-panel-resize-handle\"></div>",
         "          <div id=\"file-panel\">",
         "            <div id=\"file-panel-content\">",
@@ -524,6 +534,7 @@
         "            <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "          </div>",
         "          <button class=\"ov-new-btn\" type=\"button\">+ New session</button>",
+        "          <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" hidden=\"\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\"></button>",
         "          <button aria-label=\"Hand tool\" aria-pressed=\"false\" class=\"ov-pan-btn\" title=\"Move the sessions with the mouse (hand tool)\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"ov-body\">",
@@ -540,9 +551,9 @@
         "  </div>",
         "  <div class=\"hidden\" id=\"update-toast\"></div>",
         "  <div id=\"status-bar\">",
-        "    <span id=\"status-bar-info\">0 sessions · 0 folders</span>",
-        "    <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "    <span id=\"status-bar-quota\" style=\"display: none\">",
+        "    <span data-tip=\"0 running out of 0 sessions: 0 active, 0 archived\" id=\"status-bar-info\">0/0 sessions · 0 folders</span>",
+        "    <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "    <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "      <span class=\"quota-track\">",
         "        <span class=\"quota-fill\"></span>",
         "      </span>",
@@ -557,6 +568,11 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div>",
+        "    <div aria-live=\"polite\" class=\"confirm-stack\"></div>",
+        "  </div>",
+        "  <div></div>",
+        "  <div hidden=\"\"></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],
@@ -569,6 +585,12 @@
         },
         {
           "method": "onCommandCatalogUpdated",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onChatInsertRequest",
           "args": [
             "[fn]"
           ]
@@ -602,6 +624,12 @@
           "args": []
         },
         {
+          "method": "onChosenRemoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -615,6 +643,12 @@
         },
         {
           "method": "onScheduleDue",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]
@@ -704,9 +738,27 @@
           ]
         },
         {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onTerminalReplayed",
           "args": [
             "[fn]"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "global"
           ]
         },
         {
@@ -750,6 +802,38 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onOpenAgentSetup",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOpenInApp",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
         },
         {
           "method": "onFileChanged",
@@ -810,6 +894,18 @@
         },
         {
           "method": "onCliSubagentState",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionContext",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionQuiet",
           "args": [
             "[fn]"
           ]
@@ -987,6 +1083,46 @@
           "args": []
         },
         {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
+          "args": []
+        },
+        {
+          "method": "onSessionPullRequestsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionPullRequests",
+          "args": []
+        },
+        {
+          "method": "onSessionsLaterChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionsLater",
+          "args": []
+        },
+        {
           "method": "onNotificationsChanged",
           "args": [
             "[fn]"
@@ -1043,6 +1179,12 @@
           ]
         },
         {
+          "method": "onAppCommandAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "pauseShortcuts",
           "args": [
             false
@@ -1056,6 +1198,10 @@
         },
         {
           "method": "getShortcuts",
+          "args": []
+        },
+        {
+          "method": "getChosenRemotes",
           "args": []
         },
         {
@@ -1135,7 +1281,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

@@ -14,6 +14,7 @@
 // the server never passes on. What is checked here besides: the type and the size of each value, no path that leaves the
 // repository, trace_path in its modes that stay in the graph, and no edge of a cross-repository link (CROSS_*), no property that names the other project (target_project, target_function, target_file),
 // and no answer of query_graph that holds one (a query that returns a whole edge can carry them without naming them).
+import { isList } from '../../common/unknown-values';
 
 type Dict = Record<string, unknown>;
 
@@ -88,14 +89,14 @@ function leavesRepository(value: string): boolean {
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT && !value.includes('\0');
 
-const isWhole = (value: unknown, max: number): boolean => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
+const isWhole = (value: unknown, max: number): boolean => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
 
 /** What CBM's types come to here: the problem with a value, or null. */
 const TYPE_CHECKS: Record<string, (value: unknown, max: number) => string | null> = {
   string: (value) => (isText(value) ? null : 'must be a text of at most 4000 characters'),
   integer: (value, max) => (isWhole(value, max) ? null : `must be a whole number from 0 to ${max}`),
   boolean: (value) => (typeof value === 'boolean' ? null : 'must be true or false'),
-  array: (value) => (Array.isArray(value) && value.length <= MAX_ITEMS && value.every(isText) ? null : 'must be a list of at most 50 short texts'),
+  array: (value) => (isList(value) && value.length <= MAX_ITEMS && value.every(isText) ? null : 'must be a list of at most 50 short texts'),
 };
 
 /** Why a value does not fit the type CBM declares for its argument, or null. */
@@ -108,7 +109,7 @@ function typeProblem(value: unknown, declared: unknown, name: string): string | 
 
 /** Why a value is not one CBM lists for an argument that has a list (an enum), or null. */
 function enumProblem(value: unknown, prop: Dict, only: string[] | undefined): string | null {
-  const listed = Array.isArray(prop.enum) ? (prop.enum as unknown[]) : null;
+  const listed = isList(prop.enum) ? prop.enum : null;
   const allowed = only ?? listed;
   return allowed === null || (typeof value === 'string' && allowed.includes(value)) ? null : `must be one of ${allowed.join(', ')}`;
 }
@@ -155,13 +156,14 @@ function checkArguments(tool: string, given: Dict, schema: Dict): { args: Dict }
  * The tool as the run sees it: CBM's own description and schema, cut to the arguments it is offered with and without `project`
  * (the server sets it). A tool CBM does not list, or lists without an object schema, is not offered.
  */
-function offeredTool(listed: unknown): Dict | null {
+function offeredTool(listed: unknown): (Dict & { name: string; inputSchema: Dict }) | null {
   if (!isDict(listed) || typeof listed.name !== 'string' || !isDict(listed.inputSchema)) return null;
   const rule = RULES[listed.name];
   const props = isDict(listed.inputSchema.properties) ? listed.inputSchema.properties : {};
   if (rule === undefined) return null;
   const kept = Object.fromEntries(Object.entries(props).filter(([name]) => rule.args.includes(name) && name !== 'project'));
-  const required = Array.isArray(listed.inputSchema.required) ? (listed.inputSchema.required as unknown[]).filter((name) => typeof name === 'string' && name in kept) : [];
+  const needed = listed.inputSchema.required;
+  const required = isList(needed) ? needed.filter((name) => typeof name === 'string' && name in kept) : [];
   const description = typeof listed.description === 'string' ? listed.description : '';
   return {
     name: listed.name,

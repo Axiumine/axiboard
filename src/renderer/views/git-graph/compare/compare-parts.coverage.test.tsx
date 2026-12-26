@@ -11,6 +11,7 @@ import { CompareTable } from './CompareTable';
 import type { TableRow } from './CompareTable';
 import { CompareView, gitGraphSetCompareSummary } from './CompareView';
 import type { CompareViewState } from './compare';
+import { first } from '../../../../../testing/must';
 
 const original = { ...pageDeps };
 let icon: (name: string, size: number) => string;
@@ -47,7 +48,7 @@ test('a popup with no handler does nothing when the overlay is pressed', () => {
   gitGraphUndrawComparePopup(overlay);
 });
 
-const COMMITS = [{ hash: 'aaaaaaaa', subject: 'one' }, { hash: 'bbbbbbbb', subject: 'two' }] as never[];
+const COMMITS = [{ name: '', subject: 'one' }, { name: '', subject: 'two' }];
 
 test('the view in a popup has a close button and, when asked, a window button; with no state no view button is on', () => {
   const onClose = vi.fn();
@@ -58,14 +59,14 @@ test('the view in a popup has a close button and, when asked, a window button; w
   expect(container.querySelector('.gg-toggle-btn.active')).toBeNull();
   fireEvent.click(screen.getByText('List'));
   expect(onView).toHaveBeenCalledWith('list');
-  fireEvent.click(container.querySelector('#gg-cmp-close') as HTMLElement);
+  fireEvent.click(first(container, '#gg-cmp-close'));
   expect(onClose).toHaveBeenCalledTimes(1);
-  fireEvent.click(container.querySelector('#gg-cmp-window') as HTMLElement);
+  fireEvent.click(first(container, '#gg-cmp-window'));
   expect(onOpenWindow).toHaveBeenCalledTimes(1);
   expect(container.querySelector('#gg-cmp-window .ic')?.getAttribute('data-name')).toBe('popOut');
   expect(container.querySelector('#gg-cmp-summary')?.textContent).toBe('');
   expect(container.querySelector('.gg-loading')?.textContent).toBe('Comparing 1 step…');
-  expect((container.querySelector('#gg-cmp-diffs') as HTMLElement).style.getPropertyValue('--gg-cmp-steps')).toBe('1');
+  expect(first(container, '#gg-cmp-diffs').style.getPropertyValue('--gg-cmp-steps')).toBe('1');
 });
 
 test('the window button shows a glyph when the page has no icon for it, and several steps are said in the plural', () => {
@@ -76,17 +77,17 @@ test('the window button shows a glyph when the page has no icon for it, and seve
   expect(container.querySelector('#gg-cmp-close')).toBeNull();
   expect(container.querySelector('.gg-loading')?.textContent).toBe('Comparing 3 steps…');
   fireEvent.click(screen.getByText('Tree'));
-  fireEvent.click(container.querySelector('#gg-cmp-window') as HTMLElement);
+  fireEvent.click(first(container, '#gg-cmp-window'));
 });
 
 test('with no window button there is none, and with zero steps the diffs area still has one column', () => {
   const { container } = render(<CompareView inPopup commits={COMMITS} stepCount={0} hasWindowButton={false} hasCloseButton />);
   expect(container.querySelector('#gg-cmp-window')).toBeNull();
-  expect((container.querySelector('#gg-cmp-diffs') as HTMLElement).style.getPropertyValue('--gg-cmp-steps')).toBe('1');
+  expect(first(container, '#gg-cmp-diffs').style.getPropertyValue('--gg-cmp-steps')).toBe('1');
 });
 
 test('the active view button and the summary follow the comparison\'s state', () => {
-  const view = { fileView: 'list' } as CompareViewState;
+  const view: CompareViewState = { stepFiles: null, error: null, selectedPath: null, fileView: 'list', collapsed: new Set() };
   const { container } = render(<CompareView inPopup commits={COMMITS} stepCount={1} hasWindowButton={false} hasCloseButton view={view} />);
   expect(container.querySelector('.gg-toggle-btn.active')?.textContent).toBe('List');
   act(() => { gitGraphSetCompareSummary(view, '3 files changed'); });
@@ -95,7 +96,7 @@ test('the active view button and the summary follow the comparison\'s state', ()
   expect(container.querySelector('#gg-cmp-summary')?.textContent).toBe('');
 });
 
-const FILE = { path: 'src/a.ts', status: 'modified' } as never;
+const FILE = { path: 'src/a.ts', status: 'modified' };
 const ROWS: TableRow[] = [
   { key: 'f:src', kind: 'folder', depth: 0, name: 'src', count: 2, collapsed: false, colSpan: 3 },
   { key: 'f:lib', kind: 'folder', depth: 0, name: 'lib', count: 0, collapsed: true, colSpan: 3 },
@@ -121,12 +122,12 @@ test('the table draws folders, files, the cells of each step, and the unchanged 
 test('a status with no name is drawn as modified, and pressing a row or a folder tells which', () => {
   const onFolder = vi.fn();
   const onRow = vi.fn();
-  const plain = { path: 'x', status: '' } as never;
+  const plain = { path: 'x', status: '' };
   const { container } = render(<CompareTable steps={STEPS} rows={[...ROWS, { key: 'x', kind: 'file', depth: 0, name: 'x', path: 'x', cells: [plain] }]} onFolder={onFolder} onRow={onRow} />);
   expect(container.querySelectorAll('.gg-file-status-modified').length).toBeGreaterThan(0);
-  fireEvent.click(container.querySelector('tr.gg-cmp-folder') as HTMLElement);
+  fireEvent.click(first(container, 'tr.gg-cmp-folder'));
   expect(onFolder).toHaveBeenCalledWith('f:src');
-  fireEvent.click(container.querySelector('tr.gg-cmp-row') as HTMLElement);
+  fireEvent.click(first(container, 'tr.gg-cmp-row'));
   expect(onRow).toHaveBeenCalledWith('src/a.ts');
   fireEvent.click(container.querySelectorAll('tr.gg-cmp-row').item(1));
   expect(onRow).toHaveBeenLastCalledWith('src/b.ts');

@@ -9,6 +9,7 @@
 // Uses isAtBottom and safeFit of terminal-manager.ts, which imports this
 // module: terminal-manager hands them over when it installs (setTerminalFit).
 import type { Terminal } from '@xterm/xterm';
+import type { FitAddon } from '@xterm/addon-fit';
 
 /** What the zoom needs of terminal-manager when the text size changes. */
 export interface TerminalFit {
@@ -32,6 +33,7 @@ function fitOf(): TerminalFit {
 export interface ZoomEntry {
   terminal: Terminal;
   element: HTMLElement;
+  fitAddon: FitAddon;
   zoomOnScreen?: boolean;
   zoomQueued?: boolean;
   zoomChange?: number;
@@ -69,7 +71,7 @@ const zoomableTerminals = new Set<ZoomEntry>();
 let currentTerminalFontSize: number | null = null;
 
 export function clampTerminalFontSize(value: unknown): number {
-  const size = Math.round(Number.parseFloat(value as string));
+  const size = Math.round(Number.parseFloat(String(value)));
   if (!Number.isFinite(size)) return TERMINAL_FONT_SIZE_DEFAULT;
   return Math.min(TERMINAL_FONT_SIZE_MAX, Math.max(TERMINAL_FONT_SIZE_MIN, size));
 }
@@ -207,17 +209,17 @@ export function createTerminalZoomAddon(entry: ZoomEntry, { mac = false, onWheel
   return {
     activate() {
       zoomableTerminals.add(entry);
-      entry.element.addEventListener('wheel', listener as unknown as EventListener, { capture: true, passive: false });
+      entry.element.addEventListener('wheel', listener, { capture: true, passive: false });
       // What xterm itself watches to decide whether to draw.
       observer = new IntersectionObserver((changes) => {
-        entry.zoomOnScreen = changes[changes.length - 1]!.isIntersecting;
+        entry.zoomOnScreen = changes.at(-1)?.isIntersecting === true;
         if (entry.zoomOnScreen) applyTerminalZoom(entry);
       });
       observer.observe(entry.element.querySelector('.xterm-screen') || entry.element);
     },
     dispose() {
       zoomableTerminals.delete(entry);
-      entry.element.removeEventListener('wheel', listener as unknown as EventListener, { capture: true });
+      entry.element.removeEventListener('wheel', listener, { capture: true });
       observer?.disconnect();
     },
   };

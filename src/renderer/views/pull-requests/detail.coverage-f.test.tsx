@@ -9,6 +9,8 @@ import type { DetailCtx } from './detail';
 import { pageHas } from './page-deps';
 import { checksEntry, clickOn, editsOf, listPr, one, openDetail } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { first, instance } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -23,7 +25,7 @@ afterEach(() => {
 const advance = (ms = 0): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 
 const withExternal = (): Record<string, unknown>[] => [
-  ...(checksEntry().list as Record<string, unknown>[]),
+  ...(unchecked<Record<string, unknown>[]>(checksEntry().list)),
   { name: 'external', group: 'Other', bucket: 'pass', status: 'COMPLETED', actions: true, runId: 901, url: 'https://ci.example.com/run/1' },
 ];
 
@@ -88,7 +90,7 @@ describe('Checks', () => {
     open = checksOpen({ editPullRequest: { ok: false, error: 'too old' } });
     await clickOn(one('[data-act="rerun-job"][data-job="500"]'));
     expect(open.state.notice).toEqual({ kind: 'error', text: 'too old' });
-    expect((one('[data-act="rerun-job"][data-job="500"]') as HTMLButtonElement).disabled).toBe(false);
+    expect((instance(one('[data-act="rerun-job"][data-job="500"]'), HTMLButtonElement)).disabled).toBe(false);
   });
 
   test('checks that could not be read say so, and Retry reads them again', async () => {
@@ -200,7 +202,7 @@ describe('painting again', () => {
 
   test('a refresh paints with the pull request given when the list no longer has it', () => {
     open = openDetail();
-    (open.data.open as { items: unknown[] }).items = [];
+    (unchecked<{ items: unknown[] }>(open.data.open)).items = [];
     const paints = open.d.paint;
     const { ctx } = open;
     act(() => { prdRefresh({ ...ctx, pr: listPr({ changedFiles: 6 }) }); });
@@ -226,7 +228,7 @@ describe('what waited for the focus', () => {
   test('a repository that kept no detail has nothing to paint', () => {
     open = openDetail();
     const { project, state, data } = open;
-    (data as unknown as { detail?: unknown }).detail = undefined;
+    (unchecked<{ detail?: unknown }>(data)).detail = undefined;
     expect(() => prFlushPending(project, state)).not.toThrow();
     expect(data.listPending).toBe(false);
   });
@@ -235,7 +237,7 @@ describe('what waited for the focus', () => {
     open = openDetail();
     const { project, state, data } = open;
     data.listPending = true;
-    const field = open.body.querySelector('#pr-list')?.appendChild(document.createElement('input')) as HTMLInputElement;
+    const field = instance(open.body.querySelector('#pr-list')?.appendChild(document.createElement('input')), HTMLInputElement);
     field.focus();
     prFlushPending(project, state);
     expect(data.listPending).toBe(true);
@@ -251,8 +253,8 @@ describe('what waited for the focus', () => {
     data.detail.set(8, { ...d, pending: true, paint: 0 });
     data.detail.set(9, { ...d, pending: true, paint: 0 });
     data.detail.set(10, { ...d, pending: false, paint: 0 });
-    (data.open as { items: unknown[] }).items = [listPr(), listPr({ number: 9 }), listPr({ number: 10 })];
-    const list = open.body.querySelector('#pr-list') as HTMLElement;
+    (unchecked<{ items: unknown[] }>(data.open)).items = [listPr(), listPr({ number: 9 }), listPr({ number: 10 })];
+    const list = first(open.body, '#pr-list');
     const row9 = list.appendChild(document.createElement('div'));
     row9.className = 'pr-item';
     row9.setAttribute('data-pr', '9');

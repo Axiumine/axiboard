@@ -15,6 +15,8 @@ import { pageDeps } from './page-deps';
 import { GitGraphUnread, gitGraphRetryUnread } from './paint';
 import { gitGraphState } from './state';
 import type { GgProject, GgState } from './types';
+import { first, must } from '../../../../testing/must';
+import { firstOf } from '../../../../testing/git-graph/kit';
 
 const original = { ...pageDeps };
 const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
@@ -71,8 +73,8 @@ async function open(extra: Partial<GgState> = {}): Promise<{ body: HTMLElement; 
 }
 
 const banner = (body: HTMLElement): string[] => [...body.querySelectorAll('.gg-unread .gg-slice-error-text')].map(el => el.textContent);
-const retry = (body: HTMLElement): HTMLButtonElement => body.querySelector('.gg-unread button') as HTMLButtonElement;
-const tab = (body: HTMLElement, name: string): HTMLElement => [...body.querySelectorAll<HTMLElement>('.gg-repo-name')].find(el => el.textContent === name) as HTMLElement;
+const retry = (body: HTMLElement): HTMLButtonElement => firstOf(body, '.gg-unread button', HTMLButtonElement);
+const tab = (body: HTMLElement, name: string): HTMLElement => must([...body.querySelectorAll<HTMLElement>('.gg-repo-name')].find(el => el.textContent === name));
 
 beforeEach(() => { localStorage.clear(); });
 afterEach(() => {
@@ -113,7 +115,7 @@ test('a repository that was read has no such line', async () => {
 test('Try again reads the repositories and the graph anew, is off meanwhile, and the line goes when it answers', async () => {
   const second = later();
   const answers = [() => ({ ok: true, repositories: [UNREAD] }), () => second.promise];
-  setApi({ info: () => (answers.shift() as () => unknown)(), graph: () => graph('first') });
+  setApi({ info: () => must(answers.shift())(), graph: () => graph('first') });
   const { body } = await open();
   fireEvent.click(retry(body));
   expect([retry(body).disabled, retry(body).textContent]).toEqual([true, 'Reading…']);
@@ -131,7 +133,7 @@ test('Try again says the new reason of a repository still not read, and keeps th
     () => ({ ok: false, error: 'busy' }),
     () => Promise.reject(new Error('gone')),
   ];
-  setApi({ info: () => (answers.shift() as () => unknown)(), graph: () => graph('first') });
+  setApi({ info: () => must(answers.shift())(), graph: () => graph('first') });
   const { body } = await open();
   for (const reason of ['index file corrupt', 'index file corrupt', 'index file corrupt']) {
     fireEvent.click(retry(body));
@@ -144,7 +146,7 @@ test('Try again says the new reason of a repository still not read, and keeps th
 test('Try again answered after the tab was left draws nothing and reads no graph', async () => {
   const second = later();
   const answers = [() => ({ ok: true, repositories: [UNREAD] }), () => second.promise];
-  setApi({ info: () => (answers.shift() as () => unknown)(), graph: () => graph('first') });
+  setApi({ info: () => must(answers.shift())(), graph: () => graph('first') });
   const { body } = await open();
   fireEvent.click(retry(body));
   Object.assign(pageDeps, { projectGitView: () => 'changes' });
@@ -226,7 +228,7 @@ test('the line drawn with no tab around it does nothing, and Try again runs once
   const state = gitGraphState(project.id);
   Object.assign(state, { repositories: [UNREAD], selectedRepo: DRIVE.path });
   const bare = render(<GitGraphUnread state={state} />);
-  fireEvent.click(bare.container.querySelector('button') as HTMLElement);
+  fireEvent.click(first(bare.container, 'button'));
   Object.assign(state, { unreadBusy: true });
   const body = document.createElement('div');
   await gitGraphRetryUnread(project, state, body);

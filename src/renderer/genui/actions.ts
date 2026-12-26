@@ -5,6 +5,7 @@
 // already knows: a message for the agent that wrote the UI, or a link opened in the
 // system browser. No dependency on OpenUI here, so a view can use it without loading
 // the renderer's chunk.
+import { isList } from '../../common/unknown-values';
 
 /** The fields of OpenUI's ActionEvent that are read. */
 export interface GenUiActionEvent {
@@ -19,7 +20,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** One value as text on a single line (a line break would send the message early), '' for no value. */
 function valueText(value: unknown): string {
   if (value === null || value === undefined) return '';
-  if (Array.isArray(value)) return value.map(valueText).filter(Boolean).join(', ');
+  if (isList(value)) return value.map(valueText).filter(Boolean).join(', ');
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
   if (typeof value === 'object') {
     try { return JSON.stringify(value) ?? ''; } catch { return ''; }

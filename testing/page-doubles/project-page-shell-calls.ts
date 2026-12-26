@@ -9,11 +9,13 @@
 // drawWithFilesViewFromMain, sessions-tab.js and the Overview wrap what they must), so a call goes
 // to the global as it is when the call is made, as the classic script's bare call did, and to this
 // module's own function only when the page has none (a test that loads one module).
+import { callable } from '../must';
+import { unchecked } from '../stand-in';
 function viaGlobal<F extends (...args: never[]) => unknown>(name: string, fallback: () => F): F {
-  return ((...args: Parameters<F>): unknown => {
-    const page = (window as unknown as Record<string, unknown>)[name];
-    return (typeof page === 'function' ? (page as F) : fallback())(...args);
-  }) as F;
+  return unchecked<F>((...args: unknown[]): unknown => {
+    const page: unknown = Reflect.get(window, name);
+    return callable(typeof page === 'function' ? page : fallback())(...args);
+  });
 }
 import * as folderGit from '../../src/renderer/views/project-page/folder-git';
 import * as overview from '../../src/renderer/views/project-page/overview-page';
@@ -40,7 +42,6 @@ export const own = {
   renderPlanMeta: viaGlobal<typeof overview.renderPlanMeta>('renderPlanMeta', () => overview.renderPlanMeta),
   // folder-git.tsx
   applyGitStatus: viaGlobal<typeof folderGit.applyGitStatus>('applyGitStatus', () => folderGit.applyGitStatus),
-  folderModeText: viaGlobal<typeof folderGit.folderModeText>('folderModeText', () => folderGit.folderModeText),
   folderSettingsText: viaGlobal<typeof folderGit.folderSettingsText>('folderSettingsText', () => folderGit.folderSettingsText),
   // project-window.ts
   switchProjectWindowTab: viaGlobal<typeof projectWindow.switchProjectWindowTab>('switchProjectWindowTab', () => projectWindow.switchProjectWindowTab),

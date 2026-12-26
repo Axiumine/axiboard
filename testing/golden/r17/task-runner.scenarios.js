@@ -9,14 +9,15 @@
 const golden = require('../index.js');
 const { withView } = require('../env');
 const { loadTaskRunnerPage } = require('./task-runner.page');
+const { caller, invoke, must } = require('./call.ts');
 
 const SHOP = '/home/demo/shop';
 const LIBS = '/home/demo/libs';
 const API = '/home/demo/api';
 
-const task = (label, extra = {}) => ({ label, type: 'shell', detail: `npm run ${label}`, supported: true, ...extra });
-const run = (projectPath, label, state, extra = {}) => ({ projectPath, label, state, running: state === 'running', ...extra });
-const project = (projectPath, tasks, extra = {}) => ({ projectPath, tasks, hasTaskFile: true, taskError: null, ...extra });
+const task = (/** @type {string} */ label, /** @type {Partial<import('./types').Task>} */ extra = {}) => ({ label, type: 'shell', detail: `npm run ${label}`, supported: true, ...extra });
+const run = (/** @type {string} */ projectPath, /** @type {string} */ label, /** @type {string} */ state, /** @type {object} */ extra = {}) => ({ projectPath, label, state, running: state === 'running', ...extra });
+const project = (/** @type {string} */ projectPath, /** @type {import('./types').Task[]} */ tasks, /** @type {Partial<import('./types').TaskProject>} */ extra = {}) => ({ projectPath, tasks, hasTaskFile: true, taskError: null, ...extra });
 
 /** A project whose tasks are in every state the popover draws. */
 function allStates() {
@@ -52,9 +53,9 @@ function multiFolder() {
 
 /** Canned answers of the task api, set per scenario. */
 function createAnswers() {
-  const answers = {
+  /** @type {import('./types').Answers} */ const answers = {
     tasksFor: {}, runs: {}, started: {}, restarted: {}, stopped: {}, failGetRun: false, failList: false,
-    projectTasks: {},
+    projectTasks: {}, results: {},
   };
   answers.results = {
     listTasksForProjects: paths => (answers.failList ? Promise.reject(new Error('offline')) : Promise.resolve(Object.fromEntries(paths.filter(p => p in answers.tasksFor).map(p => [p, answers.tasksFor[p]])))),
@@ -68,29 +69,23 @@ function createAnswers() {
   return answers;
 }
 
-const ROW = label => `.task-popover-row[data-task-label="${label}"]`;
-const ACTION = label => `${ROW(label)} .task-row-action:not(.restart)`;
-const RESTART = label => `${ROW(label)} .task-row-action.restart`;
+const ROW = (/** @type {string} */ label) => `.task-popover-row[data-task-label="${label}"]`;
+const ACTION = (/** @type {string} */ label) => `${ROW(label)} .task-row-action:not(.restart)`;
+const RESTART = (/** @type {string} */ label) => `${ROW(label)} .task-row-action.restart`;
 const HEADER_IDS = [
   'terminal-header', 'terminal-header-name', 'terminal-header-id', 'terminal-header-status', 'terminal-header-shell',
   'terminal-header-pty-title', 'terminal-stop-btn', 'terminal-restart-task-btn', 'placeholder', 'grid-viewer',
 ];
 
-/** The driver of one scenario on a loaded page; its steps are in `steps`. */
+/** The driver of one scenario on a loaded page; its steps are in `steps`. @param {import('./types').TaskRunnerPage<import('../types').Env>} page @param {import('./types').Answers} answers */
 function createDriver(page, answers) {
   const { env, effects, terminals, state } = page;
-  const win = env.window;
+  /** @type {import('./types').TaskWindow} */ const win = env.window;
   const document = env.document;
-  const steps = [];
-  const call = async (name, ...args) => {
-    let out;
-    await env.run(w => { out = w[name](...args); });
-    out = await out;
-    await env.settle();
-    return out;
-  };
-  const setLexical = (name, value) => { win.eval(`(v) => { ${name} = v; }`)(value); };
-  const stateJson = () => JSON.parse(win.eval(`JSON.stringify({
+  /** @type {object[]} */ const steps = [];
+  const call = caller(env);
+  /** @type {import('./types').Driver['setLexical']} */ const setLexical = (name, value) => { win.eval(`(v) => { ${name} = v; }`)(value); };
+  /** @type {() => unknown} */ const stateJson = () => JSON.parse(win.eval(`JSON.stringify({
     activeTaskView,
     stored: sessionStorage.getItem('activeTaskView'),
     views: [...taskLogViews.values()].map(e => ({
@@ -108,7 +103,7 @@ function createDriver(page, answers) {
     const el = document.getElementById(id);
     return [id, el ? { text: el.textContent.trim(), class: el.className, style: el.getAttribute('style') } : null];
   }));
-  const driver = {
+  /** @type {import('./types').Driver} */ const driver = {
     env, answers, state, terminals,
     call,
     setLexical,
@@ -118,10 +113,10 @@ function createDriver(page, answers) {
       steps.push({
         label,
         popoverCount: popovers.length,
-        popoverHtml: popovers.length ? golden.normalizeHtml(popovers[0]) : null,
-        buttonsHtml: golden.normalizeHtml(document.getElementById('golden-buttons'), { inner: true }),
+        popoverHtml: popovers.length ? golden.normalizeHtml(must(popovers[0])) : null,
+        buttonsHtml: golden.normalizeHtml(must(document.getElementById('golden-buttons')), { inner: true }),
         header: headerState(),
-        terminals: [...document.getElementById('terminals').children].map(el => el.className),
+        terminals: [...must(document.getElementById('terminals')).children].map(el => el.className),
         calls: env.fake.take(),
         effects: effects.splice(0),
         state: stateJson(),
@@ -131,7 +126,7 @@ function createDriver(page, answers) {
     async projects(cached, all = []) { setLexical('cachedProjects', cached); setLexical('cachedAllProjects', all); },
     async button(p, worktree = false) {
       const button = await call('createProjectTaskButton', p, worktree);
-      document.getElementById('golden-buttons').appendChild(button);
+      must(document.getElementById('golden-buttons')).appendChild(button);
       return button;
     },
     /** Opens the popover under a button; its geometry is fixed. */
@@ -145,15 +140,15 @@ function createDriver(page, answers) {
     emit: (method, ...args) => env.emit(method, ...args),
     tick: ms => env.tick(ms),
     resizeWindow: async () => { await env.run(w => { w.dispatchEvent(new w.Event('resize')); }); await env.tick(20); },
-    typeInto: async (index, data) => { terminals[index].dataHandlers.forEach(fn => fn(data)); await env.settle(); },
-    resizeTerminal: async (index, cols, rows) => { terminals[index].resizeHandlers.forEach(fn => fn({ cols, rows })); await env.settle(); },
-    fitDims(index, dims) { terminals[index].addons.find(a => a.__name === 'FitAddon').dims = dims; },
-    openLink: async (index, url) => { terminals[index].addons.find(a => a.__name === 'WebLinksAddon').handler({}, url); await env.settle(); },
+    typeInto: async (index, data) => { must(terminals[index]).dataHandlers.forEach(fn => fn(data)); await env.settle(); },
+    resizeTerminal: async (index, cols, rows) => { must(terminals[index]).resizeHandlers.forEach(fn => fn({ cols, rows })); await env.settle(); },
+    fitDims(index, dims) { must(must(terminals[index]).addons.find(a => a.__name === 'FitAddon')).dims = dims; },
+    openLink: async (index, url) => { invoke(must(must(terminals[index]).addons.find(a => a.__name === 'WebLinksAddon')), 'handler', {}, url); await env.settle(); },
   };
   return { driver, steps };
 }
 
-/** @type {Record<string, { sessionStorage?: Record<string, string>, webglThrows?: boolean, run: (d: any) => Promise<void> }>} */
+/** @type {Record<string, import('./types').Scenario>} */
 const SCENARIOS = {
   'buttons': {
     async run(d) {
@@ -164,7 +159,7 @@ const SCENARIOS = {
       const two = project('/home/demo/two', [task('a', { run: run('/home/demo/two', 'a', 'running') }), task('b', { run: run('/home/demo/two', 'b', 'running') })]);
       const idle = project('/home/demo/idle', [task('a', { run: run('/home/demo/idle', 'a', 'exited', { exitCode: 0 }) })]);
       const union = { projectPath: SHOP, projectPaths: [SHOP, LIBS], tasks: [], hasTaskFile: true };
-      const buttons = [];
+      /** @type {HTMLElement[]} */ const buttons = [];
       for (const p of [none, empty, broken, one, two, idle]) buttons.push(await d.button(p));
       buttons.push(await d.button(none, true));
       const unionButton = await d.button(union);
@@ -195,7 +190,7 @@ const SCENARIOS = {
       const broken = project('/home/demo/broken', [], { taskError: 'Unexpected token } in tasks.json' });
       const all = allStates();
       await d.projects([none, empty, broken, all]);
-      for (const [name, p] of [['no-file', none], ['empty-file', empty], ['error', broken], ['all-states', all]]) {
+      for (const [name, p] of Object.entries({ 'no-file': none, 'empty-file': empty, error: broken, 'all-states': all })) {
         const button = await d.button(p);
         await d.popover(p, button);
         d.snap(name);
@@ -376,8 +371,8 @@ const SCENARIOS = {
       await d.projects([p]);
       // Output that arrives while the retained output loads is queued, then appended when the
       // retained output does not already end with it.
-      let release;
-      const gate = new Promise(resolve => { release = resolve; });
+      /** @type {(value: unknown) => void} */ let release = () => {};
+      /** @type {Promise<unknown>} */ const gate = new Promise(resolve => { release = resolve; });
       d.env.fake.setResult('getTaskRun', () => gate);
       const opening = d.call('showTaskLog', SHOP, 'dev');
       await d.env.settle();
@@ -418,7 +413,7 @@ const SCENARIOS = {
       d.state.hydrated = { a: a.tasks.map(t => t.label), b: [b.tasks.length, b.taskError, b.hasTaskFile], c: [c.tasks, c.taskError, c.hasTaskFile] };
       await d.call('hydrateProjectTasks', [], []);
       d.answers.failList = true;
-      a.tasks = ['kept'];
+      Reflect.set(a, 'tasks', ['kept']);
       await d.call('hydrateProjectTasks', [[a]]);
       d.snap('list-fails-nothing-changes');
       await d.projects([a, b]);
@@ -476,15 +471,15 @@ const SCENARIOS = {
   },
 };
 
-/** Runs one scenario on a fresh page and returns what the golden file holds. */
+/** Runs one scenario on a fresh page and returns what the golden file holds. @param {string} name */
 async function runScenario(name) {
   const scenario = SCENARIOS[name];
   const answers = createAnswers();
   const page = await loadTaskRunnerPage({
     results: answers.results, sessionStorage: scenario.sessionStorage, webglThrows: scenario.webglThrows,
   });
-  withView(page.env, () => page.env.document, fn => fn());
-  const { driver, steps } = createDriver(page, answers);
+  const env = withView(page.env, () => page.env.document, fn => fn());
+  const { driver, steps } = createDriver({ ...page, env }, answers);
   try {
     // The subscriptions and listeners the runner makes when it loads.
     driver.snap('loaded');

@@ -4,8 +4,9 @@
 // repositories it already holds, has to read, or finds changed.
 // Run: npx vitest run src/renderer/views/git-graph/data-c.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { callsOf } from '../../../../testing/must';
 
-const mocks = vi.hoisted(() => ({ paint: vi.fn(), openDetails: vi.fn(), bindKeyboard: vi.fn(), bindWatcher: vi.fn() }));
+const mocks = vi.hoisted(() => ({ paint: vi.fn<(...args: unknown[]) => unknown>(), openDetails: vi.fn(), bindKeyboard: vi.fn(), bindWatcher: vi.fn() }));
 vi.mock('./paint', async (original) => ({ ...(await original<object>()), gitGraphPaint: mocks.paint }));
 vi.mock('./details', async (original) => ({ ...(await original<object>()), gitGraphOpenDetails: mocks.openDetails, gitGraphIsUncommittedOpen: () => false }));
 vi.mock('./keyboard', () => ({ gitGraphBindKeyboard: mocks.bindKeyboard }));
@@ -14,7 +15,9 @@ vi.mock('./watcher', () => ({ gitGraphEnsureWatcherBound: mocks.bindWatcher }));
 import { pageDeps } from './page-deps';
 import { gitGraphApplySliceResult, gitGraphInitProjectFolder, gitGraphLoadMoreMulti, gitGraphLoadMultiGraph, gitGraphRefreshAfterCommit, renderProjectGitGraphTab } from './data';
 import { gitGraphNewSlice, gitGraphState } from './state';
-import type { GgProject, GgSlice, GgState } from './types';
+import type { GgProject, GgSlice } from './types';
+import { answerWith } from '../../../../testing/git-graph/kit';
+import { fieldsIn } from '../../../common/unknown-values';
 
 const original = { ...pageDeps };
 const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
@@ -29,8 +32,7 @@ function setApi(answers: Record<string, unknown> = {}): void {
   const method = (name: string, otherwise: unknown) => (...args: unknown[]) => {
     calls.push([name, ...args]);
     const answer = name in answers ? answers[name] : otherwise;
-    if (typeof answer === 'function') return (answer as (...a: unknown[]) => unknown)(...args);
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answerWith(answer, args));
   };
   Object.assign(window, { api: {
     getProjectGitInfo: method('getProjectGitInfo', { ok: true, repositories: [SHOP, API] }),
@@ -43,8 +45,8 @@ function setApi(answers: Record<string, unknown> = {}): void {
 }
 
 function multiTab(extra: Record<string, unknown> = {}) {
-  const project = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] } as unknown as GgProject;
-  const state = gitGraphState(project.id) as GgState & Record<string, unknown>;
+  const project: GgProject = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] };
+  const state = gitGraphState(project.id);
   Object.assign(state, { repositories: [SHOP, API], selectedRepo: SHOP.path, selectedRepos: [SHOP.path, API.path], ...extra });
   const body = document.body.appendChild(document.createElement('div'));
   return { project, state, body };
@@ -138,7 +140,7 @@ test('the tab\'s entry reads the repositories, then the preferences, then the gr
 });
 
 test('the entry takes the saved choices of the project, and a first load with no repository paints the empty state', async () => {
-  const project = { id: `data-b-${++n}`, root: '', folders: [] } as unknown as GgProject;
+  const project: GgProject = { id: `data-b-${++n}`, root: '', folders: [] };
   localStorage.setItem(`gitGraph.ui.${project.id}`, JSON.stringify({
     selectedRepo: '/saved', selectedRepos: ['/saved'], columns: { date: false }, columnWidths: { graph: 99 }, branchSelection: ['b'], tagSelection: ['t'],
     refSort: 'desc', showRemoteBranches: true, order: 'topo',
@@ -170,25 +172,25 @@ test('the entry of a tab that left the page, or whose project is no longer shown
 test('the entry with the repositories already read paints at once, reads again what was marked stale, or opens the Uncommitted Changes asked for', async () => {
   const fresh = multiTab({ repositories: [SHOP, API], loadedKey: undefined, rows: [], stale: false });
   fresh.project.folders = [{ path: API.path }];
-  (fresh.project as unknown as { root: string }).root = SHOP.path;
+  fresh.project.root = SHOP.path;
   showing(fresh.project);
   renderProjectGitGraphTab(fresh.project, fresh.body);
   expect(mocks.paint).toHaveBeenCalledWith(fresh.project, fresh.state, fresh.body);
   const stale = multiTab({ repositories: [SHOP, API], stale: true });
-  (stale.project as unknown as { root: string }).root = SHOP.path;
+  stale.project.root = SHOP.path;
   showing(stale.project);
   renderProjectGitGraphTab(stale.project, stale.body);
   await flush();
   expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
   const pending = multiTab({ repositories: [SHOP, API], stale: false, pendingUncommittedRepo: SHOP.path, rows: [{ hash: '#uncommitted' }], selectedRepos: [SHOP.path] });
-  (pending.project as unknown as { root: string }).root = SHOP.path;
+  pending.project.root = SHOP.path;
   renderProjectGitGraphTab(pending.project, pending.body);
   expect(pending.state.pendingUncommittedRepo).toBeNull();
 });
 
 test('a selection that was loaded for other repositories is cleared and read again', async () => {
   const { project, state, body } = multiTab({ repositories: [SHOP, API], loadedKey: '/other', rows: [{ hash: 'x' }], selectedRepos: [SHOP.path] });
-  (project as unknown as { root: string }).root = SHOP.path;
+  project.root = SHOP.path;
   showing(project);
   renderProjectGitGraphTab(project, body);
   await flush();
@@ -197,8 +199,8 @@ test('a selection that was loaded for other repositories is cleared and read aga
 });
 
 test('repositories that changed while the tab was away are read again: the list is sorted, and a History of several is loaded again', async () => {
-  const project = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] } as unknown as GgProject;
-  const state = gitGraphState(project.id) as GgState & Record<string, unknown>;
+  const project: GgProject = { id: `data-b-${++n}`, root: SHOP.path, folders: [{ path: API.path }] };
+  const state = gitGraphState(project.id);
   const body = document.body.appendChild(document.createElement('div'));
   Object.assign(state, { repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], loadedKey: SHOP.path });
   showing(project);
@@ -207,21 +209,45 @@ test('repositories that changed while the tab was away are read again: the list 
   await flush();
   expect(state.repositories).toEqual([SHOP, API]);
   expect(mocks.paint).toHaveBeenCalled();
-  const multi = { ...project, id: `data-b-${++n}` } as GgProject;
-  const multiState = gitGraphState(multi.id) as GgState & Record<string, unknown>;
+  const multi: GgProject = { ...project, id: `data-b-${++n}` };
+  const multiState = gitGraphState(multi.id);
   Object.assign(multiState, { repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path, API.path], loadedKey: 'x\ny' });
   showing(multi);
   setApi({ getProjectGitInfo: { ok: true, repositories: [SHOP, API] } });
   renderProjectGitGraphTab(multi, document.body.appendChild(document.createElement('div')));
   await flush();
   expect(calls.some(call => call[0] === 'getProjectGitGraph')).toBe(true);
-  const key = { ...project, id: `data-b-${++n}` } as GgProject;
-  const keyState = gitGraphState(key.id) as GgState & Record<string, unknown>;
+  const key: GgProject = { ...project, id: `data-b-${++n}` };
+  const keyState = gitGraphState(key.id);
   Object.assign(keyState, { repositories: [SHOP], selectedRepo: SHOP.path, selectedRepos: [SHOP.path], loadedKey: 'a\nb' });
   showing(key);
   renderProjectGitGraphTab(key, document.body.appendChild(document.createElement('div')));
   await flush();
   expect(keyState.loadedKey).not.toBeUndefined();
+});
+
+// What another place asked for while the History was away (asked.ts): `read` when the graph has to be read for it.
+test.each<[string, Record<string, unknown>, { opened: boolean; missed: boolean; read: boolean }]>([
+  ['its row is there: it is opened', { rows: [{ hash: 'a1' }] }, { opened: true, missed: false, read: false }],
+  ['the repositories changed, but not the one shown: it is opened once they are read', { repositories: [SHOP], rows: [{ hash: 'a1' }] }, { opened: true, missed: false, read: false }],
+  ['the rows are old: they are read first', { stale: true, rows: [] }, { opened: true, missed: false, read: true }],
+  ['another repository was loaded: this one is read', { loadedKey: API.path, rows: [] }, { opened: true, missed: false, read: true }],
+  ['the same, with the repositories changed', { repositories: [SHOP], loadedKey: API.path, rows: [] }, { opened: true, missed: false, read: true }],
+  ['it is not among the commits shown: who asked is told', { rows: [{ hash: 'b2' }], hasMore: false }, { opened: false, missed: true, read: false }],
+  ['the rows are on their way: they bring it', { loading: true, rows: [] }, { opened: false, missed: false, read: false }],
+  ['more rows are on their way', { loadingMore: true, rows: [] }, { opened: false, missed: false, read: false }],
+])('a commit asked for: %s', async (_name, extra, { opened, missed, read }) => {
+  const onFocusMissed = vi.fn();
+  const { project, state, body } = multiTab({ selectedRepos: [SHOP.path], loadedKey: SHOP.path, pendingFocusHash: 'a1', onFocusMissed, ...extra });
+  showing(project);
+  renderProjectGitGraphTab(project, body);
+  await flush();
+  expect(mocks.openDetails).toHaveBeenCalledTimes(opened ? 1 : 0);
+  if (opened) expect(state.selectedHash).toBe('a1');
+  expect(callsOf(onFocusMissed)).toEqual(missed ? [['a1']] : []);
+  expect(calls.some(([name]) => name === 'getProjectGitGraph')).toBe(read);
+  // It is taken once, or waits for the rows that are on their way.
+  expect(state.pendingFocusHash ?? null).toBe(opened || missed ? null : 'a1');
 });
 
 test('the tab of the entry that left the page while the preferences were read is left as it is', async () => {
@@ -279,7 +305,7 @@ test('Load More asks the repositories the merge needs, from the commits each hol
   await gitGraphLoadMultiGraph(project, state, body, { reset: false });
   const asked = calls.filter(call => call[0] === 'getProjectGitGraph');
   expect(asked.length).toBeGreaterThan(0);
-  expect(asked.every(call => (call[3] as { skip: number }).skip === 5 && (call[3] as { refsUnchanged: boolean }).refsUnchanged)).toBe(true);
+  expect(asked.every(call => fieldsIn(call[3]).skip === 5 && fieldsIn(call[3]).refsUnchanged)).toBe(true);
   expect(state.loadingMore).toBe(false);
   const gates: (() => void)[] = [];
   setApi({ getProjectGitGraph: () => new Promise((resolve) => { gates.push(() => { resolve({ ok: true, commits: [commit('z')], hasMore: true }); }); }) });
@@ -294,7 +320,7 @@ test('the load of a slice with no commits to append, a quiet History with no row
   const { project, state, body } = multiTab({ rows: undefined, multiLists: undefined, multiHeld: undefined });
   await gitGraphLoadMultiGraph(project, state, body, { reset: true, keepScroll: true });
   const slice = sliceOf(SHOP.path);
-  slice.rawCommits = undefined as never;
+  Reflect.set(slice, 'rawCommits', undefined);
   expect(gitGraphApplySliceResult(slice, slice.request, { ok: true }, false)).toBe(true);
   expect(slice.rawCommits).toEqual([]);
   const bare = multiTab({ multiLists: undefined, multiHeld: undefined });

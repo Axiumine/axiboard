@@ -14,9 +14,8 @@
 import { createElement } from 'react';
 import { mountIsland } from '../mount';
 import { Icon } from '../../ui/Icon';
-import type { AppSession } from './state';
-import { byIdInPage } from '../../views/sidebar/page-lookups';
-import { app, el, searchExcluded, sessionBusyState } from './state';
+import type { FlowSession } from '../../views/project-flows/flows-env';
+import { app, el, pageElement, searchExcluded, sessionBusyState } from './state';
 import { getSidebarSearchShown, renderProjects } from '../../views/sidebar/sessions/render';
 import { refreshProjectViews } from '../../views/project-page/routing';
 import { filterFoldersForSearch, runningAmong, searchMatchesWithTitles, uniqueSessions } from '../../views/sidebar/search-results';
@@ -83,10 +82,10 @@ export function leaveOutOfSearch({ sessionId, projectId }: { sessionId?: string;
 }
 
 /** The sessions the current search shows in the visible tab, once each. */
-export function searchShownSessions(): AppSession[] {
+export function searchShownSessions(): FlowSession[] {
   if (app.searchMatchIds === null) return [];
-  if (app.activeTab === 'projects') return uniqueSessions((projectsUi().searchShown as AppSession[] | undefined) || []);
-  if (app.activeTab === 'sessions') return uniqueSessions(getSidebarSearchShown() as unknown as AppSession[]);
+  if (app.activeTab === 'projects') return uniqueSessions<FlowSession>(projectsUi().searchShown || []);
+  if (app.activeTab === 'sessions') return uniqueSessions<FlowSession>(getSidebarSearchShown());
   return [];
 }
 
@@ -120,8 +119,8 @@ export async function stopSearchResults(): Promise<void> {
   const busy = sessions.filter(s => sessionBusyState.get(s.sessionId) === true);
   const running = { sessions, tasks: [], busy };
   const query = el<HTMLInputElement>('searchInput').value.trim();
-  if (!await projectFlows().confirmStopWork(null, running as never, { where: `matching "${query}"` })) return;
-  await projectFlows().stopRunningWork(running as never);
+  if (!await projectFlows().confirmStopWork(null, running, { where: `matching "${query}"` })) return;
+  await projectFlows().stopRunningWork(running);
   refreshSidebar();
 }
 
@@ -129,10 +128,10 @@ export async function stopSearchResults(): Promise<void> {
 
 /** Show the saved choices in the controls; a filter that hides sessions lights its combo. */
 export function syncSessionListControls(): void {
-  el<HTMLSelectElement>('sessionStatusSelect').value = app.sessionListPrefs.status as string;
-  el<HTMLSelectElement>('sessionPinnedSelect').value = app.sessionListPrefs.pinned as string;
-  el<HTMLSelectElement>('sessionOrderSelect').value = app.sessionListPrefs.order as string;
-  el<HTMLInputElement>('groupFoldersToggle').checked = app.sessionListPrefs.groupByFolders as boolean;
+  el<HTMLSelectElement>('sessionStatusSelect').value = app.sessionListPrefs.status;
+  el<HTMLSelectElement>('sessionPinnedSelect').value = app.sessionListPrefs.pinned;
+  el<HTMLSelectElement>('sessionOrderSelect').value = app.sessionListPrefs.order;
+  el<HTMLInputElement>('groupFoldersToggle').checked = app.sessionListPrefs.groupByFolders;
   el<HTMLSelectElement>('sessionStatusSelect').classList.toggle('is-on', app.sessionListPrefs.status !== 'all');
   el<HTMLSelectElement>('sessionPinnedSelect').classList.toggle('is-on', app.sessionListPrefs.pinned !== 'all');
 }
@@ -140,7 +139,7 @@ export function syncSessionListControls(): void {
 /** A choice changed: keep it, and sort again, as the buttons these replace did. */
 export function changeSessionListPref(key: string, value: unknown): void {
   app.sessionListPrefs = { ...app.sessionListPrefs, [key]: value };
-  saveSessionListPrefs(localStorage, app.sessionListPrefs as unknown as Parameters<typeof saveSessionListPrefs>[1]);
+  saveSessionListPrefs(localStorage, app.sessionListPrefs);
   syncSessionListControls();
   refreshSidebar({ resort: true });
 }
@@ -183,8 +182,8 @@ export const globals = {
 
 /** What app.js ran at load in lines 562-833, in order: the controls' listeners and their first sync. */
 export function startSidebarControls(): void {
-  (byIdInPage('search-stop-btn') as HTMLElement).addEventListener('click', () => stopSearchResults());
-  (byIdInPage('search-restore-btn') as HTMLElement).addEventListener('click', () => {
+  pageElement('search-stop-btn').addEventListener('click', () => stopSearchResults());
+  pageElement('search-restore-btn').addEventListener('click', () => {
     searchExcluded.sessions.clear();
     searchExcluded.projects.clear();
     refreshSidebar();
@@ -210,18 +209,18 @@ export function startSidebarControls(): void {
   });
 
   // --- Global settings gear button ---
-  mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(18));
+  mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(15));
   el('globalSettingsBtn').addEventListener('click', () => {
     const settings = settingsMain();
     if (!settings) throw new TypeError('openSettingsViewer is not a function');
-    settings.openSettingsViewer('global');
+    void settings.openSettingsViewer('global');
   });
 
   // --- Task Manager and Global settings: tabs of the strip that open a page in
   // the main area instead of changing the sidebar. Their tab stays lit while the
   // page is on screen, however it was closed. The Task Manager and Stats also
   // open in a window of their own, from their tooltip (sidebar-tips.js).
-  mountButtonIcon(el('taskManagerTab'), ICONS.memory(18));
+  mountButtonIcon(el('taskManagerTab'), ICONS.memory(15));
   el('taskManagerTab').addEventListener('click', () => {
     const viewer = processViewerMain();
     if (!viewer) throw new TypeError('openProcessViewer is not a function');
@@ -240,7 +239,7 @@ export function startSidebarControls(): void {
   // (searchDebounceTimer: this module's; searchTitlesOnly: state.ts.)
 
   // Load persisted preference
-  (async () => {
+  void (async () => {
     const saved = await window.api.getSetting('searchTitlesOnly');
     if (saved) {
       app.searchTitlesOnly = true;
@@ -280,7 +279,7 @@ export function startSidebarControls(): void {
 
       try {
         if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
-          const results = await window.api.search('session', query, app.searchTitlesOnly) as { id: string }[];
+          const results = await window.api.search('session', query, app.searchTitlesOnly);
           // The index has no terminals and no session without a transcript yet,
           // so those are found by the title their row shows.
           app.searchMatchIds = searchMatchesWithTitles(results.map(r => r.id), app.cachedAllProjects, query);
@@ -300,14 +299,14 @@ export function startSidebarControls(): void {
           refreshSidebar({ resort: true });
         } else if (app.activeTab === 'plans') {
           // The plan's Group, Filter and Sort apply to what the search found.
-          const results = await window.api.search('plan', query, app.searchTitlesOnly) as { id: string }[];
+          const results = await window.api.search('plan', query, app.searchTitlesOnly);
           setPlansSearchMatch(new Set(results.map(r => r.id)));
         } else if (app.activeTab === 'memory') {
           // The Files tab: agent files and the files opened in the 
           const [agentResults, openedResults] = await Promise.all([
             window.api.search('memory', query, app.searchTitlesOnly),
             window.api.search('opened', query, app.searchTitlesOnly),
-          ]) as { id: string }[][];
+          ]);
           const matchIds = new Set([...agentResults, ...openedResults].map(r => r.id));
           renderFiles(matchIds);
         }

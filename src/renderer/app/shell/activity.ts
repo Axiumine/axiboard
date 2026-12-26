@@ -61,7 +61,7 @@ export function bumpSessionEvent(sessionId: string): void {
 export function sessionEventTime(session: AppSession): number {
   const id = session.sessionId;
   const known = sessionEventTimes.get(id) || 0;
-  const t = new Date(session.modified as string | number).getTime();
+  const t = new Date(session.modified ?? Number.NaN).getTime();
   const modified = Number.isFinite(t) ? t : 0;
   if (known && sessionBusyState.get(id) === true) return known;
   return Math.max(known, modified);
@@ -84,6 +84,14 @@ export function saveSessionNotices(): void {
   window.api.publishSessionNotices(notices);
 }
 
+/** Moves what `map` holds under `oldId` to `newId`. */
+function moveEntry<V>(map: Map<string, V>, oldId: string, newId: string): void {
+  const value = map.get(oldId);
+  if (value === undefined) return;
+  map.set(newId, value);
+  map.delete(oldId);
+}
+
 // Some CLIs (notably Codex) start under a temporary ID and are re-keyed once
 // their transcript appears. Activity often begins before that detection, so it
 // must move with the rest of the session or the eventual idle event will have
@@ -93,16 +101,10 @@ export function rekeySessionActivity(oldId: string, newId: string): void {
 
   if (attentionSessions.delete(oldId)) attentionSessions.add(newId);
   if (responseReadySessions.delete(oldId)) responseReadySessions.add(newId);
-  if (sessionBusyState.has(oldId)) {
-    sessionBusyState.set(newId, sessionBusyState.get(oldId) as boolean);
-    sessionBusyState.delete(oldId);
-  }
-  if (sessionSubagentState.has(oldId)) {
-    sessionSubagentState.set(newId, sessionSubagentState.get(oldId) as boolean);
-    sessionSubagentState.delete(oldId);
-  }
+  moveEntry(sessionBusyState, oldId, newId);
+  moveEntry(sessionSubagentState, oldId, newId);
   if (app.activePtyIds.delete(oldId)) app.activePtyIds.add(newId);
-  if (sessionEventTimes.has(oldId)) { sessionEventTimes.set(newId, sessionEventTimes.get(oldId) as number); sessionEventTimes.delete(oldId); }
+  moveEntry(sessionEventTimes, oldId, newId);
   saveSessionNotices();
 }
 

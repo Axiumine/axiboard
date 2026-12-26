@@ -89,8 +89,15 @@ export type GraphCommit = {
   authorName: string; authorEmail: string; authorDate: string; commitDate: string;
   subject: string; refs?: Refs; isHead?: boolean;
 };
-export type Stash = { hash: string; index: number | null; branch?: string | null; message: string; date: string; baseCommitHash: string | null };
+export type Stash = {
+  hash: string; index: number | null; branch?: string | null; message: string; date: string; baseCommitHash: string | null;
+  /** What a stash is asked by when it is not stash@{index}: a Mercurial shelve's name. */
+  ref?: string;
+};
 export type Uncommitted = { changeCount: number };
+
+/** What get-project-vcs answers: which of the Git and Mercurial screens a project has. */
+export type ProjectVcs = { ok?: boolean; git?: boolean; hg?: boolean; error?: string };
 
 /** What get-project-git-graph answers for a folder. */
 export type GraphData = {
@@ -156,6 +163,8 @@ export type Worktree = {
   isMain: boolean;
   exists: boolean;
   kind: WorktreeKind;
+  /** The project folder itself, a repository of its own: never removed from the tab. */
+  projectFolder?: boolean;
   attached: boolean;
   attachedMode: 'in-place' | 'worktree' | null;
   /** The path as the project stored it, when it differs from git's (a symlink). */
@@ -196,6 +205,8 @@ export type WorktreeSettings = {
   copyPatterns: string[];
   copyIgnores: string[];
   postCreateCmd: string;
+  /** Whether the post-create command also runs in the worktrees agents create; a desktop from before has none. */
+  postCreateForAgents?: boolean;
   preRemoveCmd: string;
   startAfterCreate: StartAfter;
   sortOrder: SortOrder;
@@ -249,6 +260,12 @@ export type WorktreeSettingsResult = { ok?: boolean; error?: string; settings?: 
 
 /** What suggest-worktree-path answers. */
 export type SuggestedWorktreePath = { ok?: boolean; path?: string };
+
+/** What get-folder-git-status answers. */
+export type FolderGitAnswer = { git: boolean; branch?: string | null };
+
+/** What find-folder-repositories answers: each repository inside a folder. */
+export type FolderRepositories = { ok?: boolean; error?: string; repos?: { path: string; rel: string; kind?: string }[]; limited?: boolean };
 
 /** What list-env-files answers: the env files a new worktree can copy, and the ones it copies by default. */
 export type WorktreeEnvFiles = { files: string[]; defaults: string[] };

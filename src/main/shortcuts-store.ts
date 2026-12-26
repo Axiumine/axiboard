@@ -13,6 +13,9 @@ import type { Shortcuts, ShortcutsDeps } from './shortcuts-store-types';
 
 const SETTING = 'shortcuts';
 
+// This file stays CommonJS: main requires it.
+declare const module: { exports: unknown };
+
 /** The changes with `id` on `keys`: kept only when they are not its first ones. */
 function changed(changes: ShortcutChanges, id: CommandId, keys: string | null, mac: boolean): ShortcutChanges {
   const others = Object.fromEntries(Object.entries(changes).filter(([other]) => other !== id)) as ShortcutChanges;
@@ -20,8 +23,8 @@ function changed(changes: ShortcutChanges, id: CommandId, keys: string | null, m
 }
 
 /** Why `keys` cannot be the command's, or null. Its first ones always can. */
-function wrong(id: CommandId, keys: string | null, mac: boolean): string | null {
-  if (keys === null || keys === firstKeys(id, mac)) return null;
+function wrong(id: CommandId, keys: unknown, mac: boolean): string | null {
+  if (keys === null || (typeof keys === 'string' && keys === firstKeys(id, mac))) return null;
   return isKeys(keys) ? refusal(keys, mac) : 'This is not a combination of keys.';
 }
 
@@ -42,9 +45,10 @@ function createShortcuts({ getSetting, setSetting, emit, mac }: ShortcutsDeps): 
   /** `keys`: a combination, null for none, undefined for the command's first ones. */
   function set(id: unknown, keys: unknown, take: unknown): ShortcutSaved {
     if (!isCommandId(id)) return { ok: false, error: 'Axiboard has no such command.' };
-    const wanted = keys === undefined ? firstKeys(id, mac) : keys as string | null;
-    const error = wrong(id, wanted, mac);
+    const given: unknown = keys === undefined ? firstKeys(id, mac) : keys;
+    const error = wrong(id, given, mac);
     if (error) return { ok: false, error };
+    const wanted = typeof given === 'string' ? given : null; // no error: a combination, or none
     const free = changed(changes(), id, null, mac);
     const holder = wanted === null ? null : holderOf(wanted, { ...free, [id]: null }, mac);
     if (holder && take !== true) return { ok: false, usedBy: holder };

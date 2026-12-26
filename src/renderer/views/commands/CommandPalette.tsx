@@ -11,13 +11,18 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { CommandPaletteController } from './controller';
+import { insertFromElsewhere, insertIntoChat } from '../chat/chat-insert';
+import type { ChatInsertKind } from '../chat/chat-insert';
 import { InstallersBody, InstallersTools } from './InstallersTab';
+import { toggleUnused, UnusedToggle, UsageLine } from './skill-usage';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
+import { present } from '../../../common/present';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { platformIsMac } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
 import { setupWindowPin } from '../../ui/tool-window';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
+import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 import type { Palette, PaletteHost, Session, Snapshot, TerminalEntry } from './controller';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
@@ -25,7 +30,7 @@ import { pageBody } from '../../ui/overlay-target';
 
 const model = (): typeof CatalogModel => CatalogModel;
 type Icons = { pin(size: number): string; popOut(size: number): string };
-const icons = (): Icons => ICONS as unknown as Icons;
+const icons = (): Icons => ICONS;
 
 const CLOSE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
@@ -36,7 +41,7 @@ function formatCatalogDate(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-function Row({ entry, index, selected, version, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; onClick: () => void }) {
+function Row({ entry, index, selected, version, usage, onClick }: { entry: CommandDoc; index: number; selected: boolean; version: string | undefined; usage: SkillUsageMap | null; onClick: () => void }) {
   const badges = model().badgesOf(entry, version).filter((b) => b.id === 'danger' || b.id === 'newer' || b.id === 'source' || b.id === 'bundled');
   return (
     <button type="button" className={`cmdp-row${selected ? ' selected' : ''}`} role="option" aria-selected={selected} data-index={index} onClick={onClick}>
@@ -46,6 +51,7 @@ function Row({ entry, index, selected, version, onClick }: { entry: CommandDoc; 
         {badges.map((b, i) => <span key={i} className={`cmdp-badge cmdp-badge--${b.id}`}>{b.label}</span>)}
       </span>
       <span className="cmdp-desc">{entry.description}</span>
+      <UsageLine usage={usage} id={entry.id} />
     </button>
   );
 }
@@ -78,6 +84,7 @@ export function Details({ entry, catalog, state, palette, isMac, act }: {
       {entry.acceptedValues && entry.acceptedValues.length ? <Section label="Values">{codes(entry.acceptedValues)}</Section> : null}
       {entry.example ? <Section label="Example"><code>{entry.example}</code></Section> : null}
       {entry.group ? <Section label="Section">{entry.group}</Section> : null}
+      <UsageLine usage={palette.usage} id={entry.id} />
       {notice ? <div className="cmdp-notice">{notice}</div> : null}
       {confirm ? (
         <div className="cmdp-confirm">
@@ -91,6 +98,7 @@ export function Details({ entry, catalog, state, palette, isMac, act }: {
         {catalog.target === 'agent' && insertion && insertion.mode === 'insert'
           ? <button type="button" className="cmdp-btn" data-act="run" disabled={!run.ok} title={run.ok ? `Type it and press Enter (${isMac ? '⌘↵' : 'Ctrl+Enter'})` : run.reason} onClick={() => act('run')}>Run</button>
           : null}
+        {palette.usage?.[entry.id]?.file ? <button type="button" className="cmdp-btn" data-act="open-file" onClick={() => act('open-file')}>Open file</button> : null}
         {entry.docUrl ? <button type="button" className="cmdp-btn cmdp-btn--link" data-act="docs" onClick={() => act('docs')}>Docs</button> : null}
       </div>
       {!insertion ? <div className="cmdp-hint">A key to press in the terminal: nothing to insert.</div> : null}
@@ -129,7 +137,10 @@ function TabRow({ palette, controller }: Readonly<{ palette: Palette; controller
       {controller.tabs().map((t) => <button key={t.id} type="button" role="tab" className={`kn-seg-btn${t.id === palette.tab ? ' active' : ''}`} aria-selected={t.id === palette.tab} data-tab={t.id} onClick={() => controller.pickTab(t.id)}>{t.label}</button>)}
     </div>
   );
-  return installers ? <div className="cmdp-tabrow">{tabs}<InstallersTools installers={controller.installers} /></div> : tabs;
+  if (installers) return <div className="cmdp-tabrow">{tabs}<InstallersTools installers={controller.installers} /></div>;
+  // Without the filter the tabs stand alone, as they always did.
+  if (palette.tab !== 'custom' || !palette.usage) return tabs;
+  return <div className="cmdp-tabrow">{tabs}<UnusedToggle usage={palette.usage} on={palette.unused} onToggle={() => toggleUnused(controller)} /></div>;
 }
 
 function CommandsBody({ catalog, version, palette, controller }: Readonly<{ catalog: CommandCatalog; version: string | undefined; palette: Palette; controller: CommandPaletteController }>) {
@@ -139,7 +150,7 @@ function CommandsBody({ catalog, version, palette, controller }: Readonly<{ cata
     <div className="cmdp-body">
       <div className="cmdp-list" role="listbox" aria-label="Commands">
         {entries.length
-          ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} onClick={() => controller.clickRow(i)} />)
+          ? entries.map((e, i) => <Row key={e.id} entry={e} index={i} selected={i === palette.selected} version={version} usage={palette.usage} onClick={() => controller.clickRow(i)} />)
           : <div className="cmdp-empty">Nothing matches.</div>}
       </div>
       <div className="cmdp-details"><Details entry={entries[palette.selected]} catalog={catalog} state={controller.state(palette.sessionId)} palette={palette} isMac={controller.host.isMac()} act={act} /></div>
@@ -148,7 +159,7 @@ function CommandsBody({ catalog, version, palette, controller }: Readonly<{ cata
 }
 
 function PaletteBody({ palette, snap, controller }: { palette: Palette; snap: Snapshot; controller: CommandPaletteController }) {
-  const catalog = palette.catalog!;
+  const catalog = present(palette.catalog, 'catalog');
   const M = model();
   const isMac = controller.host.isMac();
   const version = catalog.version && (catalog.version.session || catalog.version.installed);
@@ -206,7 +217,8 @@ export function CommandPaletteView({ controller }: { controller: CommandPaletteC
       search.setSelectionRange(end, end);
     } else if (snap.focus === 'drop' && el.contains(activeElementInPage())) {
       // The legacy view drew the palette anew: what had the focus was gone.
-      (activeElementInPage() as HTMLElement).blur();
+      const active: (Element & { blur?(): void }) | null = activeElementInPage();
+      active?.blur?.();
     }
   }, [snap, controller, palette]);
 
@@ -222,17 +234,36 @@ export function CommandPaletteView({ controller }: { controller: CommandPaletteC
 }
 
 type IpcApi = {
-  onCliBusyState?: (listener: (sessionId: string, busy: boolean) => void) => unknown;
-  onTerminalNotification?: (listener: (sessionId: string, message: string, kind: string) => void) => unknown;
-  onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
+  onCliBusyState?(listener: (sessionId: unknown, busy: unknown) => void): unknown;
+  onTerminalNotification?(listener: (sessionId: unknown, message: unknown, kind: unknown) => void): unknown;
+  onCommandCatalogUpdated?(listener: (info: { cli?: string } | null) => void): unknown;
   platform?: unknown;
+  insertInChat(sessionId: string, text: string, kind: ChatInsertKind): Promise<boolean>;
+  onChatInsertRequest?(listener: (request: ChatInsertRequest) => void): unknown;
+  answerChatInsert?(id: number, taken: boolean): Promise<unknown>;
 };
-const ipc = (): IpcApi => (window as unknown as { api: IpcApi }).api;
+const ipc = (): IpcApi => window.api;
+/** For what is set up in a page that may have no api at all. */
+const maybeIpc = (): IpcApi | undefined => window.api;
 const unsubscribe = (off: unknown) => { if (typeof off === 'function') off(); };
+
+type ChatInsertRequest = { id: number; sessionId: string; text: string; kind: ChatInsertKind };
+
+/** The window of its own has no Chat: the main window is asked to take the text. */
+const insertFromWindow = (sessionId: string, text: string, kind: ChatInsertKind): Promise<boolean> =>
+  ipc().insertInChat(sessionId, text, kind);
+
+/** The main window's side of that: it has the drafts, and says whether it took the text. */
+function answerChatInserts(): unknown {
+  return maybeIpc()?.onChatInsertRequest?.(({ id, sessionId, text, kind }) => {
+    void ipc().answerChatInsert?.(id, insertFromElsewhere(sessionId, text, kind));
+  });
+}
 
 /** Newer docs were read: subscribed where the legacy view did, before the first catalog. */
 function onCatalogUpdated(controller: CommandPaletteController): unknown {
-  return ipc() && ipc().onCommandCatalogUpdated ? ipc().onCommandCatalogUpdated!((info) => { void controller.catalogUpdated(info); }) : undefined;
+  const api = ipc();
+  return api && api.onCommandCatalogUpdated ? api.onCommandCatalogUpdated((info) => { void controller.catalogUpdated(info); }) : undefined;
 }
 
 /** The Commands shortcut from anywhere; for either window. */
@@ -274,7 +305,7 @@ export function CommandsWindow(): React.ReactElement | null {
     const attention = new Set<string>();
     const busy = new Map<string, boolean>();
     const host: PaletteHost = {
-      inWindow: !!win,
+      inWindow: !!win, chatInsert: insertFromWindow,
       isMac: () => isMac,
       activeSessionId: () => (win ? win.sessionId : null),
       openSessions: () => openSessions,
@@ -370,10 +401,11 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     inWindow: false,
     isMac: () => platformIsMac(),
     activeSessionId: () => app.activeSessionId ?? null,
-    openSessions: () => openSessions as Map<string, TerminalEntry>,
-    sessionMap: () => sessionMap() as unknown as Map<string, Session>,
+    openSessions: () => openSessions,
+    sessionMap: () => sessionMap(),
     attention: () => attentionSessions,
     busy: () => sessionBusyState,
+    chatInsert: insertIntoChat,
   });
   const fns: CommandsFunctions = {
     initCommandCatalog: () => made.initButton(() => made.toggle()),
@@ -387,12 +419,14 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     focusCommandTerminal: (sessionId) => made.focusTerminal(sessionId),
   };
   const off = onCatalogUpdated(made);
+  const offInserts = answerChatInserts();
   mainPalette = made;
   mainFunctions = fns;
   return {
     controller: made,
     dispose: () => {
       unsubscribe(off);
+      unsubscribe(offInserts);
       made.installers.dispose();
       made.close();
       if (mainPalette === made) { mainPalette = null; mainFunctions = null; }

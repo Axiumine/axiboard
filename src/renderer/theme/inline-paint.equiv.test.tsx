@@ -89,12 +89,14 @@ import { GitGraphBranchesSection, GitGraphHeadBranches } from '../views/git-grap
 import type { GgBranchesSection } from '../views/git-graph/control-bar';
 import { gitGraphRenderGraphSvg } from '../views/git-graph/render';
 import { GitGraphClip, GitGraphRepoCell } from '../views/git-graph/table';
-import type { GgProject, GgRow, GgState } from '../views/git-graph/types';
+import type { GgProject, GgSlice, GgState } from '../views/git-graph/types';
 // knowledge
 import { KnowledgeTrace } from '../views/knowledge/trace';
 import type { TraceView } from '../views/knowledge/explore-state';
 import { knState, knViewData } from '../views/knowledge/state';
 import type { KnProject } from '../views/knowledge/state';
+import { instance, must, byName } from '../../../testing/must';
+import { partly, unchecked } from '../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
 const golden = require('../../../testing/golden/index.js') as {
@@ -102,7 +104,7 @@ const golden = require('../../../testing/golden/index.js') as {
 };
 const GOLDENS = path.join(import.meta.dirname, '../../../testing/golden/r23b/__goldens__');
 const TIMEOUT = 120_000;
-const g = globalThis as unknown as Record<string, unknown>;
+const g = byName(globalThis);
 
 type Json = Record<string, unknown>;
 
@@ -145,7 +147,7 @@ async function mountScenario(scenario: Scenario): Promise<HTMLElement> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   await scenario.mount(container);
-  if (scenario.after) await act(async () => { scenario.after!(container); });
+  if (scenario.after) await act(async () => { must(scenario.after)(container); });
   await flush();
   return container;
 }
@@ -154,21 +156,21 @@ const CARRIES_A_COLOUR = /color|background|fill=|stroke=|--repo-color|--kn-risk|
 
 async function runScenario(name: string, scenario: Scenario): Promise<void> {
   const win = installThemeRuntime() as ThemeWindow;
-  await act(async () => { win.AppTheme!.apply(null); });
+  await act(async () => { must(win.AppTheme).apply(null); });
   const out: Record<string, string[]> = {};
   const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !scenario.only || line.startsWith(scenario.only));
 
   // A theme change repaints what is on the page.
   const container = await mountScenario(scenario);
   for (const id of THEMES) {
-    await act(async () => { win.AppTheme!.apply(id || null); });
+    await act(async () => { must(win.AppTheme).apply(id || null); });
     await flush();
     out[id || 'default'] = colors(container);
   }
 
   // A view first drawn under a theme.
   for (const id of THEMES) {
-    await act(async () => { win.AppTheme!.apply(id || null); });
+    await act(async () => { must(win.AppTheme).apply(id || null); });
     await flush();
     const fresh = await mountScenario(scenario);
     expect(colors(fresh), `${name}: a fresh mount under ${id || 'default'}`).toEqual(out[id || 'default']);
@@ -176,7 +178,7 @@ async function runScenario(name: string, scenario: Scenario): Promise<void> {
   }
 
   await dispose(container);
-  await act(async () => { win.AppTheme!.apply(null); });
+  await act(async () => { must(win.AppTheme).apply(null); });
 
   // Each scenario really gives coloured INLINE elements, and a theme changes them.
   expect(out.default.length, `${name}: no INLINE element`).toBeGreaterThan(0);
@@ -201,13 +203,13 @@ function projectsKit() {
   const world = createHelpersWorld(document);
   world.projectsUi = createProjectsUi();
   world.PICONS = PICONS;
-  world.sessionStarColor = (s: Json) => starTintColor(s.starTint as number | undefined, String(s.sessionId));
+  world.sessionStarColor = (s: Json) => starTintColor(typeof s.starTint === 'number' ? s.starTint : undefined, String(s.sessionId));
   world.starIconSvg = starIconSvg;
-  const env = world as unknown as HelpersEnv;
+  const env = unchecked<HelpersEnv>(world);
   const launches = createSessionLaunches(env);
   const hover = createHoverPreview(env);
   const helpers = createProjectHelpers(env, launches, hover);
-  const project = (id: string): PProject => (world.cachedProjectTreeAll as { projects: PProject[] }).projects.find(p => p.id === id)!;
+  const project = (id: string): PProject => must(unchecked<{ projects: PProject[] }>(world.cachedProjectTreeAll).projects.find(p => p.id === id));
   return { world, helpers, views: sessionRowViewsOf(helpers), project };
 }
 
@@ -215,7 +217,7 @@ type Kit = ReturnType<typeof projectsKit>;
 let kit: Kit;
 
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   installThemeRuntime();
   g.ICONS = ICONS;
   g.escapeAttr = escapeAttr;
@@ -248,8 +250,8 @@ afterAll(() => {
 function sessionRowData(id: string, tint: number | null): SessionRowData {
   const starred = tint !== null;
   return {
-    kind: 'session', id: `si-${id}`, sessionId: id, session: {} as SessionRowData['session'], className: 'session-item', active: false, folderLabel: '',
-    title: `Session ${id}`, starred, pinTitle: starred ? 'Unstar session' : 'Star session', pinColor: starred ? starTintColor(tint, id) : '',
+    kind: 'session', id: `si-${id}`, sessionId: id, session: partly<SessionRowData['session']>({}), className: 'session-item', active: false, folderLabel: '',
+    title: `Session ${id}`, starred, pinTitle: starred ? 'Unpin session' : 'Pin session', pinColor: starred ? starTintColor(tint, id) : '',
     starHtml: starIconSvg(starred), markTitle: 'Claude session', markIconHtml: '', dotRunning: false, leaveOut: false, timeTitle: id, timeText: '5m ago',
     scheduleChipHtml: null, launchChipHtml: null, archiveButton: true, archiveTitle: 'Archive', forkButton: false, unreadTitle: 'Mark as unread',
     unreadIconHtml: '', dismissible: false, stopTitle: 'Stop session', middleClass: 'session-middle session-middle--bare', owner: null, folder: null,
@@ -262,8 +264,8 @@ scenario('sidebar-session-pin', {
     const ui = new SidebarUi();
     await render(container, (
       <div>
-        {[['a1', 0], ['a2', 4], ['a3', 6], ['a4', null]].map(([id, tint]) => (
-          <SidebarSessionRow key={id as string} row={sessionRowData(id as string, tint as number | null)} bound={undefined} ui={ui} generation={1} />
+        {([['a1', 0], ['a2', 4], ['a3', 6], ['a4', null]] satisfies [string, number | null][]).map(([id, tint]) => (
+          <SidebarSessionRow key={id} row={sessionRowData(id, tint)} bound={undefined} ui={ui} generation={1} />
         ))}
       </div>
     ));
@@ -275,9 +277,9 @@ scenario('sidebar-session-pin', {
 scenario('projects-session-row', {
   async mount(container) {
     const project = kit.project('p1');
-    const starred = { ...(project.tracks![0].sessions[0] as Json), starred: 1, starTint: 5 } as unknown as PSession;
+    const starred = partly<PSession>({ ...(must(project.tracks)[0].sessions[0] as Json), starred: 1, starTint: 5 });
     const plain = project.sessions[0];
-    const former = { ...(project.sessions[0] as Json), sessionId: 's1b', starred: 1, starTint: 2, formerTrackName: 'Old track' } as unknown as PSession;
+    const former = partly<PSession>({ ...(project.sessions[0] as Json), sessionId: 's1b', starred: 1, starTint: 2, formerTrackName: 'Old track' });
     const { SessionRow } = kit.views;
     await render(container, (
       <div>
@@ -293,7 +295,7 @@ scenario('projects-session-row', {
 
 scenario('projects-mark', {
   async mount(container) {
-    const named = (id: string, name: string): PProject => ({ id, name, tracks: [], sessions: [] } as unknown as PProject);
+    const named = (id: string, name: string): PProject => partly<PProject>({ id, name, tracks: [], sessions: [] });
     const { helpers } = kit;
     await render(container, (
       <div>
@@ -313,17 +315,17 @@ scenario('projects-pane-sections', {
     world.trackColors = kit.helpers.trackColors;
     (world.projectsUi as Json).groupMode = 'track';
     // The list's page stays for the whole test: a view draws again (a theme change) with it.
-    const before = setListEnv(world as unknown as ListEnv);
+    const before = setListEnv(unchecked<ListEnv>(world));
     onTestFinished(() => { setListEnv(before); });
-    const shop = (world.cachedProjectTreeAll.projects as unknown as PProject[]).find(p => p.id === 'p1')!;
-    const web = (world.cachedProjectTreeAll.projects as unknown as PProject[]).find(p => p.id === 'p2')!;
+    const shop = must(unchecked<PProject[]>(world.cachedProjectTreeAll.projects).find(p => p.id === 'p1'));
+    const web = must(unchecked<PProject[]>(world.cachedProjectTreeAll.projects).find(p => p.id === 'p2'));
     await render(container, <div><SessionPaneList project={shop} rev={1} /><SessionPaneList project={web} rev={2} /></div>);
   },
 });
 
 // ---- e, f. the project page: a track's card, a track's settings row ----
 
-const shellProject = (): ShellProject => kit.project('p1') as unknown as ShellProject;
+const shellProject = (): ShellProject => kit.project('p1');
 
 scenario('project-page-track-cards', {
   async mount(container) {
@@ -331,7 +333,7 @@ scenario('project-page-track-cards', {
     await render(container, (
       <div>
         <TrackCard project={project} track={null} />
-        {(project.tracks as ShellTrack[]).map(track => <TrackCard key={track.id} project={project} track={track} />)}
+        {must(project.tracks).map(track => <TrackCard key={track.id} project={project} track={track} />)}
       </div>
     ));
   },
@@ -340,7 +342,7 @@ scenario('project-page-track-cards', {
 scenario('project-page-track-settings', {
   async mount(container) {
     const project = shellProject();
-    const tracks = [...(project.tracks as ShellTrack[]), { id: 't2', name: 'Docs', cwd: null, cli: null, status: 'active', sessions: [] } as unknown as ShellTrack];
+    const tracks = [...must(project.tracks), partly<ShellTrack>({ id: 't2', name: 'Docs', cwd: null, cli: null, status: 'active', sessions: [] })];
     await render(container, <div>{tracks.map(track => <TrackSettingsRow key={track.id} project={project} track={track} />)}</div>);
   },
 });
@@ -365,20 +367,18 @@ scenario('task-manager-ring', {
   async mount(container) {
     const GB = 1024 ** 3;
     const MB = 1024 ** 2;
-    const owner = (id: string, rss: number) => ({ kind: 'session', id, runtime: 'claude', pid: 100, rssBytes: rss, cpu: 1, processCount: 1, found: true, projectPath: '/work/demo', processes: [] });
-    const data = {
+    const owner = (id: string, rss: number) => ({ kind: 'session' as const, id, runtime: 'claude', pid: 100, rssBytes: rss, cpu: 1, processCount: 1, found: true, projectPath: '/work/demo', processes: [] });
+    const data = partly<ProcessUsage>({
       platform: 'darwin', sampledAt: NOW, memoryMeasure: 'footprint', totalMemBytes: 16 * GB, usedMemBytes: 11 * GB, app: { rssBytes: 600 * MB, processCount: 5 },
       owners: [owner('s1', 2.5 * GB), owner('s2', 1.2 * GB), { ...owner('s3', 800 * MB), kind: 'task', label: 'npm run dev' }],
       disks: [{ name: 'Main disk', mount: '/', totalBytes: 500e9, freeBytes: 40e9, primary: true }],
-    } as unknown as ProcessUsage;
-    const memory = UsageChart.memorySlices(data as never, { labelFor: (o: { id?: string }) => `Session ${o.id ?? 'task'}` });
-    const disk = UsageChart.diskSlices(data.disks![0] as never, {
-      projects: [{ id: 'p1', name: 'demo-shop', bytes: 3e9, ringBytes: 3e9, folders: [] }, { id: 'p2', name: 'blog', bytes: 1.5e9, ringBytes: 5e8, folders: [] }] as never,
     });
-    const snap = {
+    const memory = UsageChart.memorySlices(unchecked(data), { labelFor: (o: { id?: string }) => `Session ${o.id ?? 'task'}` });
+    const disk = UsageChart.diskSlices(unchecked(must(data.disks)[0]), { projects: unchecked([{ id: 'p1', name: 'demo-shop', bytes: 3e9, ringBytes: 3e9, folders: [] }, { id: 'p2', name: 'blog', bytes: 1.5e9, ringBytes: 5e8, folders: [] }]) });
+    const snap = partly<Snapshot>({
       drawn: true, data, error: null, expanded: new Set(), stopAsked: new Set(), stopInFlight: new Set(), killAsked: new Set(), activeSlice: null,
-      projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: { slices: memory.slices }, disk: { slices: disk.slices, level: disk.level },
-    } as unknown as Snapshot;
+      projectDisk: null, openLegend: new Set(), diskDirs: new Map(), mem: { slices: unchecked(memory.slices) }, disk: { slices: disk.slices, level: disk.level },
+    });
     await render(container, <div className="pm-summary"><MemoryCard snap={snap} data={data} /><DiskCard snap={snap} data={data} /></div>);
   },
 });
@@ -387,8 +387,8 @@ scenario('task-manager-ring', {
 
 scenario('pull-request-labels', {
   async mount(container) {
-    const labels = [['bug', 'd73a4a'], ['enhancement', 'a2eeef'], ['good first issue', '7057ff'], ['wontfix', 'ffffff'], ['help wanted', '0e8a16'], ['triage', 'fbca04'], ['plain', 'ededed'], ['no colour', '']];
-    await render(container, <div>{labels.map(([name, color]) => <PrdLabel key={name} label={{ name, color, description: `The ${name} label` } as never} />)}</div>);
+    const labels: [string, string][] = [['bug', 'd73a4a'], ['enhancement', 'a2eeef'], ['good first issue', '7057ff'], ['wontfix', 'ffffff'], ['help wanted', '0e8a16'], ['triage', 'fbca04'], ['plain', 'ededed'], ['no colour', '']];
+    await render(container, <div>{labels.map(([name, color]) => <PrdLabel key={name} label={partly({ name, color, description: `The ${name} label` })} />)}</div>);
   },
 });
 
@@ -424,7 +424,7 @@ scenario('worktrees-repo-tabs', {
 scenario('worktrees-list-groups', {
   async mount(container) {
     const wt = (p: string, branch: string): Worktree => ({ path: p, branch, isMain: true, kind: 'main', exists: true, attached: true, dirty: false, ahead: 0, behind: 0, modified: NOW - 60_000, created: NOW - 3_600_000 });
-    const repositories: WorktreeRepo[] = REPOS.map(p => ({ id: `${p}/.git`, name: p.split('/').pop()!, mainPath: p, attachedFolders: [p], worktrees: [wt(p, 'main')] }));
+    const repositories: WorktreeRepo[] = REPOS.map(p => ({ id: `${p}/.git`, name: must(p.split('/').pop()), mainPath: p, attachedFolders: [p], worktrees: [wt(p, 'main')] }));
     const project: WorktreesProject = { folders: REPOS.map(path => ({ path })), root: '/work/demo' };
     const state: WorktreesState = { repositories, selectedRepo: REPOS[0], selectedRepos: REPOS, settings: {}, query: '', filter: 'all' };
     await render(container, <WorktreesList project={project} state={state} env={{ homeDir: '/home/demo', platform: 'darwin', hasChangesApi: true, live: new Map(), colors: repoColours }} />);
@@ -435,7 +435,7 @@ scenario('worktrees-list-groups', {
 
 scenario('pull-request-repo-tags', {
   async mount(container) {
-    await render(container, <div>{REPOS.map(p => <PrRepoTag key={p} tag={{ name: p.split('/').pop()!, color: repoColours[p], title: p } as never} />)}</div>);
+    await render(container, <div>{REPOS.map(p => <PrRepoTag key={p} tag={partly({ name: must(p.split('/').pop()), color: must(repoColours[p]), title: p })} />)}</div>);
   },
 });
 
@@ -443,16 +443,16 @@ scenario('pull-request-repo-tags', {
 
 scenario('git-graph-repo-colours', {
   async mount(container) {
-    const repositories = REPOS.map(p => ({ path: p, branch: 'main', label: p.split('/').pop() }));
-    const slices = new Map(repositories.map(r => [r.path, { headBranchName: `feature/${r.label}` }]));
-    const state = { repositories, selectedRepo: REPOS[0], selectedRepos: REPOS, slices } as unknown as GgState;
-    const project = { id: 'p1', root: '/work/demo', folders: REPOS.map(path => ({ path })) } as unknown as GgProject;
+    const repositories = REPOS.map(p => ({ path: p, branch: 'main', label: must(p.split('/').pop()) }));
+    const slices = new Map(repositories.map(r => [r.path, partly<GgSlice>({ headBranchName: `feature/${r.label}` })]));
+    const state = partly<GgState>({ repositories, selectedRepo: must(REPOS[0]), selectedRepos: REPOS, slices });
+    const project = partly<GgProject>({ id: 'p1', root: '/work/demo', folders: REPOS.map(path => ({ path })) });
     const sections: GgBranchesSection[] = repositories.map(r => ({
-      path: r.path, view: {} as never, names: ['main', `feature/${r.label}`], selected: new Set(['main']), label: r.label!, color: repoColours[r.path],
+      path: r.path, view: partly({}), names: ['main', `feature/${r.label}`], selected: new Set(['main']), label: r.label, color: must(repoColours[r.path]),
     }));
     await render(container, (
       <div>
-        {repositories.map(r => <GitGraphRepoCell key={r.path} meta={{ name: r.label!, color: repoColours[r.path], title: r.path }} />)}
+        {repositories.map(r => <GitGraphRepoCell key={r.path} meta={{ name: r.label, color: must(repoColours[r.path]), title: r.path }} />)}
         <GitGraphHeadBranches project={project} state={state} />
         {sections.map(section => <GitGraphBranchesSection key={section.path} section={section} tab="branches" multi />)}
       </div>
@@ -472,9 +472,9 @@ scenario('git-graph-svg', {
       commit('c2', ['c1'], '2025-12-29T10:00:00Z'),
       { hash: 's1', kind: 'stash', parents: ['c2'] },
       commit('c1', [], '2025-12-28T10:00:00Z'),
-    ] as unknown as GgRow[];
-    const layout = computeGitGraphLayout(rows as never, 'date');
-    const svg = gitGraphRenderGraphSvg(rows, layout as never, {});
+    ];
+    const layout = computeGitGraphLayout(unchecked(rows), 'date');
+    const svg = gitGraphRenderGraphSvg(unchecked(rows), unchecked(layout), {});
     await render(container, <GitGraphClip height={rows.length * 28} svg={svg} />);
   },
 });
@@ -489,7 +489,7 @@ async function renderTrace(container: HTMLElement, id: string, data: Partial<Tra
   const state = knState(project);
   state.view = 'trace';
   Object.assign(knViewData<TraceView>(state, 'trace', KN_FOLDER), { init: true, name: 'charge', mode: 'calls', direction: 'both', depth: 3, tests: false, show: 'graph', tree: null, list: null, loading: false, error: null, ambiguity: null, selected: null }, data);
-  const hostRef = { current: container as HTMLDivElement };
+  const hostRef = { current: instance(container, HTMLDivElement) };
   await render(container, <KnowledgeTrace project={project} folder={KN_FOLDER} body={document.body} state={state} hostRef={hostRef} redraw={() => {}} redrawTab={() => {}} />);
 }
 
@@ -512,7 +512,7 @@ scenario('knowledge-trace-list', {
       callers: [symbol('shop.cart.checkout', 'CRITICAL', 1), symbol('shop.cron.retry', 'LOW', 2)],
       callees: [symbol('shop.db.save', 'MEDIUM', 1), symbol('shop.mail.send', 'HIGH', 1), symbol('shop.log.write', null, 2)],
     };
-    await renderTrace(container, 'kn-list', { show: 'list', list: list as never });
+    await renderTrace(container, 'kn-list', { show: 'list', list: unchecked(list) });
   },
 });
 
@@ -523,14 +523,14 @@ scenario('writer-pane-star', {
   async mount(container) {
     // Rows as buildSessionRow builds them (a track card's): islands whose star paintPaneStar paints afterwards.
     const project = kit.project('p1');
-    const rows = [0, 1, 2].map(i => ({ ...(project.sessions[0] as Json), sessionId: `w${i}`, starred: 0 } as unknown as PSession));
+    const rows = [0, 1, 2].map(i => partly<PSession>({ ...(project.sessions[0] as Json), sessionId: `w${i}`, starred: 0 }));
     await act(async () => { for (const session of rows) container.appendChild(kit.helpers.buildSessionRow(project, session)); });
     onTestFinished(() => { container.querySelectorAll('.pane-session').forEach(row => { unmountIsland(row, { sync: true }); }); });
   },
   after(container) {
     // As updateProjectStatusDots does for a pin made from the phone: paintPaneStar on each row's star.
     container.querySelectorAll<HTMLElement>('.pane-pin').forEach((pin, i) => {
-      kit.helpers.paintPaneStar(pin, { sessionId: `w${i}`, starred: 1, starTint: i * 3 } as unknown as PSession);
+      kit.helpers.paintPaneStar(pin, partly<PSession>({ sessionId: `w${i}`, starred: 1, starTint: i * 3 }));
     });
   },
 });
@@ -561,14 +561,14 @@ for (const [name, s] of SCENARIOS) {
     const want = JSON.parse(fs.readFileSync(path.join(GOLDENS, `inline-paint-${name}.json`), 'utf8')) as Record<string, string[]>;
     const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !s.only || line.startsWith(s.only));
     for (const id of THEMES) {
-      await act(async () => { win.AppTheme!.apply(id || null); });
+      await act(async () => { must(win.AppTheme).apply(id || null); });
       rawColors = true;
       let container: HTMLElement;
       try { container = await mountScenario(s); } finally { rawColors = false; }
-      act(() => { win.AppTheme!.paint(container); });
+      act(() => { must(win.AppTheme).paint(container); });
       expect(colors(container), `${name} under ${id || 'default'}`).toEqual(want[id || 'default']);
       await dispose(container);
     }
-    await act(async () => { win.AppTheme!.apply(null); });
+    await act(async () => { must(win.AppTheme).apply(null); });
   });
 }

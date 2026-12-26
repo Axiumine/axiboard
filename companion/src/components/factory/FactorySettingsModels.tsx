@@ -52,6 +52,7 @@ function Stage({ row, draft, onChange, onPick }: { row: StageRow; draft: Draft; 
       />
       <Control row={row} onModel={model} onPickOpenRouter={() => onPick(stage)} />
       <Hint>{row.help}</Hint>
+      {row.note === undefined ? null : <Hint>{row.note}</Hint>}
     </View>
   );
 }

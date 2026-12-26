@@ -12,7 +12,6 @@
 // project helpers' (projectHelpers()); updateCommandCatalogButton and
 // updatePromptImproverButton the command palette's and the prompt improver's
 // (commandsMain(), improverMain(): none in a window without them).
-import type { PendingSession } from './state';
 import { byIdInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { setTabFigure } from '../../views/sidebar/tab-figures';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
@@ -74,7 +73,7 @@ export function dismissSession(sessionId: string): void {
 
 export async function confirmAndStopSession(sessionId: string): Promise<void> {
   if (!confirmOnTarget('Stop this session?')) return;
-  const stopped = await window.api.stopSession(sessionId) as { unconfirmed?: boolean; error?: string } | null | undefined;
+  const stopped = await window.api.stopSession(sessionId);
   // Its terminal is closed anyway; an OpenCode agent may still run in OpenCode's service.
   if (stopped?.unconfirmed) alertOnTarget(stopped.error);
   app.activePtyIds.delete(sessionId);
@@ -112,12 +111,12 @@ export function afterActiveSessionsPoll(listener: (ids: string[]) => void): () =
 
 export async function pollActiveSessions(): Promise<void> {
   try {
-    const ids = await window.api.getActiveSessions() as string[];
+    const ids = await window.api.getActiveSessions();
     // A new session that just came alive is news. A resumed one keeps its
     // place until the agent does something.
     for (const id of ids) {
       if (app.activePtyIds.has(id)) continue;
-      const pending = pendingSessions.get(id) as (PendingSession & { restored?: boolean }) | undefined;
+      const pending = pendingSessions.get(id);
       if (pending && !pending.restored) sessionEventTimes.set(id, Date.now());
     }
     app.activePtyIds = new Set(ids);
@@ -132,7 +131,7 @@ export async function pollActiveSessions(): Promise<void> {
 export function updateRunningIndicators(): void {
   setTabFigure('sessions', app.activePtyIds.size);
   queryAllInPage<HTMLElement>('.session-item').forEach(item => {
-    const id = item.dataset.sessionId as string;
+    const id = String(item.dataset.sessionId);
     const running = app.activePtyIds.has(id);
     item.classList.toggle('has-running-pty', running);
     if (!running) {
@@ -217,8 +216,8 @@ export function startRunning(): void {
       if (!item) continue;
       const timeEl = item.querySelector('.session-time');
       if (!timeEl) continue;
-      const msgSuffix = session.messageCount ? ' · ' + (session.messageCount as number) + ' msgs' : '';
-      timeEl.textContent = formatDate(new Date(session.modified as string | number)) + msgSuffix;
+      const msgSuffix = session.messageCount ? ' · ' + session.messageCount + ' msgs' : '';
+      timeEl.textContent = formatDate(new Date(session.modified)) + msgSuffix;
     }
   });
 }

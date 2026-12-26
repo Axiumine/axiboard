@@ -32,6 +32,9 @@ const TERMINAL_TRIES = 2;
 
 type Timer = ReturnType<typeof setTimeout>;
 
+/** The line for message `number` of a squad. */
+export const wakeLine = (number: number, from: string): string => `axiboard: message ${String(number).padStart(4, '0')} from ${from}. Run the read_messages tool.`;
+
 /** What a session is, as stateOf tells: only these fields are read. */
 export interface SquadDeliveryState {
   live?: boolean;
@@ -57,6 +60,8 @@ export interface SquadDelivery {
   onStateChange(sessionId: string): void;
   onUserInput(sessionId: string, data: unknown): void;
   rekey(from: string, to: string): void;
+  /** Whether the user has typed something there that is not sent. */
+  hasDraft(sessionId: string): boolean;
 }
 
 interface Wake {
@@ -105,7 +110,7 @@ const isReady = (state: SquadDeliveryState | null | undefined): boolean => !!sta
 export function createSquadDelivery({
   stateOf, write, confirmIdle, sendPrompt, findPrompt, newMessageId,
   setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
-  clearTimer = clearTimeout as (timer: Timer | null) => void,
+  clearTimer = (timer: Timer | null) => clearTimeout(timer ?? undefined),
 }: SquadDeliveryOptions): SquadDelivery {
   const waiting = new Map<string, Wake>(); // session id → its wake
   const drafts = new Set<string>(); // sessions with text typed and not sent
@@ -252,5 +257,5 @@ export function createSquadDelivery({
     if (drafts.delete(from)) drafts.add(to);
   }
 
-  return { enqueue, onStateChange, onUserInput, rekey };
+  return { enqueue, onStateChange, onUserInput, rekey, hasDraft: id => drafts.has(id) };
 }

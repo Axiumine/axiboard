@@ -7,6 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { codeOf, messageOf } from '../common/unknown-values';
 import { BINARY_EXTENSIONS, MAX_PREVIEW_BYTES } from './project-files';
 
 /** How much of a file is looked at for a NUL byte. */
@@ -20,8 +21,8 @@ type WorkingFile = { content: string } | { error: string };
 
 /** A file that is not there is an empty side of the diff (it was deleted); any other failure is told. */
 function unreadable(err: unknown): WorkingFile {
-  const { code, message } = err as NodeJS.ErrnoException;
-  return code === 'ENOENT' || code === 'ENOTDIR' ? { content: '' } : { error: `Could not read the file: ${message}` };
+  const code = codeOf(err);
+  return code === 'ENOENT' || code === 'ENOTDIR' ? { content: '' } : { error: `Could not read the file: ${messageOf(err)}` };
 }
 
 /**

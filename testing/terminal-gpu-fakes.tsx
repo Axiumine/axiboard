@@ -4,6 +4,7 @@
 // exposes the callback of its observer, and the timers wait for the test.
 import { createGpuBudget } from '../src/renderer/terminal/terminal-gpu';
 import type { GpuAddon, GpuTerminal } from '../src/renderer/terminal/terminal-gpu';
+import { partly, unchecked } from './stand-in';
 
 export interface FakeAddon extends GpuAddon {
   disposed: number;
@@ -56,14 +57,14 @@ export function setupBudget({ max = 2 }: { max?: number } = {}) {
       timers.push(timer);
       return timer;
     },
-    clearTimer: timer => { (timer as FakeTimer).cleared = true; },
+    clearTimer: timer => { unchecked<FakeTimer>(timer).cleared = true; },
   });
   const active = () => [...budget.active()].sort((a, b) => a.localeCompare(b));
   const make = (id: string): FakeItem => {
     const element = document.createElement('div');
     element.id = id;
     const loaded: FakeAddon[] = [];
-    const terminal = { loaded, loadAddon(addon: FakeAddon) { addon.owner = id; loaded.push(addon); } } as unknown as FakeItem['terminal'];
+    const terminal = partly<FakeItem['terminal']>({ loaded, loadAddon(addon: FakeAddon) { addon.owner = id; loaded.push(addon); } });
     return { id, element, terminal };
   };
   const register = (...items: FakeItem[]) => items.forEach(item => budget.register(item.id, item.terminal, item.element));

@@ -9,6 +9,7 @@ import {
   createViewerToolbar, flashButtonText, installViewerToolbarKeys, setToolbarButton, toggleMarkdownPreview, viewerActionIconSvg,
 } from './viewer-toolbar';
 import type { ViewerToolbarFlags } from './viewer-toolbar';
+import { unchecked } from '../../../../testing/stand-in';
 
 const ALL: ViewerToolbarFlags = {
   copyPath: true, copyContent: true, preview: true, wrap: true, find: true, gotoLine: true, save: true, openExternal: true,
@@ -73,7 +74,7 @@ describe('the markup', () => {
   test('exports the icons of the buttons that open something, and a blank state and refs', () => {
     expect(viewerActionIconSvg('fileOutput')).toMatch(/^<svg[^>]*width="14"/);
     expect(initialViewerToolbarState()).toEqual({ title: '', path: '', dirty: false, preview: null, wrap: false, flash: { save: false, copyPath: false, copyContent: false }, buttons: {} });
-    expect(Object.values(emptyViewerToolbarRefs()).every((ref) => ref === null)).toBe(true);
+    expect(Object.values<unknown>({ ...emptyViewerToolbarRefs() }).every((ref) => ref === null)).toBe(true);
   });
 });
 
@@ -143,7 +144,7 @@ describe('setToolbarButton', () => {
     const toolbar = createViewerToolbar({});
     setToolbarButton(toolbar, 'saveBtn', { hidden: true });
     expect(toolbar.el.querySelectorAll('button')).toHaveLength(0);
-    setToolbarButton({} as typeof toolbar, 'saveBtn', { hidden: true });
+    setToolbarButton(unchecked<typeof toolbar>({}), 'saveBtn', { hidden: true });
   });
 });
 
@@ -184,7 +185,7 @@ describe('toggleMarkdownPreview', () => {
   const parts = () => ({
     editorEl: document.createElement('div'), previewEl: document.createElement('div'), toggleBtn: document.createElement('button'),
   });
-  const view = { state: { doc: { toString: () => '# Title' } } } as never;
+  const view = unchecked<never>({ state: { doc: { toString: () => '# Title' } } });
 
   test('shows the formatted text of the editor, hides the editor and remembers the choice', () => {
     Object.assign(window, { marked: { parse: (text: string) => `<h1>${text.slice(2)}</h1>` } });
@@ -204,8 +205,8 @@ describe('toggleMarkdownPreview', () => {
     const second = parts();
     toggleMarkdownPreview({ ...second });
     expect(second.previewEl.innerHTML).toBe('[]');
-    delete (window as { cmGetText?: unknown }).cmGetText;
-    delete (window as { marked?: unknown }).marked;
+    delete (unchecked<{ cmGetText?: unknown }>(window)).cmGetText;
+    delete (unchecked<{ marked?: unknown }>(window)).marked;
   });
 
   test('goes back to the editor', () => {

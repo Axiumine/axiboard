@@ -330,7 +330,7 @@ printf '%s\\0' "$@"
       app.events.push(event);
       app.onEvent?.(...event);
     }));
-    const context = vm.createContext({
+    const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
       URL, bypassLoopbackProxy, SettingsModel: require(P.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
       require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
       path, os, process: Object.create(process, { platform: { value: platform } }), console: { log: quiet, error: quiet }, log,
@@ -340,7 +340,7 @@ printf '%s\\0' "$@"
       setTimeout: (fn, ms) => { if (ms === 500) flush = fn; return { unref: quiet }; },
       clearTimeout: quiet,
       ipcMain: { handle: (name, fn) => { handlers[name] = fn; }, on: quiet },
-      getHandler: name => ({ fn: handlers[name] }), places: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
+      getHandler: name => ({ fn: handlers[name] }), places: {}, agentSends: {}, sessionNotices: { snapshot: () => ({ ready: [] }) }, isLooking: () => false, listPendingDiffs: () => [],
       app: {
         getVersion: () => '1.2.3', getPath: name => at(name === 'userData' ? 'user data' : name),
         whenReady: () => ({ then: (fn) => { whenReady = fn; } }), on: (name, fn) => { listeners[name] = fn; },
@@ -353,7 +353,7 @@ printf '%s\\0' "$@"
       ...load('transcript-reader'), ...load('remote-launch'), ...load('encode-project-path'),
       ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
       ...load('session-mcp-config'), ...load('launched-settings'), ...load('opencode-tools'), createMcpHttpServer: deps => (app.server = load('session-control-mcp').createMcpHttpServer(deps)),
-      ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId,
+      ...load('squad-store'), ...load('squad-delivery'), newMessageId: load('opencode-sessions').newMessageId, transcripts: {}, ...require(path.join(root, 'testing', 'activity-stubs.js')).activityContext(load, quiet),
       getHarness, claudeHarness: getHarness('claude'), DEFAULT_HARNESS: harnesses.DEFAULT_HARNESS,
       progressBusyState: harnesses.progressBusyState,
       ...require(path.join(root, 'testing', 'claude-account-names.js')).claudeAccountNames({ home, projectsDir }),
@@ -390,7 +390,7 @@ printf '%s\\0' "$@"
           return insidePty(file, args, options);
         },
       },
-      hcEngine: null, terminalEngineStatus: null, hcSessionName: () => 'test',
+      hcEngine: null, sessionBegan: () => {}, terminalEngineStatus: null, hcSessionName: () => 'test',
       locateHc: () => (engine === 'hc' ? { path: at('no-such-program'), version: '0', source: 'test' } : null),
       async createHcEngine() {
         app.engine = await hc.createHcEngine({ connect: core.connect, log });
@@ -418,10 +418,10 @@ printf '%s\\0' "$@"
       protocol: { handle: quiet }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: quiet,
       webPage: { setupWebPages: quiet }, electronSession: {}, shell: {}, clipboard: {}, Menu: {},
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, ...require(P.file('src/main/app/steps.ts')),
-      dialog: {}, watchPages: quiet, windowOfPage: quiet, scheduleClock: { start: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
+      watchPages: quiet, scheduleClock: { start: quiet, stop: quiet }, mergeQueue: { start: quiet, stop: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
-      remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
-      taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
+      remoteTunnels: { stop: quiet }, voice: { speech: { dispose: quiet }, listening: { start: quiet, dispose: quiet }, leaving: { begin: quiet } }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
+      taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
@@ -621,7 +621,7 @@ inApp('every Claude or Codex session gets the tools, and what it gets works', as
           assert.match(Object.keys(cli.tokenVars)[0], /^AXIBOARD_MCP_TOKEN_[0-9a-f]{32}$/);
           assert.match(cli.token, /^[\w-]{43}$/);
         }
-        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 19, label);
+        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 32, label);
         assert.deepEqual((await world.use(cli, 'list_projects')).map(project => project.id), ['p1'], label);
         // It calls as itself.
         const id = [...app.activeSessions.keys()].at(-1);
@@ -1387,7 +1387,7 @@ inApp('two processes of one session have their own files, and the last token is 
   assert.equal(new Set(tokens).size, 2);
   assert.equal(world.files().length, 2);
   assert.equal(await world.ask(clis[0], 'tools/list'), 401);
-  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 19);
+  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 32);
 });
 
 inApp('however a session ends, its file and its token go with it', async (world) => {
@@ -1396,7 +1396,7 @@ inApp('however a session ends, its file and its token go with it', async (world)
     const ends = {
       'by itself': id => app.exit(id),
       'with Stop': async (id) => {
-        assert.deepEqual(world.plain(app.handlers['stop-session'](null, id)), { ok: true });
+        assert.deepEqual(world.plain(await app.handlers['stop-session'](null, id)), { ok: true });
         if (engine === 'inside') app.ptyOf(id).exit({ exitCode: 0, signal: 1 });
         await world.until(() => !app.activeSessions.has(id), 'it stops');
         if (engine === 'hc') world.terminals.length = 0;
@@ -1628,7 +1628,7 @@ inApp('of several kept processes of one session, the exit of one clears only its
 
       if (first === 'the older one') {
         await app.endTerminal(olderTerminal.address);
-        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 19, `${label}: the newer one's token still works`);
+        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 32, `${label}: the newer one's token still works`);
         assert.equal(world.hashOf(id), hashIn(newer), label);
         assert.equal(fileCount(), 1, label);
         await restart();
@@ -2282,7 +2282,7 @@ inApp('what a CLI got works again when the app is back on the same port, and not
     app = await world.start({ engine: 'hc' });
     assert.equal(app.server.url(), url);
     for (const cli of clis) {
-      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 19);
+      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 32);
       assert.equal((await world.use(cli, 'list_projects')).length, 1);
     }
   }
@@ -2323,7 +2323,7 @@ inApp("a session that another one starts gets what the user's own start in the s
     .replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g, '<hash>');
   const startOf = (app, id) => {
     const { file, args, cwd, env, labels } = app.started.at(-1);
-    const { launch: _theirs, ...options } = app.inputs.at(-1).options; // which session started it, and nothing else
+    const options = Object.fromEntries(Object.entries(app.inputs.at(-1).options).filter(([key]) => key !== 'launch' && key !== 'origin')); // but for who started it
     const mcpFile = path.join(mcpDir, `${id}.json`);
     return same(JSON.stringify({
       file, args, cwd, env, labels, options, cli: world.runCli(app.started.at(-1)).args,
@@ -2415,10 +2415,9 @@ inApp("with the command guard on, a Claude session that another one starts gets 
   const rules = path.join(mcpDir, 'forbid.txt');
   assert.equal(fs.readFileSync(rules, 'utf8'), 'example +command', 'the rules of the setting');
   const settings = JSON.parse(claude.cli[claude.cli.indexOf('--settings') + 1]);
-  assert.deepEqual(settings, { hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{
-    type: 'command',
-    command: `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`,
-  }] }] } });
+  const [{ matcher, hooks: [hook] }] = settings.hooks.PreToolUse;
+  assert.equal(matcher, 'Bash|PowerShell');
+  assert.equal(hook.command, `ELECTRON_RUN_AS_NODE=1 "${process.execPath}" "${path.join(process.cwd(), 'agent-guard.js')}" "${rules}"`);
   assert.deepEqual(claude.input.settings, settings);
   // Apart from it, the same start as with the guard off.
   const { settings: _hook, ...input } = claude.input;
@@ -2625,7 +2624,7 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   const context = require('node:vm').createContext({
     path, require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
     ...require(srcPaths.file('settings-patch')), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
-    getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
+    getMeta: () => null, getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
     opencodeTools: { settingsChanged() {} }, launchableHarnessIds: () => ['claude'], shellProfileIdChoices: async () => [],
     harnessSetChanged() {}, lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
     log: { error: (...args) => errors.push(args.join(' ')) }, sessionMcpDir: () => dir,

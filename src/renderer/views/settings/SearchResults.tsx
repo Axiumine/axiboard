@@ -7,7 +7,7 @@ import * as SettingsModel from '../../../../shared/src/settings-model';
 import { mountIsland } from '../../app/mount';
 
 export type SearchEntry = { title: string; description: string; where: string };
-export type SearchLists = Record<string, SearchEntry[]>;
+export type SearchLists = Record<string, SearchEntry[] | undefined>;
 
 function Marked({ text, query }: { text: string; query: string }) {
   return <>{SettingsModel.searchParts(text, query).map((p, i) => (p.match ? <mark key={i}>{p.text}</mark> : p.text))}</>;

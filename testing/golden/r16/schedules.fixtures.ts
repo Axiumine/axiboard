@@ -8,6 +8,12 @@
 // runs the same steps and must match them.
 /// <reference lib="dom" />
 
+import { fieldsIn, isList } from '../../../src/common/unknown-values';
+import { callPage, element, pageFunction } from '../read';
+import { pick } from './menu-pick';
+
+export { pick };
+
 export interface DemoTrack { id: string; name: string; status?: string }
 export interface DemoProject {
   id: string;
@@ -141,8 +147,7 @@ export const HARNESSES = [
 // --- The stubs both sides install on the page ---
 
 /** The page's window, whose globals are reached by name. */
-type Win = Window;
-const names = (win: Win): Record<string, unknown> => win as unknown as Record<string, unknown>;
+type Win = Window & typeof globalThis;
 
 export interface Hold {
   menu: unknown[];
@@ -158,9 +163,9 @@ export function plain(value: unknown, seen: unknown[] = []): unknown {
   const node = value as { nodeType?: unknown; nodeName?: unknown };
   if (typeof node.nodeType === 'number' && typeof node.nodeName === 'string') return `[node ${node.nodeName}]`;
   const next = [...seen, value];
-  if (Array.isArray(value)) return value.map(v => plain(v, next));
+  if (isList(value)) return value.map(v => plain(v, next));
   const out: Record<string, unknown> = {};
-  for (const [key, v] of Object.entries(value as Record<string, unknown>)) if (v !== undefined) out[key] = plain(v, next);
+  for (const [key, v] of Object.entries(fieldsIn(value))) if (v !== undefined) out[key] = plain(v, next);
   return out;
 }
 
@@ -170,17 +175,18 @@ export function plain(value: unknown, seen: unknown[] = []): unknown {
  * reload and the session settings form.
  */
 export function installStubs(page: Win, effects: unknown[], hold: Hold): void {
-  const win = names(page);
-  win.PICONS = new Proxy({}, { get: (_target, name) => (size?: number) => `<i class="picon-${String(name)}-${size}"></i>` });
-  win.showContextMenu = (items: unknown[], options: unknown) => {
-    hold.menu = items;
-    effects.push({ showContextMenu: plain(items), options: plain(options) });
-  };
-  win.launchNewSession = async (target: unknown, options: unknown, behavior: unknown) => {
-    effects.push({ launchNewSession: { target: plain(target), options: plain(options), behavior: plain(behavior) } });
-  };
-  win.loadProjects = () => { effects.push({ loadProjects: true }); };
-  win.SessionConfigForm = {
+  Object.assign(page, {
+    PICONS: new Proxy({}, { get: (_target, name) => (size?: number) => `<i class="picon-${String(name)}-${size}"></i>` }),
+    showContextMenu: (items: unknown[], options: unknown) => {
+      hold.menu = items;
+      effects.push({ showContextMenu: plain(items), options: plain(options) });
+    },
+    launchNewSession: async (target: unknown, options: unknown, behavior: unknown) => {
+      effects.push({ launchNewSession: { target: plain(target), options: plain(options), behavior: plain(behavior) } });
+    },
+    loadProjects: () => { effects.push({ loadProjects: true }); },
+  });
+  Object.assign(page, { SessionConfigForm: {
     mount(container: HTMLElement, options: { runtime: string; defaults?: unknown; overrides?: Record<string, unknown>; inherit?: boolean; onChange?: (values: Record<string, unknown>) => void }) {
       const entry = { runtime: options.runtime, onChange: options.onChange || (() => {}), current: { ...(options.overrides || {}) } };
       hold.mounts.push(entry);
@@ -188,7 +194,7 @@ export function installStubs(page: Win, effects: unknown[], hold: Hold): void {
       container.innerHTML = `<div class="stub-config-form" data-runtime="${options.runtime}"></div>`;
       return { getOverrides: () => ({ ...entry.current }) };
     },
-  };
+  } });
 }
 
 /** Make the form stub's last mount change its values, as typing in the real form does. */
@@ -197,18 +203,6 @@ export function changeForm(hold: Hold, values: Record<string, unknown>): void {
   if (!entry) throw new Error('fixtures: no session settings form is mounted');
   entry.current = { ...values };
   entry.onChange({ ...values });
-}
-
-/** Call the item at `path` (labels, through submenus) of a menu, as a click does. */
-export function pick(items: unknown[], ...path: string[]): unknown {
-  let list = items as { label?: string; head?: string; onClick?: () => unknown; submenu?: unknown[] }[];
-  let item: { onClick?: () => unknown; submenu?: unknown[] } | undefined;
-  for (const label of path) {
-    item = list.find(one => one.label === label);
-    if (!item) throw new Error(`fixtures: no menu item ${label}`);
-    list = (item.submenu || []) as typeof list;
-  }
-  return item?.onClick?.();
 }
 
 // --- Running a scenario on an env (the legacy page's, or the React twin's) ---
@@ -244,20 +238,18 @@ export async function playScenario(
   steps.push({ label: 'load', calls: env.fake.take() });
   const driver: Driver = {
     async call(name, ...args) {
-      const fn = names(env.window)[name];
-      if (typeof fn !== 'function') throw new Error(`fixtures: the page has no ${name}`);
-      return await (fn as (...a: unknown[]) => unknown)(...args);
+      return await pageFunction(env.window, name)(...args);
     },
-    async open(args) { await env.run(w => (names(w).showScheduleDialog as (a: unknown) => unknown)(args)); },
+    async open(args) { await env.run(w => callPage(w, 'showScheduleDialog', args)); },
     click: async sel => { await env.click(sel); },
     input: async (sel, value) => { await env.input(sel, value); },
     change: async (sel, value) => { await env.change(sel, value); },
     keydown: async (sel, key, mods = {}) => { await env.keydown(sel, key, mods); },
     check: async (sel, on) => {
       await env.run(w => {
-        const el = w.document.querySelector(sel) as HTMLInputElement;
-        el.checked = on;
-        el.dispatchEvent(new (w as unknown as { Event: typeof Event }).Event('change', { bubbles: true }));
+        const el = element(w.document.querySelector(sel));
+        Reflect.set(el, 'checked', on);
+        el.dispatchEvent(new w.Event('change', { bubbles: true }));
       });
     },
     tick: async ms => { await env.tick(ms); },
@@ -277,7 +269,7 @@ export async function playScenario(
     form: () => ({ change: values => changeForm(hold, values), mounts: () => hold.mounts.length }),
     snap(label) {
       const overlay = env.document.querySelector('.new-session-overlay');
-      const active = env.document.activeElement as HTMLElement | null;
+      const active = env.document.activeElement;
       steps.push({
         label,
         html: overlay ? env.html('.new-session-overlay') : null,

@@ -3,7 +3,7 @@
 // The main area's routing (routing.ts), second half: the patch of a session change, the session hooks, entering the working layout,
 // the header height and the tabs. The page's calls (shell-page.ts, shell-calls.ts) are spies; the DOM and the shell's `app` are real.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { byId, first } from '../../../../testing/must';
+import { callsOf, byId, first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
@@ -27,11 +27,12 @@ import { app, openSessions } from '../../app/shell/state';
 import {
   applySessionStatus, enterWorking, leaveWorking, observeProjectViewer, onMessagesShown, onSessionShown, onTaskLogShown, showProjectOverview, showProjectTab, syncWorkingHeaderHeight, workingHeaderHeight,
 } from './routing';
-import type { ShellProject, ShellSession } from './shell-state';
+import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', tracks: [{ id: 't1' }] } as unknown as ShellProject;
-const other = { id: 'p2' } as unknown as ShellProject;
-const session = { sessionId: 's1', trackId: 't1' } as unknown as ShellSession;
+const project = partly<ShellProject>({ id: 'p1', tracks: [partly<ShellTrack>({ id: 't1' })] });
+const other = partly<ShellProject>({ id: 'p2' });
+const session = partly<ShellSession>({ sessionId: 's1', trackId: 't1' });
 const { call, maybe, own, state } = bags;
 
 let viewer: HTMLElement;
@@ -122,6 +123,15 @@ describe('applySessionStatus', () => {
     expect(maybe.applyWorktreeSessionCounts).not.toHaveBeenCalled();
   });
 
+  test('the Mercurial tab\'s Worktrees view counts them too, under the scoped id', () => {
+    call.projectTab.mockReturnValue('hg');
+    maybe.projectGitView.mockReturnValue('worktrees');
+    applySessionStatus(project);
+    const shown = { ...project, id: `hg:${project.id}` };
+    expect(maybe.projectGitView).toHaveBeenLastCalledWith(shown);
+    expect(maybe.applyWorktreeSessionCounts).toHaveBeenCalledWith(shown);
+  });
+
   test('a track card whose sessions moved is drawn again in place, or replaced when it stands alone', () => {
     call.projectTab.mockReturnValue('overview');
     const moved = card('t1', 'old');
@@ -132,7 +142,8 @@ describe('applySessionStatus', () => {
     mocks.redraw.mockImplementation((element: Element) => element === moved);
     applySessionStatus(project);
     expect(own.sessionsOfTrack).toHaveBeenCalledWith(project, 't1');
-    expect(mocks.redraw).toHaveBeenCalledTimes(2);
+    // With the project as it is now: the card may hold an older one.
+    expect(callsOf(mocks.redraw)).toEqual([[moved, { project, track: { id: 't1' } }], [standalone, { project, track: null }]]);
     expect(own.buildTrackCard).toHaveBeenCalledTimes(1);
     expect(own.buildTrackCard).toHaveBeenCalledWith(project, null);
     expect(standalone.isConnected).toBe(false);
@@ -254,7 +265,7 @@ describe('enterWorking', () => {
 
 describe('the header height', () => {
   function measured(height: number): void {
-    vi.spyOn(viewer, 'getBoundingClientRect').mockReturnValue({ height } as DOMRect);
+    vi.spyOn(viewer, 'getBoundingClientRect').mockReturnValue(partly<DOMRect>({ height }));
   }
 
   test('is kept for the others to read and write', () => {
@@ -365,7 +376,7 @@ describe('showProjectTab', () => {
     maybe.sessionsTabMode.mockReturnValue('terminal');
     showProjectTab(project, 'session');
     expect(call.showTabSession).toHaveBeenCalledWith(session);
-    maybe.sessionsTabMode = undefined as never;
+    Reflect.set(maybe, 'sessionsTabMode', undefined);
     call.showTabSession.mockClear();
     showProjectTab(project, 'session');
     expect(call.showTabSession).toHaveBeenCalledWith(session);

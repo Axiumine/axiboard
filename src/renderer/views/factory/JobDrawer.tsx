@@ -12,7 +12,7 @@ import { JobRuns } from './JobRuns';
 import { LiveLog } from './LiveLog';
 import { LocalMergeNote } from './LocalMergeNote';
 import { isLocalReady } from '../../../../shared/src/factory-board-model';
-import { COMPOSERS, DRAWER_ACTION_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, rejectedNote } from '../../../../shared/src/factory-job-actions';
+import { COMPOSERS, DRAWER_ACTION_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, rejectedNote } from '../../../../shared/src/factory-job-actions';
 import type { DrawerAction } from '../../../../shared/src/factory-job-actions';
 import { useTabState } from './tab-state';
 
@@ -63,7 +63,7 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
   };
   const buttons: Readonly<Record<DrawerAction, ReactElement>> = {
     stop: button(DRAWER_ACTION_LABELS.stop, () => { void runJob(job.id, { op: 'stop' }); }),
-    retry: button(DRAWER_ACTION_LABELS.retry, () => { void runJob(job.id, { op: 'retry' }); }),
+    retry: button(drawerLabel(job, 'retry'), () => { void runJob(job.id, { op: 'retry' }); }),
     feedback: button(DRAWER_ACTION_LABELS.feedback, () => setMode('feedback')),
     reject: button(DRAWER_ACTION_LABELS.reject, () => setMode('reject')),
   };
@@ -80,7 +80,7 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
 }
 
 /** Escape closes one layer: not the drawer when a dialog is open over it, nor while the user types in a field of it. */
-function closesDrawer(event: KeyboardEvent): boolean {
+function closesDrawer(event: Event & Partial<KeyboardEvent>): boolean {
   if (event.key !== 'Escape' || event.defaultPrevented) return false;
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest('input, textarea, select')) return false;
@@ -89,7 +89,7 @@ function closesDrawer(event: KeyboardEvent): boolean {
 
 export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>): ReactElement {
   useGlobalEvent('document', 'keydown', (event) => {
-    if (closesDrawer(event as KeyboardEvent)) onClose();
+    if (closesDrawer(event)) onClose();
   });
   return (
     <aside className="fx-drawer" aria-label={job.item.title}>

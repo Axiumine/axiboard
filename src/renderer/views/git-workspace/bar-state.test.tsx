@@ -19,12 +19,12 @@ const microtasks = () => new Promise<void>((resolve) => { setTimeout(resolve, 0)
 let getProjectForges: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
 beforeEach(() => {
   getProjectForges = vi.fn(() => Promise.resolve({ ok: true, repositories: [repo('/w/a', { github: true }), repo('/w/b', { gitlab: true })] }));
-  (window as unknown as { api: unknown }).api = { getProjectForges };
+  Object.assign(window, { api: { getProjectForges } });
 });
 afterEach(() => {
   resetGitBars();
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the row of repositories', () => {
@@ -63,7 +63,7 @@ describe('the row of repositories', () => {
 
   test('the same row again asks for no draw but its clicks are the new ones; a row without repositories is one too', () => {
     openGitBar('p', { view: 'history', handed: nothing, onMove: vi.fn() });
-    const heard = vi.fn();
+    const heard = vi.fn<() => void>();
     const leave = subscribeGitBar(heard);
     publishRepoRow('p', 'history', row('/w/a'));
     const onOnly = vi.fn();
@@ -102,6 +102,41 @@ describe('the services of the repositories', () => {
     await readForges('p', { fresh: true });
     expect(forgesOfRepo('p', '/w/a')?.github).toBe(true);
     expect(gitBarModel('p', 'history').reading).toBe(false);
+  });
+
+  test('while glab has not said which hosts are GitLab servers, a repository on another host is not known yet; they are read again every two seconds until it has', async () => {
+    vi.useFakeTimers();
+    const asking = { ok: true, isAsking: true, repositories: [repo('/w/a', { otherHosts: ['git.example.test'] }), repo('/w/b', { github: true }), repo('/w/c')] };
+    getProjectForges.mockResolvedValueOnce(asking).mockResolvedValueOnce(asking).mockResolvedValue({ ok: true, repositories: [repo('/w/a', { gitlab: true })] });
+    await readForges('p');
+    expect(forgesOfRepo('p', '/w/a')).toBeNull();
+    expect(gitBarModel('p', 'history').unknownHosts).toBeNull();
+    expect(forgesOfRepo('p', '/w/b')?.github).toBe(true);
+    // One with no other host has nothing glab can say of.
+    expect(forgesOfRepo('p', '/w/c')).toEqual(repo('/w/c'));
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(getProjectForges).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forgesOfRepo('p', '/w/a')).toBeNull();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(forgesOfRepo('p', '/w/a')?.gitlab).toBe(true);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(getProjectForges).toHaveBeenCalledTimes(3);
+  });
+
+  test('a read that fails while glab is asked ends the wait: what is known is said', async () => {
+    vi.useFakeTimers();
+    getProjectForges.mockResolvedValueOnce({ ok: true, isAsking: true, repositories: [repo('/w/a', { otherHosts: ['git.example.test'] })] }).mockRejectedValue(new Error('main is busy'));
+    await readForges('p');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(forgesOfRepo('p', '/w/a')?.otherHosts).toEqual(['git.example.test']);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(getProjectForges).toHaveBeenCalledTimes(2);
+  });
+
+  test('a Mercurial tab has none to read', () => {
+    refreshForges('hg:p');
+    expect(getProjectForges).not.toHaveBeenCalled();
   });
 
   test('they are read one at a time, and drawing the tab again reads them only after a while', async () => {

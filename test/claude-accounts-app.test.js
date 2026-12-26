@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the app reads and writes for every Claude account, not only ~/.claude:
-// the conversations, the plans, the memories, the side questions and the hook
-// that saves their answers, the usage and the stats.
+// the conversations, the plans, the memories, the side questions, the usage
+// and the stats.
 const srcPaths = require('../testing/paths');
 const { test, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -124,32 +124,13 @@ test("an account's usage is its own, asked once a minute, and an unknown account
   assert.deepEqual(app['get-stats'](), { totalSessions: 1 });
 });
 
-test('the side questions of every account are read, and the hook goes in and out of all their settings', () => {
+test('the side questions of every account are read', () => {
   const { sideQuestionReader } = load('side-questions');
   const ask = sessionId => `${JSON.stringify({ display: '/btw why?', sessionId, timestamp: 1 })}\n`;
   write(accounts.historyFile('default'), ask('mine'));
   write(accounts.historyFile(work), ask('theirs'));
   const read = sideQuestionReader(() => accounts.ids().map(accounts.historyFile));
   assert.deepEqual([read('mine').length, read('theirs').length], [1, 1]);
-
-  const own = { theme: 'dark', hooks: { SubagentStop: [{ hooks: [{ type: 'command', command: 'mine' }] }] } };
-  write(accounts.settingsFile(work), JSON.stringify(own));
-  const handlers = {};
-  const start = (execPath, isPackaged) => load('ipc/claude-hooks').register({ handle: (channel, fn) => { handlers[channel] = (...args) => fn(null, ...args); } }, {
-    settingsFiles: () => accounts.ids().map(accounts.settingsFile), answersFile: () => '/answers', execPath, script: '/btw-hook.js', isPackaged,
-  });
-  const dev = start('/dev', false);
-  const hooks = start('/app', true);
-  const inFile = id => fs.existsSync(accounts.settingsFile(id)) && fs.readFileSync(accounts.settingsFile(id), 'utf8').includes('btw-hook.js');
-  assert.equal(handlers['set-side-answers'](true).on, true);
-  assert.deepEqual([inFile('default'), inFile(work)], [true, true]);
-  const later = accounts.add('~/.claude-later').id;
-  dev.accountsChanged();
-  assert.equal(inFile(later), false, 'an app that is not installed changes no settings by itself');
-  hooks.accountsChanged();
-  assert.equal(inFile(later), true, 'a new account gets it too');
-  assert.equal(handlers['set-side-answers'](false).on, false);
-  assert.deepEqual(JSON.parse(fs.readFileSync(accounts.settingsFile(work), 'utf8')), own, "the user's own settings stay");
 });
 
 test('a forgotten account takes its conversations out of the index, unless something uses it', () => {

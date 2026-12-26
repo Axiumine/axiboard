@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One row for each stage that has a provider and a model: who runs it, and on which model.
 import type { ReactElement } from 'react';
-import type { FactorySettings, ModelAlias, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
+import type { FactorySettings, ProviderStage, ProviderStatus, StageProvider } from '../../../common/factory/types';
 import { PROVIDER_STAGES } from '../../../../shared/src/factory-settings';
 import { CODEX_SUGGESTIONS, PROVIDER_LABELS, STAGE_HELP } from '../../../../shared/src/factory-labels';
 import { showModelPicker } from './ModelPicker';
 import { CLAUDE_MODELS, STAGE_TEXT, chooseProvider, claudeOptionLabel, codexModel, openRouterId, openRouterModel, providerChoices } from '../../../../shared/src/factory-provider-choice';
 import type { Draft } from '../../../../shared/src/factory-settings-draft';
+import { present } from '../../../common/present';
 
 const CODEX_LIST = 'fx-codex-models';
 
@@ -29,7 +30,7 @@ function ClaudeModel({ stage, draft, onChange }: Readonly<RowProps>): ReactEleme
   return (
     <select
       className="settings-select" aria-label={`Model for ${stage}`} aria-describedby={`fx-help-${stage}`} value={draft.models[alias]}
-      onChange={event => onChange({ models: { ...draft.models, [alias]: event.target.value as ModelAlias } })}
+      onChange={event => onChange({ models: { ...draft.models, [alias]: present(CLAUDE_MODELS.find(model => model === event.target.value), 'model') } })}
     >
       {CLAUDE_MODELS.map(model => <option key={model} value={model}>{claudeOptionLabel(model, alias)}</option>)}
     </select>
@@ -75,8 +76,10 @@ const MODEL_CONTROLS: Readonly<Record<StageProvider, (props: Readonly<RowProps>)
 function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowProps & Pick<RowsProps, 'settings' | 'providers'>>): ReactElement {
   const provider = draft.providers[stage] ?? 'claude';
   const Control = MODEL_CONTROLS[provider];
-  const choose = (next: StageProvider): void => {
-    onChange(chooseProvider(draft, stage, next));
+  const choices = providerChoices(stage, settings, providers);
+  const note = choices.find(choice => choice.provider === provider)?.note;
+  const choose = (next: string): void => {
+    onChange(chooseProvider(draft, stage, present(choices.find(choice => choice.provider === next), 'provider').provider));
   };
   return (
     <div className="fx-stage-row">
@@ -84,13 +87,16 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
         <span>{stage}</span>
         <Control stage={stage} draft={draft} onChange={onChange} />
       </label>
-      <select className="settings-select" aria-label={`Provider for ${stage}`} value={provider} onChange={event => choose(event.target.value as StageProvider)}>
-        {providerChoices(stage, settings, providers).map(({ provider: one, reason }) => (
+      <select className="settings-select" aria-label={`Provider for ${stage}`} value={provider} onChange={event => choose(event.target.value)}>
+        {choices.map(({ provider: one, reason }) => (
           // The provider the stage is already set to stays selectable, whatever has changed since.
           <option key={one} value={one} disabled={reason !== undefined && one !== provider} title={reason}>{PROVIDER_LABELS[one]}</option>
         ))}
       </select>
-      <span id={`fx-help-${stage}`} className="settings-description fx-model-help">{STAGE_HELP[stage]}</span>
+      <span id={`fx-help-${stage}`} className="settings-description fx-model-help">
+        {STAGE_HELP[stage]}
+        {note === undefined ? null : <span className="fx-hint fx-stage-note">{` ${note}`}</span>}
+      </span>
     </div>
   );
 }

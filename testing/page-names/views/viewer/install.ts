@@ -28,9 +28,10 @@ import {
   remapFileActionPath,
   remapFileActionRelative,
 } from '../../../../src/renderer/views/viewer/file-actions';
+import { pageWindow } from '../../publish';
 
 /** The viewers' globals, as the classic scripts declared them. */
-export function installViewer(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installViewer(target: Record<string, unknown> = pageWindow()): void {
   // viewer-toolbar.js
   target.flashButtonText = flashButtonText;
   target.toggleMarkdownPreview = toggleMarkdownPreview;

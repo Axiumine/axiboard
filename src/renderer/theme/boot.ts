@@ -7,10 +7,9 @@
 // AppFont, in the order the five scripts it replaced ran.
 import * as AppThemeData from '../../../shared/src/app-theme-data';
 import * as AppThemes from '../../../shared/src/app-themes';
-import type { Slot } from '../../../shared/src/app-themes';
 import palette from './palette.generated.json';
 import { installAccent } from './accent';
-import { installAppTheme } from './app-theme';
+import { generatedManifest, installAppTheme } from './app-theme';
 import { installFont } from './font';
 import type { ThemeWindow } from './types';
 
@@ -18,5 +17,5 @@ const win = window as ThemeWindow;
 win.AppThemeData = { ...AppThemeData };
 win.AppThemes = { ...AppThemes };
 installAccent(win);
-installAppTheme(win, palette.variables as Record<string, Slot>);
+installAppTheme(win, generatedManifest(palette.variables));
 installFont(win);

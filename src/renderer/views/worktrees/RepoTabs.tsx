@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The repository tabs (legacy gitRepoTabsHtml + gitWireRepoTabs): the same
 // markup for the same arguments, and the same two interactions as callbacks.
-import type { CSSProperties, MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import type { RepoSelection, RepoTabRepo, RepoTabsOpts } from './repo-tabs';
 import { gitRepoTabLabel } from './repo-tabs';
 import { usePainter } from '../../theme/react';
@@ -55,7 +55,7 @@ export function RepoTabs({ repos, selection, multi: multiProp, colors: colorsPro
         if (active) classes.push('active');
         if (multi && checked) classes.push('checked');
         if (repo.path === primary) classes.push('primary');
-        const style = color ? painter.style({ '--repo-color': color } as CSSProperties) : undefined;
+        const style = color ? painter.style({ '--repo-color': color }) : undefined;
         return (
           <div key={index} className={classes.join(' ')} data-index={index} style={style}>
             {multi && (!checkable || checkable(repo)) ? (

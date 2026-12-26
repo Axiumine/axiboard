@@ -4,6 +4,8 @@
 // search box. The views it draws through are doubles; state, search-results, the search bar's state and the page lookups
 // are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, instance } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   renderProjects: vi.fn(),
@@ -42,9 +44,10 @@ import type { AppProject, AppSession } from './state';
 
 const api = { getSetting: vi.fn(), setSetting: vi.fn(), search: vi.fn() };
 
-const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[name]);
-const inputOf = () => named('searchInput') as HTMLInputElement;
+const inputNamed = (name: keyof typeof ELEMENT_IDS): HTMLInputElement => instance(named(name), HTMLInputElement);
+const selectNamed = (name: keyof typeof ELEMENT_IDS): HTMLSelectElement => instance(named(name), HTMLSelectElement);
+const inputOf = () => inputNamed('searchInput');
 
 function tagOf(name: string): string {
   if (name === 'searchInput' || name === 'groupFoldersToggle') return 'input';
@@ -56,7 +59,7 @@ function buildPage(): void {
     const tag = tagOf(name);
     const node = document.createElement(tag);
     node.id = id;
-    if (name === 'groupFoldersToggle') (node as HTMLInputElement).type = 'checkbox';
+    if (name === 'groupFoldersToggle') instance(node, HTMLInputElement).type = 'checkbox';
     if (tag === 'select') {
       for (const value of ['all', 'running', 'recent', 'pinned']) node.append(new Option(value, value));
     }
@@ -79,7 +82,7 @@ beforeEach(() => {
   doubles.projectsUi.mockReturnValue({});
   doubles.isSessionRunning.mockImplementation((id: string) => id.startsWith('run'));
   doubles.loadProjects.mockResolvedValue(undefined);
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   buildPage();
   app.searchMatchIds = null;
   app.searchMatchProjectPaths = null;
@@ -100,7 +103,7 @@ afterEach(() => {
   vi.useRealTimers();
   controls.clearSearch();
   document.body.innerHTML = '';
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('startSidebarControls', () => {
@@ -132,14 +135,14 @@ describe('startSidebarControls', () => {
     named('archiveToggle').click();
     expect(app.showArchived).toBe(false);
 
-    const status = named('sessionStatusSelect') as HTMLSelectElement;
+    const status = selectNamed('sessionStatusSelect');
     status.value = 'running';
     status.dispatchEvent(new Event('change'));
-    (named('sessionPinnedSelect') as HTMLSelectElement).value = 'pinned';
+    selectNamed('sessionPinnedSelect').value = 'pinned';
     named('sessionPinnedSelect').dispatchEvent(new Event('change'));
-    (named('sessionOrderSelect') as HTMLSelectElement).value = 'pinned';
+    selectNamed('sessionOrderSelect').value = 'pinned';
     named('sessionOrderSelect').dispatchEvent(new Event('change'));
-    const group = named('groupFoldersToggle') as HTMLInputElement;
+    const group = inputNamed('groupFoldersToggle');
     group.checked = true;
     group.dispatchEvent(new Event('change'));
     expect(app.sessionListPrefs).toEqual({ status: 'running', pinned: 'pinned', order: 'pinned', groupByFolders: true });
@@ -165,13 +168,13 @@ describe('startSidebarControls', () => {
 
   it('reports a missing settings page or Task Manager page by throwing in the click', () => {
     const errors: unknown[] = [];
-    const onError = (event: ErrorEvent): void => { errors.push(event.error); event.preventDefault(); };
+    const onError = (event: ErrorEvent): void => { errors.push(Reflect.get(event, 'error')); event.preventDefault(); };
     window.addEventListener('error', onError);
     controls.startSidebarControls();
     named('globalSettingsBtn').click();
     named('taskManagerTab').click();
     window.removeEventListener('error', onError);
-    expect(errors.map(error => (error as Error).message)).toEqual(['openSettingsViewer is not a function', 'openProcessViewer is not a function']);
+    expect(errors.map(error => (error instanceof Error ? error.message : error))).toEqual(['openSettingsViewer is not a function', 'openProcessViewer is not a function']);
   });
 
   it('lights the two tabs while their pages are on screen, and re-selects an open tab when it is clicked again', () => {

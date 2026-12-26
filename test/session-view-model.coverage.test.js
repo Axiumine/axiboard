@@ -30,7 +30,7 @@ test('the lists the model offers', () => {
   assert.deepEqual(M.DEFAULTS.sort, { by: 'activity', dir: 'desc' });
   assert.equal(M.PERIODS.length, 6);
   assert.equal(M.SORTS.length, 6);
-  assert.equal(M.GROUPS.length, 9);
+  assert.equal(M.GROUPS.length, 10);
 });
 
 test('choices: defaults is a copy, choice falls back, normalizePlace validates', () => {
@@ -76,9 +76,19 @@ test('sortChoices and groupChoices narrow inside a project', () => {
   assert.equal(M.sortChoices(), M.SORTS);
   assert.deepEqual(M.sortChoices(true).find(([v]) => v === 'place'), ['place', 'Folder']);
   assert.deepEqual(M.sortChoices(true).find(([v]) => v === 'name'), ['name', 'Name']);
-  assert.equal(M.groupChoices(), M.GROUPS);
-  assert.equal(M.groupChoices(true).some(([v]) => v === 'project'), false);
-  assert.equal(M.groupChoices(true).length, M.GROUPS.length - 1);
+  const left = (...args) => M.GROUPS.filter(choice => !M.groupChoices(...args).includes(choice)).map(([v]) => v);
+  assert.deepEqual(left(), ['next'], 'offered only where the pull requests are known');
+  assert.deepEqual(left(true), ['project', 'next']);
+  assert.deepEqual([left(false, true), left(true, true)], [[], ['project']]);
+});
+
+test('grouped by next step: what the session does now, then its pull requests', () => {
+  const pr = state => ({ url: 'u', repo: 'o/r', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 });
+  const known = { a: [pr('OPEN')], b: [pr('OPEN')], c: [pr('MERGED')] };
+  const groupOf = (id, state, ctx) => M.groupOf('next', { id, state }, ctx).label;
+  const ctx = { pullRequestsOf: id => known[id] ?? [] };
+  assert.deepEqual([groupOf('a', 'attention', ctx), groupOf('b', 'working', ctx), groupOf('b', 'ready', ctx), groupOf('c', 'stopped', ctx), groupOf('d', 'idle', ctx)], ['Needs you', 'Working', 'In review', 'Done', 'Idle']);
+  assert.equal(groupOf('a', 'idle', {}), 'Idle', 'where the pull requests are not known');
 });
 
 test('scopeView only changes a view inside a project', () => {

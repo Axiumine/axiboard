@@ -32,7 +32,7 @@ test('the packages come from Metro\'s source maps, in sections or not, nested an
 });
 
 test('the list starts with the app, word for word, and the modules it shares with the desktop app', () => {
-  expect(LICENSES.slice(0, 2).map((l) => l.name)).toEqual(['Axiboard Mobile', '@axiboard/shared']);
+  expect(LICENSES.slice(0, 2).map((l) => l.name)).toEqual(['Axiboard', '@axiboard/shared']);
   expect(LICENSES[0].text).toBe(read(desktop, 'LICENSE').trimEnd());
   expect(LICENSES.slice(0, 2).map((l) => l.license)).toEqual(['GPL-3.0-only', 'GPL-3.0-only']);
   expect(LICENSES[1].url).toBe('https://github.com/Axiumine/axiboard/blob/main/LICENSE');

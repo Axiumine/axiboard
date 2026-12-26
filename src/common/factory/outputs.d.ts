@@ -4,7 +4,7 @@
 // structured output (claude -p --json-schema, schemas in src/main/factory);
 // the engine writes them into the job's files (stage-files.ts) and decides the
 // next stage from them. The gate's report is the engine's own.
-import type { FactoryRisk, FactorySurface } from './types';
+import type { FactoryRisk, FactorySurface, RecoveryMove } from './types';
 
 /** A summary of 3 to 5 short bullets, for a person skimming the job. */
 type Summary = string[];
@@ -21,6 +21,10 @@ export interface IntakeOutput {
   why: string;
   /** NEEDS-INFO: the fewest questions that unblock the work, each answerable in a line. */
   questions: string[];
+  /** NEEDS-INFO: for each question, in the same order, what the judge would answer itself, and whether that choice can be undone later. */
+  assumed: { answer: string; reversible: boolean }[];
+  /** ACCEPT with a smaller scope: the parts that were left out and are worth doing, each a task of its own. */
+  rest: string[];
   /** Keys of open work items (from the list in the prompt) this one needs first. */
   dependsOn: string[];
 }
@@ -77,10 +81,18 @@ export interface ApproveOutput {
   summary: Summary;
   why: string;
   acceptance: { criterion: string; met: boolean; how: string }[];
-  /** ESCALATE: the one decision or check the user must give, and the files to look at. */
+  /** ESCALATE: the one decision or check the user must give, and the files to look at; what the builder must put right when the job merges alone. */
   forHuman: string;
   /** ESCALATE: a product decision, a rule of the factory, or the quality of the change. */
   kind: 'product' | 'rule' | 'quality' | 'none';
+}
+
+/** The second opinion on a job that is about to stop. */
+export interface OpinionOutput {
+  move: RecoveryMove;
+  why: string;
+  /** What the agent that goes on does differently. */
+  guidance: string;
 }
 
 /** The gate's verdict on a commit of the job branch. */

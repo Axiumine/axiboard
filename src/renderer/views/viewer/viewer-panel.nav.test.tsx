@@ -12,6 +12,7 @@ import { exactly, must, nth } from '../../../../testing/test-dom';
 import type { ViewerPanel } from './viewer-panel';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: PanelWorld;
 
@@ -99,7 +100,7 @@ interface EditorHooks {
 }
 
 describe('Go Back and Go Forward', () => {
-  const hooks = (panel: ViewerPanel): EditorHooks => editorOf(panel).options.hooks as EditorHooks;
+  const hooks = (panel: ViewerPanel): EditorHooks => unchecked<EditorHooks>(editorOf(panel).options.hooks);
 
   test('remember where the cursor was, once for a line, and forget the forward places', () => {
     const history = { back: [], forward: [{ filePath: '/x', line: 1 }] };
@@ -110,7 +111,7 @@ describe('Go Back and Go Forward', () => {
     expect(history.back).toEqual([{ filePath: '/repo/a.txt', line: 2, column: 1 }]);
     expect(history.forward).toEqual([]);
     for (let line = 1; line <= 49; line++) {
-      history.back.push({ filePath: '/f', line } as never);
+      history.back.push(unchecked<never>({ filePath: '/f', line }));
     }
     hooks(panel).remember();
     expect(history.back).toHaveLength(50);
@@ -137,7 +138,7 @@ describe('Go Back and Go Forward', () => {
     expect(hooks(panel).back()).toBe(false);
     expect(hooks(panel).forward()).toBe(true);
     expect(history.back).toHaveLength(1);
-    const lone = makePanel({ history: { back: [{ filePath: '/repo/a.txt', line: 1 }], forward: [] } });
+    const lone = makePanel({ history: { back: [{ filePath: '/repo/a.txt', line: 1 }], forward: [], edits: [] } });
     expect(lone._step(lone._history.back, lone._history.forward)).toBe(true);
     expect(lone._history.forward).toEqual([]);
   });
@@ -187,6 +188,10 @@ describe('opening another file', () => {
     world.api.readFileForPanel.mockRejectedValueOnce(new Error('Gone'));
     for (let i = 0; i < 4; i++) expect(await panel.openHere('/repo/b.txt')).toBeNull();
     expect(alerts).toEqual(['Denied', 'Could not open /repo/b.txt', 'Could not open /repo/b.txt', 'Gone']);
+    // An older preload has no read of files: the panel says so.
+    Reflect.deleteProperty(window.api, 'readFileForPanel');
+    expect(await panel.openHere('/repo/b.txt')).toBeNull();
+    expect(alerts.at(-1)).toBe('No readFileForPanel');
   });
 });
 
@@ -206,7 +211,7 @@ describe('the links of a Markdown preview', () => {
     expect([click.defaultPrevented, open.mock.calls]).toEqual([true, [['https://example.com']]]);
     panel.previewEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
     expect(open).toHaveBeenCalledTimes(1);
-    panel._onPreviewClick({ target: {}, preventDefault: () => { throw new Error('no'); } } as unknown as MouseEvent);
+    panel._onPreviewClick(unchecked<MouseEvent>({ target: {}, preventDefault: () => { throw new Error('no'); } }));
     open.mockRejectedValueOnce(new Error('Not opened'));
     open.mockRejectedValueOnce(new Error(''));
     link(panel, 'x.md').click();
@@ -220,7 +225,7 @@ describe('the links of a Markdown preview', () => {
 
   test('goes to a section, the web address in the browser, and nothing for a link that names nothing', async () => {
     const panel = opened('a.md', '# One\n\ntext\n\n## Two words\n\nmore', { storageKey: 'md', previewByDefault: true });
-    const [one, two] = exactly(2, [...panel.previewEl.querySelectorAll('h1, h2')] as HTMLElement[]);
+    const [one, two] = exactly(2, unchecked<HTMLElement[]>([...panel.previewEl.querySelectorAll('h1, h2')]));
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 10, 100, 100);
     one.getBoundingClientRect = () => new DOMRect(0, 10, 100, 20);
     two.getBoundingClientRect = () => new DOMRect(0, 90, 100, 20);
@@ -239,7 +244,7 @@ describe('the links of a Markdown preview', () => {
   test('finds a section by the id or the name an HTML anchor gives it, and none outside the preview', () => {
     const panel = opened('a.md', '<a name="here"></a>\n\n<div id="there">x</div>', { storageKey: 'md', previewByDefault: true });
     panel.previewEl.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
-    for (const element of panel.previewEl.querySelectorAll('[name], [id]')) (element as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
+    for (const element of panel.previewEl.querySelectorAll('[name], [id]')) (unchecked<HTMLElement>(element)).getBoundingClientRect = () => new DOMRect(0, 40, 10, 10);
     panel.showAnchor('here');
     expect(panel.previewEl.scrollTop).toBe(40);
     panel.previewEl.scrollTop = 0;

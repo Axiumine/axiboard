@@ -11,12 +11,12 @@ import { KnIcon } from './components';
 import { KnOpt, knErrorText, knField, useFullRedraw, useOnceAfterDraw, viewConnected } from './explore-common';
 import { knOpenSymbolPanel } from './explore-state';
 import type { KnowledgeViewProps } from './registry';
-import { knCall, knImpactState, knNumber, knOpenInFiles } from './state';
+import { knCall, knImpactState, knNumber, knOpenInFiles, knViewData } from './state';
 import type { KnProject } from './state';
 
 type ImpactResult = Impact | { tests: TestImpact };
 
-/** The Impact view's data of a folder (state.ts's KnImpactData, with its fields typed). */
+/** The Impact view's data of a folder (tab-data.ts's KnImpactData, with its fields typed). */
 export interface ImpactView {
   init?: boolean;
   against: string;
@@ -31,7 +31,8 @@ export interface ImpactView {
 }
 
 export function knImpact(s: Parameters<typeof knImpactState>[0], folder: string): ImpactView {
-  return knImpactState(s, folder) as unknown as ImpactView;
+  knImpactState(s, folder); // its first values
+  return knViewData<ImpactView>(s, 'impact', folder);
 }
 
 export function knImpactArgs(d: Pick<ImpactView, 'scope' | 'depth' | 'fixpoint' | 'against' | 'ref'>, cursor?: string | null): Record<string, unknown> {

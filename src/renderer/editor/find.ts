@@ -20,10 +20,14 @@
 import { EditorView, ViewPlugin, Decoration, keymap, runScopeHandlers, type ViewUpdate, type DecorationSet } from '@codemirror/view';
 import { StateField, StateEffect, EditorSelection, type ChangeSpec } from '@codemirror/state';
 import * as TextSearchLib from '../../../shared/src/text-search';
-import type { SearchOptions, DocumentMatch } from '../../../shared/src/text-search';
+import type { DocumentMatch } from '../../../shared/src/text-search';
 import { readHistory, pushHistory } from '../ui/find/find-history';
 import { FIND_ICONS, findBarMarkup } from '../ui/find/find-bar-markup';
 import { rangesOfMatches } from '../ui/find/text-node-ranges';
+import { effectsOf } from './effects';
+import { searchedText } from './searched-text';
+import { present } from '../../common/present';
+import { saidBy } from '../../common/unknown-values';
 
 /** What is searched for in an editor: the regular expression, and the ranges it is limited to (Find in Selection). */
 interface SearchQuery { regex: RegExp; scope?: DocumentMatch[] | null }
@@ -61,7 +65,8 @@ interface FindTarget {
 }
 
 /** The options of the bar's buttons. */
-type FindOption = 'matchCase' | 'wholeWord' | 'isRegex' | 'inSelection' | 'preserveCase';
+const FIND_OPTIONS = ['matchCase', 'wholeWord', 'isRegex', 'inSelection', 'preserveCase'] as const;
+type FindOption = (typeof FIND_OPTIONS)[number];
 
 /** What opening the bar can be asked: replace shown, a query from the selection, the first match revealed, the focus in the bar. */
 interface OpenOptions { replace?: boolean; seed?: boolean; reveal?: boolean; focus?: boolean }
@@ -106,7 +111,7 @@ const searchState = StateField.define<SearchResult | null>({
   update(value, tr) {
     let query: SearchQuery | null = value ? { regex: value.regex, scope: value.scope } : null;
     let set = false;
-    for (const e of tr.effects) if (e.is(setSearchQuery)) { query = e.value; set = true; }
+    for (const e of effectsOf(tr)) if (e.is(setSearchQuery)) { query = e.value; set = true; }
     if (!query) return null;
     if (!set && !tr.docChanged) return value;
     // The scope follows the edits, a replaced match inside it included.
@@ -257,19 +262,6 @@ function editorTarget(view: EditorView): FindTarget {
   };
 }
 
-/** The text nodes of a preview that are searched, with where each starts in their text joined; text in scripts, styles and buttons is left out. */
-function searchedText(root: HTMLElement): { nodes: { node: Node; start: number }[]; text: string } {
-  const nodes: { node: Node; start: number }[] = [];
-  let text = '';
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let node: Node | null; (node = walker.nextNode());) {
-    if (node.parentElement && node.parentElement.closest('script, style, button')) continue;
-    nodes.push({ node, start: text.length });
-    text += node.nodeValue!;
-  }
-  return { nodes, text };
-}
-
 /**
  * What the bar searches in rendered text (a Markdown or JSON preview): the
  * text nodes under `root`, marked with the CSS Custom Highlight API. Text in
@@ -343,6 +335,11 @@ function insertNewline(textarea: HTMLTextAreaElement) {
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/** `run` when the bar's `selector` is clicked. */
+function onClick(bar: HTMLElement, selector: string, run: () => void): void {
+  present(bar.querySelector(selector), selector).addEventListener('click', run);
+}
+
 function caretOnFirstLine(textarea: HTMLTextAreaElement) { return !textarea.value.slice(0, textarea.selectionStart).includes('\n'); }
 function caretOnLastLine(textarea: HTMLTextAreaElement) { return !textarea.value.slice(textarea.selectionEnd).includes('\n'); }
 
@@ -361,16 +358,16 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   parent.appendChild(bar);
 
-  const input = bar.querySelector<HTMLTextAreaElement>('.cm-find-input')!;
-  const replaceInput = bar.querySelector<HTMLTextAreaElement>('.cm-replace-input')!;
-  const replaceRow = bar.querySelector<HTMLElement>('.cm-replace-row')!;
-  const toggle = bar.querySelector<HTMLElement>('.cm-find-toggle')!;
-  const countEl = bar.querySelector<HTMLElement>('.terminal-search-count')!;
+  const input = present(bar.querySelector<HTMLTextAreaElement>('.cm-find-input'), 'find field');
+  const replaceInput = present(bar.querySelector<HTMLTextAreaElement>('.cm-replace-input'), 'replace field');
+  const replaceRow = present(bar.querySelector<HTMLElement>('.cm-replace-row'), 'replace row');
+  const toggle = present(bar.querySelector<HTMLElement>('.cm-find-toggle'), 'replace toggle');
+  const countEl = present(bar.querySelector<HTMLElement>('.terminal-search-count'), 'count');
   const options: Record<FindOption, boolean> = { matchCase: false, wholeWord: false, isRegex: false, inSelection: false, preserveCase: false };
   const historyAt: Record<'find' | 'replace', number> = { find: -1, replace: -1 };
   let regex: RegExp | null | undefined = null;
   let scope: DocumentMatch[] | null = null;
-  let inputTimer: ReturnType<typeof setTimeout> | null = null;
+  let inputTimer: ReturnType<typeof setTimeout> | undefined;
 
   const isOpen = () => bar.style.display !== 'none';
   const matches = () => target.matches();
@@ -381,7 +378,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
       countEl.title = '';
       return editorRegExp({ query: input.value, isRegex: options.isRegex, matchCase: options.matchCase, wholeWord: options.wholeWord });
     } catch (err) {
-      countEl.title = (err as Error).message;
+      countEl.title = saidBy(err);
       return undefined;
     }
   }
@@ -401,8 +398,8 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
 
   /** Search again for what is typed, with the options, and say how many there are. */
   function findAll() {
-    clearTimeout(inputTimer as ReturnType<typeof setTimeout>);
-    inputTimer = null;
+    clearTimeout(inputTimer);
+    inputTimer = undefined;
     regex = buildRegex();
     bar.classList.toggle('is-invalid', regex === undefined);
     target.setQuery(regex || null, options.inSelection ? scope : null);
@@ -418,7 +415,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   }
 
   function step(direction: number) {
-    if (inputTimer !== null) findAll();
+    if (inputTimer !== undefined) findAll();
     const list = matches();
     if (!list.length) return;
     const sel = target.selection();
@@ -435,7 +432,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   }
 
   function replacementFor(match: DocumentMatch, text: string): string {
-    return TextSearchLib.documentReplacement(regex!, options as unknown as SearchOptions, text, match, replaceInput.value);
+    return TextSearchLib.documentReplacement(present(regex, 'search pattern'), { ...options, query: input.value }, text, match, replaceInput.value);
   }
 
   function replaceOne() {
@@ -466,7 +463,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   }
 
   function selectAllMatches() {
-    if (inputTimer !== null) findAll();
+    if (inputTimer !== undefined) findAll();
     const list = matches();
     if (!list.length) return;
     pushHistory('find', input.value);
@@ -502,7 +499,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   function open({ replace = false, seed = true, reveal = true, focus = true }: OpenOptions = {}) {
     const canReplace = target.canReplace();
     toggle.style.display = canReplace || onReplaceInSource ? '' : 'none';
-    bar.querySelector<HTMLElement>('.cm-find-in-selection')!.style.display = target.scopeFromSelection() ? '' : 'none';
+    present(bar.querySelector<HTMLElement>('.cm-find-in-selection'), 'in-selection option').style.display = target.scopeFromSelection() ? '' : 'none';
     const wasOpen = isOpen();
     bar.style.display = 'flex';
     if (replace) showReplace(true);
@@ -522,8 +519,8 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   function close({ focus = true }: { focus?: boolean } = {}) {
     if (!isOpen()) return;
     pushHistory('find', input.value);
-    clearTimeout(inputTimer as ReturnType<typeof setTimeout>);
-    inputTimer = null;
+    clearTimeout(inputTimer);
+    inputTimer = undefined;
     bar.style.display = 'none';
     regex = null;
     target.setQuery(null);
@@ -565,7 +562,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   function onKey(e: KeyboardEvent) {
     const mod = mac ? e.metaKey : e.ctrlKey;
     const optKey = mac ? (e.altKey && e.metaKey && !e.ctrlKey) : (e.altKey && !e.ctrlKey && !e.metaKey);
-    const field = (e.target === input || e.target === replaceInput ? e.target : null) as HTMLTextAreaElement | null;
+    const field = [input, replaceInput].find(box => box === e.target) ?? null;
     if (e.key === 'Escape') { close(); e.preventDefault(); e.stopPropagation(); return; }
     if (optKey && e.code === 'KeyC') { setOption('matchCase'); e.preventDefault(); return; }
     if (optKey && e.code === 'KeyW') { setOption('wholeWord'); e.preventDefault(); return; }
@@ -603,7 +600,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
     sizeToLines(input);
     historyAt.find = -1;
     const run = () => { findAll(); if (matches().length) goToFrom(target.selection().from); };
-    clearTimeout(inputTimer as ReturnType<typeof setTimeout>);
+    clearTimeout(inputTimer);
     // A large document is searched once the typing pauses.
     if (target.large()) inputTimer = setTimeout(run, 200);
     else run();
@@ -611,15 +608,15 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
   replaceInput.addEventListener('input', () => { sizeToLines(replaceInput); historyAt.replace = -1; });
   bar.addEventListener('keydown', onKey);
   toggle.addEventListener('click', () => {
-    if (target.canReplace()) showReplace(replaceRow.hidden as boolean);
+    if (target.canReplace()) showReplace(!!replaceRow.hidden);
     else if (onReplaceInSource) onReplaceInSource();
   });
-  bar.querySelectorAll<HTMLElement>('.cm-find-opt').forEach(b => b.addEventListener('click', () => setOption(b.dataset.opt as FindOption)));
-  bar.querySelector('.terminal-search-next')!.addEventListener('click', () => step(1));
-  bar.querySelector('.terminal-search-prev')!.addEventListener('click', () => step(-1));
-  bar.querySelector('.terminal-search-close')!.addEventListener('click', () => close());
-  bar.querySelector('.cm-replace-one')!.addEventListener('click', replaceOne);
-  bar.querySelector('.cm-replace-all')!.addEventListener('click', replaceAll);
+  for (const name of FIND_OPTIONS) bar.querySelectorAll<HTMLElement>(`.cm-find-opt[data-opt="${name}"]`).forEach(b => b.addEventListener('click', () => setOption(name)));
+  onClick(bar, '.terminal-search-next', () => step(1));
+  onClick(bar, '.terminal-search-prev', () => step(-1));
+  onClick(bar, '.terminal-search-close', () => close());
+  onClick(bar, '.cm-replace-one', replaceOne);
+  onClick(bar, '.cm-replace-all', replaceAll);
 
   return {
     open, close, findNext, useSelection, isOpen, bar,
@@ -635,7 +632,7 @@ function createFindBar(parent: HTMLElement, target: FindTarget, { onReplaceInSou
 // that a panel that creates a new editor in the same element clears them.
 
 function searchBarOf(view: EditorView): FindBar {
-  const parent = view.dom.parentElement as BarHost;
+  const parent: BarHost = present(view.dom.parentElement, 'editor parent');
   if (!parent._cmSearchBar) parent._cmSearchBar = createFindBar(parent, editorTarget(view));
   return parent._cmSearchBar;
 }
@@ -681,8 +678,8 @@ function createGotoLineBar(parent: HTMLElement, view: EditorView): GotoLineBar {
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   parent.appendChild(bar);
 
-  const input = bar.querySelector<HTMLInputElement>('.terminal-search-input')!;
-  const countEl = bar.querySelector<HTMLElement>('.terminal-search-count')!;
+  const input = present(bar.querySelector<HTMLInputElement>('.terminal-search-input'), 'line field');
+  const countEl = present(bar.querySelector<HTMLElement>('.terminal-search-count'), 'count');
 
   function goTo() {
     const targetLine = parseLineTarget(input.value);
@@ -719,7 +716,7 @@ function createGotoLineBar(parent: HTMLElement, view: EditorView): GotoLineBar {
     else if (e.key === 's' && mod) { saveCommand(view); e.preventDefault(); }
     else if (e.key === 'Enter') { goTo(); e.preventDefault(); }
   });
-  bar.querySelector('.terminal-search-close')!.addEventListener('click', () => close());
+  onClick(bar, '.terminal-search-close', () => close());
 
   return { open, close };
 }

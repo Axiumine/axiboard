@@ -14,9 +14,10 @@ process.env.TZ = 'UTC';
 import { test, vi } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 // The Settings end with the donation box: buildDonateBox is the React one now (views/donate).
 import { buildDonateBox } from '../donate/island';
+import { golden } from '../../../../testing/golden-api';
+import { must } from '../../../../testing/must';
 
 // The page of these goldens has none of the main window's views: the Settings'
 // calls into them (imports now, page globals the page lacked before) do nothing here.
@@ -27,11 +28,9 @@ vi.mock('../../app/shell/projects', async (orig) => ({ ...(await orig<object>())
 vi.mock('./ShortcutsSection', () => ({ ShortcutsSection: () => null }));
 vi.mock('../knowledge/agents', async (orig) => ({ ...(await orig<object>()), knInstallAgents: async () => {} }));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r5/__goldens__');
-const missing: string = golden.missingDeps();
+const missing = golden.missingDeps();
 // Skipped, with the reason in the title, while jsdom or React are missing.
 const skip = !!missing;
 const TIMEOUT = 60_000;
@@ -43,7 +42,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 /** The legacy helpers the page has before the Settings scripts (theme, model, donation box). */
 export const HELPERS = [
   'theme-boot.js', 'icons.js', 'session-config.js', 'utils.js',
-  'settings-choices.js', 'settings-model.js', 'prompt-improver-model.js', 'donate.js',
+  'settings-choices.js', 'settings-work.js', 'settings-voice.js', 'settings-model.js', 'prompt-improver-model.js', 'donate.js',
 ];
 
 /** window.cmEditorPrefs as the CodeMirror bundle gives it, in memory. */
@@ -55,11 +54,12 @@ export function editorPrefs(log: unknown[][]) {
     notInTheCatalog: { label: 'Other', on: true },
   };
   const listeners: (() => void)[] = [];
+  const pref = (name: string) => must(prefs[name], name);
   return {
     names: () => Object.keys(prefs),
-    label: (name: string) => prefs[name]!.label,
-    get: (name: string) => prefs[name]!.on,
-    set: (name: string, on: boolean) => { log.push(['editorPref', name, on]); prefs[name]!.on = on; listeners.forEach(l => l()); },
+    label: (name: string) => pref(name).label,
+    get: (name: string) => pref(name).on,
+    set: (name: string, on: boolean) => { log.push(['editorPref', name, on]); pref(name).on = on; listeners.forEach(l => l()); },
     onChange: (fn: () => void) => { listeners.push(fn); return () => { listeners.splice(listeners.indexOf(fn), 1); }; },
   };
 }
@@ -78,8 +78,9 @@ export function results(overrides: Record<string, unknown> = {}) {
     listTemplates: ok({ dir: '/home/user/Axiboard/templates' }),
     getTerminalEngine: ok({ engine: 'hc', version: '0.5.0', source: 'bundled', session: 'ax' }),
     getAppVersion: ok('1.29.1'), getUpdaterState: ok({ mode: 'auto', phase: 'idle' }),
+    getDatabaseSpace: ok({ bytes: 209715200, freeBytes: 0, compacting: false, parts: [{ part: 'search', bytes: 209715200 }] }),
     patchSetting: (_key: string, patch: Record<string, unknown>) => Promise.resolve(
-      'visibleSessionCount' in patch && (patch.visibleSessionCount as number) > 100
+      'visibleSessionCount' in patch && Number(patch.visibleSessionCount) > 100
         ? { ok: false, error: 'At most 100.' }
         : { ok: true, settings: { ...patch } }),
     getPromptImproverSettings: ok({
@@ -107,7 +108,7 @@ export function results(overrides: Record<string, unknown> = {}) {
 
 export interface View {
   document: Document;
-  window: Record<string, unknown> & { addEventListener: Window['addEventListener'] };
+  window: Record<string, unknown> & { addEventListener: Window['addEventListener']; document: Document; openSettingsViewer?: (scope: string, projectPath?: string) => Promise<void> };
   localStorage: { dump(): Record<string, string> };
   dialogs: unknown[];
   fake: { take(): { method: string; args: unknown[] }[]; setResult(method: string, result: unknown): void };
@@ -124,12 +125,12 @@ export interface View {
 /** The page, the open dialogs, the focus, what is saved, the events and the calls. */
 export function shot(view: View, log: unknown[][]) {
   const doc = view.document;
-  const active = doc.activeElement as HTMLElement | null;
-  const viewer = doc.getElementById('settings-viewer') as HTMLElement;
+  const active = doc.activeElement?.closest<HTMLElement>('*');
+  const viewer = must(doc.getElementById('settings-viewer'));
   const overlays = [...doc.querySelectorAll('body > .new-session-overlay, body > .gg-dialog-overlay')];
   return {
     title: doc.getElementById('settings-viewer-title')?.textContent ?? '',
-    viewer: { display: viewer.style.display, scope: viewer.dataset.scope ?? null, projectPath: viewer.dataset.projectPath ?? null, placeholder: (doc.getElementById('placeholder') as HTMLElement).style.display },
+    viewer: { display: viewer.style.display, scope: viewer.dataset.scope ?? null, projectPath: viewer.dataset.projectPath ?? null, placeholder: must(doc.getElementById('placeholder')).style.display },
     bodyHtml: view.html('#settings-viewer-body'),
     overlaysHtml: overlays.map(o => golden.normalizeHtml(o)).join('\n'),
     // A focus left inside something hidden is none (a browser drops it; jsdom does so only at times).
@@ -144,20 +145,20 @@ export function shot(view: View, log: unknown[][]) {
 
 /** Clicks a checkbox the way a user does: it flips, then `change` fires. */
 async function flip(view: View, selector: string) {
-  await view.run(win => { const box = (win.document as unknown as Document).querySelector(selector) as HTMLInputElement; box.checked = !box.checked; });
+  await view.run(win => { const box = must(win.document.querySelector<HTMLInputElement>(selector)); box.checked = !box.checked; });
   await view.change(selector, undefined);
 }
 
 function watch(view: View, log: unknown[][]) {
   for (const type of ['app-theme-changed', 'accent-color-changed', 'app-font-changed']) {
-    view.window.addEventListener(type, (e: Event) => { log.push([type, (e as CustomEvent).detail ?? null]); });
+    view.window.addEventListener(type, (e: Event) => { log.push([type, 'detail' in e ? e.detail ?? null : null]); });
   }
 }
 
 export async function globalScenario(view: View, log: unknown[][]) {
   watch(view, log);
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.openSettingsViewer as (scope: string) => Promise<void>)('global'));
+  await view.run(win => win.openSettingsViewer?.('global'));
   out.opened = shot(view, log);
   await view.click('#sv-tab-agents');
   out.agentsTab = shot(view, log);
@@ -247,7 +248,7 @@ export async function globalScenario(view: View, log: unknown[][]) {
 export async function projectScenario(view: View, log: unknown[][]) {
   watch(view, log);
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.openSettingsViewer as (scope: string, p: string) => Promise<void>)('project', PROJECT));
+  await view.run(win => win.openSettingsViewer?.('project', PROJECT));
   out.opened = shot(view, log);
   await flip(view, '.use-global-cb[data-field="permissionMode"]');
   out.useGlobalOn = shot(view, log);
@@ -265,7 +266,7 @@ export async function projectScenario(view: View, log: unknown[][]) {
 export async function templateScenario(view: View, log: unknown[][]) {
   watch(view, log);
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.openSettingsViewer as (scope: string) => Promise<void>)('global'));
+  await view.run(win => win.openSettingsViewer?.('global'));
   await view.click('#sv-tab-improver');
   view.fake.take();
   await view.click('[data-pi-act="edit"]');
@@ -291,7 +292,7 @@ export async function templateScenario(view: View, log: unknown[][]) {
   return out;
 }
 
-const SCENARIOS = {
+const SCENARIOS: Record<string, { run: (view: View, log: unknown[][]) => Promise<unknown>; results: Record<string, unknown>; dialogs?: object }> = {
   template: {
     run: templateScenario,
     results: results({
@@ -312,7 +313,7 @@ for (const [name, s] of Object.entries(SCENARIOS)) {
     const log: unknown[][] = [];
     const { renderSettings } = await import('../../../../testing/page-names/views/settings/SettingsPanel');
     const react: View & { unmount(): Promise<void> } = await renderSettings(golden, {
-      page: 'index', scripts: HELPERS, time: NOW, globals: { cmEditorPrefs: editorPrefs(log), buildDonateBox }, results: s.results, dialogs: (s as { dialogs?: object }).dialogs,
+      page: 'index', scripts: HELPERS, time: NOW, globals: { cmEditorPrefs: editorPrefs(log), buildDonateBox }, results: s.results, dialogs: s.dialogs,
     });
     const out = await s.run(react, log);
     await react.unmount();

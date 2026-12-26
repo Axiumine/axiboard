@@ -3,8 +3,9 @@
 // GitLab's text in the view: its uploads addressed in full, the page's Markdown parser, and a paragraph without one.
 import { afterEach, expect, test } from 'vitest';
 import { markdownHtml, previewer, webOf, withUploads } from './markdown';
+import { unchecked } from '../../../../../testing/stand-in';
 
-const page = window as unknown as { marked?: unknown };
+const page = unchecked<{ marked?: unknown }>(window);
 afterEach(() => { delete page.marked; });
 
 test('the project\'s own uploads are addressed in full, other links are left', () => {

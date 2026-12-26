@@ -12,10 +12,9 @@
 import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import { must } from '../../../../testing/must';
+import { golden } from '../../../../testing/golden-api';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r3/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -24,7 +23,7 @@ const PR = 'https://github.com/acme/demo-shop/pull/7';
 
 export interface View {
   document: Document;
-  window: Record<string, unknown> & { Event: typeof Event };
+  window: Window & typeof globalThis;
   fake: { take(): { method: string; args: unknown[] }[] };
   html(selector?: string): string;
   click(selector: string): Promise<unknown>;
@@ -46,7 +45,7 @@ function arm(view: View, log: unknown[][], nav: { back: boolean; forward: boolea
 
 async function fire(view: View, type: string, props: Record<string, unknown> = {}) {
   await view.run(win => {
-    const el = (win.document as unknown as Document).querySelector('webview')!;
+    const el = must(win.document.querySelector('webview'));
     const event = new win.Event(type);
     Object.assign(event, props);
     el.dispatchEvent(event);
@@ -55,7 +54,7 @@ async function fire(view: View, type: string, props: Record<string, unknown> = {
 
 function shot(view: View, log: unknown[][], root: string) {
   const el = view.document.querySelector(root);
-  const active = view.document.activeElement as HTMLElement | null;
+  const active = view.document.activeElement;
   return {
     html: el ? golden.normalizeHtml(el) : '',
     title: view.document.title,
@@ -100,23 +99,32 @@ export async function windowScenario(view: View, log: unknown[][]) {
   return out;
 }
 
+/** openWebPagePanel, as the harness publishes it on the page's window. */
+function openPanel(view: View, options: object): Promise<unknown> {
+  return view.run(win => {
+    const open: unknown = Reflect.get(win, 'openWebPagePanel');
+    if (typeof open !== 'function') throw new TypeError('openWebPagePanel is not a function');
+    Reflect.apply(open, undefined, [options]);
+  });
+}
+
 export async function panelScenario(view: View, log: unknown[][]) {
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: 'http://example.com/plain', title: 'x' }));
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: 'mailto:a@example.com' }));
+  await openPanel(view, { url: 'http://example.com/plain', title: 'x' });
+  await openPanel(view, { url: 'mailto:a@example.com' });
   out.notShown = { overlays: view.document.querySelectorAll('.web-page-overlay').length, calls: view.fake.take() };
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: PR, title: 'Fix the cart' }));
+  await openPanel(view, { url: PR, title: 'Fix the cart' });
   arm(view, log, { back: false, forward: false });
   out.opened = shot(view, log, 'body > .web-page-overlay');
   await view.keydown('[data-act="reload"]', 'Escape');
   out.escaped = { overlays: view.document.querySelectorAll('.web-page-overlay').length, ...shot(view, log, 'body > .web-page-overlay') };
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: PR }));
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: `${PR}/files`, title: 'Files' }));
+  await openPanel(view, { url: PR });
+  await openPanel(view, { url: `${PR}/files`, title: 'Files' });
   arm(view, log, { back: false, forward: false });
   out.replaced = { overlays: view.document.querySelectorAll('.web-page-overlay').length, ...shot(view, log, 'body > .web-page-overlay') };
   await view.click('[data-act="window"]');
   out.poppedOut = { overlays: view.document.querySelectorAll('.web-page-overlay').length, ...shot(view, log, 'body > .web-page-overlay') };
-  await view.run(win => (win.openWebPagePanel as (o: object) => unknown)({ url: PR, title: 'Again' }));
+  await openPanel(view, { url: PR, title: 'Again' });
   await view.click('[data-act="close"]');
   out.closed = { overlays: view.document.querySelectorAll('.web-page-overlay').length, calls: view.fake.take() };
   return out;

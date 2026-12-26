@@ -11,6 +11,8 @@ import type { Api } from '../../../../../testing/pipelines-kit';
 import { PipelinePage } from './PipelinePage';
 import type { PipelinesStore } from './store';
 import type { PipelineDetail } from './types';
+import { must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let api: Api;
 let store: PipelinesStore;
@@ -86,7 +88,7 @@ describe('buttons', () => {
     expect(api.openExternal).toHaveBeenCalledWith(`${BASE}/-/pipelines/2005`);
     fireEvent.click(screen.getByText('Delete'));
     expect(store.dialog).toMatchObject({ kind: 'confirm', title: 'Delete pipeline?', danger: true, params: { kind: 'delete-pipeline', pipelineId: 2005 } });
-    const after = (store.dialog as { after?: () => void }).after;
+    const after = (unchecked<{ after?: () => void }>(store.dialog)).after;
     api.getGitlabPipelines.mockClear();
     store.go({ kind: 'job', id: 1 });
     after?.();
@@ -99,7 +101,7 @@ describe('buttons', () => {
     expect(screen.queryByText('Retry failed jobs')).toBeNull();
     act(() => { store.busy = true; store.bump(); });
     expect(screen.getByText('Delete')).toBeDisabled();
-    expect((view.container.querySelector('[data-act="retry-job"]') as HTMLButtonElement).disabled).toBe(true);
+    expect((must(view.container.querySelector<HTMLButtonElement>('[data-act="retry-job"]'))).disabled).toBe(true);
   });
 });
 

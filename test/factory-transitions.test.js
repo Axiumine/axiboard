@@ -34,6 +34,7 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
     ['approve', 'pr-ready'],
     ['approve', 'needs-human'],
     ['pr-ready', 'build'],
+    ['pr-ready', 'merging'],
     ['needs-human', 'build'],
     ['needs-human', 'gate'],
     ['merging', 'needs-human'],
@@ -45,7 +46,6 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
     ['spec', 'gate'],
     ['build', 'review'],
     ['gate', 'approve'],
-    ['pr-ready', 'merging'],
     ['needs-info', 'build'],
     ['merged', 'build'],
     ['rejected', 'intake'],
@@ -150,6 +150,16 @@ test('approve: escalate asks, approve goes to the pull request or, at level merg
   assert.equal(after('approve', { decision: 'APPROVE' }, { level: 'merge' }).stage, 'merging');
 });
 
+test('approve: at level merge a no goes back to the builder, and to a person only when no round is left', () => {
+  assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, { level: 'merge' }), { stage: 'build', round: 2, roundLimit: 3 });
+  const last = { level: 'merge', round: 3 };
+  assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, last), {
+    stage: 'needs-human', round: 3, roundLimit: 3, humanReason: 'rounds',
+    question: 'The approver did not let the change through after the last round: Touches billing',
+  });
+  assert.match(after('approve', { decision: 'ESCALATE' }, last).question, /last round: it gave no reason\.$/);
+});
+
 test('merging: ok is merged, a failure asks with the error', () => {
   assert.deepEqual(after('merging', { ok: true }), { stage: 'merged', round: 1, roundLimit: 3 });
   assert.deepEqual(after('merging', { ok: false, error: 'Conflict' }), {
@@ -183,7 +193,16 @@ test('feedback: needs-human and pr-ready build again with a new budget of rounds
   const expected = { stage: 'build', round: 4, roundLimit: 6 };
   assert.deepEqual(human('needs-human', { op: 'feedback', text: 'x' }, { round: 3 }), expected);
   assert.deepEqual(human('pr-ready', { op: 'feedback', text: 'x' }, { round: 3 }), expected);
-  assert.match(human('build', { op: 'feedback', text: 'x' }).refused, /Feedback does not fit a job in build/);
+  assert.match(human('review', { op: 'feedback', text: 'x' }).refused, /Feedback does not fit a job in review/);
+});
+
+test('feedback to a builder at work goes on with the same round, which costs none of the budget', () => {
+  assert.deepEqual(human('build', { op: 'feedback', text: 'x' }, { round: 2, roundLimit: 3 }), { stage: 'build', round: 2, roundLimit: 3 });
+});
+
+test('retry of a job held by its base branch starts the build, or the stage it was to go on with', () => {
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base' }).stage, 'build');
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base', resumeStage: 'spec' }).stage, 'spec');
 });
 
 test('approve-spec: only a spec waiting for review starts the build', () => {

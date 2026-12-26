@@ -14,6 +14,8 @@ declare global {
   // The development bridge of the window (src/renderer/state/bridge.ts), as far as these tests read it.
   interface Window {
     __ax?: { dev?: { app: Record<string, unknown> } };
+    /** The app's own calls (src/preload), as far as these tests make them. */
+    api: { listTemplates(): Promise<unknown> };
   }
 }
 
@@ -32,7 +34,8 @@ test('draws the shell: sidebar tabs, main area and status bar', async ({ axiboar
   const { page } = axiboard;
   const tabs = page.locator('#sidebar-tabs .sidebar-tab[data-tab]');
   await expect(tabs).toHaveCount(5);
-  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['projects', 'sessions', 'plans', 'memory', 'stats']);
+  // Stats is in the row above the others.
+  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['stats', 'projects', 'sessions', 'plans', 'memory']);
   await expect(page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]')).toHaveClass(/\bactive\b/);
   await expect.poll(() => activeTab(page)).toBe('sessions');
   for (const id of ['#sidebar', '#main', '#status-bar', '#overview-panel']) await expect(page.locator(id)).toBeVisible();
@@ -63,6 +66,12 @@ test('opens the global settings and switches their tabs', async ({ axiboard }) =
   await expect(page.locator('#sv-tab-editor')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#sv-pane-editor')).toBeVisible();
   await expect(page.locator('#sv-pane-application')).toBeHidden();
+});
+
+test('the templates of a project come out of the app into the data folder', async ({ axiboard }) => {
+  const { page, dataDir } = axiboard;
+  await page.evaluate(() => window.api.listTemplates());
+  expect(new Set(fs.readdirSync(path.join(dataDir, 'templates')))).toEqual(new Set(['customer', 'feature', 'research']));
 });
 
 test('opens the task manager', async ({ axiboard }) => {

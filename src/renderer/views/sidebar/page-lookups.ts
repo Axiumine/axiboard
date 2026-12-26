@@ -15,6 +15,9 @@ import { currentSidebarBridge } from './two-windows';
 
 export type GlobalTarget = 'window' | 'document';
 
+/** A listener of whatever its event's type gives (a KeyboardEvent for 'keydown'): a method's parameter is not held to Event. */
+export type AnyEventListener = { heard(event: Event): void }['heard'];
+
 const noop = () => {};
 
 /** The sidebar's own window while it is detached, else null. */
@@ -34,22 +37,24 @@ function otherDocument(): Document | null {
 }
 
 /** The element with this id in this page's document, else in the sidebar window's. */
-export function byIdInPage<E extends HTMLElement = HTMLElement>(id: string): E | null {
-  return (document.getElementById(id) ?? otherDocument()?.getElementById(id) ?? null) as E | null;
+export function byIdInPage<E extends HTMLElement = HTMLElement>(id: string): E | null;
+export function byIdInPage(id: string): HTMLElement | null {
+  return document.getElementById(id) ?? otherDocument()?.getElementById(id) ?? null;
 }
 
 /** The first match in this page's document, else in the sidebar window's. */
-export function queryInPage<E extends Element = Element>(selector: string): E | null {
-  return (document.querySelector(selector) ?? otherDocument()?.querySelector(selector) ?? null) as E | null;
+export function queryInPage<E extends Element = Element>(selector: string): E | null;
+export function queryInPage(selector: string): Element | null {
+  return document.querySelector(selector) ?? otherDocument()?.querySelector(selector) ?? null;
 }
 
 /** Every match, in this page's document and then in the sidebar window's. */
 export function queryAllInPage<E extends Element = Element>(selector: string): E[] {
-  const found = Array.from(document.querySelectorAll(selector)) as E[];
+  const found = Array.from(document.querySelectorAll<E>(selector));
   const other = otherDocument();
   if (!other) return found;
   // The two documents hold different nodes: nothing is found twice.
-  for (const element of Array.from(other.querySelectorAll(selector))) found.push(element as E);
+  for (const element of Array.from(other.querySelectorAll<E>(selector))) found.push(element);
   return found;
 }
 
@@ -84,7 +89,7 @@ function removeHere(here: Window, target: GlobalTarget, type: string, listener: 
  * window's while it is detached; returns the unsubscribe. With `once`, once in
  * all the windows.
  */
-export function listenOnBothWindows(target: GlobalTarget, type: string, listener: (event: Event) => void, options: AddEventListenerOptions = {}): () => void {
+export function listenOnBothWindows(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
   const bridge = currentSidebarBridge();
   const here = window;
   const capture = !!options.capture;
@@ -120,7 +125,7 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
  * `listener` on this window's (or document's) `type` only, never on the
  * sidebar window's; returns the unsubscribe.
  */
-export function listenOnThisWindow(target: GlobalTarget, type: string, listener: (event: Event) => void, options: AddEventListenerOptions = {}): () => void {
+export function listenOnThisWindow(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
   const handler = listener as EventListener;
   addHere(window, target, type, handler, options);
   return () => removeHere(window, target, type, handler, !!options.capture);

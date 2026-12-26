@@ -1,0 +1,64 @@
+{
+  "passwords": {
+    "brands": [
+      "keychainaccess", "accessoportachiavi", "schlüsselbundverwaltung", "trousseauxdaccès", "trousseaudaccès", "accesoallaveros", "acessoàschaves", "acessoaportachaves", "sleutelhangertoegang",
+      "dostępdopękukluczy", "связкаключей", "钥匙串访问", "鑰匙圈存取", "キーチェーンアクセス", "키체인접근", "credentialmanager", "gestionecredenziali", "anmeldeinformationsverwaltung", "gestionnairedidentification",
+      "administradordecredenciales", "gerenciadordecredenciais", "gestordecredenciais", "диспетчеручетныхданных", "凭据管理器", "認證管理員", "資格情報マネージャー", "자격증명관리자"
+    ],
+    "words": ["password", "passwords", "passwörter", "motsdepasse", "contraseñas", "senhas", "palavraspasse", "wachtwoorden", "hasła", "пароли", "密码", "密碼", "パスワード", "암호"]
+  },
+  "commands": {
+    "brands": [
+      "termin", "konsole", "iterm", "xterm", "rxvt", "wezterm", "eterm", "mlterm", "retroterm", "alacritty", "kitty", "ghostty", "tilix", "guake", "yakuake", "ptyxis", "powershell", "conhost", "openconsole",
+      "mintty", "conemu", "cmder", "putty", "mobaxterm", "xshell", "securecrt", "termius", "termux", "termite", "gtkterm", "lilyterm", "extraterm", "roxterm", "zutty", "sakura", "visualstudio", "vscod", "windsurf", "jetbrains", "intellij", "pycharm", "webstorm", "phpstorm",
+      "rubymine", "datagrip", "rustrover", "androidstudio", "netbeans", "emacs", "neovide", "kdevelop", "qtcreator", "gnomebuilder", "thonny", "krusader", "doublecmd", "doublecommander", "rstudio", "positron", "antigravity", "claudefordesktop", "opencode", "scripteditor", "dockerdesktop",
+      "commandprompt", "promptdeicomandi", "eingabeaufforderung", "invitedecommandes", "símbolodelsistema", "promptdecomando", "linhadecomandos", "opdrachtprompt", "wierszpolece", "команднаястрока", "命令提示符",
+      "命令提示字元", "コマンドプロンプト", "명령프롬프트", "терминал", "终端", "終端機", "ターミナル", "터미널", "editorscript", "editordiscript", "skripteditor", "éditeurdescript", "editordescripts", "edytorskryptów", "редакторскриптов",
+      "脚本编辑器", "工序指令編寫程式", "スクリプトエディタ", "스크립트편집기", "hammerspoon", "keyboardmaestro", "bettertouchtool", "karabiner", "autohotkey", "powerautomate", "padconsolehost", "streamdeck", "sublimetext", "clion64", "goland64", "rider64", "dataspell", "writerside64"
+    ],
+    "words": [
+      "console", "kgx", "kterm", "builder", "dolphin", "warp", "warpstable", "warppreview", "hyper", "tabby", "tilda", "rio", "foot", "footclient", "st", "st256color", "contour", "blackbox", "wave", "waveterm", "cmd", "pwsh", "wsl", "bash",
+      "zsh", "fish", "sh", "ubuntu", "code", "codeoss", "codeinsiders", "cursor", "zed", "zedpreview", "devenv", "xcode", "goland", "clion", "rider", "fleet", "nova", "atom", "lapce", "helix", "vim", "gvim",
+      "macvim", "kate", "geany", "eclipse", "theia", "spyder", "trae", "kiro", "claude", "codex", "automator", "shortcuts", "comandi", "comandirapidi", "kurzbefehle", "raccourcis", "atajos", "atalhos",
+      "opdrachten", "skróty", "быстрыекоманды", "快捷指令", "捷徑", "ショートカット", "단축어", "skhd", "espanso", "autokey", "quicksilver", "idea64", "studio64", "mps64", "pythonw", "mshta"
+    ]
+  },
+  "settings": {
+    "brands": [
+      "systemsettings", "systempreferences", "controlcenter", "controlpanel", "xfce4settings", "cinnamonsettings", "matecontrol", "lxqtconfig", "gnometweaks", "dconfeditor", "nmconnectioneditor", "regedit",
+      "taskmgr", "msconfig", "msiexec", "gpedit", "activitymonitor", "diskutility", "directoryutility", "migrationassistant", "gparted", "synaptic", "pamac", "yast", "taskmanager", "gestioneattività",
+      "gestionnairedestâches", "administradordetareas", "gerenciadordetarefas", "gestordetarefas", "taakbeheer", "menedżerzadań", "диспетчерзадач", "任务管理器", "工作管理員", "タスクマネージャー", "작업관리자", "registryeditor",
+      "editordelregistro", "registrierungseditor", "éditeurduregistre", "editordoregistro", "editorderegisto", "registereditor", "edytorrejestru", "редакторреестра", "注册表编辑器", "登錄編輯程式", "レジストリエディター", "레지스트리편집기",
+      "impostazionidisistema", "preferenzedisistema", "systemeinstellungen", "réglagessystème", "préférencessystème", "ajustesdelsistema", "preferenciasdelsistema", "configuracióndelsistema", "ajustesdosistema",
+      "preferênciasdosistema", "definiçõesdosistema", "systeeminstellingen", "systeemvoorkeuren", "ustawieniasystemowe", "preferencjesystemowe", "системныенастройки", "系统设置", "系统偏好设置", "系統設定", "系統偏好設定",
+      "システム設定", "システム環境設定", "시스템설정", "시스템환경설정", "pannellodicontrollo", "systemsteuerung", "panneaudeconfiguration", "paneldecontrol", "paineldecontrol", "configuratiescherm", "panelsterowania",
+      "панельуправления", "控制面板", "コントロールパネル", "제어판", "monitoraggioattività", "aktivitätsanzeige", "moniteurdactivité", "monitordeactividad", "monitordeatividade", "activiteitenweergave", "monitoraktywności",
+      "мониторингсистемы", "活动监视器", "活動監視器", "アクティビティモニタ", "활성상태보기", "utilitydisco", "festplattendienstprogramm", "utilitairededisque", "utilidaddediscos", "utilitáriodedisco", "schijfhulpprogramma",
+      "narzędziedyskowe", "дисковаяутилита", "磁盘工具", "磁碟工具程式", "ディスクユーティリティ", "디스크유틸리티", "devicemanager", "gestionedispositivi", "taskscheduler", "utilitàdipianificazione", "diskmanagement", "gestionedisco",
+      "windowssecurity", "sicurezzadiwindows", "sechealthui", "microsoftstore", "winstore", "systemmonitor", "programsandfeatures", "programmiefunzionalità", "programmeundfeatures", "programmesetfonctionnalités", "programasycaracterísticas", "programaserecursos", "networkconnections", "connessionidirete", "netzwerkverbindungen", "connexionsréseau", "conexionesdered", "conexõesderede", "administrativetools", "strumentidiamministrazione", "windowstools", "strumentidiwindows"
+    ],
+    "words": [
+      "settings", "control", "mmc", "installer", "software", "gnomesoftware", "discover", "appstore", "impostazioni", "einstellungen", "paramètres", "réglages", "configuración", "ajustes", "configurações",
+      "definições", "instellingen", "ustawienia", "параметры", "настройки", "设置", "設定", "설정"
+    ]
+  },
+  "asks": {
+    "brands": [
+      "securityagent", "coreservicesuiagent", "localauthentication", "usernotificationcenter", "accessauthwarn", "loginwindow", "polkit", "policykit", "gcrprompter", "pinentry", "askpass", "kwallet", "gksu", "kdesu", "credentialui",
+      "logonui", "lockapp", "desktopportal", "screensaver"
+    ],
+    "words": ["consent", "tccd"]
+  },
+  "opens": {
+    "brands": ["spotlight", "appleappslauncher", "raycast", "krunner", "ulauncher", "launchbar", "startmenu", "shellexperience", "searchhost", "searchapp", "systemuiserver", "notificationcenter", "powerlauncher", "cmdpal", "flowlauncher"],
+    "words": ["dock", "alfred", "rofi", "dmenu", "wofi", "albert", "synapse", "shellhost", "listary"]
+  },
+  "elsewhere": {
+    "brands": [
+      "screensharing", "remotedesktop", "mstsc", "msrdc", "teamviewer", "anydesk", "rustdesk", "parsec", "vnc", "remmina", "vinagre", "virtualbox", "virtualmachine", "virtmanager", "virtviewer", "vmware",
+      "parallels", "qemu", "utmapp", "citrix", "nomachine", "scrcpy", "iphonemirroring", "windowssandbox", "quickassist"
+    ],
+    "words": ["utm", "boxes", "windowsapp", "vmconnect", "msra"]
+  },
+  "unknown": { "brands": ["applicationframehost"], "words": [] }
+}

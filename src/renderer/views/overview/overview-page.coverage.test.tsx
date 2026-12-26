@@ -5,6 +5,7 @@
 // (testing/overview-kit.ts); the model, the closed cards, the dock, the hand tool and the panel are real.
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { demoSessions, installBrowserParts, mocks, resetOverviewModules, resetWorld } from '../../../../testing/overview-kit';
+import { byId, must } from '../../../../testing/must';
 import { app, openSessions } from '../../app/shell/state';
 import * as ov from './overview';
 
@@ -44,7 +45,7 @@ describe('opening the page', () => {
     ov.closeSessionOverview();
     expect(ov.isSessionOverviewOpen()).toBe(false);
     expect(document.getElementById('session-overview')).toBeNull();
-    const terminals = document.getElementById('terminals') as HTMLElement;
+    const terminals = byId('terminals');
     expect([...openSessions.values()].every(entry => entry.element.parentNode === terminals)).toBe(true);
     expect(document.getElementById('terminal-area')?.style.display).toBe('none');
     expect(ov.overviewLastResults()).toBeNull();
@@ -67,7 +68,7 @@ describe('opening the page', () => {
   test('a project scope opens the page inside the terminal area, with its own prefs and no title', () => {
     demoSessions(4);
     ov.openSessionOverview({ projectId: 'p1' });
-    const root = document.getElementById('session-overview') as HTMLElement;
+    const root = byId('session-overview');
     expect(root.classList.contains('ov-in-project')).toBe(true);
     expect(root.parentElement?.id).toBe('terminal-area');
     expect(document.getElementById('terminal-area')?.classList.contains('sessions-cards')).toBe(true);
@@ -134,10 +135,10 @@ describe('the cards', () => {
     const [session] = demoSessions(1);
     ov.openSessionOverview();
     const card = firstCard();
-    const entry = openSessions.get('S1-0000') as unknown as { session: { sessionId: string } };
+    const entry = must(openSessions.get('S1-0000'));
     openSessions.delete('S1-0000');
-    openSessions.set('S1-new', entry as never);
-    entry.session = { ...(session as object), sessionId: 'S1-new' };
+    openSessions.set('S1-new', entry);
+    entry.session = { ...session, sessionId: 'S1-new' };
     app.cachedAllProjects = [];
     ov.renderSessionOverview();
     expect(cards()[0]).toBe(card);
@@ -148,7 +149,7 @@ describe('the cards', () => {
   test('a card whose session is gone leaves, and its terminal goes back to #terminals', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const gone = openSessions.get('S2-0000')?.element as HTMLElement;
+    const gone = must(openSessions.get('S2-0000')?.element);
     openSessions.delete('S2-0000');
     ov.renderSessionOverview();
     expect(idsOf(cards())).toEqual(['S1-0000']);

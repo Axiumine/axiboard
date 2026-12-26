@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 let dom: { window: { document: unknown } } | null = null;
 
 export function staticMarkup(node: ReactElement): string {
-  const holder = globalThis as unknown as { document?: { createElement?: (tag: string) => object } };
+  const holder: { document?: { createElement?: (tag: string) => object } } = globalThis;
   // A page with a real DOM (a jsdom test environment) is used as it is.
   if (holder.document && typeof holder.document.createElement === 'function' && 'content' in holder.document.createElement('template')) return renderToStaticMarkup(node);
   const before = holder.document;
@@ -18,7 +18,7 @@ export function staticMarkup(node: ReactElement): string {
     const { JSDOM } = require('jsdom') as { JSDOM: new (html: string) => { window: { document: unknown } } };
     dom = new JSDOM('<!doctype html><html><body></body></html>');
   }
-  holder.document = dom.window.document as never;
+  Reflect.set(holder, 'document', dom.window.document);
   try {
     return renderToStaticMarkup(node);
   } finally {

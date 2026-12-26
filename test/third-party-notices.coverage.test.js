@@ -15,10 +15,10 @@ const { HC_VERSION } = require('../scripts/after-pack-herdr');
 
 const SCRIPT = path.join(__dirname, '..', 'scripts', 'third-party-notices.js');
 
-test('Electron, gh, glab and herdr-core are the programs of an app built on Linux or a Mac', () => {
+test('Electron, gh, glab, herdr-core and git-mq are the programs of an app built on Linux or a Mac', () => {
   for (const platform of ['linux', 'darwin']) {
     const programs = shippedPrograms(platform);
-    assert.deepEqual(programs.map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core']);
+    assert.deepEqual(programs.map((p) => p.name), ['Electron', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq']);
     assert.equal(programs[1].version, GH_VERSION);
     assert.equal(programs[1].purl, `pkg:github/cli/cli@v${GH_VERSION}`);
     assert.equal(programs[2].version, GLAB_VERSION);

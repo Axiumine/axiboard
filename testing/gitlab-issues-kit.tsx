@@ -77,7 +77,7 @@ export function setUpWorld(): World {
     openWebWindow: answering(undefined),
     openExternal: answering(undefined),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   const repositories: GitlabRepository[] = [{ path: PATH }];
   const deps = { startMenu: vi.fn(), openHere: vi.fn() };
   Object.assign(pageDeps, {
@@ -91,7 +91,7 @@ export function setUpWorld(): World {
 
 export function tearDownWorld(): void {
   Object.assign(pageDeps, untouched);
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   resetIssuesControllers();
 }
 

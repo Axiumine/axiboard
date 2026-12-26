@@ -19,7 +19,7 @@ import {
   gitGraphSelection, gitGraphShownRepos,
 } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
+import { gitGraphFocusPending, gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import {
   GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel,
@@ -35,6 +35,7 @@ import {
 import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { dropKeptFileView } from './file-viewers';
 import type { RepoTabRepo } from '../worktrees/repo-tabs';
+import { present } from '../../../common/present';
 
 type GgBody = HTMLElement;
 
@@ -113,14 +114,14 @@ export function GitGraphTableWrap({ project, state, multi }: { project: GgProjec
   }, []);
   // The inline panel's ceiling, fitted at each draw and as the window is resized .
   useLayoutEffect(() => {
-    if (state.detailsResizeObserver) { (state.detailsResizeObserver as ResizeObserver).disconnect(); state.detailsResizeObserver = null; }
+    if (state.detailsResizeObserver) { state.detailsResizeObserver.disconnect(); state.detailsResizeObserver = null; }
     // The table's element is held (hold) before the layout effects run.
-    const wrap = wrapRef.current as HTMLDivElement;
+    const wrap = present(wrapRef.current, 'table of the History');
     const fit = () => { if (wrap.clientHeight) setDetailsMax({ px: Math.round(wrap.clientHeight * 0.75), draw: drawRef.current }); };
     fit();
     if (typeof ResizeObserver === 'function') {
       state.detailsResizeObserver = new ResizeObserver(fit);
-      (state.detailsResizeObserver as ResizeObserver).observe(wrap);
+      state.detailsResizeObserver.observe(wrap);
     }
   }, [state, draw]);
   const className = `gg-table-wrap${state.selecting ? '' : ' gg-no-select'}${multi ? ' gg-multi-repo' : ''}`;
@@ -212,7 +213,7 @@ export function gitGraphPaint(project: GgProject, state: GgState, body: GgBody, 
   // Committed, stashed or discarded to the last file: the Uncommitted Changes
   // row is gone from the loaded rows, and its panel with it.
   if (gitGraphIsUncommittedOpen(state) && !state.loading && state.rows.length) {
-    const hash = (state.detailsData as { hash?: string }).hash;
+    const hash = state.detailsData?.hash;
     if (!state.rows.some(r => r.hash === hash)) { state.detailsData = null; state.selectedHash = null; }
   }
   // The Uncommitted Changes expanded over the History take the table's place;
@@ -333,14 +334,14 @@ export function gitGraphRepoColumnWidth(state: GgState): number {
 export function GitGraphHistoryTabs({ project, state }: { project: GgProject; state: GgState }) {
   const ctx = useGgDraw();
   const repos = state.repositories || [];
-  const colors = pageDeps.gitRepoColors(project as never, repos as never);
+  const colors = pageDeps.gitRepoColors(project, repos);
   const onOnly = ctx ? (repo: RepoTabRepo) => {
     gitGraphChangeSelection(ctx.project, ctx.state, ctx.body, () => pageDeps.gitRepoSelectOnly(ctx.state, repos, repo));
   } : undefined;
   const onToggle = ctx ? (repo: RepoTabRepo) => (
     gitGraphChangeSelection(ctx.project, ctx.state, ctx.body, () => pageDeps.gitRepoToggle(ctx.state, repos, repo))
   ) : undefined;
-  return <WorkspaceRepoTabs projectId={project.id} view="history" repos={repos as unknown as RepoTabRepo[]} selection={gitGraphSelection(state)} multi colors={colors} onOnly={onOnly} onToggle={onToggle} />;
+  return <WorkspaceRepoTabs projectId={project.id} view="history" repos={repos} selection={gitGraphSelection(state)} multi colors={colors} onOnly={onOnly} onToggle={onToggle} />;
 }
 
 /**
@@ -371,7 +372,7 @@ export function gitGraphClearForSelection(state: GgState): void {
 export function gitGraphChangeSelection(project: GgProject, state: GgState, body: GgBody, mutate: () => boolean): boolean {
   const wasMulti = gitGraphIsMulti(state);
   const before = state.selectedRepo;
-  const oldSlice = state.slices && state.slices.get(before as string);
+  const oldSlice = state.slices && state.slices.get(String(before));
   if (oldSlice) gitGraphCopySettings(state, oldSlice);
   if (!mutate()) return false;
   const isMulti = gitGraphIsMulti(state);
@@ -409,9 +410,15 @@ export async function gitGraphRetryUnread(project: GgProject, state: GgState, bo
 export function gitGraphCatchUp(project: GgProject, state: GgState, body: GgBody): void {
   // A repository that was not read may answer by now.
   if (state.repositories?.some(repo => repo.error)) void gitGraphRetryUnread(project, state, body);
+  else gitGraphGoOn(project, state, body);
+}
+
+/** The same, where the repositories were just read. */
+export function gitGraphGoOn(project: GgProject, state: GgState, body: GgBody): void {
   // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-  else if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
   else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
+  else if (state.pendingFocusHash && !state.loading && !state.loadingMore) gitGraphFocusPending(project, state, body);
 }
 
 /**

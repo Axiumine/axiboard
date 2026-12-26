@@ -9,6 +9,9 @@ import {
   IconSvg, PR_ACTION_COPY, PrActionDialog, PrConfirmBody, PrDialogHead, PrFilterMenu, PrMergeBody, PrNotice, PrPeopleMenu, PrPeopleMenuContent,
   PrRemoteSelect, PrRemotesButton,
 } from './tab-parts';
+import { first } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const ICONS = { x: (size: number) => `<svg width="${size}" data-icon="x"></svg>`, chevronDown: (size: number) => `<svg width="${size}" data-icon="down"></svg>` };
 const PR = { number: 7, title: 'Add widgets', head: 'feature', base: 'main', state: 'OPEN' as const, isDraft: false };
@@ -51,7 +54,7 @@ describe('the notice line', () => {
     const onClose = vi.fn();
     const error = render(<PrNotice notice={{ kind: 'error', text: 'Failed' }} icons={ICONS} onClose={onClose} />).container;
     expect(error.querySelector('.wt-notice--error .wt-notice-text')?.textContent).toBe('Failed');
-    fireEvent.click(error.querySelector('button') as HTMLElement);
+    fireEvent.click(first(error, 'button'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -71,12 +74,12 @@ describe('the Remote choice', () => {
     const remotes = [{ name: 'origin', slug: 'a/b' }, { name: 'upstream', slug: 'c/d' }];
     const onPick = vi.fn();
     const chosen = render(<PrRemoteSelect data={{ remotes, remote: 'upstream' }} onPick={onPick} />).container;
-    const select = chosen.querySelector('select') as HTMLSelectElement;
+    const select = queryOf(chosen, 'select', HTMLSelectElement);
     expect(select.value).toBe('upstream');
     expect([...select.options].map(o => o.textContent)).toEqual(['origin · a/b', 'upstream · c/d']);
     fireEvent.change(select, { target: { value: 'origin' } });
     expect(onPick).toHaveBeenCalledWith('origin');
-    const first = render(<PrRemoteSelect data={{ remotes }} />).container.querySelector('select') as HTMLSelectElement;
+    const first = queryOf(render(<PrRemoteSelect data={{ remotes }} />).container, 'select', HTMLSelectElement);
     expect(first.value).toBe('origin');
     fireEvent.change(first, { target: { value: 'upstream' } });
   });
@@ -86,11 +89,11 @@ describe('the Remote choice', () => {
     expect(render(<PrRemotesButton entries={[{ data: {} }, { data: { remotes: [{ name: 'o', slug: 'a/b' }] } }]} icons={ICONS} />).container.innerHTML).toBe('');
     const onClick = vi.fn();
     const { container } = render(<PrRemotesButton entries={[{ data: {} }, { data: two }]} icons={ICONS} onClick={onClick} />);
-    const button = container.querySelector('#pr-remotes') as HTMLElement;
+    const button = first(container, '#pr-remotes');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledWith(button);
     expect(button.querySelector('[data-icon="down"]')).not.toBeNull();
-    const noHandler = render(<PrRemotesButton entries={[{ data: two }]} icons={{}} />).container.querySelector('#pr-remotes') as HTMLElement;
+    const noHandler = first(render(<PrRemotesButton entries={[{ data: two }]} icons={{}} />).container, '#pr-remotes');
     fireEvent.click(noHandler);
   });
 });
@@ -116,19 +119,19 @@ describe('the heads and bodies of the dialogs', () => {
 
 describe('the merge dialog', () => {
   const repo = { mergeMethods: ['merge', 'squash', 'rebase'], defaultMethod: 'squash', deleteBranchOnMerge: true };
-  const body = (pr: object, ...given: [object | null | undefined] | []) => render(<PrMergeBody pr={{ ...PR, ...pr }} repo={(given.length ? given[0] : repo) as never} />).container;
+  const body = (pr: object, ...given: [object | null | undefined] | []) => render(<PrMergeBody pr={{ ...PR, ...pr }} repo={unchecked(given.length ? given[0] : repo)} />).container;
 
   test('the methods by name, the default one chosen, and the branch deleted when the repository says so', () => {
     const c = body({});
     expect([...c.querySelectorAll('option')].map(o => o.textContent)).toEqual(['Create a merge commit', 'Squash and merge', 'Rebase and merge']);
-    expect((c.querySelector('select') as HTMLSelectElement).value).toBe('squash');
-    expect((c.querySelector('#pr-merge-delete') as HTMLInputElement).checked).toBe(true);
+    expect((queryOf(c, 'select', HTMLSelectElement)).value).toBe('squash');
+    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(true);
     expect(c.querySelector('.gg-field-hint')?.textContent).toContain('On GitHub only');
     expect(c.querySelector('.gg-dialog-warning')).toBeNull();
   });
 
   test('a default the repository does not allow gives the first method; an unknown method shows as it is', () => {
-    expect((body({}, { mergeMethods: ['rebase'], defaultMethod: 'squash' }).querySelector('select') as HTMLSelectElement).value).toBe('rebase');
+    expect((queryOf(body({}, { mergeMethods: ['rebase'], defaultMethod: 'squash' }), 'select', HTMLSelectElement)).value).toBe('rebase');
     expect(body({}, { mergeMethods: ['custom'] }).querySelector('option')?.textContent).toBe('custom');
   });
 
@@ -136,14 +139,14 @@ describe('the merge dialog', () => {
     for (const unknown of [null, undefined, {}]) {
       const c = body({}, unknown);
       expect(c.querySelectorAll('option')).toHaveLength(0);
-      expect((c.querySelector('#pr-merge-delete') as HTMLInputElement).checked).toBe(false);
+      expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(false);
     }
   });
 
   test('a pull request from a fork cannot have its branch deleted', () => {
     const c = body({ crossRepository: true });
-    expect((c.querySelector('#pr-merge-delete') as HTMLInputElement).disabled).toBe(true);
-    expect((c.querySelector('#pr-merge-delete') as HTMLInputElement).checked).toBe(false);
+    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).disabled).toBe(true);
+    expect((queryOf(c, '#pr-merge-delete', HTMLInputElement)).checked).toBe(false);
     expect(c.querySelector('.gg-field-hint')?.textContent).toContain('fork');
   });
 
@@ -162,8 +165,8 @@ describe('the merge dialog', () => {
   });
 
   test('the refs hand the method and the checkbox to the caller', () => {
-    const methodRef = { current: null as HTMLSelectElement | null };
-    const deleteRef = { current: null as HTMLInputElement | null };
+    const methodRef = { current: unchecked<HTMLSelectElement | null>(null) };
+    const deleteRef = { current: unchecked<HTMLInputElement | null>(null) };
     render(<PrMergeBody pr={PR} repo={repo} methodRef={methodRef} deleteRef={deleteRef} />);
     expect(methodRef.current?.id).toBe('pr-merge-method');
     expect(deleteRef.current?.id).toBe('pr-merge-delete');
@@ -182,7 +185,7 @@ describe('the states filter', () => {
     fireEvent.click(boxes.at(3) ?? document.body);
     expect(onSet.mock.lastCall?.[0]).toHaveLength(2);
     expect(onSet.mock.lastCall?.[0]).toEqual(expect.arrayContaining(['open', 'merged']));
-    fireEvent.click(container.querySelector('.pr-filter-reset') as HTMLElement);
+    fireEvent.click(first(container, '.pr-filter-reset'));
     expect(onSet).toHaveBeenLastCalledWith(['open', 'draft']);
     rerender(<PrFilterMenu state={{ filter: ['open', 'draft'] }} onSet={onSet} />);
     expect(container.querySelector('.pr-filter-reset')).toBeNull();
@@ -210,9 +213,9 @@ describe('the People filter', () => {
     expect(container.querySelector('.pr-person-you')?.textContent).toBe('you');
     expect([...container.querySelectorAll('.pr-person-count')].map(c => c.textContent)).toEqual(['2', '1']);
     expect(container.querySelector<HTMLInputElement>('input[data-login="dev-two"]')?.checked).toBe(true);
-    fireEvent.click(container.querySelector('input[data-login="me"]') as HTMLElement);
+    fireEvent.click(first(container, 'input[data-login="me"]'));
     expect(onToggle).toHaveBeenCalledWith('me');
-    fireEvent.click(container.querySelector('.pr-filter-reset') as HTMLElement);
+    fireEvent.click(first(container, '.pr-filter-reset'));
     expect(onEveryone).toHaveBeenCalledTimes(1);
   });
 
@@ -225,22 +228,22 @@ describe('the People filter', () => {
     ];
     const { container, rerender } = render(<PrPeopleMenu state={{ filter: ['open', 'draft'], people: [] }} datas={datas} onSet={onSet} />);
     expect([...container.querySelectorAll('.pr-person-name')].map(n => n.textContent.replace(/\s+/g, ' ').trim())).toEqual(['me you', 'dev-two']);
-    fireEvent.click(container.querySelector('input[data-login="dev-two"]') as HTMLElement);
+    fireEvent.click(first(container, 'input[data-login="dev-two"]'));
     expect(onSet).toHaveBeenLastCalledWith(['dev-two']);
     rerender(<PrPeopleMenu state={{ filter: ['open', 'draft', 'merged'], people: ['dev-two'] }} datas={datas} onSet={onSet} />);
     expect(container.querySelectorAll('.pr-person')).toHaveLength(3);
-    fireEvent.click(container.querySelector('input[data-login="dev-two"]') as HTMLElement);
+    fireEvent.click(first(container, 'input[data-login="dev-two"]'));
     expect(onSet).toHaveBeenLastCalledWith([]);
-    fireEvent.click(container.querySelector('input[data-login="me"]') as HTMLElement);
+    fireEvent.click(first(container, 'input[data-login="me"]'));
     expect(onSet).toHaveBeenLastCalledWith(['dev-two', 'me']);
-    fireEvent.click(container.querySelector('.pr-filter-reset') as HTMLElement);
+    fireEvent.click(first(container, '.pr-filter-reset'));
     expect(onSet).toHaveBeenLastCalledWith([]);
   });
 });
 
 describe('the People filter of a state that has no people yet', () => {
   test('it lists the authors with none chosen', () => {
-    const state = { filter: ['open'] } as { filter: string[]; people: string[] };
+    const state = partly<{ filter: string[]; people: string[] }>({ filter: ['open'] });
     const datas = [{ open: { items: [{ number: 1, state: 'OPEN' as const, isDraft: false, author: 'dev-two' }] } }];
     const { container } = render(<PrPeopleMenu state={state} datas={datas} onSet={vi.fn()} />);
     expect(container.querySelector<HTMLInputElement>('input[data-login="dev-two"]')?.checked).toBe(false);
@@ -261,13 +264,13 @@ describe('the confirmation dialog', () => {
     expect(screen.getByText('Close pull request', { selector: 'h3' })).toBeInTheDocument();
     expect(document.querySelector('.pr-dialog')).not.toBeNull();
     expect(document.querySelector('.gg-dialog-primary-danger')).not.toBeNull();
-    fireEvent.click(document.querySelector('.gg-dialog-cancel') as HTMLElement);
+    fireEvent.click(first(document, '.gg-dialog-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   test('Enter on a button presses that button, and does not reach the form', () => {
     const { onSubmit } = open({ focusSelector: '.gg-dialog-cancel' });
-    const cancel = document.querySelector('.gg-dialog-cancel') as HTMLElement;
+    const cancel = first(document, '.gg-dialog-cancel');
     cancel.focus();
     const seen = vi.fn();
     document.addEventListener('keydown', seen);

@@ -40,6 +40,8 @@ import type * as ChangeMarks from '../editor/change-marks';
 import type * as SyntaxLint from '../editor/syntax-lint';
 import type * as Find from '../editor/find';
 import type * as Symbols from '../editor/symbols';
+import type * as Format from '../editor/format';
+import type * as Navigation from '../editor/navigation';
 import type * as Indentation from '../editor/indentation';
 import type * as Prefs from '../editor/prefs';
 
@@ -75,6 +77,12 @@ export interface EditorApi {
   cmOpenGotoLine: typeof Find.openGotoLine;
   cmFindNext: (view: EditorView, direction?: number) => boolean;
   cmOpenSymbolPicker: typeof Symbols.openSymbolPicker;
+  /** The symbols of a document (functions, classes, headings, keys), for the command palette's @. */
+  cmDocumentSymbols: typeof Symbols.documentSymbols;
+  /** Format Document (Shift+Alt+F), for the command palette. */
+  cmFormatDocument: typeof Format.formatDocument;
+  /** Go to what is tied to the symbol at the cursor, a problem, a method or the last edit, for the command palette. */
+  cmNavigate: typeof Navigation.navigate;
   cmRunEditorKeys: typeof Find.runEditorKeys;
   cmCreatePreviewFind: typeof Find.createPreviewFind;
   cmGetText: typeof Core.editorText;
@@ -90,7 +98,7 @@ export type PageEditor = Partial<EditorApi>;
 
 /** What is used of the Markdown parser. */
 export interface PageMarked {
-  parse(text: string, options?: { walkTokens?: (token: { type: string; href?: string }) => void }): string | Promise<string>;
+  parse(text: string, options?: { walkTokens?: (token: { type: string; href?: string; text?: string }) => void }): string | Promise<string>;
 }
 
 /** What is used of DOMPurify: the sanitizer, and the hook the pull requests add to it. */
@@ -111,8 +119,11 @@ export interface PageVendors {
   selectProject?: ProjectOpener;
 }
 
+/** What a test's world gives under the names the page had: the editor's, the parser, the sanitizer, the project switch. */
+type VendorWorld = PageEditor & { marked?: PageMarked; DOMPurify?: PageDomPurify; selectProject?: ProjectOpener };
+
 let installed: PageVendors = {};
-let source: (() => object) | null = null;
+let source: (() => VendorWorld) | null = null;
 
 /** The libraries this page has (the islands entry calls it once: app/install-page-vendors.ts). */
 export function setPageVendors(vendors: PageVendors): void {
@@ -127,27 +138,23 @@ export function bindPageVendors(from: (() => object) | null): void {
   source = from;
 }
 
-/** A name a test's world has, as the page had it. */
-function named<T>(name: string): T | null {
-  return ((source!() as Record<string, T | undefined>)[name]) ?? null;
-}
 
 /** The editor's API, or null when the page has none (a member can still be missing from a test's world). */
 export function pageEditor(): PageEditor | null {
-  return source ? (source() as PageEditor) : (installed.editor ?? null);
+  return source ? source() : (installed.editor ?? null);
 }
 
 /** The Markdown parser, or null when the page has none. */
 export function pageMarked(): PageMarked | null {
-  return source ? named<PageMarked>('marked') : (installed.marked ?? null);
+  return source ? (source().marked ?? null) : (installed.marked ?? null);
 }
 
 /** The HTML sanitizer, or null when the page has none. */
 export function pageDomPurify(): PageDomPurify | null {
-  return source ? named<PageDomPurify>('DOMPurify') : (installed.domPurify ?? null);
+  return source ? (source().DOMPurify ?? null) : (installed.domPurify ?? null);
 }
 
 /** The main window's project switch, or null in a window without it (a file window). */
 export function pageProjectOpener(): ProjectOpener | null {
-  return source ? named<ProjectOpener>('selectProject') : (installed.selectProject ?? null);
+  return source ? (source().selectProject ?? null) : (installed.selectProject ?? null);
 }

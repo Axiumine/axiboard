@@ -31,6 +31,15 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -91,7 +100,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -143,6 +152,15 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -212,7 +230,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -264,6 +282,15 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -333,7 +360,7 @@
             "click": "fn"
           },
           {
-            "label": "Unstar session",
+            "label": "Unpin session",
             "icon": "svg:4e35df8b",
             "click": "fn"
           },
@@ -382,6 +409,15 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -454,7 +490,7 @@
             "click": "fn"
           },
           {
-            "label": "Unstar session",
+            "label": "Unpin session",
             "icon": "svg:4e35df8b",
             "click": "fn"
           },
@@ -503,6 +539,15 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -566,7 +611,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -624,6 +669,15 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -684,7 +738,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -774,7 +828,7 @@
             "sep": true
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -818,6 +872,15 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -881,7 +944,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -930,6 +993,15 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -1000,7 +1072,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -1049,6 +1121,15 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:590d6443",
+            "click": "fn"
+          },
+          {
+            "label": "Link pull request…",
             "click": "fn"
           },
           {
@@ -1103,7 +1184,7 @@
             "click": "fn"
           },
           {
-            "label": "Star session",
+            "label": "Pin session",
             "icon": "svg:e3b1882e",
             "click": "fn"
           },
@@ -1215,7 +1296,7 @@
       "dialogs": []
     },
     {
-      "label": "click: Star session",
+      "label": "click: Pin session",
       "html": [
         "<div id=\"projects-content\"></div>"
       ],

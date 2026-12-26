@@ -5,18 +5,20 @@
 // CBM beside its graph (not in the repository), read as Markdown and edited in the app's editor
 // (the app's createCodeEditor, made once in a slot React never fills) or in a textarea.
 import { memo, useRef, useState } from 'react';
-import type { MouseEvent, RefObject } from 'react';
+import type { MouseEvent, ReactNode, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { AdrOutline } from '../../../../shared/src/knowledge-model';
 import { editorGlobal } from '../../editor/factories';
 import { pageDomPurify, pageMarked } from '../../app/page-vendors';
+import type { EditorApi } from '../../app/page-vendors';
+import { present } from '../../../common/present';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { KnIcon, KnNotice } from './components';
 import { knErrorText, useFullRedraw, useOnceAfterDraw, useWhileDrawn, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
 import { knCall, knNumber, knToastError, knViewData } from './state';
-import type { KnProject, KnResult, KnTabState } from './state';
+import type { KnProject, KnTabState } from './state';
 
 export const KN_ADR_TEMPLATE = `# Architecture decisions
 
@@ -54,7 +56,7 @@ export function knAdrState(s: KnTabState, folder: string): AdrView {
 export async function knLoadAdr(project: KnProject, folder: string, d: AdrView): Promise<void> {
   d.loading = true;
   const [got, outline] = await Promise.all([
-    knCall<KnResult & { content?: unknown }>('knowledgeAdr', project.id, folder, { mode: 'get' }),
+    knCall('knowledgeAdr', project.id, folder, { mode: 'get' }),
     knCall('knowledgeAdr', project.id, folder, { mode: 'outline' }),
   ]);
   d.loading = false;
@@ -63,29 +65,20 @@ export async function knLoadAdr(project: KnProject, folder: string, d: AdrView):
   d.outline = outline?.error ? null : KnowledgeModel.adrOutline(outline);
 }
 
-interface MarkdownApi {
-  parse(text: string): string;
-}
-
+/** What is used of DOMPurify, which writes what it is given as text. */
 interface SanitizerApi {
-  sanitize(html: string): string;
+  sanitize(html: string | Promise<string>): string;
 }
 
 /** Markdown as safe HTML (legacy knMarkdownHtml): the plain text when the page has no parser or sanitizer. */
 export function knMarkdownHtml(text: unknown): string {
-  const marked: MarkdownApi | null = pageMarked() as MarkdownApi | null;
+  const marked = pageMarked();
   const purify: SanitizerApi | null = pageDomPurify();
   const raw = marked ? marked.parse(String(text || '')) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
   return purify ? purify.sanitize(raw) : `<pre>${escapeHtml(String(text ?? ''))}</pre>`;
 }
 
-/** The members of the app's editor this view calls (a CodeMirror view). */
-interface KnEditor {
-  focus(): void;
-  destroy(): void;
-}
-
-type CodeEditorFn = (host: HTMLElement, options: { doc: string; language: string; wrap: boolean; onChange: () => void }) => KnEditor;
+type CodeEditorFn = EditorApi['createCodeEditor'];
 
 /** What the record's editor is made in and found from: its slot or the textarea that stands in for it, and the tab's host. */
 interface AdrEditorParts {
@@ -101,7 +94,7 @@ function useAdrEditor({ slot, area, hostRef, editable }: Readonly<AdrEditorParts
     const host = slot.current;
     if (!editable || !host) { area.current?.focus(); return undefined; }
     // The app's editor, in Markdown: find and replace, go to a heading, the rest.
-    const getText = editorGlobal('cmGetText') as unknown as ((editor: KnEditor) => string) | null;
+    const getText = editorGlobal('cmGetText');
     const editor = editable(host, { doc: d.draft, language: 'markdown', wrap: true, onChange: () => { d.draft = getText ? getText(editor) : ''; changed(); } });
     // Cmd/Ctrl+S saves, as the Save button.
     const onKeySave = (e: Event): void => {
@@ -117,7 +110,7 @@ function useAdrEditor({ slot, area, hostRef, editable }: Readonly<AdrEditorParts
 
 /** The record being written: the editor (or a textarea), its size against the limit, Cancel and Save. */
 function AdrEdit({ project, folder, d, hostRef, full }: { project: KnProject; folder: string; d: AdrView; hostRef: KnowledgeViewProps['hostRef']; full: (sync?: boolean) => void }) {
-  const [init] = useState(() => ({ draft: d.draft, editable: editorGlobal('createCodeEditor') as unknown as CodeEditorFn | null }));
+  const [init] = useState(() => ({ draft: d.draft, editable: editorGlobal('createCodeEditor') }));
   const [bytes, setBytes] = useState(() => KnowledgeModel.utf8Bytes(init.draft));
   const save = useRef<HTMLButtonElement | null>(null);
   const slot = useRef<HTMLDivElement | null>(null);
@@ -165,8 +158,8 @@ const AdrPageView = memo(function AdrPageView({ project, folder, state: s, hostR
   if (loadsNow || d.loading) return <div className="kn-page"><div className="kn-loading">Reading the decision record…</div></div>;
 
   // The Edit button is drawn for a record that has text only.
-  const edit = () => { d.editing = true; d.draft = d.content as string; full(); };
-  let content;
+  const edit = () => { d.editing = true; d.draft = present(d.content, 'decision record'); full(); };
+  let content: ReactNode;
   if (d.editing) content = <AdrEdit project={project} folder={folder} d={d} hostRef={hostRef} full={full} />;
   else if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
   else if (!d.content || !d.content.trim()) {

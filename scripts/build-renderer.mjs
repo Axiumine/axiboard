@@ -34,10 +34,13 @@ const COMMON_DIR = path.join(APP_DIR, 'src/common');
 const OUT_DIR = path.join(APP_DIR, 'out/renderer');
 const META_DIR = path.join(APP_DIR, 'build/licenses/meta');
 
-const posix = p => p.split(path.sep).join('/');
-const rel = p => posix(path.relative(APP_DIR, p));
+const posix = (/** @type {string} */ p) => p.split(path.sep).join('/');
+const rel = (/** @type {string} */ p) => posix(path.relative(APP_DIR, p));
 
-/** The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it. */
+/**
+ * The copy's own text: the CSS links into node_modules as for a file one folder below the app folder (`../node_modules/`); out/renderer is two folders below it.
+ * @param {string} text
+ */
 export function relink(text) {
   return text.split('../node_modules/').join('../../node_modules/');
 }
@@ -46,6 +49,8 @@ export function relink(text) {
  * The page copy of a src/common module written in TypeScript: the same classic
  * script (its own IIFE that sets the page's globals), types stripped and
  * nothing else, as out/renderer/<name>.js.
+ * @param {string} source
+ * @param {string} sourcefile
  */
 export function commonPageScript(source, sourcefile) {
   return transformSync(source, { loader: 'ts', sourcefile }).code;
@@ -55,6 +60,7 @@ export function commonPageScript(source, sourcefile) {
 const PAGE_COMMON = ['project-icon.ts'];
 
 function copyCommon() {
+  /** @type {Record<string, { inputs: Record<string, { bytesInOutput: number }>, bytes: number }>} */
   const outputs = {};
   for (const file of PAGE_COMMON) {
     const src = path.join(COMMON_DIR, file);
@@ -68,6 +74,7 @@ function copyCommon() {
 }
 
 /** How theme-boot.js is built (the tests build it the same way, in memory). */
+/** @satisfies {import('esbuild').BuildOptions} */
 export const THEME_BOOT = {
   absWorkingDir: APP_DIR,
   entryPoints: { 'theme-boot': 'src/renderer/theme/boot.ts' },
@@ -87,10 +94,49 @@ export async function buildThemeBoot() {
   fs.writeFileSync(path.join(META_DIR, 'theme-boot.json'), JSON.stringify(result.metafile));
 }
 
+/**
+ * The theme comes from the package OpenUI's own components take it from, not through react-ui's main file, which only
+ * passes it on: esbuild would keep that file's chat too, never used here and left out of the window's pages by Vite.
+ * @type {import('esbuild').Plugin}
+ */
+const THEME_ALONE = {
+  name: 'theme-alone',
+  setup(builder) {
+    const resolveDir = path.join(APP_DIR, 'node_modules/@openuidev/react-ui');
+    builder.onResolve({ filter: /^@openuidev\/react-ui$/ }, () => builder.resolve('@openuidev/react-components/theme', { resolveDir, kind: 'import-statement' }));
+  },
+};
+
+/** The style sheets of the page a paired device draws an agent's interface in, the last one winning. */
+const DEVICE_GENUI_STYLES = ['node_modules/@openuidev/react-ui/dist/styles/index.css', 'src/renderer/legacy/palette.css', 'src/renderer/legacy/genui.css'];
+
+/**
+ * out/renderer/genui-device.html: the interfaces of show_ui as one page with everything inside, which a paired device
+ * asks for (remote-genui.ts) and draws in a frame of its own. No network: its policy allows nothing from outside.
+ */
+export async function buildDeviceGenUi() {
+  const result = await build({
+    absWorkingDir: APP_DIR, entryPoints: ['src/renderer/genui/device-page.tsx'], bundle: true, format: 'iife', platform: 'browser',
+    target: 'es2020', minify: true, write: false, metafile: true, outdir: 'out/renderer', jsx: 'automatic',
+    tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error', plugins: [THEME_ALONE],
+  });
+  const script = (result.outputFiles[0]?.text ?? '').replace(/<\/script/gi, '<\\/script');
+  const styles = DEVICE_GENUI_STYLES.map(file => fs.readFileSync(path.join(APP_DIR, file), 'utf8')).join('\n').replace(/<\/style/gi, '<\\/style');
+  const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+  fs.writeFileSync(path.join(OUT_DIR, 'genui-device.html'), [
+    '<!doctype html><html><head><meta charset="utf-8">', `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
+    '<meta name="viewport" content="width=device-width, initial-scale=1">', `<style>${styles}</style>`,
+    '<style>html, body { margin: 0; background: var(--genui-bg, #111118); } #root { padding: 12px; }</style>',
+    '</head><body><div id="root"></div>', `<script>${script}</script></body></html>`,
+  ].join('\n'));
+  fs.writeFileSync(path.join(META_DIR, 'genui-device.json'), JSON.stringify(result.metafile));
+}
+
 /** The pages, their islands entries and the copied files, by Vite (vite.config.mts); fails on an editor chunk that is wrong. */
 export async function buildPages() {
   const { build: viteBuild } = await import('vite');
   await viteBuild({ configFile: path.join(APP_DIR, 'vite.config.mts'), logLevel: 'warn' });
+  /** @type {{ outputs: Record<string, { inputs: Record<string, unknown> }> }} */
   const meta = JSON.parse(fs.readFileSync(path.join(META_DIR, 'renderer.json'), 'utf8'));
   const addons = fs.readdirSync(path.join(APP_DIR, 'src/renderer/editor/addons')).filter(f => f.endsWith('.ts')).map(f => f.replace(/\.ts$/, ''));
   const problems = editorChunkProblems(meta, addons);
@@ -102,6 +148,7 @@ export async function buildRenderer() {
   // Vite empties out/renderer first: what is built apart comes after it.
   await buildPages();
   await buildThemeBoot();
+  await buildDeviceGenUi();
   const common = copyCommon();
   const pages = fs.readdirSync(OUT_DIR).filter(f => f.endsWith('.html'));
   return { pages, common };
@@ -110,6 +157,6 @@ export async function buildRenderer() {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   buildRenderer().then(
     ({ pages, common }) => console.log(`renderer: ${pages.length} pages (${pages.join(', ')}) and ${common} classic script built apart in out/renderer`),
-    (err) => { console.error(err.message); process.exit(1); },
+    (/** @type {Error} */ err) => { console.error(err.message); process.exit(1); },
   );
 }

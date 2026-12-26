@@ -10,10 +10,10 @@ import { projectHelpers, projectsUi } from '../../../../src/renderer/views/proje
 import { projectPopoverState } from '../../../../src/renderer/views/project-page/move-popover';
 import type { OpenPopover } from '../../../../src/renderer/views/project-page/move-popover';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PLAN_TABS, PROJECT_DOT_STATES, PROJECT_WORKSPACE_TABS } from '../../../../src/renderer/views/projects/ui-state';
+import { byName, callable } from '../../../must';
+import { pageWindow } from '../../publish';
 
-type AnyFn = (...args: never[]) => unknown;
-
-export function installProjectHelpers(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectHelpers(target: Record<string, unknown> = pageWindow()): void {
   /** A value the classic scripts read by bare name: a writable property. */
   const publish = (name: string, value: unknown): void => {
     Object.defineProperty(target, name, { value, writable: true, configurable: true, enumerable: true });
@@ -32,6 +32,5 @@ export function installProjectHelpers(target: Record<string, unknown> = window a
     get: () => projectPopoverState().get(),
     set: (value: OpenPopover | null) => { projectPopoverState().set(value); },
   });
-  const all = projectHelpers() as unknown as Record<string, AnyFn>;
-  for (const [name, fn] of Object.entries(all)) target[name] = (...args: never[]) => fn(...args);
+  for (const [name, fn] of Object.entries(byName(projectHelpers()))) target[name] = (...args: unknown[]) => callable(fn)(...args);
 }

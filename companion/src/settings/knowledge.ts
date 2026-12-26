@@ -9,7 +9,7 @@ import type { KnowledgeBinary, KnowledgeConfig, KnowledgeKeyKind } from '@axiboa
 import { useCapability, useConnection } from '@/store/connection';
 
 // Node Knowledge's settings on the computer (main.js, through
-// remote-settings.js): which codebase-memory-mcp it runs, read only, and CBM's
+// remote-settings.js): which codebase-memory-mcp it runs, and CBM's
 // own settings, each saved as it changes. They are read when the tab opens and
 // again on the computer's knowledge-changed without a project, which follows a
 // change of the config or of the program made anywhere (store/connection,
@@ -47,21 +47,25 @@ export function useKnowledgeConfig(enabled = true) {
   });
 }
 
+/** CBM's settings as last read, for a save that runs after an earlier one. */
+export function currentKnowledgeConfig(): KnowledgeConfig | undefined {
+  return queryClient.getQueryData<KnowledgeConfig>(CONFIG_KEY);
+}
+
 /**
  * Save one setting; throws the computer's reason when it refuses the value.
  * The computer answers with CBM's settings read after the save, which the tab
- * then shows and which are given back (null when it did not send them: they
- * are read again).
+ * then shows and which are given back (null when it did not send them). They
+ * are read again either way: the answer may be older than the one of another
+ * setting saved meanwhile.
  */
 export async function saveKnowledgeConfig(key: string, value: string): Promise<Record<string, string> | null> {
   const r = await act<Partial<KnowledgeConfig> & { error?: string }>('set-knowledge-config', [key, value]);
   if (!r || r.error) throw new Error(r?.error || 'Not saved');
-  if (r.values && r.keys) {
-    queryClient.setQueryData<KnowledgeConfig>(CONFIG_KEY, { values: r.values, keys: r.keys });
-    return r.values;
-  }
+  const answered = r.values && r.keys ? r.values : null;
+  if (answered) queryClient.setQueryData<KnowledgeConfig>(CONFIG_KEY, { values: answered, keys: r.keys! });
   await queryClient.invalidateQueries({ queryKey: CONFIG_KEY });
-  return null;
+  return answered;
 }
 
 /** A switch for a boolean, chips for a list of values, a text field for the rest (limits, counts). */

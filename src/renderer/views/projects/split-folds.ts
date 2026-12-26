@@ -3,12 +3,14 @@
 // Which groups of sessions split in one page (split-groups.ts) are folded in the sidebar's drawers, by the id of
 // their layout. Kept as long as the window is: a reload finds them as they were, a restart has them all open.
 
+import { isList } from '../../../common/unknown-values';
+
 const KEY = 'projects.splitsFolded';
 
 function read(): string[] {
   try {
     const saved: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
-    return Array.isArray(saved) ? saved.map(String) : [];
+    return isList(saved) ? saved.map(String) : [];
   } catch {
     return [];
   }

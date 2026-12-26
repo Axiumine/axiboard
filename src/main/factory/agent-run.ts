@@ -6,6 +6,7 @@
 
 import type { FactorySettings, ProviderStage, StageProvider } from '../../common/factory/types';
 import type { AgentStageResult, AgentStageSpec, StageRunner } from './agent-stage';
+import { createStallWatch } from './stall-watch';
 
 const PROVIDER_NAMES: Record<StageProvider, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 
@@ -26,12 +27,40 @@ function unavailable(provider: StageProvider): AgentStageResult {
   };
 }
 
+/** A run that was stopped because it went nowhere: a passing fault, tried again in the conversation it had started, if it had one. */
+function stalledResult(spec: AgentStageSpec, result: AgentStageResult, why: string): AgentStageResult {
+  const sessionId = result.sessionId ?? spec.resume ?? spec.sessionId ?? null;
+  return { ...result, ok: false, structured: null, sessionId, cancelled: false, error: `The run ${why} and was stopped.`, errorKind: 'transient' };
+}
+
+/** The run of a provider under the stall watch: one that goes nowhere is killed. A run that is to answer all the same keeps its answer. */
+async function watched(runner: StageRunner, spec: AgentStageSpec, stallMs: number): Promise<AgentStageResult> {
+  let kill = (): void => {};
+  const stalls: string[] = [];
+  const holdSteps = spec.provider === 'opencode' && spec.mode === 'builder';
+  const watch = createStallWatch({ ms: stallMs, holdSteps, onStall: (why) => { stalls.push(why); kill(); } });
+  try {
+    const result = await runner({ ...spec, onOutput: watch.push, onKill: (own) => { kill = own; spec.onKill?.(own); } });
+    const why = stalls.at(0);
+    return why === undefined || result.ok ? result : stalledResult(spec, result, why);
+  } finally {
+    watch.end();
+  }
+}
+
 /** One runner for every provider: it hands each spec to the runner of its provider. */
 function createAgentRunner(runners: Partial<Record<StageProvider, StageRunner>>): StageRunner {
   return async (spec: AgentStageSpec) => {
     const runner = runners[spec.provider];
-    return runner === undefined ? unavailable(spec.provider) : runner(spec);
+    if (runner === undefined) return unavailable(spec.provider);
+    return (spec.stallMs ?? 0) > 0 ? watched(runner, spec, Number(spec.stallMs)) : runner(spec);
   };
+}
+
+/** Whether the project agreed to this provider running this stage; the builder on OpenCode has a consent of its own. */
+function consented(settings: FactorySettings, provider: 'codex' | 'opencode', stage: ProviderStage): boolean {
+  const consent = provider === 'opencode' && stage === 'build' ? 'opencodeBuilder' : provider;
+  return settings.providerConsents?.[consent] !== undefined;
 }
 
 /**
@@ -40,8 +69,14 @@ function createAgentRunner(runners: Partial<Record<StageProvider, StageRunner>>)
  */
 function stageProvider(settings: FactorySettings, stage: ProviderStage, claudeModel: string): { provider: StageProvider; model: string } {
   const chosen = settings.providers?.[stage] ?? 'claude';
-  if (chosen === 'claude' || settings.providerConsents?.[chosen] === undefined) return { provider: 'claude', model: claudeModel };
+  if (chosen === 'claude' || !consented(settings, chosen, stage)) return { provider: 'claude', model: claudeModel };
   return { provider: chosen, model: settings.providerModels?.[stage] ?? '' };
 }
 
-export { createAgentRunner, PROVIDER_NAMES, stageProvider };
+/** Who runs a stage when the engine names another provider in place of the settings' one (engine-fallback.ts): on its own model, or its default. */
+function runnerOf(settings: FactorySettings, stage: ProviderStage, claudeModel: string, instead?: StageProvider): { provider: StageProvider; model: string } {
+  if (instead === undefined) return stageProvider(settings, stage, claudeModel);
+  return { provider: instead, model: instead === 'claude' ? claudeModel : '' };
+}
+
+export { createAgentRunner, PROVIDER_NAMES, runnerOf, stageProvider };

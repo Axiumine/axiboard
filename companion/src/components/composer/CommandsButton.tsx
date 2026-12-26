@@ -6,8 +6,8 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useCommandsPin } from '@/catalog/pin';
 import { hasCommandCatalog, useCommandCatalogClis } from '@/catalog/queries';
 import { useWindowHeight } from '@/layout/size';
-import { queryClient } from '@/remote/query';
-import { sessionTitle, type Folder, type Session, type SessionState } from '@/sessions/model';
+import type { Session, SessionState } from '@/sessions/model';
+import { titleOf } from '@/sessions/titles';
 import type { CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors } from '@/theme';
 import { openWindow, useCanOpenWindows } from '@/windows/open';
@@ -71,16 +71,6 @@ export function useCommandsPanel({ sessionId, session, state, write, onInsert, o
     ? <CommandsPanel mode="docked" height={Math.max(DOCK_MIN, Math.round(height * DOCK_SHARE))} onPin={() => setPinned(false)} {...common} />
     : null;
   return { button, dock };
-}
-
-/** The session's title, from the lists already read, for its window's caption. */
-function titleOf(sessionId: string): string {
-  const folders = queryClient.getQueryData<Folder[]>(['projects']) || [];
-  for (const folder of folders) {
-    const session = folder.sessions.find((s) => s.sessionId === sessionId);
-    if (session) return sessionTitle(session);
-  }
-  return '';
 }
 
 const styles = StyleSheet.create({

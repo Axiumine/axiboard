@@ -7,7 +7,7 @@ import { readSource, saveSource, sourceKey, sourceName, sourcePlace } from '../f
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 const mockAct = jest.fn<(method: string, params: unknown[]) => Promise<unknown>>();
 
-jest.mock('@/store/connection', () => ({ request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
+jest.mock('@/store/connection', () => ({ request: (method: string, params?: unknown[]) => mockRequest(method, params), onComputerChange: jest.fn() }));
 jest.mock('@/projects/queries', () => ({ act: (method: string, params: unknown[]) => mockAct(method, params) }));
 
 // The native module and the phone's history, for the files other apps opened.
@@ -60,6 +60,38 @@ describe('a file to show and edit', () => {
     expect(mockAct).toHaveBeenLastCalledWith('save-project-file', ['/p', 'a.md', 'x', 'abc']);
   });
 
+  it('opens a new file empty, and makes it at the first save only', async () => {
+    const source = { kind: 'project', root: '/p', path: 'note.md', isNew: true } as const;
+    mockRequest.mockResolvedValue({ ok: false, code: 'ENOENT', error: 'gone' });
+    expect(await readSource(source)).toEqual({ ok: true, previewType: 'text', content: '' });
+    expect(await readSource({ ...source, isNew: false })).toMatchObject({ ok: false, code: 'ENOENT' });
+    mockRequest.mockResolvedValue({ ok: false, code: 'EACCES', error: 'no' });
+    expect(await readSource(source)).toMatchObject({ ok: false, code: 'EACCES' });
+    expect(mockAct).not.toHaveBeenCalled();
+    // Another key: what the file tab holds of a file that is not there is not what this opens with.
+    expect(sourceKey(source)).toEqual(['new-file', '/p', 'note.md']);
+
+    await saveSource(source, '# A');
+    const empty = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
+    expect(mockAct.mock.calls).toEqual([['create-project-entry', ['/p', '', 'note.md', 'file']], ['save-project-file', ['/p', 'note.md', '# A', empty]]]);
+    // Read with a text in it, it is saved as any other.
+    mockAct.mockClear();
+    await saveSource(source, '# B', 'abc');
+    expect(mockAct.mock.calls).toEqual([['save-project-file', ['/p', 'note.md', '# B', 'abc']]]);
+  });
+
+  it('saves a new file that an earlier save made and did not write, and not over a text', async () => {
+    const source = { kind: 'project', root: '/p', path: 'note.md', isNew: true } as const;
+    mockAct.mockImplementation(async (method) => {
+      if (method === 'create-project-entry') throw new Error('It is there already');
+      return { ok: true };
+    });
+    await expect(saveSource(source, '# A')).resolves.toEqual({ ok: true });
+    // The version of an empty file is asked for: the computer refuses to write over another.
+    mockAct.mockRejectedValue(new Error('The file changed'));
+    await expect(saveSource(source, '# A')).rejects.toThrow('The file changed');
+  });
+
   it('keeps the project query key', () => {
     expect(sourceKey({ kind: 'project', root: '/p', path: 'a.md' })).toEqual(['file', '/p', 'a.md']);
     expect(sourceKey({ kind: 'listed', filePath: '/n/notes.md' })).toEqual(['listed-file', '/n/notes.md']);
@@ -76,7 +108,7 @@ describe('a file to show and edit', () => {
     mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
     mockDocuments.describeDocument.mockResolvedValue({ canWrite: true });
     mockDocuments.readDocumentText.mockResolvedValue('# A');
-    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# A', canWrite: true, fromCopy: false });
+    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# A', canWrite: true, fromCopy: false, version: '# A' });
     expect(mockDocuments.readDocumentText).toHaveBeenCalledWith('content://a/1', 2 * 1024 * 1024);
   });
 
@@ -85,7 +117,7 @@ describe('a file to show and edit', () => {
     mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
     mockDocuments.describeDocument.mockResolvedValue({ canWrite: true });
     mockDocuments.readDocumentText.mockRejectedValue(coded('NOT_FOUND'));
-    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# Kept', canWrite: false, fromCopy: true });
+    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# Kept', canWrite: false, fromCopy: true, version: '# Kept' });
     mockDocuments.resolveDocument.mockResolvedValue(null);
     expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toMatchObject({ ok: true, content: '# Kept', fromCopy: true });
   });
@@ -103,6 +135,26 @@ describe('a file to show and edit', () => {
     await saveSource({ kind: 'local', uri: 'content://a/1' }, '# New');
     expect(mockDocuments.writeDocumentText).toHaveBeenLastCalledWith('content://a/1', '# New');
     expect(mockCopies[mockEntry.copy]).toBe('# New');
+  });
+
+  it('does not write over a local file that another app changed since it was read', async () => {
+    mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
+    mockDocuments.writeDocumentText.mockReset().mockResolvedValue();
+    const save = () => saveSource({ kind: 'local', uri: 'content://a/1' }, '# Mine', '# Read');
+    mockDocuments.readDocumentText.mockResolvedValue('# Theirs');
+    await expect(save()).rejects.toMatchObject({ code: 'CHANGED' });
+    // Grown past what can be read: changed too.
+    mockDocuments.readDocumentText.mockRejectedValue(coded('TOO_LARGE'));
+    await expect(save()).rejects.toMatchObject({ code: 'CHANGED' });
+    expect(mockDocuments.writeDocumentText).not.toHaveBeenCalled();
+    // As it was read, already what is being saved, or unreadable: written.
+    mockDocuments.readDocumentText.mockResolvedValue('# Read');
+    await save();
+    mockDocuments.readDocumentText.mockResolvedValue('# Mine');
+    await save();
+    mockDocuments.readDocumentText.mockRejectedValue(coded('NO_PERMISSION'));
+    await save();
+    expect(mockDocuments.writeDocumentText).toHaveBeenCalledTimes(3);
   });
 
   it('a read-only local file asks for a copy', async () => {

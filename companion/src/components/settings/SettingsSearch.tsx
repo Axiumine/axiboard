@@ -47,7 +47,7 @@ export function SettingsSearchBar({ value, onChange }: { value: string; onChange
 }
 
 /** The rows of the shown tabs, as far as the computer's settings are read. */
-function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label: string }[]) {
+export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label: string }[]) {
   const desktop = useConnection((s) => s.desktop);
   const desktops = useConnection((s) => s.desktops);
   const status = useConnection((s) => s.status);

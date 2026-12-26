@@ -4,13 +4,16 @@
 // projectWindowHeaderHtml). A tab's window shows the other tabs too, to move to one of them in
 // place; a comparison, a file and the note show only what they were opened for.
 import type { ReactElement } from 'react';
+import { useActivitySettings } from '../activity/use-activity-settings';
 import { pathBasename } from '../projects/helpers';
 import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, projectWindow } from './project-window';
 import { call } from './shell-page';
+import { vcsOf } from './vcs-presence';
 import { own } from './shell-calls';
 import type { ShellProject } from './shell-state';
+import { present } from '../../../common/present';
 
 export interface WindowHeaderModel {
   project: ShellProject;
@@ -25,7 +28,7 @@ export interface WindowHeaderModel {
 
 /** What the header shows for this window; the window's title is set to it as the header was always drawn. */
 export function windowHeaderModel(project: ShellProject, tabName: string): WindowHeaderModel {
-  const win = projectWindow()!;
+  const win = present(projectWindow(), 'project window');
   const note = win.tab === 'note';
   const label = win.compare ? 'Compare'
     : win.file ? (pathBasename(win.file.path) || win.file.path)
@@ -35,6 +38,29 @@ export function windowHeaderModel(project: ShellProject, tabName: string): Windo
   const state = call.groupState(call.projectSessionsAll(project));
   const tabs = !note && !win.compare && !win.file;
   return { project, tabName, label, tabs, state };
+}
+
+/** The other tabs of the project; as on its page, Activity is there unless the project turned it off. */
+function WindowTabs({ project, tabName }: Readonly<{ project: ShellProject; tabName: string }>): ReactElement {
+  const { settings } = useActivitySettings(project.id);
+  const hidden = settings !== null && !(settings.view && settings.index) ? 'activity' : null;
+  const vcs = vcsOf(project.id);
+  return (
+    <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>
+      {PROJECT_WINDOW_TAB_ORDER.filter(tab => tab !== hidden && (tab !== 'git' || vcs.git) && (tab !== 'hg' || vcs.hg)).map(tab => (
+        <button
+          key={tab}
+          type="button"
+          className={`ws-window-tab-btn${tab === tabName ? ' active' : ''}`}
+          data-window-tab={tab}
+          aria-current={tab === tabName ? 'page' : undefined}
+          onClick={() => { void own.switchProjectWindowTab(project, tab); }}
+        >
+          {PROJECT_WINDOW_TAB_LABELS[tab]}
+        </button>
+      ))}
+    </nav>
+  );
 }
 
 /**
@@ -52,22 +78,7 @@ export function ProjectWindowHeader({ model, draw = 0 }: { model: WindowHeaderMo
           {tabs ? null : <span className="ws-window-tab">{label}</span>}
           <span className="ws-title-status"><HeaderStatusDot project={project} state={state} /></span>
         </div>
-        {tabs ? (
-          <nav className="ws-window-tabs" aria-label={`Tabs of ${project.name}`}>
-            {PROJECT_WINDOW_TAB_ORDER.map(tab => (
-              <button
-                key={tab}
-                type="button"
-                className={`ws-window-tab-btn${tab === tabName ? ' active' : ''}`}
-                data-window-tab={tab}
-                aria-current={tab === tabName ? 'page' : undefined}
-                onClick={() => { void own.switchProjectWindowTab(project, tab); }}
-              >
-                {PROJECT_WINDOW_TAB_LABELS[tab]}
-              </button>
-            ))}
-          </nav>
-        ) : null}
+        {tabs ? <WindowTabs project={project} tabName={tabName} /> : null}
         <span className="ws-flex"></span>
         <button key={draw} type="button" id="tool-window-pin" className="tool-window-btn" aria-pressed="false"></button>
       </div>

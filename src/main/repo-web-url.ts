@@ -6,6 +6,9 @@
 // Only the URL of a remote is read: nothing is asked of the host.
 
 import path from 'path';
+import { readHg } from './hg-exec';
+import { hgRootOf } from './hg-status';
+import { hasGitEntry } from './repo-nested';
 
 /** A configured remote, as ./git's remoteList gives it. */
 export interface RemoteEntry {
@@ -46,7 +49,7 @@ function decodeSegment(segment: string): string {
 /** A remote's path as its segments, without the slashes around it and the final ".git". */
 function pathSegments(remotePath: string): string[] {
   const segments = remotePath.split('/').filter(Boolean).map(decodeSegment);
-  if (segments.length) segments.push((segments.pop() as string).replace(/\.git$/, ''));
+  if (segments.length) segments.push(String(segments.pop()).replace(/\.git$/, ''));
   return segments.filter(Boolean);
 }
 
@@ -107,9 +110,21 @@ export function repositoryWebUrl(remotes: readonly RemoteEntry[] | null | undefi
   return null;
 }
 
+/** The paths of a Mercurial repository that has no Git one with it, as remotes; null for any other folder. */
+async function hgRemotes(folderPath: string): Promise<RemoteEntry[] | null> {
+  const root = hgRootOf(folderPath);
+  if (root === null || hasGitEntry(root)) return null;
+  const output = await readHg(['paths', '--template={name}\\0{url}\\x1e'], root, { raw: true }).catch(() => '');
+  return output.split('\x1e').filter(Boolean).map((record) => {
+    const [name = '', url = null] = record.split('\0');
+    // Mercurial's main remote is "default": it ranks as origin does.
+    return { name: name === 'default' ? 'origin' : name, url };
+  });
+}
+
 /** { ok, url } for a folder: its repository's page; url null outside a repository and without a remote that has one. */
 export async function folderWebUrl(folderPath: string | null | undefined): Promise<FolderWebUrlResult> {
   // A relative or empty path would be read from the app's own working folder.
   if (!folderPath || !path.isAbsolute(folderPath)) return { ok: true, url: null };
-  return { ok: true, url: repositoryWebUrl(await git.remoteList(folderPath)) };
+  return { ok: true, url: repositoryWebUrl(await hgRemotes(folderPath) ?? await git.remoteList(folderPath)) };
 }

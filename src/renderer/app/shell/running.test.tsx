@@ -4,6 +4,9 @@
 // running marks of the rows and the grid cards, the terminal header's status and the time-ago ticker. Collaborators are
 // doubles; state, the scheduler and the page lookups are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, first } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   setActiveSession: vi.fn(),
@@ -60,7 +63,7 @@ function child(tag: string, className: string, ...inside: Node[]): HTMLElement {
   return node;
 }
 
-const header = (id: keyof typeof ELEMENT_IDS) => document.getElementById(ELEMENT_IDS[id]) as HTMLElement;
+const header = (id: keyof typeof ELEMENT_IDS) => byId(ELEMENT_IDS[id]);
 
 beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
@@ -68,7 +71,7 @@ beforeEach(() => {
   doubles.commandsMain.mockReturnValue({ updateCommandCatalogButton: doubles.updateCommandCatalogButton });
   doubles.improverMain.mockReturnValue({ updatePromptImproverButton: doubles.updatePromptImproverButton });
   doubles.gridCards.mockReturnValue(new Map());
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');
     node.id = id;
@@ -87,7 +90,7 @@ afterEach(() => {
   for (const set of [attentionSessions, responseReadySessions, ideLostSessions]) set.clear();
   for (const map of [openSessions, pendingSessions, sessionBusyState, sessionEventTimes]) (map as Map<string, unknown>).clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('dismissing a row', () => {
@@ -140,7 +143,7 @@ describe('dismissing a row', () => {
 
   it('closes the terminal that is open, and clears the header when the row was the active one', () => {
     sessionMap().set('b', { sessionId: 'b', type: 'claude' });
-    openSessions.set('b', {} as never);
+    openSessions.set('b', terminalEntry());
     app.activeSessionId = 'b';
     header('terminalHeader').style.display = '';
     running.dismissSession('b');
@@ -202,7 +205,7 @@ describe('the poll of the live PTYs', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
     pendingSessions.set('fresh', { session: { sessionId: 'fresh' }, projectPath: '/p' });
-    pendingSessions.set('restored', { session: { sessionId: 'restored' }, projectPath: '/p', restored: true } as never);
+    pendingSessions.set('restored', { session: { sessionId: 'restored' }, projectPath: '/p', restored: true });
     app.activePtyIds = new Set(['known']);
     api.getActiveSessions.mockResolvedValue(['known', 'fresh', 'restored', 'plain']);
     await running.pollActiveSessions();
@@ -320,8 +323,8 @@ describe('the running marks', () => {
     expect(stopped.querySelector('.grid-card-dot')?.className).toBe('grid-card-dot stopped');
     expect(live.querySelector('.grid-card-footer')?.children[0]?.textContent).toBe('Running');
     expect(stopped.querySelector('.grid-card-footer')?.children[0]?.textContent).toBe('Stopped');
-    expect((live.querySelector('.grid-card-stop-btn') as HTMLElement).style.display).toBe('');
-    expect((stopped.querySelector('.grid-card-stop-btn') as HTMLElement).style.display).toBe('none');
+    expect(first(live, '.grid-card-stop-btn').style.display).toBe('');
+    expect(first(stopped, '.grid-card-stop-btn').style.display).toBe('none');
   });
 });
 
@@ -366,7 +369,7 @@ describe('the terminal header', () => {
 
   it('shows the title the terminal set, and hides the line when it has none', () => {
     app.activeSessionId = 'a';
-    openSessions.set('a', { ptyTitle: 'vim' } as never);
+    openSessions.set('a', terminalEntry({ ptyTitle: 'vim' }));
     running.updatePtyTitle();
     expect(header('terminalHeaderPtyTitle').textContent).toBe('vim');
     expect(header('terminalHeaderPtyTitle').style.display).toBe('');

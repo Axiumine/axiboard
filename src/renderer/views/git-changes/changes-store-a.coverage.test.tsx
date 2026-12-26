@@ -13,6 +13,9 @@ import type { GitTabStore } from './changes-store';
 import { pageDeps } from './page-deps';
 import type { DiffEntry, GitChange, GitRepo, Item } from './changes-model';
 import type { GitEditSession } from './edit-mode';
+import type { EditorView } from '@codemirror/view';
+import type { EditorState, Text } from '@codemirror/state';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 
@@ -48,7 +51,7 @@ function session(text: string, saved: string): GitEditSession & { destroyed: boo
   const host = document.createElement('div');
   document.body.appendChild(host);
   const out = {
-    host, view: { state: { doc: { toString: () => text } }, destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} },
+    host, view: partly<EditorView>({ state: partly<EditorState>({ doc: partly<Text>({ toString: () => text }) }), destroy() { out.destroyed = true; }, focus() {}, requestMeasure() {} }),
     version: 1, saved, busy: false, filePath: '/f', kept: null, draftTimer: null, destroyed: false, removed: false,
   };
   host.remove = () => { out.removed = true; };
@@ -62,7 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   pageDeps.gitGraphRefreshAfterCommit = originalRefresh;
   document.body.replaceChildren();
-  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
+  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
 });
 
 test('what the page can do is what its API offers', () => {
@@ -101,8 +104,9 @@ test('the list or tree choice is kept for every project, and a blocked storage g
 test('a body has one store, which hears the listeners it is given until they leave', () => {
   const { body, project, store } = setup();
   expect(existingStore(body)).toBe(store);
-  expect(storeFor({ id: project.id, more: 1 }, body)).toBe(store);
-  expect(store.project).toEqual({ id: project.id, more: 1 });
+  const again = { id: project.id, more: 1 };
+  expect(storeFor(again, body)).toBe(store);
+  expect(store.project).toEqual(again);
   expect(existingStore(document.createElement('div'))).toBeUndefined();
   const heard: number[] = [];
   const leave = store.subscribe(() => heard.push(store.getSnapshot()));

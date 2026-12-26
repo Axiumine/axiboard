@@ -2,10 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The ⋯ menu of a session row of the Sessions tab: its own items, then who launched it and whom it
 // launched (session-launches). Looked up when the button is pressed, from the page's state.
+import { hasSessionChanges } from '../../../state/session-changes';
+import { showSessionChanges } from '../../session-changes/SessionChangesDialog';
 import type { SidebarSession } from '../types';
 import { env } from './env';
 import type { MenuItem } from './env';
 import { isSessionRunning } from './model';
+import { laterMenuItems } from '../later-menu';
+import { pullRequestMenuItems } from '../pull-request-menu';
 
 /** What the menu asks of the row it is for. */
 export interface MoreMenuTarget {
@@ -13,6 +17,12 @@ export interface MoreMenuTarget {
   anchor: Element;
   /** Turn the row's summary into the rename input. */
   rename(): void;
+}
+
+/** "Changes it made", for a session that changed something in Axiboard. */
+function changesItems(session: SidebarSession): MenuItem[] {
+  if (!hasSessionChanges(session.sessionId)) return [];
+  return [{ label: 'Changes it made', onClick: () => showSessionChanges(session.sessionId, session.name || session.aiTitle || session.summary || session.sessionId) }];
 }
 
 export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }: MoreMenuTarget): MenuItem[] {
@@ -23,12 +33,15 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
   if (session.type !== 'terminal') {
     menuItems.push(
       { label: 'View messages', onClick: () => env.showJsonlViewer(session) },
+      ...changesItems(session),
+      { label: 'Continue in…', onClick: () => env.showContinueDialog(session) },
       { label: 'Move to project…', onClick: () => env.showMovePopover(session, anchor) },
     );
     if (!isSessionRunning(session.sessionId)) {
       menuItems.unshift({ label: 'Resume with config…', onClick: () => env.showResumeSessionDialog(session) });
     }
   }
+  menuItems.push(...pullRequestMenuItems(session), ...laterMenuItems(session, isSessionRunning(session.sessionId)));
   if (env.isDismissibleSession?.(session.sessionId)) {
     menuItems.push({ label: 'Dismiss session', onClick: () => env.dismissSession(session.sessionId) });
   }

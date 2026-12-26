@@ -6,9 +6,12 @@
 // reading it on the main thread freezes every window and terminal. Only the part
 // asked for goes back to the main thread.
 
+import { readActionText, type ActionText, type MessagesSource } from './activity/read-action';
+import { readContextUsage, type ContextHarness } from './context-usage-read';
+import { readOpenQuestion } from './open-question-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
-import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince } from './transcript-reader';
+import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
 
 /**
  * A cached session, as far as the reads go: its CLI, and what the CLIs read of a
@@ -31,7 +34,16 @@ interface TranscriptRequest {
   count?: number;
   before?: number;
   messages?: number;
+  /** For since, tail and before: the most the answer holds, when it is less than transcript-reader.ts's own. */
+  maxBytes?: number;
+  action?: { path: string; callId: string };
+  /** For openQuestion: when the session was opened, and the stamp of the file at the last read. */
+  since?: number;
+  stamp?: string;
 }
+
+/** A CLI's harness as the reads use it: a database one also reads its messages, for the tool calls. */
+type SessionHarness = TranscriptHarness & MessagesSource & Pick<ContextHarness, 'readContextMessages'>;
 
 /** The entries at the end of a transcript, and whether they are all of it. */
 interface RecentEntries {
@@ -39,36 +51,49 @@ interface RecentEntries {
   complete: boolean;
 }
 
-type Op = (harness: TranscriptHarness, request: TranscriptRequest) => Promise<unknown>;
+/** What was written since a cursor; `before` and `earlier` too when it is the end of the conversation in place of all of it. */
+type SinceRead = TranscriptRead<TranscriptEntry> & Partial<ConversationPart>;
+
+type Op = (harness: SessionHarness, request: TranscriptRequest) => Promise<unknown>;
 
 /** The entries of a CLI that keeps its sessions in a database, which reads them itself; null for one that writes files. */
-function databaseEntries(harness: TranscriptHarness, row: TranscriptRow): unknown[] | null {
+function databaseEntries(harness: TranscriptHarness, row: TranscriptRow): TranscriptEntry[] | null {
   return typeof harness.readEntriesSince === 'function' ? harness.readEntriesSince(row, 0).entries : null;
 }
 
 /** How many messages the entries hold, as the viewer counts them. */
-const messagesIn = (entries: unknown[]): number => entries.filter((entry) => !!entry && isMessageEntry(entry as TranscriptEntry)).length;
+const messagesIn = (entries: readonly (TranscriptEntry | null | undefined)[]): number => entries.filter((entry) => !!entry && isMessageEntry(entry)).length;
 
 /** Every viewer entry of the session (the transcript viewer). */
 async function allEntries(harness: TranscriptHarness, { row }: TranscriptRequest): Promise<unknown[]> {
   return databaseEntries(harness, row) ?? harness.toViewerEntries(await readTranscriptEntries(harness.transcriptPath(row)));
 }
 
-/** The entries written after the cursor, and the cursor for the next read. */
-function since(harness: TranscriptHarness, { row, cursor }: TranscriptRequest): Promise<TranscriptRead> {
-  return readViewerEntriesSince(harness, row, cursor);
+/** The last `count` entries of the conversation, where they start, how many messages come before, and the cursor. */
+async function tail(harness: TranscriptHarness, { row, count, maxBytes }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
+  const read = await readViewerEntriesSince(harness, row, 0);
+  return { ...conversationTail(read.entries, Number(count), maxBytes), cursor: read.cursor };
 }
 
-/** The last `count` entries of the conversation, where they start, how many messages come before, and the cursor. */
-async function tail(harness: TranscriptHarness, { row, count }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
-  const read = await readViewerEntriesSince(harness, row, 0);
-  return { ...conversationTail(read.entries as TranscriptEntry[], count as number), cursor: read.cursor };
+/** The entries of a conversation that stand for all that was missed: as many as a phone's first look at one asks for. */
+const CATCH_UP_ENTRIES = 500;
+
+/**
+ * The entries written after the cursor, and the cursor for the next read. When they are more than an answer may hold (a
+ * device that was away while the session went on), the end of the conversation comes in their place, as a tail, with
+ * `reset`: the reader starts over from it and asks for what comes before when it needs it.
+ */
+async function since(harness: TranscriptHarness, request: TranscriptRequest): Promise<SinceRead> {
+  const { row, cursor, maxBytes } = request;
+  const read = await readViewerEntriesSince(harness, row, cursor);
+  if (startWithin(read.entries, 0, read.entries.length, maxBytes) === 0) return read;
+  return { ...await tail(harness, { ...request, count: CATCH_UP_ENTRIES }), reset: true };
 }
 
 /** The `count` messages before the place `before`, with the tool calls between them. */
-async function before(harness: TranscriptHarness, { row, before: place, count }: TranscriptRequest): Promise<ConversationPart> {
+async function before(harness: TranscriptHarness, { row, before: place, count, maxBytes }: TranscriptRequest): Promise<ConversationPart> {
   const read = await readViewerEntriesSince(harness, row, 0);
-  return conversationBefore(read.entries as TranscriptEntry[], place as number, count as number);
+  return conversationBefore(read.entries, Number(place), Number(count), maxBytes);
 }
 
 /** The last thing the agent said, found from the end of the transcript: only as much of it is read as it takes. */
@@ -93,19 +118,31 @@ async function recent(harness: TranscriptHarness, { row, messages }: TranscriptR
   if (own) return { entries: own, complete: true };
   const enough = (entries: unknown[]): RecentEntries | undefined => {
     const viewer = harness.toViewerEntries(entries);
-    return messagesIn(viewer) >= (messages as number) ? { entries: viewer, complete: false } : undefined;
+    return messagesIn(viewer) >= Number(messages) ? { entries: viewer, complete: false } : undefined;
   };
   return readFromEnd(harness.transcriptPath(row), enough, (entries) => ({ entries: harness.toViewerEntries(entries), complete: true }), false);
 }
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent };
+/** What one tool call was given and what it answered (activity/read-action.ts). */
+function action(harness: SessionHarness, { row, action: wanted }: TranscriptRequest): Promise<ActionText> {
+  if (!wanted) throw new Error('No tool call to read');
+  return Promise.resolve(readActionText(harness, { ...wanted, cli: row.runtime ?? 'claude' }));
+}
+
+/** How many tokens the context holds now (context-usage-read.ts). */
+const contextUsage: Op = (harness, { row }) => readContextUsage(harness, row);
+
+/** The question the agent still waits on (open-question-read.ts). */
+const openQuestion: Op = (harness, { row, since: opened, stamp }) => readOpenQuestion(harness, row, Number(opened), stamp ?? '');
+
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage, openQuestion };
 
 /** Does one read, with the CLI of the session's row. */
-function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => TranscriptHarness): Promise<unknown> {
+function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => SessionHarness): Promise<unknown> {
   const op = Object.hasOwn(OPS, request.op) ? OPS[request.op] : undefined;
   if (!op) return Promise.reject(new Error(`Unknown transcript read: ${request.op}`));
   return op(harnessOf(request.row.runtime), request);
 }
 
 export { runTranscriptRequest };
-export type { RecentEntries, TranscriptRequest, TranscriptRow };
+export type { RecentEntries, SessionHarness, SinceRead, TranscriptRequest, TranscriptRow };

@@ -34,25 +34,29 @@ export function launchedClaudeSettings(hooks: unknown = null): { hooks: Settings
 /** For the shell, in double quotes: nothing in it is read as the shell's own. */
 const quoted = (text: unknown): string => `"${String(text).replace(/[\\"$`]/g, '\\$&')}"`;
 
-/** The guard's hook: every Bash command goes to agent-guard.js, which reads the rules of `rulesFile`. */
-export function guardHooks(rulesFile: string, execPath: string = process.execPath): SettingsHooks {
-  const command = `ELECTRON_RUN_AS_NODE=1 ${quoted(execPath)} ${quoted(GUARD_SCRIPT)} ${quoted(rulesFile)}`;
-  return { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command }] }] };
-}
-
-/** The rules the guard holds commands by: the setting's, or the built-in list when it is empty. */
-const guardRules = (forbid: unknown): string => (typeof forbid === 'string' && forbid.trim() ? forbid : DEFAULT_RULES);
-
-const readOrNull = (file: string): string | null => {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
-};
+/** For PowerShell, in single quotes, where only a quote (straight or curly) is special: doubled. */
+const psQuoted = (text: unknown): string => `'${String(text).replace(/['\u2018-\u201b]/g, '$&$&')}'`;
 
 /**
- * Write the rules file. It gets its name once it is complete, so that a hook
- * never reads half of it; nothing is written when it already holds the rules.
+ * The hook's command. On Windows it is PowerShell's: Claude Code runs a hook in
+ * Git Bash there only when it is installed, and without it the POSIX line fails
+ * and the command goes through. The pipes carry the event in, and make
+ * PowerShell wait for the app, which is not a console program.
  */
-export function writeGuardRules(file: string, forbid: unknown): void {
-  const text = guardRules(forbid);
+function guardHook(files: string[], platform: NodeJS.Platform): Record<string, string> {
+  if (platform !== 'win32') return { type: 'command', command: `ELECTRON_RUN_AS_NODE=1 ${files.map(quoted).join(' ')}` };
+  const command = `$env:ELECTRON_RUN_AS_NODE='1'; $input | & ${files.map(psQuoted).join(' ')} | Write-Output; exit $LASTEXITCODE`;
+  return { type: 'command', shell: 'powershell', command };
+}
+
+/** The guard's hook: every shell command goes to agent-guard.js, which reads the rules of `rulesFile`. */
+export function guardHooks(rulesFile: string, execPath: string = process.execPath, platform: NodeJS.Platform = process.platform): SettingsHooks {
+  const hook = guardHook([execPath, GUARD_SCRIPT, rulesFile], platform);
+  return { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [hook] }] };
+}
+
+/** Write `text` for this user only. It gets its name once it is complete; nothing is written when the file already holds it. */
+function writeWhole(file: string, text: string): void {
   if (readOrNull(file) === text) return;
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${crypto.randomUUID()}`;
@@ -63,6 +67,31 @@ export function writeGuardRules(file: string, forbid: unknown): void {
     try { fs.rmSync(temporary, { force: true }); } catch {}
     throw err;
   }
+}
+
+/**
+ * What --settings is given. On Windows it is a file beside the rules: on a
+ * command line, cmd reads the `|` and `&` of the JSON again in an npm .cmd shim,
+ * and Windows PowerShell drops its double quotes. The `+` in its name keeps it
+ * out of the clean-up of the sessions' own files (session-mcp-config.ts).
+ */
+export function settingsArgument(rulesFile: string, settings: unknown, platform: NodeJS.Platform = process.platform): unknown {
+  if (platform !== 'win32') return settings;
+  const file = path.join(path.dirname(rulesFile), 'guard+settings.json');
+  writeWhole(file, JSON.stringify(settings));
+  return file;
+}
+
+/** The rules the guard holds commands by: the setting's, or the built-in list when it is empty. */
+const guardRules = (forbid: unknown): string => (typeof forbid === 'string' && forbid.trim() ? forbid : DEFAULT_RULES);
+
+const readOrNull = (file: string): string | null => {
+  try { return fs.readFileSync(file, 'utf8'); } catch { return null; }
+};
+
+/** Write the rules file, whole: a hook never reads half of it. */
+export function writeGuardRules(file: string, forbid: unknown): void {
+  writeWhole(file, guardRules(forbid));
 }
 
 /** The rules changed: the file follows them once a guarded session has made it, and is not made here. */

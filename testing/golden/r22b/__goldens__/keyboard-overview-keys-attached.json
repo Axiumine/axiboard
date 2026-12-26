@@ -21,6 +21,16 @@
           ]
         },
         {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {
@@ -45,6 +55,24 @@
           ]
         },
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "getActivitySettings",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onActivityChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "readMemory",
           "args": [
             "/work/alpha/CLAUDE.md"
@@ -57,6 +85,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         },
         {
@@ -101,6 +136,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "listDrafts",
@@ -280,7 +322,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "attached: Cmd+Arrows and Cmd+Shift+[ ] move the selection of the overview (nothing maximized)",
@@ -365,7 +407,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "attached: Cmd+Alt+Arrows (the dock's keys: no session is docked)",
@@ -396,7 +438,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "attached: Cmd+Arrows in a text field stay there, in a terminal's own textarea they move the selection (Cmd+Shift+] shows the next session from any field, which leaves the overview)",
@@ -456,6 +498,13 @@
             {
               "force": false
             }
+          ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
           ]
         },
         {
@@ -588,7 +637,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 17
+      "pendingTimers": 18
     },
     {
       "step": "attached: Escape with nothing maximized",
@@ -610,6 +659,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "resizeTerminal",
@@ -766,7 +822,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "attached: a1 maximized; the same arrows are swallowed by the overview (cancelled, nothing moves)",
@@ -902,7 +958,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "attached: Escape from a text field, a terminal's textarea, a terminal and the sidebar search box does not restore the card",
@@ -933,7 +989,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "attached: Escape from the body restores the card",
@@ -986,7 +1042,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

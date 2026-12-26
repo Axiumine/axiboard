@@ -8,6 +8,9 @@ import type { ChatRow } from '../../../../shared/src/chat/chat-groups';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { createChatFindEngine, foldSegments } from './chat-find';
 import type { ChatFindEngine, ChatFindHost, FoldSegment } from './chat-find';
+import { fieldsIn } from '../../../common/unknown-values';
+import { partly } from '../../../../testing/stand-in';
+import { first } from '../../../../testing/must';
 
 class FakeHighlight {
   ranges: Range[];
@@ -16,7 +19,7 @@ class FakeHighlight {
 }
 const highlights = new Map<string, FakeHighlight>();
 const marked = (name: string) => (highlights.get(name)?.ranges ?? []).map((r) => r.toString());
-const win = window as unknown as { CSS?: unknown; Highlight?: unknown };
+const win = fieldsIn(window);
 
 const query = (text: string, over: Partial<{ isRegex: boolean; matchCase: boolean; wholeWord: boolean }> = {}) => ({ query: text, isRegex: false, matchCase: false, wholeWord: false, ...over });
 
@@ -134,7 +137,7 @@ describe('search in the page', () => {
 
   test('controls, hidden text and comments are not searched, and an empty text node adds nothing', () => {
     column = rows('<p>real bug</p><button class="chat-btn">bug</button><span aria-hidden="true">bug</span><span class="chat-copy">bug</span>');
-    const p = column.querySelector('p') as HTMLElement;
+    const p = first(column, 'p');
     p.append(document.createTextNode(''), document.createComment('bug'));
     expect(makeEngine().search(query('bug')).total).toBe(1);
   });
@@ -187,7 +190,7 @@ describe('stepping', () => {
     column = rows('<p>bug</p>', '<p>bug</p>');
     scroller = document.createElement('div');
     const bar = scroller;
-    const view = (top: number, bottom: number) => { bar.getBoundingClientRect = () => ({ top, bottom, height: bottom - top }) as DOMRect; };
+    const view = (top: number, bottom: number) => { bar.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top }); };
     view(100, 200);
     const engine = makeEngine();
     // Nothing is in sight, so typing leaves no current match.

@@ -8,19 +8,24 @@
 // (ipc-registry.js). Channels that act on the desktop itself (native dialogs,
 // Finder, the clipboard, the updater) are deliberately absent.
 
+import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
+import { DEVICE_ANSWER_BYTES } from './remote-limits';
+import { phoneWords } from './remote-typing';
 
 // --- Parameter checks ---
 
 export type { Check };
 /** A method a module implements itself: called with the calling phone first. Any typed parameters fit. */
-export type LocalMethod = (...args: never[]) => unknown;
+export type LocalMethod = { run(...args: unknown[]): unknown }['run']; // written as a method, so that typed parameters fit
 
 interface MethodSpec {
   channel: string;
   params: Check[];
   local: boolean;
   run: LocalMethod | null;
+  /** What the computer gives the handler after the phone's own parameters. */
+  added: unknown[];
 }
 
 const isString = (max = 4096): Check => v => typeof v === 'string' && v.length <= max;
@@ -40,20 +45,22 @@ const METHODS = new Map<string, MethodSpec>();
  * function given to createRemoteApi, called with the phone that asked first:
  * the ones that need to know who is calling (attaching a terminal). A module
  * that implements a method itself passes it as `run`, called the same way.
+ * `added` is what a handler gets after the phone's parameters, which the phone
+ * can neither see nor send.
  */
 export function allow(
   method: string,
   params: Check[] = [],
-  { channel = method, local = false, run = null }: { channel?: string; local?: boolean; run?: LocalMethod | null } = {},
+  { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: unknown[] } = {},
 ): void {
-  METHODS.set(method, { channel, params, local, run });
+  METHODS.set(method, { channel, params, local, run, added });
 }
 
 // Any CLI the desktop has registered, or a plain terminal.
-const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
+export const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
 
 const isLaunchSpec: Check = (v) => isPlainObject(v)
-  && ['new', 'resume', 'fork'].includes(v.mode as string)
+  && oneOf('new', 'resume', 'fork')(v.mode)
   && optional(isId)(v.sessionId)
   && optional(isPath)(v.projectPath)
   && optional(isId)(v.projectId)
@@ -62,7 +69,7 @@ const isLaunchSpec: Check = (v) => isPlainObject(v)
   && optional(isString(100000))(v.initialPrompt)
   && optional(isPlainObject)(v.options)
   // Started on a phase or a todo of the project's plan, or by a schedule.
-  && optional((p) => isPlainObject(p) && ['plan', 'todos'].includes(p.file as string) && isString(2000)(p.itemText))(v.planItem)
+  && optional((p) => isPlainObject(p) && oneOf('plan', 'todos')(p.file) && isString(2000)(p.itemText))(v.planItem)
   && optional(isId)(v.scheduleId);
 
 // Sessions
@@ -78,11 +85,11 @@ allow('get-command-catalog-clis');
 allow('get-command-catalog', [isId, optional(fields({ cli: isId, runtime: isId }))]);
 allow('get-effective-settings', [optional(isPath)]);
 allow('get-session-last-message', [isId]);
-allow('read-session-entries', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))]);
+allow('read-session-entries', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))], { added: [DEVICE_ANSWER_BYTES] });
 // Only the last entries, for a first look at a long conversation.
-allow('read-session-tail', [isId, isInt(1, 5000)]);
+allow('read-session-tail', [isId, isInt(1, 5000)], { added: [DEVICE_ANSWER_BYTES] });
 // Then the messages before those, a few at a time.
-allow('read-session-before', [isId, isInt(0, Number.MAX_SAFE_INTEGER), isInt(1, 100)]);
+allow('read-session-before', [isId, isInt(0, Number.MAX_SAFE_INTEGER), isInt(1, 100)], { added: [DEVICE_ANSWER_BYTES] });
 allow('search', [isString(20), isString(500), optional(isBool)]);
 allow('search-session-ids', [isString(500), optional(arrayOf(isId, 5000))]);
 // The Sessions tab's "Search in messages": the first or last `n` messages, or
@@ -109,9 +116,19 @@ allow('set-viewing', [optional(isId)], { local: true });
 allow('get-session-alerts', [], { local: true });
 
 // IDE diffs from sessions started with IDE emulation. The first answer wins,
-// from the window or any phone; editing the change stays on the desktop.
+// from the window or any phone, which may also accept it with its text edited.
 allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
+allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], { local: true });
+
+// What changed in a project's agent setup (ipc/agent-setup.ts): a device sees no line of local.sh.
+allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
+allow('accept-agent-setup', [isId, isString(64)]);
+
+// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does, but those for the computer alone,
+// which it is not told of (ipc/confirmations.ts).
+allow('get-confirmations');
+allow('answer-confirmation', [isId, isBool]);
 
 // Terminals: output comes per session, to the phones attached to it.
 allow('attach-terminal', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))], { local: true });
@@ -130,7 +147,7 @@ allow('get-project-tree', [optional(isBool)]);
 allow('get-projects-root');
 allow('list-templates');
 allow('create-project', [fields({
-  name: isName, folders: optional(arrayOf(isFolderSpec, 20)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
+  name: isName, folders: optional(arrayOf(isFolderSpec, 100)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
 }, ['name'])]);
 allow('update-project', [isId, fields({
   name: isName, status: oneOf('active', 'done'), sharedBranch: isBool, branchName: optional(isName),
@@ -142,6 +159,8 @@ allow('set-starred-order', [arrayOf(isId, 1000)]);
 // file picked on the phone (a name and its bytes), which the computer makes into the icon.
 allow('get-project-icon', [isId]);
 allow('import-project-icon', [isId, isString(255), isBase64]);
+// Back to the initials: the window's set-project-icon with no picture.
+allow('remove-project-icon', [isId], { channel: 'set-project-icon', added: [null] });
 // Forgets the project; its folder stays on disk.
 allow('delete-project', [isId]);
 allow('create-track', [isId, fields({ name: isName, cwd: optional(isPath), cli: optional(isString(40)) }, ['name'])]);
@@ -161,7 +180,7 @@ allow('create-folder', [isPath, isString(255)], { local: true });
 // a plan that moved meanwhile is not changed in the wrong place.
 const isPlanFile = oneOf('plan', 'todos');
 const isLine = isInt(0, 1_000_000);
-const isItemText: Check = v => isString(2000)(v) && !/[\r\n]/.test(v as string);
+const isItemText: Check = v => typeof v === 'string' && isString(2000)(v) && !/[\r\n]/.test(v);
 allow('get-project-plan', [isId]);
 allow('set-plan-item', [isId, isPlanFile, isLine, isBool, isString(2000)], { local: true });
 allow('edit-plan-item', [isId, isPlanFile, isLine, isItemText, isString(2000)], { local: true });
@@ -196,6 +215,8 @@ allow('list-recent-project-files', [isId]);
 // Claude's plans, for the Plans tab (get-plans gives no text): a plan is read and saved with
 // read-project-file and save-project-file in Claude's plans folder, which locate-file names.
 allow('get-plans');
+// A plan's steps added to a project's plan; `dir` names the plans folder of another account.
+allow('adopt-plan', [isId, isString(255), optional(fields({ dir: isString(4096) }))]);
 // How many plans and opened files there are, for the numbers on the tabs' icons.
 allow('get-sidebar-counts');
 allow('list-project-directory', [isPath, isRelative], { local: true });
@@ -257,12 +278,15 @@ allow('add-project-file-bytes', [isId, isString(255), isBase64], { local: true }
 // A photo or file for a session, saved under the data folder (remote-attachments.js); the answer carries the path to paste.
 allow('save-session-attachment', [isId, isString(255), isBase64], { local: true });
 
+const isScheduleCondition = fields({ commits: isBool, checks: isBool, pulls: isBool, command: optional(isString(4000)) });
 // Schedules: the timings the window offers (no cron, which only comes from imported files).
 const scheduleFields = {
   name: isName, prompt: isString(100000), trackId: optional(isId),
   every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week', 'once'),
   atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)), runAt: optional(isString(40)),
   cli: optional(isString(40)), enabled: isBool, catchUp: isBool, sessionConfig: isPlainObject,
+  // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
+  condition: optional(isScheduleCondition),
 };
 allow('list-schedules');
 allow('create-schedule', [fields({ ...scheduleFields, projectId: optional(isId), cwd: optional(isPath) }, ['name', 'prompt'])]);
@@ -274,6 +298,9 @@ allow('run-schedule', [isId], { local: true });
 allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)) })]);
 allow('get-project-git-status', [isId, optional(isPlainObject)]);
 allow('get-project-git-info', [isId]);
+// Which of Git and Mercurial it has: its page offers each of the two screens only then. The Mercurial screen
+// calls the Git methods with the project id scoped to Mercurial (shared/src/vcs-id.ts).
+allow('get-project-vcs', [isId]);
 // Which services its repositories are on, for the views of the Git tab; `fresh` after a sign-in to a GitLab server.
 allow('get-project-forges', [isId, optional(fields({ fresh: optional(isBool) }))]);
 allow('get-project-git-diff', [isId, isPath, isString(4096), optional(oneOf('unstaged', 'staged'))]);
@@ -292,9 +319,14 @@ allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_00
 // The Claude accounts of the computer, and which one a session has. The usage
 // and the stats are one account's: the app's own when a phone names none.
 allow('get-claude-accounts', [optional(isId)]);
+// An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
+allow('add-claude-folder', [isString(4096), optional(isBool)]);
+allow('forget-claude-folder', [isString(4096)]);
 allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
 allow('get-stats', [optional(isString(4096))]);
+// The Stats tab's Refresh: the account's statistics worked out again (`claude "/stats"` on the computer), and its usage read.
+allow('refresh-stats', [optional(isString(4096))]);
 allow('get-app-version');
 
 /**
@@ -302,10 +334,12 @@ allow('get-app-version');
  * goes to the phones attached to that session (terminal-fanout.js).
  */
 const EVENTS = new Set([
+  'confirmations-changed',
   'projects-changed',
   'harnesses-changed',
   'cli-busy-state',
   'cli-subagent-state',
+  'session-context',
   'terminal-notification',
   'process-exited',
   'session-detected',
@@ -323,18 +357,33 @@ const EVENTS = new Set([
   'command-catalog-updated',
 ]);
 
+/** The phone's parameters, then what the computer adds, in its place also when the phone left some out. */
+const withAdded = ({ params, added }: MethodSpec, args: unknown[]): unknown[] => (added.length ? [...params.map((_check, i) => args[i]), ...added] : args);
+
 /** What the window's IPC registry holds for a channel (ipc-registry.js). */
 interface RemoteHandler {
-  fn: (...args: never[]) => unknown;
+  fn: LocalMethod;
 }
 type Implementation = { local: LocalMethod; fn?: undefined } | { fn: RemoteHandler['fn']; local?: undefined };
+const localImplementation = (local: LocalMethod | undefined): Implementation | null => (local ? { local } : null);
 
-export function createRemoteApi({ getHandler, localMethods = {} }: {
+/** The first of a phone's parameters that is not what the method takes. */
+function wrongParameter(method: string, { params }: MethodSpec, args: unknown[]): string | null {
+  const wrong = params.findIndex((check, i) => {
+    try { return !check(args[i]); } catch { return true; }
+  });
+  return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
+}
+
+/** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
+export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: {
   getHandler: (channel: string) => RemoteHandler | null | undefined;
   localMethods?: Record<string, LocalMethod | undefined>;
+  isScreenOpenTo?: (sessionId: string) => boolean;
 }) {
+  const heldBack = phoneWords(isScreenOpenTo);
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
-    : spec.local ? (localMethods[spec.channel] ? { local: localMethods[spec.channel] as LocalMethod } : null)
+    : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));
 
   /** The methods this desktop actually has: listed here and implemented. */
@@ -348,18 +397,15 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
     if (!spec) return { error: `Not available remotely: ${method}` };
     const handler = implementation(spec);
     if (!handler) return { error: `Not available on this desktop: ${method}` };
-    const args = params === undefined ? [] : params;
-    if (!Array.isArray(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
-    for (let i = 0; i < spec.params.length; i++) {
-      let ok = false;
-      try { ok = spec.params[i](args[i]); } catch {}
-      if (!ok) return { error: `Wrong parameter ${i + 1} for ${method}` };
-    }
+    const args: unknown = params === undefined ? [] : params;
+    if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
+    const refused = wrongParameter(method, spec, args) ?? heldBack(method, args);
+    if (refused !== null) return { error: refused };
     try {
-      const result = handler.local ? await (handler.local as (...a: unknown[]) => unknown)(client, ...args) : await (handler.fn as (...a: unknown[]) => unknown)(null, ...args);
+      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));
       return { result: forPhone(method, result) };
     } catch (err) {
-      return { error: (err as Error | null | undefined)?.message || String(err) };
+      return { error: String(fieldsOf(err).message || err) };
     }
   }
 

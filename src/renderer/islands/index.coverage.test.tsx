@@ -3,8 +3,9 @@
 // The main page's entry hands the Sessions tab the loader of its Chat host chunk.
 import { afterAll, describe, expect, test } from 'vitest';
 import { chatHostSource } from '../views/sessions-tab/sessions-tab';
+import { byName } from '../../../testing/must';
 
-const w = window as unknown as Record<string, unknown>;
+const w = byName(window);
 
 describe('islands-index entry: the Chat host chunk', () => {
   afterAll(() => {

@@ -14,6 +14,7 @@ import { exactly, must, nth } from '../../../../testing/test-dom';
 import { EditorTabs, editorTabsInstances, storedEditorTabs } from './editor-tabs';
 import type { EditorTab, EditorTabsOptions } from './editor-tabs';
 import { setViewerPageHooks } from './page-hooks';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: TabsWorld;
 
@@ -203,7 +204,7 @@ describe('showing a tab', () => {
     tabs.add('/a');
     tabs.add('/b');
     tabs.render();
-    (world.host.querySelectorAll('.editor-tab')[1] as HTMLElement).click();
+    (unchecked<HTMLElement>(world.host.querySelectorAll('.editor-tab')[1])).click();
     expect(tabs.active?.path).toBe('/b');
   });
 });

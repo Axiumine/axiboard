@@ -8,17 +8,20 @@
 // through OpenCode's service (src/main/squad-delivery.ts), and the renderer has
 // no IPC for that path.
 
-/** The pause before Enter, as the app sends a line elsewhere (ENTER_AFTER_MS). */
-export const ENTER_AFTER_MS = 80;
+import { terminalSend } from '../../../../shared/src/attachment-paste';
 
-/** Type `text` into the session and press Enter. Resolves once Enter is sent. */
-export function sendLine(sessionId: string, text: string): Promise<void> {
-  window.api.sendInput(sessionId, text);
+/**
+ * Type `text` into the session, paste the paths of the files that go with it,
+ * the way the phone does, and press Enter. Resolves once Enter is sent.
+ */
+export function sendLine(sessionId: string, text: string, ...paths: string[]): Promise<void> {
+  const { writes, enterAfterMs } = terminalSend(text, paths);
+  for (const data of writes) window.api.sendInput(sessionId, data);
   return new Promise<void>((resolve) => {
     window.setTimeout(() => {
       window.api.sendInput(sessionId, '\r');
       resolve();
-    }, ENTER_AFTER_MS);
+    }, enterAfterMs);
   });
 }
 

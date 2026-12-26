@@ -34,12 +34,12 @@ test('forkFrom wins over both: it forks the source and gives the fork the id cho
 test('a fork has all three options before the prompt, also after --mcp-config and --add-dir', () => {
   const args = claude.buildLaunchArgs({
     sessionId: 'new', isNew: true,
-    options: { forkFrom: 'src', mcpConfig: '/data/cbm/mcp.json', addDirs: '/one, /two', model: 'opus', initialPrompt: 'ignored' },
+    options: { forkFrom: 'src', mcpConfig: '/data/cbm/mcp.json', addDirs: '/one, /two', model: 'opus', initialPrompt: 'Try it' },
   });
   assert.deepEqual(args.slice(0, 11), ['--mcp-config', '/data/cbm/mcp.json', '--add-dir', '/one', '--add-dir', '/two',
     '--resume', 'src', '--fork-session', '--session-id', 'new']);
-  // The selector ends the lists of the options before it; nothing positional follows a fork.
-  assert.deepEqual(args.slice(11), ['--model', 'opus']);
+  // The selector ends the lists of the options before it, so the prompt stays the last argument.
+  assert.deepEqual(args.slice(11), ['--model', 'opus', 'Try it']);
 });
 
 test('dangerouslySkipPermissions suppresses permissionMode', () => {
@@ -85,7 +85,7 @@ test('a fork can have a worktree too, before its own three options', () => {
   const fork = options => claude.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', worktree: true, ...options } });
   const selector = ['--resume', 'src', '--fork-session', '--session-id', 'new'];
   assert.deepEqual(fork({}), ['--worktree', ...selector]);
-  assert.deepEqual(fork({ worktreeName: 'wt', initialPrompt: 'ignored' }), ['--worktree', 'wt', ...selector]);
+  assert.deepEqual(fork({ worktreeName: 'wt', initialPrompt: 'Try it' }), ['--worktree', 'wt', ...selector, 'Try it']);
 });
 
 test('addDirs splits on commas and trims, skipping empties', () => {
@@ -394,14 +394,14 @@ test('a scheduled prompt is not consumed by multi-value directory or tool option
   }
 });
 
-test('initialPrompt is the last positional argument for a fresh session only', () => {
+test('initialPrompt is the last positional argument of a new, a resumed and a forked session', () => {
   const H = typeof claude !== 'undefined' ? claude : codex;
   const fresh = H.buildLaunchArgs({ sessionId: 'abc', isNew: true, options: { initialPrompt: 'Work on phase 2' } });
   assert.equal(fresh[fresh.length - 1], 'Work on phase 2');
   const resumed = H.buildLaunchArgs({ sessionId: 'abc', isNew: false, options: { initialPrompt: 'Work on phase 2' } });
-  assert.ok(!resumed.includes('Work on phase 2'), 'a resume keeps its conversation');
+  assert.equal(resumed[resumed.length - 1], 'Work on phase 2');
   const forked = H.buildLaunchArgs({ sessionId: 'new', isNew: true, options: { forkFrom: 'src', initialPrompt: 'x' } });
-  assert.ok(!forked.includes('x'), 'a fork carries its parent prompt');
+  assert.equal(forked[forked.length - 1], 'x');
 });
 
 test('the session title is read from the terminal title, after the status mark', () => {
@@ -444,8 +444,13 @@ test("the app's --settings for a session that another one started come before th
     assert.deepEqual(args.filter((_arg, i) => i !== args.indexOf('--settings') && i !== args.indexOf('--settings') + 1), argv(undefined, more));
   }
   assert.deepEqual(argv(SETTINGS, {}, false).slice(6, 10), ['--settings', SETTINGS_JSON, '--resume', 'a']);
+  // Settings given as a file (the command guard's on Windows) go as its path.
+  assert.deepEqual(argv('/data/guard.json', {}, false).slice(6, 8), ['--settings', '/data/guard.json']);
   // Without it, or from the options, nothing.
   for (const settings of [undefined, null]) assert.deepEqual(argv(settings), without);
+  // A file that holds them (launched-settings.js writes one on Windows) is named as it is.
+  const named = argv('/data/launched.json');
+  assert.equal(named[named.indexOf('--settings') + 1], '/data/launched.json');
   assert.deepEqual(claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: { ...options, settings: SETTINGS } }), without);
 });
 

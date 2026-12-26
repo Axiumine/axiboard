@@ -13,41 +13,12 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { fieldsOf, messageOf, isList } from '../common/unknown-values';
 
 /** The tokens the codex CLI stores after login. */
 export interface CodexOAuth {
   accessToken: string;
   accountId: string | null;
-}
-
-interface CodexWindow {
-  used_percent?: number | null;
-  limit_window_seconds?: number | null;
-  reset_at?: string | number | null;
-  reset_after_seconds?: number | null;
-}
-
-interface CodexRateLimit {
-  primary_window?: CodexWindow | null;
-  secondary_window?: CodexWindow | null;
-  limit_reached?: boolean | null;
-}
-
-/** The body of codex's usage endpoint, as far as this module reads it. */
-interface CodexUsageResponse {
-  rate_limit?: CodexRateLimit | null;
-  additional_rate_limits?: Array<{
-    limit_name?: string | null;
-    metered_feature?: string | null;
-    rate_limit?: CodexRateLimit | null;
-  }> | null;
-  plan_type?: string | null;
-  credits?: {
-    balance?: unknown;
-    unlimited?: unknown;
-    has_credits?: unknown;
-  } | null;
-  rate_limit_reset_credits?: { available_count?: number | null } | null;
 }
 
 /** One gauge row. */
@@ -71,12 +42,22 @@ export interface CodexUsage {
   limitReached?: boolean;
 }
 
-interface RateLimited {
+/** What is answered for a 429 of a usage endpoint (claude-auth.ts's too). */
+export interface RateLimited {
   _rateLimited: true;
   retryAfterSeconds: number;
 }
 
+export function isRateLimited(answer: object): answer is RateLimited {
+  const { _rateLimited: limited, retryAfterSeconds } = fieldsOf(answer);
+  return limited === true && typeof retryAfterSeconds === 'number';
+}
+
 export const USAGE_URL = 'https://chatgpt.com/backend-api/wham/usage';
+
+
+/** A field of what a program wrote, as text. */
+export const asText = (value: unknown): string => String(value);
 
 export function codexHome(): string {
   return process.env.CODEX_HOME
@@ -88,10 +69,10 @@ export function codexHome(): string {
 export function getOAuthToken(): CodexOAuth | null {
   try {
     const raw = fs.readFileSync(path.join(codexHome(), 'auth.json'), 'utf8');
-    const parsed = JSON.parse(raw);
-    const accessToken = parsed?.tokens?.access_token;
+    const tokens = fieldsOf(fieldsOf(JSON.parse(raw)).tokens);
+    const { access_token: accessToken, account_id: accountId } = tokens;
     if (!accessToken) return null;
-    return { accessToken, accountId: parsed.tokens.account_id || null };
+    return { accessToken: asText(accessToken), accountId: accountId ? asText(accountId) : null };
   } catch {
     return null;
   }
@@ -117,8 +98,10 @@ export function getAuthMode(): 'chatgpt' | 'apikey' | null {
 }
 
 /** A date string, or a time in milliseconds, or in seconds. */
-function dateOf(value: string | number): Date {
-  return typeof value === 'string' || value > 1e12 ? new Date(value) : new Date(value * 1000);
+function dateOf(value: unknown): Date {
+  if (typeof value === 'string') return new Date(value);
+  const time = Number(value);
+  return new Date(time > 1e12 ? time : time * 1000);
 }
 
 /** The time of day as "7am" or "7:05pm". */
@@ -131,7 +114,7 @@ function clockTime(date: Date): string {
 }
 
 // The same wording for both CLIs' resets (claude-auth.ts reads it from here): "7am (CEST)", "tomorrow at 7am (CEST)", "Dec 20 at 7am (CEST)".
-export function formatResetTime(value: string | number | null | undefined): string | null {
+export function formatResetTime(value: unknown): string | null {
   if (!value) return null;
   const resetDate = dateOf(value);
   if (isNaN(resetDate.getTime())) return null;
@@ -161,9 +144,9 @@ export function formatResetTime(value: string | number | null | undefined): stri
  * derived — that way a window length we have never seen still gets a sensible
  * label instead of being dropped.
  */
-export function windowLabel(seconds: number | null | undefined): string | null {
+export function windowLabel(seconds: unknown): string | null {
   if (!seconds) return null;
-  const hours = Math.round(seconds / 3600);
+  const hours = Math.round(Number(seconds) / 3600);
   if (hours >= 24 * 28) return `${Math.round(hours / (24 * 30))}mo`;
   if (hours >= 24 * 7) return `${Math.round(hours / (24 * 7))}wk`;
   if (hours >= 24) return `${Math.round(hours / 24)}d`;
@@ -171,8 +154,10 @@ export function windowLabel(seconds: number | null | undefined): string | null {
 }
 
 /** codex's { used_percent, limit_window_seconds, reset_at } → a gauge row. */
-function windowRow(win: CodexWindow | null | undefined, name: string | null): CodexGaugeRow | null {
-  if (!win || win.used_percent === null || win.used_percent === undefined) return null;
+function windowRow(value: unknown, name: string | null): CodexGaugeRow | null {
+  const win = fieldsOf(value);
+  if (win.used_percent === null || win.used_percent === undefined) return null;
+  const used = Number(win.used_percent);
   const short = windowLabel(win.limit_window_seconds);
   return {
     kind: 'codex',
@@ -181,9 +166,9 @@ function windowRow(win: CodexWindow | null | undefined, name: string | null): Co
     short: short || 'Codex',
     label: name ? `${name} (${short || 'window'})` : `Codex ${short || 'usage'}`,
     model: name || null,
-    percent: Math.floor(win.used_percent),
+    percent: Math.floor(used),
     reset: formatResetTime(win.reset_at || win.reset_after_seconds ? win.reset_at : null),
-    severity: win.used_percent >= 90 ? 'high' : 'normal',
+    severity: used >= 90 ? 'high' : 'normal',
   };
 }
 
@@ -194,41 +179,66 @@ function windowRow(win: CodexWindow | null | undefined, name: string | null): Co
  * work; per-model limits follow. Rows at 0% for a model never used are dropped,
  * or a Pro account would carry a row of empty bars for every model it has.
  */
-export function transformUsageResponse(raw: CodexUsageResponse | null | undefined): CodexUsage {
+export function transformUsageResponse(raw: unknown): CodexUsage {
   if (!raw) return {};
+  const body = fieldsOf(raw);
+  const main = fieldsOf(body.rate_limit);
   const limits: CodexGaugeRow[] = [];
 
-  const primary = windowRow(raw.rate_limit?.primary_window, null);
+  const primary = windowRow(main.primary_window, null);
   if (primary) limits.push(primary);
-  const secondary = windowRow(raw.rate_limit?.secondary_window, null);
+  const secondary = windowRow(main.secondary_window, null);
   if (secondary) limits.push(secondary);
-
-  for (const extra of raw.additional_rate_limits || []) {
-    const name = extra.limit_name || extra.metered_feature || null;
-    for (const key of ['primary_window', 'secondary_window'] as const) {
-      const row = windowRow(extra.rate_limit?.[key], name);
-      if (row && row.percent > 0) limits.push(row);
-    }
-  }
+  limits.push(...extraRows(body.additional_rate_limits));
 
   const usage: CodexUsage = { runtime: 'codex' };
   if (limits.length) usage.limits = limits;
-  if (raw.plan_type) usage.planType = raw.plan_type;
-  if (raw.credits) {
+  if (body.plan_type) usage.planType = asText(body.plan_type);
+  if (body.credits) {
+    const credits = fieldsOf(body.credits);
     usage.credits = {
-      balance: raw.credits.balance ?? null,
-      unlimited: !!raw.credits.unlimited,
-      hasCredits: !!raw.credits.has_credits,
+      balance: credits.balance ?? null,
+      unlimited: !!credits.unlimited,
+      hasCredits: !!credits.has_credits,
     };
   }
-  if (raw.rate_limit_reset_credits) {
-    usage.resetCredits = raw.rate_limit_reset_credits.available_count ?? 0;
+  if (body.rate_limit_reset_credits) {
+    usage.resetCredits = Number(fieldsOf(body.rate_limit_reset_credits).available_count ?? 0);
   }
-  usage.limitReached = !!raw.rate_limit?.limit_reached;
+  usage.limitReached = !!main.limit_reached;
   return usage;
 }
 
-export async function fetchUsage(): Promise<CodexUsageResponse | RateLimited | null> {
+/** The rows of the limits a model or a feature has of its own, those in use. */
+function extraRows(extras: unknown): CodexGaugeRow[] {
+  const rows: CodexGaugeRow[] = [];
+  for (const extra of isList(extras) ? extras : []) {
+    const { limit_name: limitName, metered_feature: feature, rate_limit: rate } = fieldsOf(extra);
+    const named = limitName || feature;
+    for (const key of ['primary_window', 'secondary_window']) {
+      const row = windowRow(fieldsOf(rate)[key], named ? asText(named) : null);
+      if (row && row.percent > 0) rows.push(row);
+    }
+  }
+  return rows;
+}
+
+type UsageResponse = Record<string, unknown> | RateLimited | null;
+
+/** A question to a usage endpoint, with when it was asked. */
+export interface UsageAsked<T> { at: number; answer: Promise<T> }
+
+let last: UsageAsked<UsageResponse> | null = null;
+
+/** The last question about the account, whoever asked it: who can do with an older answer does not ask again (usage-cache.ts). */
+export const lastUsage = (): UsageAsked<UsageResponse> | null => last;
+
+export function fetchUsage(): Promise<UsageResponse> {
+  last = { at: Date.now(), answer: askUsage() };
+  return last.answer;
+}
+
+async function askUsage(): Promise<UsageResponse> {
   const oauth = getOAuthToken();
   if (!oauth?.accessToken) return null;
 
@@ -249,7 +259,8 @@ export async function fetchUsage(): Promise<CodexUsageResponse | RateLimited | n
     console.error('[codex-auth] Usage API error:', res.status, res.statusText);
     return null;
   }
-  return await res.json() as CodexUsageResponse;
+  const body: unknown = await res.json();
+  return body === null ? null : fieldsOf(body);
 }
 
 export async function fetchAndTransformUsage(): Promise<CodexUsage | RateLimited | { _error: true; message: string }> {
@@ -258,11 +269,11 @@ export async function fetchAndTransformUsage(): Promise<CodexUsage | RateLimited
     if (raw === null) {
       return { _error: true, message: 'Could not fetch Codex usage (not signed in, or API error)' };
     }
-    if ((raw as RateLimited | undefined)?._rateLimited) {
-      return { _rateLimited: true, retryAfterSeconds: (raw as RateLimited).retryAfterSeconds };
+    if (isRateLimited(raw)) {
+      return { _rateLimited: true, retryAfterSeconds: raw.retryAfterSeconds };
     }
-    return transformUsageResponse(raw as CodexUsageResponse);
+    return transformUsageResponse(raw);
   } catch (err) {
-    return { _error: true, message: (err as Error).message };
+    return { _error: true, message: messageOf(err) };
   }
 }

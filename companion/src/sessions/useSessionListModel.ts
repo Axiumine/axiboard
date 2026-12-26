@@ -16,6 +16,7 @@ import { useViewPrefs, type ViewPatch, type ViewScope } from './list-prefs';
 import type { Session } from './model';
 import { useOverviewSearch } from './overview-search';
 import { refreshSessionLists } from './refresh';
+import { useShared } from './shared-search';
 import { useListData } from './useListData';
 import { appliedView, buildSessionList, projectOf, resortKey, samePlaces, type Places } from './view';
 
@@ -29,22 +30,20 @@ export function useSessionListModel(projectId?: string) {
   const online = useConnection((s) => s.status.state === 'online');
 
   // Searching looks through the archived sessions too, so they are read as soon as something is typed.
-  const [typed, setTyped] = useState(false);
-  const data = useListData(prefs.showArchived || typed);
+  const shared = projectId ?? 'all';
+  const [query] = useShared(shared, 'query');
+  const data = useListData(prefs.showArchived || !!query.trim());
   const { projects } = data.facts;
   const sessions = useMemo(
     () => (projectId ? data.sessions.filter((s) => projectOf(s, projects)?.id === projectId) : data.sessions),
     [data.sessions, projects, projectId],
   );
-  const search = useOverviewSearch({ sessions, projects, search: prefs.search });
-  const changeQuery = (text: string) => {
-    setTyped(!!text.trim());
-    search.setQuery(text);
-  };
+  const search = useOverviewSearch({ scope: shared, sessions, projects, search: prefs.search });
+  const changeQuery = search.setQuery;
   const applied = useMemo(() => appliedView(prefs, sessions, projects, inProject), [prefs, sessions, projects, inProject]);
 
   const now = useMinute();
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useShared(shared, 'turn');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   // Cards and groups keep their places until a re-sort, so nothing moves under your finger.
   const key = resortKey(prefs, `${search.search}|${search.settled}|${data.withArchived}`, turn);
@@ -70,8 +69,8 @@ export function useSessionListModel(projectId?: string) {
 
   // The sessions being resumed, so a second tap does not start another.
   const [resuming] = useState(() => new Set<string>());
-  /** Starts a closed session again and opens it on its terminal. */
-  const resume = useCallback(async (session: Session) => {
+  /** Starts a closed session again and opens it on its terminal; `inPlace` leaves the page as it is (a card shows the terminal itself). */
+  const resume = useCallback(async (session: Session, inPlace = false) => {
     if (resuming.has(session.sessionId)) return;
     resuming.add(session.sessionId);
     try {
@@ -79,7 +78,7 @@ export function useSessionListModel(projectId?: string) {
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       await useConnection.getState().refreshLive();
       refreshSessionLists();
-      open({ ...session, sessionId: result.sessionId }, 'terminal');
+      if (!inPlace) open({ ...session, sessionId: result.sessionId }, 'terminal');
     } catch (err: any) {
       Alert.alert('Could not resume', err.message);
     } finally {
@@ -87,7 +86,7 @@ export function useSessionListModel(projectId?: string) {
     }
   }, [open, resuming]);
 
-  const resort = useCallback(() => setTurn((t) => t + 1), []);
+  const resort = useCallback(() => setTurn((t) => t + 1), [setTurn]);
 
   return {
     projectId, inProject, prefs, update, online, data, sessions, search, changeQuery, applied,

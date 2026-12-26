@@ -31,7 +31,7 @@
         "New split session>10",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ]
     },
     {
@@ -67,7 +67,7 @@
         "Split down>10",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ]
     },
     {
@@ -92,6 +92,13 @@
         "        <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "      </div>",
         "      <button class=\"ov-new-btn\" hidden=\"\" type=\"button\">+ New session</button>",
+        "      <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
         "    </div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
@@ -306,7 +313,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Star session] anchor tile-btn tile-btn-more"
+        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Pin session] anchor tile-btn tile-btn-more"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "dock": {
@@ -367,6 +374,13 @@
         "        <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "      </div>",
         "      <button class=\"ov-new-btn\" hidden=\"\" type=\"button\">+ New session</button>",
+        "      <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
         "    </div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
@@ -581,7 +595,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Star session] at 40,50"
+        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Pin session] at 40,50"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "dock": {
@@ -642,6 +656,13 @@
         "        <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "      </div>",
         "      <button class=\"ov-new-btn\" hidden=\"\" type=\"button\">+ New session</button>",
+        "      <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
         "    </div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
@@ -917,6 +938,13 @@
         "        <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "      </div>",
         "      <button class=\"ov-new-btn\" hidden=\"\" type=\"button\">+ New session</button>",
+        "      <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
         "    </div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
@@ -1282,6 +1310,13 @@
         "        <button aria-label=\"Next page\" class=\"ov-pager-next\" disabled=\"\" title=\"Next page\" type=\"button\">›</button>",
         "      </div>",
         "      <button class=\"ov-new-btn\" hidden=\"\" type=\"button\">+ New session</button>",
+        "      <button aria-label=\"Open the sessions shown here, each in a window of its own\" class=\"ov-pop-out-all\" title=\"Open the sessions shown here, each in a window of its own\" type=\"button\">",
+        "        <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
+        "          <path d=\"M14 3h7v7\"></path>",
+        "          <path d=\"M21 3l-9 9\"></path>",
+        "          <path d=\"M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5\"></path>",
+        "        </svg>",
+        "      </button>",
         "    </div>",
         "    <div class=\"ov-body\">",
         "      <div class=\"tile-root\">",
@@ -1571,7 +1606,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|-|Split|New split session>10|-|Rename S2|Star session] anchor ov-btn ov-btn-more"
+        "menu [Open in project|Maximize|-|Split|New split session>10|-|Rename S2|Pin session] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": "N1-0000-aaaa-bbbb",
       "dock": {

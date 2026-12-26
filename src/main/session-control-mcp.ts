@@ -22,11 +22,15 @@
 
 import { once } from 'events';
 import http from 'http';
-import type { AddressInfo, Socket } from 'net';
+import type { Socket } from 'net';
 import { finished } from 'stream';
+import { codeOf, fieldsOf } from '../common/unknown-values';
+import { listeningPort } from './listening-port';
 import type { ControlTokens } from './session-control-tokens';
-import type { SessionControl } from './session-control';
+import type { CallOutcome, SessionControl } from './session-control';
+import { ImageAnswer, imageResult, textResult, type ToolResult } from './tool-image';
 import { INSTRUCTIONS } from './session-control-tools';
+import type { Asker } from './merge-queue/session-bridge';
 
 /** A JSON-RPC message as far as it is read here: anything may come in. */
 type RpcMessage = Record<string, unknown>;
@@ -42,7 +46,20 @@ type Caller = { ok: true; callerId: string } | { ok: false; error: string };
 interface RpcContext {
   resolveCaller: () => Caller | Promise<Caller>;
   signal: AbortSignal;
+  /** The folder of a connection that serves a whole folder (OpenCode's). */
+  folder?: string;
 }
+
+/** What runs the tools: the sessions' core, with what it says to some callers only (merge-queue/session-bridge.ts), or that of the apps outside Axiboard (external/). */
+type RpcControl = Pick<SessionControl, 'call' | 'tools'> & {
+  toolsFor?: (asker: Asker) => Promise<unknown[]>;
+  /** What is said after INSTRUCTIONS. */
+  instructionsFor?: (asker: Asker) => Promise<string>;
+  /** What is said in place of INSTRUCTIONS, which are for a session. */
+  instructions?: (asker: Asker) => string;
+  /** Whether who calls may have an image: only a session does, never an app outside Axiboard. */
+  givesImages?: boolean;
+};
 
 export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
 
@@ -64,7 +81,7 @@ const ENDPOINT = '/mcp';
 const MAX_BODY_BYTES = 1024 * 1024;
 // How long a refused client may go on sending before its connection closes.
 const LINGER_MS = 500;
-const PORT_NOT_AVAILABLE = new Set(['EADDRINUSE', 'EACCES']);
+const PORT_NOT_AVAILABLE = new Set<string | undefined>(['EADDRINUSE', 'EACCES']);
 
 // --- JSON-RPC ---
 
@@ -82,12 +99,27 @@ function messageKind(message: unknown): 'request' | 'notification' | 'response' 
 
 /** The id of the request that a message cancels, or undefined when it is not a cancellation. */
 export function cancelledRequest(message: unknown): unknown {
-  if (messageKind(message) !== 'notification' || (message as RpcMessage).method !== 'notifications/cancelled') return undefined;
-  return ((message as RpcMessage).params as { requestId?: unknown } | null | undefined)?.requestId;
+  if (messageKind(message) !== 'notification' || fieldsOf(message).method !== 'notifications/cancelled') return undefined;
+  return fieldsOf(fieldsOf(message).params).requestId;
 }
 
 function isToolCall(params: unknown): params is { name: string; arguments?: Record<string, unknown> } {
   return isObject(params) && typeof params.name === 'string' && (params.arguments === undefined || isObject(params.arguments));
+}
+
+/** What MCP gets of a call. */
+function resultOf(outcome: CallOutcome, givesImages: boolean): ToolResult {
+  if (!outcome.ok) return textResult(outcome.error, true);
+  // A tool that answers in words for the agent to read (show_ui, ui_reference) gives them as they are.
+  if ('text' in outcome) return textResult(outcome.text, false);
+  return outcome.value instanceof ImageAnswer ? imageResult(outcome.value, givesImages) : textResult(JSON.stringify(outcome.value), false);
+}
+
+/** What who connects is told of the tools. */
+async function instructionsOf(control: RpcControl, asker: () => Promise<Asker>): Promise<string> {
+  if (control.instructions) return control.instructions(await asker());
+  const more = control.instructionsFor ? await control.instructionsFor(await asker()) : '';
+  return more ? `${INSTRUCTIONS}\n${more}` : INSTRUCTIONS;
 }
 
 /**
@@ -97,32 +129,36 @@ function isToolCall(params: unknown): params is { name: string; arguments?: Reco
  *                    with the reason for the agent (control.checkCaller). It may be async,
  *                    and is asked only to run a tool. Nothing in the message says who calls.
  *   signal           aborted when the call is cancelled
+ *   folder           the folder the connection serves, when it serves one
  */
-export function createRpcHandler({ control, log, appVersion }: { control: SessionControl; log: Logger; appVersion: string }) {
+export function createRpcHandler({ control, log, appVersion }: { control: RpcControl; log: Logger; appVersion: string }) {
   async function callTool({ name, arguments: args = {} }: { name: string; arguments?: Record<string, unknown> }, { resolveCaller, signal }: RpcContext) {
     const caller = await resolveCaller();
-    const outcome = caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller;
-    // A tool that answers in words for the agent to read (show_ui, ui_reference) gives them as they are.
-    const text = !outcome.ok ? outcome.error : 'text' in outcome ? outcome.text : JSON.stringify(outcome.value);
-    return { content: [{ type: 'text', text }], isError: !outcome.ok };
+    return resultOf(caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller, control.givesImages ?? false);
   }
 
-  function initialize(params: unknown) {
-    const asked = (params as { protocolVersion?: unknown } | null | undefined)?.protocolVersion as string;
+  /** Who asks what there is to use. */
+  async function askerOf({ resolveCaller, folder }: RpcContext): Promise<Asker> {
+    const caller = await resolveCaller();
+    return { callerId: caller.ok ? caller.callerId : null, ...(folder === undefined ? {} : { folder }) };
+  }
+
+  async function initialize(params: unknown, context: RpcContext) {
+    const asked = PROTOCOL_VERSIONS.find(version => version === fieldsOf(params).protocolVersion);
     return {
-      protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+      protocolVersion: asked ?? PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'axiboard', version: appVersion },
-      instructions: INSTRUCTIONS,
+      instructions: await instructionsOf(control, () => askerOf(context)),
     };
   }
 
   /** A request's { result } or { error }. */
   async function answerTo({ method, params }: RpcMessage, context: RpcContext): Promise<{ result?: unknown; error?: RpcError }> {
     switch (method) {
-      case 'initialize': return { result: initialize(params) };
+      case 'initialize': return { result: await initialize(params, context) };
       case 'ping': return { result: {} };
-      case 'tools/list': return { result: { tools: control.tools() } };
+      case 'tools/list': return { result: { tools: control.toolsFor ? await control.toolsFor(await askerOf(context)) : control.tools() } };
       case 'tools/call': return isToolCall(params) ? { result: await callTool(params, context) } : { error: INVALID_PARAMS };
       default: return { error: METHOD_NOT_FOUND };
     }
@@ -130,11 +166,11 @@ export function createRpcHandler({ control, log, appVersion }: { control: Sessio
 
   return async function handleRpc(message: unknown, context: RpcContext): Promise<RpcAnswer | null> {
     const kind = messageKind(message);
-    const id = (message as RpcMessage | null | undefined)?.id;
+    const { id } = fieldsOf(message);
     if (!kind) return { jsonrpc: '2.0', id: isId(id) ? id : null, error: INVALID_REQUEST };
     if (kind !== 'request') return null;
     try {
-      return { jsonrpc: '2.0', id, ...await answerTo(message as RpcMessage, context) };
+      return { jsonrpc: '2.0', id, ...await answerTo(fieldsOf(message), context) };
     } catch (err) {
       log.error('[session-control] could not answer a request', err);
       return { jsonrpc: '2.0', id, error: INTERNAL_ERROR };
@@ -159,7 +195,7 @@ export function refusalStatus(req: http.IncomingMessage): number | null {
   const port = req.socket.localPort;
   const isOurHost = hosts.length === 1 && [`${HOST}:${port}`, `localhost:${port}`].includes(hosts[0]);
   if (headerValues(req, 'origin').length > 0 || !isOurHost) return 403;
-  if ((req.url as string).split('?')[0] !== ENDPOINT) return 404;
+  if (String(req.url).split('?')[0] !== ENDPOINT) return 404;
   return req.method === 'POST' ? null : 405;
 }
 
@@ -206,7 +242,7 @@ export function readBody(req: http.IncomingMessage, res: http.ServerResponse): P
   return new Promise<string | null>((resolve, reject) => {
     let chunks: Buffer[] = [];
     let size = 0;
-    req.on('data', (chunk) => {
+    req.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size <= MAX_BODY_BYTES) {
         chunks.push(chunk);
@@ -229,11 +265,11 @@ export async function listen(server: http.Server, port: number, signal: AbortSig
   try {
     await once(server, 'listening', { signal });
   } catch (err) {
-    if (port === 0 || !PORT_NOT_AVAILABLE.has((err as NodeJS.ErrnoException).code as string)) throw err;
+    if (port === 0 || !PORT_NOT_AVAILABLE.has(codeOf(err))) throw err;
     return listen(server, 0, signal);
   }
   signal.throwIfAborted(); // stopped in the meantime
-  return (server.address() as AddressInfo).port;
+  return listeningPort(server);
 }
 
 /**
@@ -265,7 +301,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     const cancelledId = cancelledRequest(message);
     if (cancelledId !== undefined) abortCalls(call => call.token === token && call.id === cancelledId);
 
-    const call = { socket, token, id: (message as RpcMessage | null | undefined)?.id, controller: new AbortController() };
+    const call = { socket, token, id: fieldsOf(message).id, controller: new AbortController() };
     calls.add(call);
     try {
       return await handleRpc(message, { resolveCaller: () => control.checkCaller(sessionId), signal: call.controller.signal });
@@ -311,7 +347,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
 
   function onRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
     let isAccepted = false;
-    handleRequest(req, res, () => { isAccepted = true; }).catch((err) => {
+    handleRequest(req, res, () => { isAccepted = true; }).catch((err: unknown) => {
       // Before that, anybody may have sent it, as often as they like.
       if (isAccepted) log.error('[session-control] could not handle a request', err);
       if (res.headersSent) res.destroy();
@@ -341,7 +377,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     // Node would answer a request with an Expect by itself, before any check.
     server.on('checkContinue', onRequest);
     server.on('checkExpectation', onRequest);
-    const opened = { server, port: null, starting: new AbortController() } as Opened;
+    const opened: Opened = { server, port: null, starting: new AbortController(), started: Promise.resolve(wantedPort) };
     // Not the request's or the answer's own events: the request's 'close' comes
     // as soon as its body is read, and an answer may still be waiting its turn.
     server.on('connection', (socket: Socket) => {
@@ -354,7 +390,7 @@ export function createMcpHttpServer({ control, tokens, log, appVersion }: { cont
     opened.started = listen(server, wantedPort, opened.starting.signal).then((port) => {
       opened.port = port;
       return port;
-    }).catch((err) => {
+    }).catch((err: unknown) => {
       if (current === opened) current = null;
       throw err;
     });

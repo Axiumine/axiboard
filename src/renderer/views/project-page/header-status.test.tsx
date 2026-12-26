@@ -18,9 +18,21 @@ interface Helpers {
 }
 
 const h = vi.hoisted(() => {
-  const helpers = {} as Helpers;
+  const made: { current: Helpers | null } = { current: null };
+  const live = (): Helpers => {
+    if (!made.current) throw new Error('the helpers are made in beforeEach');
+    return made.current;
+  };
+  const helpers: Helpers = {
+    stateDot: (state, extra) => live().stateDot(state, extra),
+    groupState: (sessions) => live().groupState(sessions),
+    projectSessionsAll: (project) => live().projectSessionsAll(project),
+    findTreeProject: (id) => live().findTreeProject(id),
+    updateProjectStatusDots: () => { live().updateProjectStatusDots(); },
+  };
   return {
     helpers,
+    made,
     call: {
       markHtml: () => '<span class="mark"></span>',
       projectStatusChip: () => '',
@@ -31,6 +43,7 @@ const h = vi.hoisted(() => {
       taskPseudoProject: () => ({ projectPaths: [] }),
       scheduleButtonHtml: () => '',
       sessionTabState: () => '',
+      projectTab: () => 'overview',
     },
   };
 });
@@ -45,9 +58,12 @@ vi.mock('../../theme/paint', () => ({ currentPainter: () => ({ style: (style: ob
 
 import { createProjectHelpers } from '../projects/helpers';
 import type { HelpersEnv } from '../projects/env';
-import type { PProject } from '../projects/types';
+import type { HoverPreview } from '../projects/hover-preview';
+import type { SessionLaunches } from '../projects/session-launches';
+import type { PProject, PSession, ProjectNavigation, ProjectsUi, TaskEntry } from '../projects/types';
 import { ProjectHeader } from './ProjectHeader';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const alpha: PProject = { id: 'p1', name: 'Alpha', root: '/demo/alpha', sessions: [{ sessionId: 's1' }], tracks: [] };
 const tree: { projects: PProject[] } = { projects: [alpha] };
@@ -55,14 +71,14 @@ const running = new Set<string>();
 const busy = new Map<string, boolean>();
 
 function makeEnv(): HelpersEnv {
-  return {
+  return partly<HelpersEnv>({
     cachedProjectTree: tree, cachedProjectTreeAll: tree, showArchived: false, searchMatchIds: null,
-    projectsUi: { navigationByProject: new Map(), selectedProjectId: 'p1', snoozedKey: 'none', archivedOpen: {} },
-    sessionMap: new Map(), tasksByPath: new Map(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: busy,
+    projectsUi: partly<ProjectsUi>({ navigationByProject: new Map<string, ProjectNavigation>(), selectedProjectId: 'p1', snoozedKey: 'none', archivedOpen: {} }),
+    sessionMap: new Map<string, PSession>(), tasksByPath: new Map<string, TaskEntry>(), attentionSessions: new Set(), responseReadySessions: new Set(), sessionBusyState: busy,
     sessionSubagentState: undefined, isSessionRunning: (id: string) => running.has(id), sessionEventTime: () => 0,
     selectSession: vi.fn(), showContextMenu: vi.fn(), sessionMenuItems: vi.fn(() => []), refreshProjectDrawers: vi.fn(),
     projectSnoozedKey: () => 'none', renderProjectList: vi.fn(), syncProjectSide: vi.fn(), applyProjectSubline: vi.fn(), refreshSessionsBar: undefined, projectWokeAt: () => null,
-  } as unknown as HelpersEnv;
+  });
 }
 
 const hover = { hideSessionHoverPreview: vi.fn(), attachSessionHoverPreview: vi.fn() };
@@ -81,7 +97,7 @@ beforeEach(() => {
   tree.projects = [alpha];
   running.clear();
   busy.clear();
-  Object.assign(h.helpers, createProjectHelpers(makeEnv(), {} as never, hover as never));
+  h.made.current = createProjectHelpers(makeEnv(), partly<SessionLaunches>({}), partly<HoverPreview>(hover));
   const viewer = document.createElement('div');
   viewer.id = 'project-viewer';
   document.body.replaceChildren(viewer);

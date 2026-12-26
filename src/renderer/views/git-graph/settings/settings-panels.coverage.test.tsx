@@ -8,19 +8,22 @@ import { afterEach, expect, test } from 'vitest';
 import {
   GlobalPreferences, NumberControl, RepositorySettings, SelectControl, SettingsHeader, TextControl, TextareaControl,
 } from './SettingsPanels';
+import { first } from '../../../../../testing/must';
+import { firstOf } from '../../../../../testing/git-graph/kit';
 
 afterEach(() => {
   document.body.replaceChildren();
 });
 
 const icon = (name: string, size: number): string => `<i data-name="${name}" data-size="${size}"></i>`;
-const input = (container: HTMLElement, id: string): HTMLInputElement => container.querySelector(`#${id}`) as HTMLInputElement;
+const input = (container: HTMLElement, id: string): HTMLInputElement => firstOf(container, `#${id}`, HTMLInputElement);
+const select = (container: HTMLElement, id: string): HTMLSelectElement => firstOf(container, `#${id}`, HTMLSelectElement);
 
 test('the header and the tabs are drawn, and pressing them with no tab around does nothing', () => {
   const { container } = render(<SettingsHeader title="Repository Settings" tab="global" />);
   expect(container.querySelector('.gg-settings-header')?.textContent).toContain('Repository Settings');
   expect(container.querySelector('.gg-settings-tab.active')?.getAttribute('data-tab')).toBe('global');
-  fireEvent.click(container.querySelector('#gg-settings-close') as HTMLElement);
+  fireEvent.click(first(container, '#gg-settings-close'));
   for (const tab of container.querySelectorAll('.gg-settings-tab')) fireEvent.click(tab);
   expect(container.querySelector('.gg-settings-tab.active')?.getAttribute('data-tab')).toBe('global');
 });
@@ -37,14 +40,14 @@ test('the repository settings show the config, and every control does nothing wh
   expect(input(container, 'gg-setting-display-name').value).toBe('Shop');
   expect(input(container, 'gg-setting-display-name').placeholder).toBe('shop');
   expect(container.querySelectorAll('.gg-remote-row')).toHaveLength(2);
-  expect((container.querySelector('.gg-remote-visible[data-remote="fork"]') as HTMLInputElement).checked).toBe(false);
+  expect(firstOf(container, '.gg-remote-visible[data-remote="fork"]', HTMLInputElement).checked).toBe(false);
   expect(container.querySelector('.gg-remote-row[data-remote="fork"] .gg-remote-url')?.textContent).toBe('');
   expect(container.querySelector('.gg-remote-fetch i')?.getAttribute('data-name')).toBe('fetch');
   expect(container.textContent).toContain('X-(\\d+)');
   expect(container.textContent).toContain('Provider: github');
   expect(input(container, 'gg-setting-onload-specific').value).toBe('dev, main');
-  expect((input(container, 'gg-setting-fetch-avatars') as unknown as HTMLSelectElement).value).toBe('off');
-  expect((input(container, 'gg-setting-order') as unknown as HTMLSelectElement).value).toBe('topo');
+  expect(select(container, 'gg-setting-fetch-avatars').value).toBe('off');
+  expect(select(container, 'gg-setting-order').value).toBe('topo');
   expect(input(container, 'gg-setting-show-stashes').checked).toBe(false);
   expect(input(container, 'gg-setting-reflogs').checked).toBe(true);
   for (const control of container.querySelectorAll('input, select')) fireEvent.change(control);
@@ -56,11 +59,11 @@ test('with nothing configured the repository settings say so, and the fetch of a
   const bare = render(<RepositorySettings config={{}} remotes={[]} placeholder="shop" icon={icon} />);
   expect(bare.container.querySelector('.gg-empty-row')?.textContent).toBe('No remotes configured.');
   expect(bare.container.textContent).toContain('Not configured.');
-  expect((input(bare.container, 'gg-setting-fetch-avatars') as unknown as HTMLSelectElement).value).toBe('');
-  expect((input(bare.container, 'gg-setting-order') as unknown as HTMLSelectElement).value).toBe('date');
+  expect(select(bare.container, 'gg-setting-fetch-avatars').value).toBe('');
+  expect(select(bare.container, 'gg-setting-order').value).toBe('date');
   bare.unmount();
   const on = render(<RepositorySettings config={{ fetchAvatars: true }} remotes={[]} placeholder="shop" icon={icon} />);
-  expect((input(on.container, 'gg-setting-fetch-avatars') as unknown as HTMLSelectElement).value).toBe('on');
+  expect(select(on.container, 'gg-setting-fetch-avatars').value).toBe('on');
 });
 
 const PREFS = {
@@ -70,15 +73,15 @@ const PREFS = {
 
 test('the global preferences show the preferences, and every control does nothing with no tab around', () => {
   const { container } = render(<GlobalPreferences prefs={PREFS} advancedJson={'{\n  "a": 1\n}'} />);
-  expect((input(container, 'gg-pref-date-format') as unknown as HTMLSelectElement).value).toBe('iso');
-  expect(input(container, 'gg-pref-colours').value).toBe('#111\n#222');
+  expect(select(container, 'gg-pref-date-format').value).toBe('iso');
+  expect(firstOf(container, '#gg-pref-colours', HTMLTextAreaElement).value).toBe('#111\n#222');
   expect(input(container, 'gg-pref-col-date').checked).toBe(false);
   expect(input(container, 'gg-pref-col-author').checked).toBe(true);
   expect(input(container, 'gg-pref-auto-center').checked).toBe(false);
   expect(input(container, 'gg-pref-initial-load').value).toBe('500');
   expect(input(container, 'gg-pref-load-more').value).toBe('25');
   expect(input(container, 'gg-pref-fetch-avatars').checked).toBe(true);
-  expect(input(container, 'gg-pref-advanced').value).toBe('{\n  "a": 1\n}');
+  expect(firstOf(container, '#gg-pref-advanced', HTMLTextAreaElement).value).toBe('{\n  "a": 1\n}');
   for (const control of container.querySelectorAll('input, select, textarea')) fireEvent.change(control);
   for (const button of container.querySelectorAll('button')) fireEvent.click(button);
   expect(input(container, 'gg-pref-initial-load').value).toBe('500');
@@ -86,18 +89,18 @@ test('the global preferences show the preferences, and every control does nothin
 
 test('empty global preferences show the defaults', () => {
   const { container } = render(<GlobalPreferences prefs={{}} advancedJson="{}" />);
-  expect((input(container, 'gg-pref-date-format') as unknown as HTMLSelectElement).value).toBe('date-time');
+  expect(select(container, 'gg-pref-date-format').value).toBe('date-time');
   expect(input(container, 'gg-pref-col-date').checked).toBe(true);
   expect(input(container, 'gg-pref-auto-center').checked).toBe(true);
   expect(input(container, 'gg-pref-initial-load').value).toBe('300');
   expect(input(container, 'gg-pref-load-more').value).toBe('100');
-  expect(input(container, 'gg-pref-colours').value).toBe('');
+  expect(firstOf(container, '#gg-pref-colours', HTMLTextAreaElement).value).toBe('');
 });
 
 test('a select drawn again is put back to what the draw says, and a value no option has shows the first option', () => {
   const options = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
   const view = render(<SelectControl id="s" options={options} selected="a" />);
-  const select = view.container.querySelector('#s') as HTMLSelectElement;
+  const select = firstOf(view.container, '#s', HTMLSelectElement);
   select.value = 'b';
   view.rerender(<SelectControl id="s" options={options} selected="a" />);
   expect(select.value).toBe('a');
@@ -112,7 +115,7 @@ test('a select tells its handler the value the user chose, and the last draw\'s 
   const options = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }];
   const view = render(<SelectControl id="s" options={options} selected="a" onChange={value => heard.push(`first:${value}`)} />);
   view.rerender(<SelectControl id="s" options={options} selected="a" onChange={value => heard.push(`second:${value}`)} />);
-  const select = view.container.querySelector('#s') as HTMLSelectElement;
+  const select = firstOf(view.container, '#s', HTMLSelectElement);
   select.value = 'b';
   fireEvent.change(select);
   expect(heard).toEqual(['second:b']);
@@ -120,15 +123,15 @@ test('a select tells its handler the value the user chose, and the last draw\'s 
 
 test('the text, number and textarea controls are put back at each draw, and show a missing value as empty', () => {
   const text = render(<TextControl id="t" value={null} />);
-  const field = text.container.querySelector('#t') as HTMLInputElement;
+  const field = firstOf(text.container, '#t', HTMLInputElement);
   field.value = 'typed';
   text.rerender(<TextControl id="t" value={7} placeholder="p" />);
   expect(field.value).toBe('7');
   const number = render(<NumberControl id="n" value="not a number" />);
-  expect((number.container.querySelector('#n') as HTMLInputElement).value).toBe('');
-  expect((number.container.querySelector('#n') as HTMLInputElement).min).toBe('0');
+  expect(firstOf(number.container, '#n', HTMLInputElement).value).toBe('');
+  expect(firstOf(number.container, '#n', HTMLInputElement).min).toBe('0');
   const area = render(<TextareaControl id="a" value={'\nfirst'} />);
-  expect((area.container.querySelector('#a') as HTMLTextAreaElement).value).toBe('first');
+  expect(firstOf(area.container, '#a', HTMLTextAreaElement).value).toBe('first');
   const empty = render(<TextareaControl id="e" value={null} />);
-  expect((empty.container.querySelector('#e') as HTMLTextAreaElement).value).toBe('');
+  expect(firstOf(empty.container, '#e', HTMLTextAreaElement).value).toBe('');
 });

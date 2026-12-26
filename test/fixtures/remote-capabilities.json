@@ -1,7 +1,27 @@
 {
+ "accept-agent-setup": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "activate-merge-queue": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "add-claude-folder": {
+  "params": 2,
+  "kind": "channel"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
+ },
+ "adopt-plan": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "answer-confirmation": {
+  "params": 2,
+  "kind": "channel"
  },
  "append-plan-item": {
   "params": 3,
@@ -27,11 +47,27 @@
   "params": 2,
   "kind": "local"
  },
+ "cancel-dictation": {
+  "params": 1,
+  "kind": "run"
+ },
  "cancel-git-graph-action": {
   "params": 3,
   "kind": "channel"
  },
+ "cancel-installer": {
+  "params": 1,
+  "kind": "channel"
+ },
  "cancel-prompt-improvement": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "cancel-speech-download": {
+  "params": 1,
+  "kind": "run"
+ },
+ "check-installation-part": {
   "params": 1,
   "kind": "channel"
  },
@@ -39,8 +75,20 @@
   "params": 0,
   "kind": "channel"
  },
+ "close-merge-queue-dashboard": {
+  "params": 1,
+  "kind": "run"
+ },
  "commit-project-git-staged": {
   "params": 4,
+  "kind": "run"
+ },
+ "compact-database": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "continue-session": {
+  "params": 2,
   "kind": "run"
  },
  "create-folder": {
@@ -75,6 +123,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "deactivate-merge-queue": {
+  "params": 1,
+  "kind": "channel"
+ },
  "delete-all-notifications": {
   "params": 3,
   "kind": "local"
@@ -83,9 +135,17 @@
   "params": 2,
   "kind": "channel"
  },
+ "delete-installer": {
+  "params": 1,
+  "kind": "channel"
+ },
  "delete-notifications": {
   "params": 1,
   "kind": "local"
+ },
+ "delete-old-project-data": {
+  "params": 3,
+  "kind": "channel"
  },
  "delete-project": {
   "params": 1,
@@ -94,6 +154,10 @@
  "delete-schedule": {
   "params": 1,
   "kind": "channel"
+ },
+ "delete-speech-engine": {
+  "params": 1,
+  "kind": "run"
  },
  "delete-track": {
   "params": 2,
@@ -107,9 +171,21 @@
   "params": 1,
   "kind": "local"
  },
+ "discard-download": {
+  "params": 1,
+  "kind": "run"
+ },
  "discard-project-git-files": {
   "params": 3,
   "kind": "channel"
+ },
+ "dismiss-open-question": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "download-speech-engine": {
+  "params": 1,
+  "kind": "run"
  },
  "duplicate-project-entry": {
   "params": 2,
@@ -163,11 +239,23 @@
   "params": 2,
   "kind": "run"
  },
+ "find-folder-repositories": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "finish-dictation": {
+  "params": 2,
+  "kind": "run"
+ },
  "fit-terminal": {
   "params": 3,
   "kind": "local"
  },
  "force-stop-owner": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "forget-claude-folder": {
   "params": 1,
   "kind": "channel"
  },
@@ -188,6 +276,10 @@
   "kind": "channel"
  },
  "get-actions-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-actions-pending": {
   "params": 3,
   "kind": "channel"
  },
@@ -227,7 +319,28 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-activity": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-activity-memory": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-activity-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-agent-setup-changes": {
+  "params": 1,
+  "kind": "channel",
+  "channel": "get-agent-setup-changes-device"
+ },
  "get-app-version": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-changed-sessions": {
   "params": 0,
   "kind": "channel"
  },
@@ -250,6 +363,18 @@
  "get-command-catalog-clis": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-confirmations": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-database-space": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-dictation": {
+  "params": 0,
+  "kind": "run"
  },
  "get-disk-folder-children": {
   "params": 3,
@@ -274,6 +399,19 @@
  "get-file-timeline-diff": {
   "params": 5,
   "kind": "local"
+ },
+ "get-folder-git-status": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-folder-settings": {
+  "params": 1,
+  "kind": "channel",
+  "channel": "get-setting"
+ },
+ "get-gen-ui-page": {
+  "params": 0,
+  "kind": "run"
  },
  "get-git-graph-avatar-url": {
   "params": 3,
@@ -315,11 +453,19 @@
   "params": 2,
   "kind": "channel"
  },
+ "get-gitlab-ci-file": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-gitlab-issue": {
   "params": 3,
   "kind": "channel"
  },
  "get-gitlab-issue-candidates": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-issue-templates": {
   "params": 3,
   "kind": "channel"
  },
@@ -355,6 +501,14 @@
   "params": 3,
   "kind": "channel"
  },
+ "get-gitlab-pipelines-manage": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-gitlab-run-form": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-gitlab-status": {
   "params": 3,
   "kind": "channel"
@@ -371,7 +525,27 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-installation-parts": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-installer-prompt": {
+  "params": 2,
+  "kind": "run"
+ },
+ "get-installers": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-issue": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-issue-candidates": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-issue-templates": {
   "params": 3,
   "kind": "channel"
  },
@@ -395,17 +569,41 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-language-servers": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-local-model": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-memories": {
   "params": 0,
   "kind": "local"
+ },
+ "get-merge-queue": {
+  "params": 1,
+  "kind": "run"
+ },
+ "get-merge-queue-setup": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-notifications": {
   "params": 3,
   "kind": "local"
  },
+ "get-open-questions": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-opened-files": {
   "params": 0,
   "kind": "local"
+ },
+ "get-overview-layout": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-plans": {
   "params": 0,
@@ -415,11 +613,19 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-project-data": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-project-disk-usage": {
   "params": 1,
   "kind": "channel"
  },
  "get-project-forges": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "get-project-git-commit-message": {
   "params": 2,
   "kind": "channel"
  },
@@ -448,6 +654,10 @@
   "kind": "channel"
  },
  "get-project-tree": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "get-project-vcs": {
   "params": 1,
   "kind": "channel"
  },
@@ -491,6 +701,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "get-pull-request-file-diff": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-pull-request-files": {
   "params": 3,
   "kind": "channel"
@@ -511,6 +725,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "get-schedule-calendar": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-schedule-context": {
   "params": 1,
   "kind": "channel"
@@ -522,6 +740,10 @@
  "get-session-alerts": {
   "params": 0,
   "kind": "local"
+ },
+ "get-session-changes": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-session-last-message": {
   "params": 1,
@@ -535,13 +757,33 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-session-pull-requests": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-session-states": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-sessions-later": {
   "params": 0,
   "kind": "channel"
  },
  "get-sidebar-counts": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-skill-usage": {
+  "params": 2,
+  "kind": "run"
+ },
+ "get-speech": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-squad-presets": {
+  "params": 0,
+  "kind": "run"
  },
  "get-stats": {
   "params": 1,
@@ -554,6 +796,10 @@
  "get-usage": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-voice": {
+  "params": 0,
+  "kind": "run"
  },
  "get-worktree-settings": {
   "params": 1,
@@ -569,6 +815,10 @@
  },
  "improve-prompt": {
   "params": 3,
+  "kind": "channel"
+ },
+ "init-project-folder-git": {
+  "params": 1,
   "kind": "channel"
  },
  "kill-owned-process": {
@@ -591,6 +841,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "knowledge-download-binary": {
+  "params": 0,
+  "kind": "channel"
+ },
  "knowledge-index": {
   "params": 3,
   "kind": "channel"
@@ -601,6 +855,10 @@
  },
  "knowledge-ingest-traces": {
   "params": 3,
+  "kind": "channel"
+ },
+ "knowledge-install-agents": {
+  "params": 1,
   "kind": "channel"
  },
  "knowledge-link-cross-repo": {
@@ -619,17 +877,33 @@
   "params": 4,
   "kind": "channel"
  },
+ "knowledge-restart": {
+  "params": 0,
+  "kind": "channel"
+ },
  "launch-session": {
   "params": 1,
+  "kind": "channel"
+ },
+ "link-pull-request": {
+  "params": 2,
   "kind": "channel"
  },
  "list-env-files": {
   "params": 2,
   "kind": "run"
  },
+ "list-folder-env-files": {
+  "params": 1,
+  "kind": "run"
+ },
  "list-folders": {
   "params": 2,
   "kind": "local"
+ },
+ "list-knowledge-programs": {
+  "params": 0,
+  "kind": "run"
  },
  "list-pending-diffs": {
   "params": 0,
@@ -663,6 +937,14 @@
   "params": 2,
   "kind": "local"
  },
+ "lsp-detect": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "lsp-project-servers": {
+  "params": 1,
+  "kind": "channel"
+ },
  "manage-project-entry": {
   "params": 4,
   "kind": "local"
@@ -675,9 +957,21 @@
   "params": 1,
   "kind": "local"
  },
+ "mcp-diff-accept-edited": {
+  "params": 3,
+  "kind": "local"
+ },
  "mcp-diff-response": {
   "params": 3,
   "kind": "local"
+ },
+ "merge-queue-action": {
+  "params": 2,
+  "kind": "run"
+ },
+ "merge-queue-dashboard-input": {
+  "params": 2,
+  "kind": "run"
  },
  "move-all-notifications": {
   "params": 4,
@@ -687,9 +981,37 @@
   "params": 2,
   "kind": "local"
  },
+ "open-merge-queue-dashboard": {
+  "params": 2,
+  "kind": "run"
+ },
  "paste-project-entry": {
   "params": 5,
   "kind": "local"
+ },
+ "pause-voice-plan": {
+  "params": 1,
+  "kind": "run"
+ },
+ "plan-continuation": {
+  "params": 1,
+  "kind": "run"
+ },
+ "prepare-actions-artifact": {
+  "params": 3,
+  "kind": "run"
+ },
+ "prepare-actions-log": {
+  "params": 3,
+  "kind": "run"
+ },
+ "prepare-gitlab-download": {
+  "params": 3,
+  "kind": "run"
+ },
+ "prepare-history-download": {
+  "params": 2,
+  "kind": "run"
  },
  "project-env-files": {
   "params": 1,
@@ -699,6 +1021,10 @@
   "params": 3,
   "kind": "run"
  },
+ "read-download-chunk": {
+  "params": 2,
+  "kind": "run"
+ },
  "read-factory-job-file": {
   "params": 4,
   "kind": "run"
@@ -706,6 +1032,14 @@
  "read-listed-file": {
   "params": 1,
   "kind": "local"
+ },
+ "read-merge-queue-log": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "read-overview-source": {
+  "params": 3,
+  "kind": "run"
  },
  "read-project-file": {
   "params": 2,
@@ -735,6 +1069,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "refresh-stats": {
+  "params": 1,
+  "kind": "channel"
+ },
  "reindex-graph": {
   "params": 1,
   "kind": "channel"
@@ -742,6 +1080,11 @@
  "remove-opened-file": {
   "params": 1,
   "kind": "local"
+ },
+ "remove-project-icon": {
+  "params": 1,
+  "kind": "channel",
+  "channel": "set-project-icon"
  },
  "rename-session": {
   "params": 2,
@@ -755,17 +1098,41 @@
   "params": 2,
   "kind": "local"
  },
+ "reset-overview-layout": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "resize-merge-queue-dashboard": {
+  "params": 2,
+  "kind": "run"
+ },
  "resolve-schedule-launch": {
   "params": 1,
   "kind": "channel"
  },
  "restart-task": {
-  "params": 2,
+  "params": 3,
   "kind": "local"
+ },
+ "restore-default-installers": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "restore-memory": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "review-activity": {
+  "params": 1,
+  "kind": "channel"
  },
  "run-git-graph-action": {
   "params": 4,
   "kind": "run"
+ },
+ "run-installer": {
+  "params": 2,
+  "kind": "channel"
  },
  "run-pull-request-action": {
   "params": 3,
@@ -775,6 +1142,10 @@
   "params": 1,
   "kind": "local"
  },
+ "save-activity-setting": {
+  "params": 3,
+  "kind": "channel"
+ },
  "save-factory-settings": {
   "params": 2,
   "kind": "run"
@@ -782,6 +1153,10 @@
  "save-listed-file": {
   "params": 3,
   "kind": "local"
+ },
+ "save-overview-layout": {
+  "params": 3,
+  "kind": "channel"
  },
  "save-project-brief": {
   "params": 2,
@@ -803,6 +1178,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "search-activity": {
+  "params": 2,
+  "kind": "channel"
+ },
  "search-project-files": {
   "params": 2,
   "kind": "local"
@@ -815,13 +1194,30 @@
   "params": 2,
   "kind": "channel"
  },
+ "see-project": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "send-dictation-piece": {
+  "params": 3,
+  "kind": "run"
+ },
  "send-notification": {
   "params": 1,
   "kind": "local"
  },
+ "set-chosen-remote": {
+  "params": 2,
+  "kind": "channel"
+ },
  "set-file-pinned": {
   "params": 2,
   "kind": "local"
+ },
+ "set-folder-settings": {
+  "params": 2,
+  "kind": "channel",
+  "channel": "patch-setting"
  },
  "set-git-graph-avatars-gitlab-host": {
   "params": 3,
@@ -839,12 +1235,20 @@
   "params": 1,
   "kind": "channel"
  },
+ "set-installer-settings": {
+  "params": 1,
+  "kind": "channel"
+ },
  "set-knowledge-config": {
   "params": 2,
   "kind": "channel"
  },
  "set-knowledge-settings": {
   "params": 2,
+  "kind": "channel"
+ },
+ "set-language-servers": {
+  "params": 1,
   "kind": "channel"
  },
  "set-pinned-order": {
@@ -855,12 +1259,20 @@
   "params": 5,
   "kind": "local"
  },
+ "set-project-lsp-server": {
+  "params": 3,
+  "kind": "channel"
+ },
  "set-prompt-improver-settings": {
   "params": 1,
   "kind": "channel"
  },
  "set-session-assignment": {
   "params": 3,
+  "kind": "channel"
+ },
+ "set-session-later": {
+  "params": 2,
   "kind": "channel"
  },
  "set-starred-order": {
@@ -870,6 +1282,11 @@
  "set-viewing": {
   "params": 1,
   "kind": "local"
+ },
+ "set-worktree-agent-hook": {
+  "params": 2,
+  "kind": "channel",
+  "channel": "set-worktree-settings"
  },
  "set-worktree-settings": {
   "params": 2,
@@ -881,6 +1298,18 @@
  },
  "stage-project-git-lines": {
   "params": 6,
+  "kind": "channel"
+ },
+ "start-dictation": {
+  "params": 1,
+  "kind": "run"
+ },
+ "start-memory-update": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "start-squad": {
+  "params": 1,
   "kind": "channel"
  },
  "start-task": {
@@ -900,8 +1329,12 @@
   "kind": "channel"
  },
  "stop-task": {
-  "params": 2,
+  "params": 3,
   "kind": "local"
+ },
+ "stop-voice-plan": {
+  "params": 1,
+  "kind": "run"
  },
  "suggest-worktree-path": {
   "params": 3,
@@ -913,6 +1346,10 @@
  },
  "terminal-input": {
   "params": 2,
+  "kind": "channel"
+ },
+ "test-schedule-check": {
+  "params": 1,
   "kind": "channel"
  },
  "toggle-star": {
@@ -927,9 +1364,17 @@
   "params": 3,
   "kind": "channel"
  },
+ "undo-session-change": {
+  "params": 2,
+  "kind": "channel"
+ },
  "unfit-terminal": {
   "params": 1,
   "kind": "local"
+ },
+ "unlink-pull-request": {
+  "params": 2,
+  "kind": "channel"
  },
  "update-project": {
   "params": 2,
@@ -943,6 +1388,22 @@
   "params": 2,
   "kind": "channel"
  },
+ "updater-check": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "updater-download": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "updater-install": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "updater-state": {
+  "params": 0,
+  "kind": "channel"
+ },
  "upload-project-file-chunk": {
   "params": 4,
   "kind": "local"
@@ -950,6 +1411,14 @@
  "upload-sent-file-chunk": {
   "params": 2,
   "kind": "local"
+ },
+ "use-knowledge-program": {
+  "params": 1,
+  "kind": "run"
+ },
+ "use-speech-engine": {
+  "params": 1,
+  "kind": "run"
  },
  "worktree-attach": {
   "params": 2,

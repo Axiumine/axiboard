@@ -23,7 +23,7 @@ const STAR_TINTS: readonly string[] = [
   '#d8d55a', // lime
 ];
 
-const isTint = (tint: unknown): tint is number => Number.isInteger(tint) && (tint as number) >= 0 && (tint as number) < STAR_TINTS.length;
+const isTint = (tint: unknown): tint is number => typeof tint === 'number' && Number.isInteger(tint) && tint >= 0 && tint < STAR_TINTS.length;
 
 /** A tint for a new pin: one the fewest pinned sessions have, drawn at random among those. */
 function pickStarTint(usedTints: readonly (number | null | undefined)[], random: () => number = Math.random): number {

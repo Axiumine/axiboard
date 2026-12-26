@@ -9,6 +9,7 @@ import {
   tileHasCards, tileHasSession, tileIds, tileIsCards, tileIsSplit, tileNeighbor, tileRects, tileReplaceLeaf, tileSplitKind,
 } from './tile-layout-model';
 import type { TileNode, TileRect, TileSplit, TileSplitKind } from './tile-layout-model';
+import { unchecked } from '../../../../testing/stand-in';
 
 const leaf = (id: string): TileNode => ({ session: id });
 const CARDS: TileNode = { cards: true };
@@ -290,7 +291,7 @@ describe('reading a saved tree', () => {
   it('reads null for anything the view could not draw', () => {
     const bad: unknown[] = [
       split('row', leaf('A'), leaf('B'), 2), split('row', leaf('A'), leaf('B'), 0.1), split('row', leaf('A'), leaf('B'), Number.NaN),
-      { split: 'row', ratio: 'x', a: leaf('A'), b: leaf('B') }, split('row', {} as TileNode, leaf('B')), split('row', leaf('A'), leaf('')),
+      { split: 'row', ratio: 'x', a: leaf('A'), b: leaf('B') }, split('row', unchecked<TileNode>({}), leaf('B')), split('row', leaf('A'), leaf('')),
       split('row', leaf('A'), leaf('A')), split('row', leaf('A'), split('col', leaf('B'), leaf('A'))),
       { split: 'diagonal', ratio: 0.5, a: leaf('A'), b: leaf('B') }, { split: 'row', ratio: 0.5, a: leaf('A'), b: null },
       split('row', CARDS, split('col', leaf('A'), CARDS)), { cards: false }, { session: 7 }, '{"session":"A"}', 'row', null, undefined, 42, [], {},

@@ -19,6 +19,7 @@ import { exactly, must, nth } from '../../../../testing/test-dom';
 import { EditorTabs, closeFileInEditors, editorTabsInstances, storedEditorTabs } from './editor-tabs';
 import type { EditorTab, EditorTabsOptions } from './editor-tabs';
 import { setViewerPageHooks } from './page-hooks';
+import { callsOf } from '../../../../testing/must';
 
 let world: TabsWorld;
 
@@ -100,7 +101,7 @@ describe('the menu of a tab', () => {
     const a = tabs.add('/repo/src/a.ts');
     item(tabs, a, 'Copy Path').onClick?.();
     item(tabs, a, 'Copy Relative Path').onClick?.();
-    expect(world.api.writeClipboard.mock.calls).toEqual([['/repo/src/a.ts'], ['src/a.ts']]);
+    expect(callsOf(world.api.writeClipboard)).toEqual([['/repo/src/a.ts'], ['src/a.ts']]);
     const outside = make({ rootFor: () => '/elsewhere' });
     const b = outside.add('/repo/src/a.ts');
     expect(item(outside, b, 'Copy Relative Path').disabled).toBe(true);
@@ -114,7 +115,7 @@ describe('the menu of a tab', () => {
     expect(world.api.writeClipboard).toHaveBeenLastCalledWith('a.ts');
     const strayed = tabs.add('/repo/src/b.ts', { root: '/other' });
     expect(item(tabs, strayed, 'Copy Relative Path').disabled).toBe(true);
-    app.cachedProjectTreeAll = { projects: [{ id: 'p', name: 'P', root: '/repo' }] };
+    Object.assign(app, { cachedProjectTreeAll: { projects: [{ id: 'p', name: 'P', root: '/repo' }] } });
     expect(item(tabs, strayed, 'Copy Relative Path').disabled).toBe(false);
     item(tabs, strayed, 'Copy Relative Path').onClick?.();
     expect(world.api.writeClipboard).toHaveBeenLastCalledWith('src/b.ts');

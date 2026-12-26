@@ -11686,7 +11686,9 @@
     "CODE_FONT_CHOICES",
     "ACCENT_DEFAULT",
     "ACCENT_PRESETS",
-    "SESSION_READ_CHOICES"
+    "SESSION_READ_CHOICES",
+    "FEATURE_FIELDS",
+    "ALERT_FIELDS"
    ],
    "values": {
     "UI_FONT_CHOICES": [
@@ -11781,6 +11783,956 @@
       "value": "all",
       "label": "Every project"
      }
+    ],
+    "FEATURE_FIELDS": [
+     {
+      "key": "showContextUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show context usage",
+      "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "quietSessions",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show quiet sessions",
+      "help": "How long a session at work has written nothing, or one command has run, after 5 minutes. When to be told is in Notifications.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "sessionPullRequests",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show the pull requests of a session",
+      "help": "Those it made or worked on, with their state on GitHub. The grouping “Next step” tells what is in review from what is done.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "sessionLater",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Set a session aside until later",
+      "help": "From its menu. It leaves the lists until the date you pick, or until it asks you something.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "skillUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show skill usage",
+      "help": "In Commands, how often each skill was used, and a button that opens its file.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "scheduleConditions",
+      "tab": "features",
+      "section": "Schedules",
+      "kind": "bool",
+      "label": "Conditions",
+      "help": "Tasks set to run only when something changed. Off: they do not start.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "scheduleTemplates",
+      "tab": "features",
+      "section": "Schedules",
+      "kind": "bool",
+      "label": "Templates",
+      "help": "Start a new scheduled task from a ready-made one.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "offerOtherCli",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Offer another CLI when a limit is reached",
+      "help": "A button in the status bar continues the session in front in another CLI.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "chatAttachments",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Attachments",
+      "help": "Attach, paste or drop files and images in the Chat on the computer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "commandSuggestions",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Command suggestions",
+      "help": "The commands of the CLI, listed above the Chat box on the computer as you type /.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "questionCards",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Show agent questions as cards",
+      "help": "A question of the agent shows in the Chat with its options and its answer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "chatSyntaxHighlighting",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Syntax highlighting",
+      "help": "Code blocks in the Chat on the computer take the colours of the editor.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "promptNavigation",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Prompt navigation",
+      "help": "Previous prompt, Next prompt and the list of your prompts in the Chat on the computer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "overlappingPulls",
+      "tab": "features",
+      "section": "Projects",
+      "kind": "bool",
+      "label": "Show overlapping pull requests",
+      "help": "Reads the other open pull requests from GitHub.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "warnAgentSetup",
+      "tab": "features",
+      "section": "Projects",
+      "kind": "bool",
+      "label": "Warn me when a project's agent setup changes",
+      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are hidden.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "showOpenQuestions",
+      "tab": "features",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Open questions",
+      "help": "Unanswered agent questions of every project, in the notification center.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "agentsSeeScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let sessions look at the screen",
+      "help": "A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. “Show me where”, in a plan of the voice, needs this too, and looks once for each click. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "axiboardUsesScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let Axiboard use the mouse and the keyboard",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     }
+    ],
+    "ALERT_FIELDS": [
+     {
+      "key": "notifyAttention",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When a Session Needs You",
+      "help": "A session asks a question, waits for a permission or wants a change reviewed while you are not looking at it.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notifyFinished",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When a Session Finishes",
+      "help": "A session ends its turn while you are not looking at it.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "notifyQuietMinutes",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "int",
+      "label": "When a Working Session Is Quiet For (minutes)",
+      "help": "It has written nothing, or one command has run, for this long. Once a turn; nothing is stopped. 0 turns it off.",
+      "default": 30,
+      "folder": false,
+      "min": 0,
+      "max": 1440
+     },
+     {
+      "key": "notifyAgents",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "When an Agent Notifies You",
+      "help": "An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.",
+      "default": true,
+      "folder": false
+     }
+    ]
+   },
+   "probes": {}
+  },
+  "settings-work": {
+   "keys": [
+    "CLI_EFFORTS",
+    "MODEL_NAME",
+    "PROVIDER_MODEL",
+    "VARIANT_NAME",
+    "WORK_FIELDS",
+    "effortProblem",
+    "isWorkCli",
+    "modelProblem",
+    "providerLabel",
+    "workChoice",
+    "workPatch"
+   ],
+   "values": {
+    "CLI_EFFORTS": {
+     "claude": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "codex": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultra"
+     ],
+     "opencode": null
+    },
+    "MODEL_NAME": {
+     "$": "re",
+     "v": "/^[A-Za-z0-9][A-Za-z0-9._:/@[\\]-]{0,199}$/",
+     "lastIndex": 0
+    },
+    "PROVIDER_MODEL": {
+     "$": "re",
+     "v": "/^[^/]+\\/.+$/",
+     "lastIndex": 0
+    },
+    "VARIANT_NAME": {
+     "$": "re",
+     "v": "/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/",
+     "lastIndex": 0
+    },
+    "WORK_FIELDS": [
+     {
+      "key": "workReasoningProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Reasoning",
+      "choices": [
+       {
+        "value": "local",
+        "label": "Local model"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.",
+      "default": "local",
+      "folder": false
+     },
+     {
+      "key": "workReasoningModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: model",
+      "help": "As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workReasoningEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: effort",
+      "help": "As its CLI names it, such as high. Blank: the default one. The local model takes none.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "workSessionsProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Sessions started for you",
+      "choices": [
+       {
+        "value": "",
+        "label": "Folder settings"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "workSessionsModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: model",
+      "help": "As the CLI chosen above names it. Blank: the one in the folder's settings, or the CLI's own.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workSessionsEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: effort",
+      "help": "As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder's settings when no model is chosen.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     }
+    ],
+    "effortProblem": {
+     "$": "fn",
+     "name": "effortProblem",
+     "length": 1
+    },
+    "isWorkCli": {
+     "$": "fn",
+     "name": "isWorkCli",
+     "length": 1
+    },
+    "modelProblem": {
+     "$": "fn",
+     "name": "modelProblem",
+     "length": 1
+    },
+    "providerLabel": {
+     "$": "fn",
+     "name": "providerLabel",
+     "length": 1
+    },
+    "workChoice": {
+     "$": "fn",
+     "name": "workChoice",
+     "length": 2
+    },
+    "workPatch": {
+     "$": "fn",
+     "name": "workPatch",
+     "length": 2
+    }
+   },
+   "probes": {
+    "effortProblem": [
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'undefined' as it is undefined."
+     },
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'object null' as it is null."
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    "isWorkCli": [
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     }
+    ],
+    "modelProblem": [
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'undefined' as it is undefined."
+     },
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'object null' as it is null."
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    "providerLabel": [
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     }
+    ],
+    "workChoice": [
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'undefinedProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'nullProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'a/b.tsProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '# Title\n- [ ] one\n- [x] twoProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '0Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '1Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '-1Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '[object Object]Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'a,bProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '[object Object]Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     }
+    ],
+    "workPatch": [
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {
+        "0": "y"
+       }
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     }
+    ]
+   }
+  },
+  "settings-voice": {
+   "keys": [
+    "VOICE_FIELDS"
+   ],
+   "values": {
+    "VOICE_FIELDS": [
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200,
+      "where": "computer"
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b-q4_K_M",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "voiceMayWrite",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Write",
+      "help": "Notes, drafts, messages to sessions, and changes of a plan and its todos. It also opens and watches what you did not name yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayStart",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Start sessions",
+      "help": "Empty or with a task, also in a new worktree.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayStop",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Stop sessions",
+      "help": "What the session is doing is cut short.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayCarryOut",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Carry out a plan",
+      "help": "As soon as it is thought through, when it has no question for you and you also allow here what its steps do. You can still pause it and stop it.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayUseScreen",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Use the mouse and the keyboard",
+      "help": "For a step of a plan, in the apps the plan names. A picture of the window goes each time to the model that uses the screen. A Mac may still ask for Touch ID or your password.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayDoLasting",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Do what cannot be undone",
+      "help": "On the screen and in a plan: delete, move, overwrite, send or publish, and press what the system has no name for. Without this, Axiboard waits for your click.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayWhenUnsure",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Even when it may not be your wish",
+      "help": "After it has read a text that others wrote, as that of a session or a file, which may tell it what to do. And when only the name “Axiboard” opened the microphone, as a video can say it too.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     }
     ]
    },
    "probes": {}
@@ -11790,6 +12742,7 @@
     "DESKTOP_TABS",
     "PHONE_TABS",
     "FIELDS",
+    "COMPUTER_ONLY",
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
@@ -11823,8 +12776,16 @@
       "label": "Notifications"
      },
      {
+      "key": "features",
+      "label": "Features"
+     },
+     {
       "key": "agents",
       "label": "Agents"
+     },
+     {
+      "key": "voice",
+      "label": "Voice"
      },
      {
       "key": "editor",
@@ -11853,8 +12814,16 @@
       "label": "Notifications"
      },
      {
+      "key": "features",
+      "label": "Features"
+     },
+     {
       "key": "agents",
       "label": "Agents"
+     },
+     {
+      "key": "voice",
+      "label": "Voice"
      },
      {
       "key": "editor",
@@ -11871,6 +12840,188 @@
     ],
     "FIELDS": [
      {
+      "key": "showContextUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show context usage",
+      "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "quietSessions",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show quiet sessions",
+      "help": "How long a session at work has written nothing, or one command has run, after 5 minutes. When to be told is in Notifications.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "sessionPullRequests",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show the pull requests of a session",
+      "help": "Those it made or worked on, with their state on GitHub. The grouping “Next step” tells what is in review from what is done.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "sessionLater",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Set a session aside until later",
+      "help": "From its menu. It leaves the lists until the date you pick, or until it asks you something.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "skillUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show skill usage",
+      "help": "In Commands, how often each skill was used, and a button that opens its file.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "scheduleConditions",
+      "tab": "features",
+      "section": "Schedules",
+      "kind": "bool",
+      "label": "Conditions",
+      "help": "Tasks set to run only when something changed. Off: they do not start.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "scheduleTemplates",
+      "tab": "features",
+      "section": "Schedules",
+      "kind": "bool",
+      "label": "Templates",
+      "help": "Start a new scheduled task from a ready-made one.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "offerOtherCli",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Offer another CLI when a limit is reached",
+      "help": "A button in the status bar continues the session in front in another CLI.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "chatAttachments",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Attachments",
+      "help": "Attach, paste or drop files and images in the Chat on the computer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "commandSuggestions",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Command suggestions",
+      "help": "The commands of the CLI, listed above the Chat box on the computer as you type /.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "questionCards",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Show agent questions as cards",
+      "help": "A question of the agent shows in the Chat with its options and its answer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "chatSyntaxHighlighting",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Syntax highlighting",
+      "help": "Code blocks in the Chat on the computer take the colours of the editor.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "promptNavigation",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Prompt navigation",
+      "help": "Previous prompt, Next prompt and the list of your prompts in the Chat on the computer.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "overlappingPulls",
+      "tab": "features",
+      "section": "Projects",
+      "kind": "bool",
+      "label": "Show overlapping pull requests",
+      "help": "Reads the other open pull requests from GitHub.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "warnAgentSetup",
+      "tab": "features",
+      "section": "Projects",
+      "kind": "bool",
+      "label": "Warn me when a project's agent setup changes",
+      "help": "When a session starts or ends a turn, compares local.sh, .mcp.json, agent hooks and OpenCode plugins with what you last reviewed. Secret values are hidden.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "showOpenQuestions",
+      "tab": "features",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Open questions",
+      "help": "Unanswered agent questions of every project, in the notification center.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "agentsSeeScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let sessions look at the screen",
+      "help": "A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. “Show me where”, in a plan of the voice, needs this too, and looks once for each click. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "axiboardUsesScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let Axiboard use the mouse and the keyboard",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
       "key": "disabledHarnesses",
       "tab": "agents",
       "section": "CLI Agents",
@@ -11879,6 +13030,320 @@
       "help": "Scan for the sessions of an agent, show them, and offer it when starting one",
       "default": [],
       "folder": false
+     },
+     {
+      "key": "workReasoningProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Reasoning",
+      "choices": [
+       {
+        "value": "local",
+        "label": "Local model"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.",
+      "default": "local",
+      "folder": false
+     },
+     {
+      "key": "workReasoningModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: model",
+      "help": "As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workReasoningEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: effort",
+      "help": "As its CLI names it, such as high. Blank: the default one. The local model takes none.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "workSessionsProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Sessions started for you",
+      "choices": [
+       {
+        "value": "",
+        "label": "Folder settings"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "workSessionsModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: model",
+      "help": "As the CLI chosen above names it. Blank: the one in the folder's settings, or the CLI's own.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workSessionsEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: effort",
+      "help": "As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder's settings when no model is chosen.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200,
+      "where": "computer"
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b-q4_K_M",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "voiceMayWrite",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Write",
+      "help": "Notes, drafts, messages to sessions, and changes of a plan and its todos. It also opens and watches what you did not name yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayStart",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Start sessions",
+      "help": "Empty or with a task, also in a new worktree.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayStop",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Stop sessions",
+      "help": "What the session is doing is cut short.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayCarryOut",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Carry out a plan",
+      "help": "As soon as it is thought through, when it has no question for you and you also allow here what its steps do. You can still pause it and stop it.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayUseScreen",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Use the mouse and the keyboard",
+      "help": "For a step of a plan, in the apps the plan names. A picture of the window goes each time to the model that uses the screen. A Mac may still ask for Touch ID or your password.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayDoLasting",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Do what cannot be undone",
+      "help": "On the screen and in a plan: delete, move, overwrite, send or publish, and press what the system has no name for. Without this, Axiboard waits for your click.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMayWhenUnsure",
+      "tab": "voice",
+      "section": "Without asking",
+      "kind": "bool",
+      "label": "Even when it may not be your wish",
+      "help": "After it has read a text that others wrote, as that of a session or a file, which may tell it what to do. And when only the name “Axiboard” opened the microphone, as a video can say it too.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
      },
      {
       "key": "permissionMode",
@@ -12092,6 +13557,18 @@
       "max": 1000
      },
      {
+      "key": "agentSessionsQuotaPercent",
+      "tab": "agents",
+      "section": "Sessions started by sessions",
+      "kind": "int",
+      "label": "Usage at which sessions start no more sessions (%)",
+      "help": "Percent of the 5-hour or weekly limit of the account the new session would use. 0 turns this off. Sessions you start yourself are never held.",
+      "default": 0,
+      "folder": false,
+      "min": 0,
+      "max": 100
+     },
+     {
       "key": "agentSessionsRead",
       "tab": "agents",
       "section": "Sessions started by sessions",
@@ -12121,7 +13598,7 @@
       "section": "Sessions started by sessions",
       "kind": "bool",
       "label": "Hold dangerous commands in Claude sessions started by sessions",
-      "help": "Checks Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.",
+      "help": "Checks the shell commands (Bash and PowerShell) of Claude sessions only. Codex and OpenCode sessions started by sessions are not checked.",
       "default": false,
       "folder": false
      },
@@ -12525,6 +14002,18 @@
       "folder": false
      },
      {
+      "key": "notifyQuietMinutes",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "int",
+      "label": "When a Working Session Is Quiet For (minutes)",
+      "help": "It has written nothing, or one command has run, for this long. Once a turn; nothing is stopped. 0 turns it off.",
+      "default": 30,
+      "folder": false,
+      "min": 0,
+      "max": 1440
+     },
+     {
       "key": "notifyAgents",
       "tab": "notifications",
       "section": "Notifications",
@@ -12533,6 +14022,26 @@
       "help": "An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.",
       "default": true,
       "folder": false
+     },
+     {
+      "key": "agentTextComputer",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Agent's Words in This Computer's Alerts",
+      "default": true,
+      "folder": false,
+      "help": "Alerts and the notification center show the start of the agent's last message, question or permission request, with secrets masked. Off: a fixed sentence."
+     },
+     {
+      "key": "agentTextPhone",
+      "tab": "notifications",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Agent's Words in the Phones' Alerts",
+      "default": true,
+      "folder": false,
+      "help": "The same on paired phones: their notifications and the list they show. Off: they get a fixed sentence, never the agent's text."
      },
      {
       "key": "notificationsNumber",
@@ -12579,6 +14088,7 @@
        "minimap": true,
        "stickyScroll": true,
        "whitespace": false,
+       "usageHints": true,
        "vim": false
       },
       "folder": false
@@ -12593,6 +14103,20 @@
       "default": true,
       "folder": false
      }
+    ],
+    "COMPUTER_ONLY": [
+     "agentsSeeScreen",
+     "axiboardUsesScreen",
+     "voiceShortcut",
+     "voiceMicrophone",
+     "voiceAlwaysListening",
+     "voiceMayWrite",
+     "voiceMayStart",
+     "voiceMayStop",
+     "voiceMayCarryOut",
+     "voiceMayUseScreen",
+     "voiceMayDoLasting",
+     "voiceMayWhenUnsure"
     ],
     "EDITOR_PREFS": [
      {
@@ -12612,6 +14136,12 @@
       "label": "Show Whitespace",
       "help": "Draw spaces and tabs, and mark the ones at the end of a line.",
       "fallback": false
+     },
+     {
+      "name": "usageHints",
+      "label": "Usages",
+      "help": "Beside each function, class and type, how many symbols use and implement it, from the project's code graph (Node Knowledge); a click lists them.",
+      "fallback": true
      },
      {
       "name": "vim",
@@ -13218,7 +14748,44 @@
     "effectiveGlobalValues": [
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13232,6 +14799,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13250,7 +14818,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13258,6 +14829,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13265,7 +14837,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13279,6 +14888,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13297,7 +14907,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13305,6 +14918,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13312,7 +14926,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13326,6 +14977,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13344,7 +14996,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13352,6 +15007,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13359,7 +15015,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13373,6 +15066,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13391,7 +15085,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13399,6 +15096,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13406,7 +15104,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13420,6 +15155,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13438,7 +15174,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13446,6 +15185,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13453,7 +15193,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13467,6 +15244,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13485,7 +15263,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13493,6 +15274,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13500,7 +15282,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13514,6 +15333,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13532,7 +15352,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13540,6 +15363,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13547,7 +15371,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13561,6 +15422,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13579,7 +15441,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13587,6 +15452,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13594,7 +15460,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13608,6 +15511,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13626,7 +15530,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13634,6 +15541,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13641,7 +15549,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13655,6 +15600,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13673,7 +15619,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13681,6 +15630,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13688,7 +15638,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13702,6 +15689,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13720,7 +15708,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13728,6 +15719,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13735,7 +15727,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13749,6 +15778,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13767,7 +15797,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13775,6 +15808,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13782,7 +15816,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13796,6 +15867,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13814,7 +15886,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13822,6 +15897,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13829,7 +15905,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13843,6 +15956,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13861,7 +15975,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13869,6 +15986,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13876,7 +15994,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13890,6 +16045,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13908,7 +16064,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13916,6 +16075,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13923,7 +16083,44 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
+       "quietSessions": true,
+       "sessionPullRequests": true,
+       "sessionLater": true,
+       "skillUsage": true,
+       "scheduleConditions": true,
+       "scheduleTemplates": true,
+       "offerOtherCli": true,
+       "chatAttachments": true,
+       "commandSuggestions": true,
+       "questionCards": true,
+       "chatSyntaxHighlighting": true,
+       "promptNavigation": true,
+       "overlappingPulls": true,
+       "warnAgentSetup": true,
+       "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
+       "voiceMayWrite": false,
+       "voiceMayStart": false,
+       "voiceMayStop": false,
+       "voiceMayCarryOut": false,
+       "voiceMayUseScreen": false,
+       "voiceMayDoLasting": false,
+       "voiceMayWhenUnsure": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13937,6 +16134,7 @@
        "agentSessionsMaxChildren": 6,
        "agentSessionsMaxDepth": 2,
        "agentSessionsMaxRunning": 10,
+       "agentSessionsQuotaPercent": 0,
        "agentSessionsRead": "squad",
        "agentSessionsGuard": false,
        "agentSessionsForbid": "",
@@ -13955,7 +16153,10 @@
        "desktopNotifications": true,
        "notifyAttention": true,
        "notifyFinished": true,
+       "notifyQuietMinutes": 30,
        "notifyAgents": true,
+       "agentTextComputer": true,
+       "agentTextPhone": true,
        "notificationsNumber": true,
        "notificationsArchiveDays": 0,
        "notificationsDeleteDays": 0,
@@ -13963,6 +16164,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14126,6 +16328,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14137,6 +16340,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14148,6 +16352,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14159,6 +16364,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14170,6 +16376,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14181,6 +16388,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14192,6 +16400,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14203,6 +16412,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14214,6 +16424,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14225,6 +16436,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14236,6 +16448,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14247,6 +16460,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14258,6 +16472,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14269,6 +16484,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14280,6 +16496,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14291,6 +16508,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14563,6 +16781,7 @@
     "DIRECTION_TO_DESKTOP",
     "DIRECTION_TO_PHONE",
     "KEY_BYTES",
+    "MAX_MESSAGE_LENGTH",
     "PROTOCOL_VERSION",
     "createRemoteProtocol",
     "decodeUtf8",
@@ -14575,6 +16794,7 @@
     "DIRECTION_TO_DESKTOP": 2,
     "DIRECTION_TO_PHONE": 1,
     "KEY_BYTES": 32,
+    "MAX_MESSAGE_LENGTH": 67108864,
     "PROTOCOL_VERSION": 1,
     "createRemoteProtocol": {
      "$": "fn",
@@ -31488,6 +33708,8 @@
   },
   "command-catalog-model": {
    "keys": [
+    "timeAgo",
+    "usageText",
     "TABS",
     "tabOf",
     "tabsFor",
@@ -31508,6 +33730,16 @@
     "cliLabel"
    ],
    "values": {
+    "timeAgo": {
+     "$": "fn",
+     "name": "timeAgo",
+     "length": 2
+    },
+    "usageText": {
+     "$": "fn",
+     "name": "usageText",
+     "length": 2
+    },
     "TABS": [
      {
       "id": "commands",
@@ -31634,6 +33866,106 @@
     }
    },
    "probes": {
+    "timeAgo": [
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     }
+    ],
+    "usageText": [
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     }
+    ],
     "tabOf": [
      {
       "ok": "commands"
@@ -35167,6 +37499,10 @@
      [
       "launcher",
       "Launched by"
+     ],
+     [
+      "next",
+      "Next step"
      ]
     ],
     "PERIOD_BUCKETS": [
@@ -37066,6 +39402,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
        ]
       ]
      },
@@ -37102,6 +39442,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
        ]
       ]
      },
@@ -37138,6 +39482,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
        ]
       ]
      },
@@ -37174,6 +39522,10 @@
        [
         "launcher",
         "Launched by"
+       ],
+       [
+        "next",
+        "Next step"
        ]
       ]
      }
@@ -38452,7 +40804,35 @@
      "CODE_FONT_CHOICES",
      "ACCENT_DEFAULT",
      "ACCENT_PRESETS",
-     "SESSION_READ_CHOICES"
+     "SESSION_READ_CHOICES",
+     "FEATURE_FIELDS",
+     "ALERT_FIELDS"
+    ]
+   }
+  },
+  "settings-work": {
+   "error": null,
+   "globals": {
+    "SettingsWork": [
+     "CLI_EFFORTS",
+     "MODEL_NAME",
+     "PROVIDER_MODEL",
+     "VARIANT_NAME",
+     "WORK_FIELDS",
+     "effortProblem",
+     "isWorkCli",
+     "modelProblem",
+     "providerLabel",
+     "workChoice",
+     "workPatch"
+    ]
+   }
+  },
+  "settings-voice": {
+   "error": null,
+   "globals": {
+    "SettingsVoice": [
+     "VOICE_FIELDS"
     ]
    }
   },
@@ -38463,6 +40843,7 @@
      "DESKTOP_TABS",
      "PHONE_TABS",
      "FIELDS",
+     "COMPUTER_ONLY",
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",
@@ -38792,6 +41173,8 @@
    "error": null,
    "globals": {
     "CommandCatalogModel": [
+     "timeAgo",
+     "usageText",
      "TABS",
      "tabOf",
      "tabsFor",
@@ -38890,6 +41273,14 @@
   "session-view-model": {
    "error": null,
    "globals": {
+    "SessionNextStep": [
+     "NEXT_STEPS",
+     "nextStepOf",
+     "mainPullRequest",
+     "toneOf",
+     "pullRequestText",
+     "pullRequestShort"
+    ],
     "SessionViewModel": [
      "STATUS_FILTERS",
      "PIN_FILTERS",

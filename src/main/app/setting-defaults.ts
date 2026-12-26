@@ -3,6 +3,7 @@
 // The values a setting has until it is saved (settings-model.js has the
 // catalog; resolve-effective-settings.js lays the saved ones over these).
 // Moved from main.js unchanged.
+import { usualVoiceKeys } from '../../common/voice-choices';
 
 export const SETTING_DEFAULTS = {
   permissionMode: null,
@@ -30,12 +31,23 @@ export const SETTING_DEFAULTS = {
   agentSessionsMaxChildren: 6,
   agentSessionsMaxDepth: 2,
   agentSessionsMaxRunning: 10,
+  // The usage percent from which they start none; 0 for no such limit.
+  agentSessionsQuotaPercent: 0,
   // What a session may read of others: its squad, its project or all of them.
   agentSessionsRead: 'squad',
   // The command guard of the Claude sessions they start (agent-guard.js): off,
   // and its rules empty for the built-in list.
   agentSessionsGuard: false,
   agentSessionsForbid: '',
+  // Who does the work (settings-work.ts): the local model for reasoning, and
+  // for the started sessions nobody, which is what their folder's settings say.
+  workReasoningProvider: 'local',
+  workReasoningModel: '',
+  workReasoningEffort: '',
+  workSessionsProvider: '',
+  workSessionsModel: '',
+  workSessionsEffort: '',
+  voiceShortcut: usualVoiceKeys(process.platform),
   // Codex equivalents of the permission settings above. Kept separate because
   // the vocabularies do not map: codex has no permission modes, and Claude has
   // no sandbox policy. An empty value means "leave it to codex's own config".

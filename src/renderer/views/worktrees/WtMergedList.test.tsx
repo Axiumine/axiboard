@@ -5,31 +5,52 @@
 // Run: npx vitest run src/renderer/views/worktrees/WtMergedList
 /// <reference types="node" />
 import { expect, test } from 'vitest';
-import { createRequire } from 'node:module';
 import { mountIsland } from '../../app/mount';
 import { WtMergedList } from './WtMergedList';
 import { wtMergedListHtml } from './worktrees-changes';
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
-const norm = (n: Node) => golden.normalizeHtml(n, { inner: true }) as string;
+import { golden } from '../../../../testing/golden-api';
+import type { WtMergedResult } from './worktrees-changes';
+import type { LiveSession, WorktreeRepo } from './worktrees-list';
+const norm = (n: Node) => golden.normalizeHtml(n, { inner: true });
 test('the React list is the string list', () => {
-  const repo = { id: 'r', name: 'shop', mainPath: '/work/demo/shop', worktrees: [] };
-  const results = [
+  const repo: WorktreeRepo = { id: 'r', name: 'shop', mainPath: '/work/demo/shop', worktrees: [] };
+  const results: WtMergedResult[] = [
     { base: 'main <x>', worktrees: [] },
     { base: 'main', worktrees: [
       { path: '/work/demo/shop.worktrees/a', branch: 'a<1>', eligible: true },
       { path: '/work/demo/shop.worktrees/b', branch: 'b', eligible: false, reason: 'locked "x"' },
       { path: '/work/demo/shop.worktrees/c', branch: 'c', eligible: true, fresh: true },
       { path: '/work/demo/shop.worktrees/d', branch: 'd', eligible: true },
-    ] },
+      { path: '/work/demo/shop.worktrees/e', branch: 'e', eligible: true, mergedBy: 'content', head: 'abc' },
+      { path: '/work/demo/shop.worktrees/f', branch: 'f', eligible: true, mergedBy: 'pull-request', pullRequest: 12, head: 'abc' },
+    ], note: 'Pull requests could not be checked: <offline>' },
+    { base: 'main', worktrees: [], note: 'Pull requests could not be checked: offline' },
   ];
-  const live = new Map([['/work/demo/shop.worktrees/d', [{ sessionId: 's' }]]]);
+  const live = new Map<string, LiveSession[]>([['/work/demo/shop.worktrees/d', [{ sessionId: 's' }]]]);
   for (const r of results) for (const l of [undefined, live]) {
-    const a = document.createElement('div'); a.innerHTML = wtMergedListHtml(r as never, repo as never, l as never, '/work/demo');
+    const a = document.createElement('div'); a.innerHTML = wtMergedListHtml(r, repo, l, '/work/demo');
     const b = document.createElement('div'); document.body.appendChild(b);
-    mountIsland(b, <WtMergedList result={r as never} repo={repo as never} live={l as never} homeDir="/work/demo" />, { sync: true });
+    mountIsland(b, <WtMergedList result={r} repo={repo} {...(l && { live: l })} homeDir="/work/demo" />, { sync: true });
     expect(norm(b)).toBe(norm(a));
     const ia = [...a.querySelectorAll('input')].map(i => i.checked), ib = [...b.querySelectorAll('input')].map(i => i.checked);
     expect(ib).toEqual(ia);
   }
+});
+
+test('a branch that the history does not show as merged says how it is known, and what could not be checked is said below', () => {
+  const at = document.body.appendChild(document.createElement('div'));
+  const result: WtMergedResult = {
+    base: 'main', note: 'Pull requests could not be checked: offline', worktrees: [
+      { path: '/w/a', branch: 'a', eligible: true, mergedBy: 'content' },
+      { path: '/w/b', branch: 'b', eligible: true, mergedBy: 'pull-request', pullRequest: 12 },
+      { path: '/w/c', branch: 'c', eligible: true },
+    ],
+  };
+  mountIsland(at, <WtMergedList result={result} repo={{ id: 'r', name: 'shop', mainPath: '/w/shop', worktrees: [] }} />, { sync: true });
+  const notes = [...at.querySelectorAll('.wt-check-help')].map(el => el.textContent);
+  expect(notes[0]).toContain('its changes are in main already');
+  expect(notes[1]).toContain('merged by pull request #12');
+  expect(notes[2]).not.toMatch(/merged|already/);
+  expect([...at.querySelectorAll('input')].every(box => box.checked)).toBe(true);
+  expect(at.querySelector('.add-project-hint')?.textContent).toBe('Pull requests could not be checked: offline');
 });

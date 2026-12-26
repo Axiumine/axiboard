@@ -18,7 +18,7 @@ import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { createEditorApi } from '../editor/codemirror-setup';
 import { setPageVendors } from './page-vendors';
-import type { PageDomPurify, ProjectOpener } from './page-vendors';
+import type { ProjectOpener } from './page-vendors';
 
 /**
  * Gives this page the editor, marked and DOMPurify. Once per page. The main window's entry also gives its
@@ -28,7 +28,7 @@ export function installPageVendors({ selectProject }: { selectProject?: ProjectO
   setPageVendors({
     editor: createEditorApi(),
     marked,
-    domPurify: DOMPurify as unknown as PageDomPurify,
+    domPurify: DOMPurify,
     ...(selectProject ? { selectProject } : {}),
   });
 }

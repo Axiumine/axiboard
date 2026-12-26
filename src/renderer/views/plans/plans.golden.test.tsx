@@ -12,24 +12,28 @@ process.env.TZ = 'UTC';
 import { describe, expect, test, vi } from 'vitest';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { NOW, PAGE_STUBS, SCENARIOS, pageHtml, playScenario } from '../../../../testing/golden/r15/plans.fixtures';
 import type { Env } from '../../../../testing/golden/r15/plans.fixtures';
 import { installPlans } from '../../../../testing/page-names/views/plans/install';
 import { installPlans as startPlans } from './install';
+import { golden as harness } from '../../../../testing/golden-api';
+import type { Golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
 // R23: the Plans tab imports what it read by name. The world's lexical globals (renderReact's `lexical`, on
 // globalThis) and its window functions stay what it reaches: the imported modules are mocked over them.
 vi.mock('../../app/shell/state', async (actual) => {
-  const g = globalThis as unknown as Record<string, unknown>;
+  const g = (await import('../../../../testing/must')).byName(globalThis);
   return { ...(await actual()), app: new Proxy({}, { get: (_t, key) => (typeof key === 'string' ? g[key] : undefined) }) };
 });
-vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: () => (globalThis as unknown as Record<string, unknown>).planPanel }));
-vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: () => (globalThis as unknown as Record<string, unknown>).jsonlSearch }));
+vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: (): unknown => Reflect.get(globalThis, 'planPanel') }));
+vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: (): unknown => Reflect.get(globalThis, 'jsonlSearch') }));
 vi.mock('../../ui/icons', async (actual) => {
-  const out = { ...(await actual()) } as Record<string, unknown>;
-  Object.defineProperty(out, 'PICONS', { get: () => (globalThis as unknown as Record<string, unknown>).PICONS, enumerable: true });
+  const icons = await actual<typeof import('../../ui/icons')>();
+  const out = { ...icons };
+  // Its own until the world is there, for a module that reads them as it loads.
+  Object.defineProperty(out, 'PICONS', { get: (): unknown => Reflect.get(globalThis, 'PICONS') ?? icons.PICONS, enumerable: true });
   return out;
 });
 vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['showContextMenu']) }));
@@ -38,8 +42,7 @@ vi.mock('../projects/drawers-render', async (actual) => ({ ...(await actual()), 
 vi.mock('../../app/nav/nav-back', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['noteScreen']) }));
 vi.mock('../overview/overview', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['closeSessionOverview']) }));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
+const golden = unchecked<Golden & { cloneArg(value: unknown): unknown }>(harness);
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r15/__goldens__');
 const skip = !!golden.missingDeps();
 
@@ -52,10 +55,10 @@ describe('Plans tab, TypeScript/React twin against the legacy goldens', () => {
         dialogs: { confirm: scenario.confirm ?? true },
         lexical: ['cachedPlans', 'cachedProjectTreeAll', 'activeTab', 'jsonlSearch', 'planPanel', 'PICONS'],
       });
-      new vm.Script(PAGE_STUBS).runInContext(env.dom.getInternalVMContext());
+      new vm.Script(PAGE_STUBS).runInContext(unchecked<{ dom: { getInternalVMContext(): vm.Context } }>(env).dom.getInternalVMContext());
       startPlans();
       installPlans();
-      const steps = await playScenario(env as Env, scenario, value => golden.cloneArg(value));
+      const steps = await playScenario(unchecked<Env>(env), scenario, value => golden.cloneArg(value));
       golden.matchGolden(`plans-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

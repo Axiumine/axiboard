@@ -8,19 +8,16 @@ import type { ReactElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { loadProjects } from '../../app/shell/projects';
 import { claudeAccounts, loadClaudeAccounts } from '../../state/claude-accounts';
-import type { ClaudeAccountsAnswer } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { FormDialog } from '../../ui/FormDialog';
 import { confirmOnTarget } from '../../ui/overlay-target';
 
-type Added = { ok?: boolean; id?: string; error?: string; confirm?: string } | null | undefined;
-
 /** Add the folder written by the user and give its account; throws what is wrong with it. */
 export async function addClaudeFolder(folder: string): Promise<string> {
-  let result = await window.api.addClaudeFolder(folder) as Added;
+  let result = await window.api.addClaudeFolder(folder);
   if (result?.confirm) {
     if (!confirmOnTarget(result.confirm)) throw new Error('Choose another folder.');
-    result = await window.api.addClaudeFolder(folder, true) as Added;
+    result = await window.api.addClaudeFolder(folder, true);
   }
   if (!result?.ok || !result.id) throw new Error(result?.error || 'The folder could not be added.');
   await loadClaudeAccounts();
@@ -36,7 +33,7 @@ export function ClaudeFolderField({ value, onChange }: { value: string; onChange
         autoComplete="off" spellCheck={false} value={value} onChange={e => onChange(e.currentTarget.value)}
       />
       <button type="button" className="add-project-browse-btn" onClick={async () => {
-        const folder = await window.api.chooseClaudeFolder() as string | null;
+        const folder = await window.api.chooseClaudeFolder();
         if (folder) onChange(folder);
       }}>Browse…</button>
     </div>
@@ -106,14 +103,14 @@ function open(render: (close: () => void) => ReactElement): void {
 
 /** "Claude account…" of a project. */
 export async function openProjectAccountPicker(project: { id: string; name: string; root: string; claudeConfigDir?: string | null }): Promise<void> {
-  const answer = await (window.api.getClaudeAccounts(null, project.root) as Promise<ClaudeAccountsAnswer>).catch(() => null);
+  const answer = await window.api.getClaudeAccounts(null, project.root).catch(() => null);
   if (answer) claudeAccounts.set(answer.accounts);
   const last = answer?.accounts.find(account => account.id === answer.lastUsed);
   open(close => (
     <ClaudeDirPicker
       title={`Claude account — ${project.name}`} current={project.claudeConfigDir || ''} automatic={last?.label || null} onClose={close}
       onSave={async (claudeConfigDir) => {
-        const result = await window.api.updateProject(project.id, { claudeConfigDir }) as { error?: string } | undefined;
+        const result = await window.api.updateProject(project.id, { claudeConfigDir });
         if (result?.error) throw new Error(result.error);
         project.claudeConfigDir = claudeConfigDir;
         void loadProjects();

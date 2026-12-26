@@ -9,16 +9,18 @@
 
 import type { BrowserWindow } from 'electron';
 import type { IpcMainLike } from './handler-types';
+import { saidBy, present } from '../../common/unknown-values';
 
 interface Owner {
   kind: string;
-  id: unknown;
-  projectPath: unknown;
-  label: unknown;
+  id: string;
+  type: string;
+  projectPath?: string | null;
+  label?: string;
 }
 
 interface OwnedSession {
-  stopRequested: boolean;
+  stopRequested?: boolean;
   pty: { kill(): unknown };
 }
 
@@ -32,7 +34,7 @@ export interface TaskManagerDeps {
     killTree(rootPid: number): unknown;
   };
   taskManager: { stopTask(projectPath: unknown, label: unknown): unknown };
-  ownedSession(id: unknown): OwnedSession;
+  ownedSession(id: string): OwnedSession | null;
 }
 
 /**
@@ -52,7 +54,7 @@ async function stopOwner({ ownerRootPid, processMonitor, taskManager, ownedSessi
     });
   } catch (err) {
     // The window shows it: a Stop that did nothing must not look as if it had worked.
-    return { ok: false, error: `Could not stop it: ${(err as Error).message}` };
+    return { ok: false, error: `Could not stop it: ${saidBy(err)}` };
   }
 }
 
@@ -84,7 +86,7 @@ export function register(ipcMain: IpcMainLike, get: () => TaskManagerDeps): void
     const { ownerRootPid, ownedSession, taskManager, processMonitor } = get();
     const rootPid = ownerRootPid(owner);
     if (!rootPid) return { ok: false, error: 'Not running' };
-    if (owner.kind === 'session') ownedSession(owner.id).stopRequested = true;
+    if (owner.kind === 'session') present(ownedSession(owner.id), 'running session').stopRequested = true;
     else taskManager.stopTask(owner.projectPath, owner.label);
     return processMonitor.killTree(rootPid);
   });

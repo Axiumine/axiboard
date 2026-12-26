@@ -3,7 +3,8 @@
 // What the Task Manager's buttons do: stop, force kill and end a process, open an owner, the legend, "Measure again", and the viewer's own page.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, byId, diskUsage, hostOf, MB, page, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, viewerElements } from './controller.scenarios';
-import type { TaskManagerHost } from './types';
+import type { ProjectDisk, TaskManagerHost } from './types';
+import { partly } from '../../../../testing/stand-in';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
@@ -227,9 +228,9 @@ describe('measureDisks', () => {
     const controller = makeController();
     diskUsage.mockRejectedValueOnce(new Error('no'));
     await controller.measureDisks();
-    diskUsage.mockResolvedValueOnce({ ok: false });
+    diskUsage.mockResolvedValueOnce(partly<ProjectDisk>({ ok: false }));
     await controller.measureDisks();
-    api.getProjectDiskUsage = undefined;
+    Reflect.deleteProperty(api, 'getProjectDiskUsage');
     await controller.measureDisks();
     expect(controller.getSnapshot().projectDisk).toBeNull();
   });

@@ -4,7 +4,7 @@
 // project-knowledge-analysis.js): compare_graphs between two folders of the project, such as a
 // worktree and its main checkout.
 import { memo } from 'react';
-import type { SubmitEvent } from 'react';
+import type { ReactNode, SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Comparison } from '../../../../shared/src/knowledge-model';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -31,12 +31,14 @@ export function knCompareState(s: KnTabState): CompareView {
   return d;
 }
 
-export function KnCompareList({ title, items, kind }: { title: string; items: Comparison['addedNodes'] | Comparison['addedEdges']; kind: 'nodes' | 'edges' }) {
+type CompareListProps = { title: string } & ({ items: Comparison['addedNodes']; kind: 'nodes' } | { items: Comparison['addedEdges']; kind: 'edges' });
+
+export function KnCompareList({ title, items, kind }: CompareListProps) {
   const rows = kind === 'nodes'
-    ? (items as Comparison['addedNodes']).slice(0, 300).map((n, i) => (
+    ? items.slice(0, 300).map((n, i) => (
       <div className="kn-result kn-result--static" key={i}><span className="kn-result-name">{n.name}</span>{n.label ? <span className="kn-label">{n.label}</span> : null}<span className="kn-result-where">{n.file || ''}</span></div>
     ))
-    : (items as Comparison['addedEdges']).slice(0, 300).map((e, i) => (
+    : items.slice(0, 300).map((e, i) => (
       <div className="kn-result kn-result--static" key={i}><span className="kn-result-name mono">{e.from}</span><span className="kn-arrow">→</span><span className="kn-result-name mono">{e.to}</span><span className="kn-label kn-label--muted">{e.type || ''}</span></div>
     ));
   return (
@@ -55,17 +57,17 @@ const ComparePageView = memo(function ComparePageView({ project, state: s, hostR
   if (!indexed.some(f => f.path === d.target) || d.target === d.base) d.target = ((indexed.find(f => f.path !== d.base) || indexed[1]) as { path: string }).path;
   const options = (sel: string | null) => indexed.map(f => <KnOpt key={f.path} value={f.path} label={pathBasename(f.path)} selected={f.path === sel} />);
   const r = d.result;
-  let content;
+  let content: ReactNode;
   if (d.error) content = <div className="kn-notice-error">{knErrorText(d.error)}</div>;
   else if (d.loading) content = <div className="kn-loading">Comparing…</div>;
   else if (!r) content = <div className="kn-empty">Pick the two folders, then Compare.</div>;
   else {
     content = (
       <>
-        <div className="kn-results-meta">{`${pathBasename(d.base as string)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target as string)}: ${knNumber(r.target.nodes)} nodes`}{r.partial ? <> · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span></> : null}</div>
+        <div className="kn-results-meta">{`${pathBasename(d.base)}: ${knNumber(r.base.nodes)} nodes · ${pathBasename(d.target)}: ${knNumber(r.target.nodes)} nodes`}{r.partial ? <> · <span className="kn-error-text">partial: codebase-memory-mcp cut its lists short, so some symbols both have may show up as added and removed</span></> : null}</div>
         <div className="kn-impact-grid">
-          <KnCompareList title={`Only in ${pathBasename(d.target as string)}`} items={r.addedNodes} kind="nodes" />
-          <KnCompareList title={`Only in ${pathBasename(d.base as string)}`} items={r.removedNodes} kind="nodes" />
+          <KnCompareList title={`Only in ${pathBasename(d.target)}`} items={r.addedNodes} kind="nodes" />
+          <KnCompareList title={`Only in ${pathBasename(d.base)}`} items={r.removedNodes} kind="nodes" />
           <KnCompareList title="Calls added" items={r.addedEdges} kind="edges" />
           <KnCompareList title="Calls removed" items={r.removedEdges} kind="edges" />
         </div>

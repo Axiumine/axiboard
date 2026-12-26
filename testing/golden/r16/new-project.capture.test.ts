@@ -19,12 +19,13 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { PAGE_BODY, SCENARIOS, makeHost } from './new-project.fixtures';
 import type { Driver, PageSetup } from './new-project.fixtures';
+import type { Golden } from '../types';
 
 const require = createRequire(__filename);
-const golden = require('../index.js');
+const golden: Golden = require('../index.js');
 const legacyDir = path.join(__dirname, '../../../src/renderer/legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
+const { legacyOrClassic }: { legacyOrClassic(dir: string, ...parts: string[]): string } = createRequire(import.meta.url)('../../classic/pages.js');
 const projectsView = legacyOrClassic(legacyDir, 'projects-view.js');
 // Without the legacy function (removed by R16 phase B) there is nothing to capture: the goldens stay as committed.
 const skip = golden.missingDeps() || !fs.existsSync(projectsView)
@@ -37,6 +38,11 @@ function block(start: string, end: string): string {
   return text.slice(from, text.indexOf(end, from) + end.length);
 }
 
+const hasDialog = (w: object): w is { showNewProjectDialog(o?: unknown): unknown } => 'showNewProjectDialog' in w;
+const hasSlugify = (w: object): w is { slugifyClient(name: unknown): string } => 'slugifyClient' in w;
+const isCheckable = (el: Element): el is HTMLInputElement => 'checked' in el;
+const isFocusable = (el: Element): el is HTMLElement => 'focus' in el;
+
 const PAGE = `<!doctype html><html><body>${PAGE_BODY}<script src="session-config.js"></script><script src="utils.js"></script></body></html>`;
 
 for (const [name, build] of Object.entries(SCENARIOS)) {
@@ -46,24 +52,24 @@ for (const [name, build] of Object.entries(SCENARIOS)) {
     const host = makeHost(effects);
     const legacy = await golden.loadLegacy({
       html: PAGE, results, time: Date.UTC(2026, 0, 1, 12), globals: { ...host },
-      beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+      beforeScripts: env => {
         const context = env.dom.getInternalVMContext();
         // The classic script the page loads before the dialog: the model main shares with it.
-        const model = require('../../../src/common/new-project-model.ts');
-        (env.dom as unknown as { window: Record<string, unknown> }).window.NewProjectModel = model;
+        const model: unknown = require('../../../src/common/new-project-model.ts');
+        Object.assign(env.dom.window, { NewProjectModel: model });
         new vm.Script(block('function pathBasename(', '\n}\n')).runInContext(context);
         new vm.Script(block('const PICONS = {', '\n};\n')).runInContext(context);
         new vm.Script(block('function slugifyClient(', '\n}\n') + '\n' + block('function npChecklist(', '\n}\n')
           + '\n' + block('const NP_REPO_KINDS', '\n') + '\n' + block('async function showNewProjectDialog(', '\n}\n')).runInContext(context);
       },
     });
-    const win = legacy.window as unknown as Record<string, unknown> & Window & typeof globalThis;
+    const win = legacy.window;
     const tab = legacy.document.querySelector('.sidebar-tab');
     tab?.addEventListener('click', () => { effects.push({ projectsTabClicked: true }); });
     const steps: unknown[] = [];
 
     const pick = (selector: string, nth = 0): Element => {
-      const el = legacy.document.querySelectorAll(selector)[nth];
+      const el = Array.from(legacy.document.querySelectorAll(selector)).at(nth);
       if (!el) throw new Error(`nothing matches ${selector} (${nth})`);
       return el;
     };
@@ -72,22 +78,28 @@ for (const [name, build] of Object.entries(SCENARIOS)) {
         if (s.activeTab !== undefined) win.activeTab = s.activeTab;
         if (s.projectsTab === false) legacy.document.querySelector('.sidebar-tab')?.remove();
       },
-      open: options => legacy.run((w: Window & typeof globalThis) => {
-        (w as unknown as { showNewProjectDialog(o?: unknown): unknown }).showNewProjectDialog(options);
+      open: options => legacy.run(w => {
+        if (!hasDialog(w)) throw new TypeError('showNewProjectDialog is not on the page');
+        w.showNewProjectDialog(options);
       }),
-      click: (sel, nth = 0) => legacy.click(pick(sel, nth)),
-      input: (sel, value, nth = 0) => legacy.input(pick(sel, nth), value),
+      click: async (sel, nth = 0) => { await legacy.click(pick(sel, nth)); },
+      input: async (sel, value, nth = 0) => { await legacy.input(pick(sel, nth), value); },
       check: async (sel, on, nth = 0) => {
-        const el = pick(sel, nth) as HTMLInputElement;
+        const el = pick(sel, nth);
+        if (!isCheckable(el)) throw new TypeError(`${sel} (${nth}) has no checked state`);
         if (el.checked !== on) await legacy.click(el);
       },
-      keydown: (sel, key) => legacy.keydown(sel, key),
-      focus: async sel => { (pick(sel) as HTMLElement).focus(); },
+      keydown: async (sel, key) => { await legacy.keydown(sel, key); },
+      focus: async sel => {
+        const el = pick(sel);
+        if (!isFocusable(el)) throw new TypeError(`${sel} cannot take the focus`);
+        el.focus();
+      },
       act: async fn => { await legacy.run(() => { fn(); }); },
       settle: () => golden.settle(),
       snap(label) {
         const overlay = legacy.document.querySelector('.add-project-overlay');
-        const active = legacy.document.activeElement as HTMLElement | null;
+        const active = legacy.document.activeElement;
         steps.push({
           label,
           html: overlay ? legacy.html('.add-project-overlay') : null,
@@ -112,11 +124,12 @@ for (const [name, build] of Object.entries(SCENARIOS)) {
 test('slugifyClient legacy golden', { skip }, async () => {
   const legacy = await golden.loadLegacy({
     html: '<!doctype html><html><body></body></html>', time: Date.UTC(2026, 0, 1, 12),
-    beforeScripts: (env: { dom: { getInternalVMContext(): vm.Context } }) => {
+    beforeScripts: env => {
       new vm.Script(block('function slugifyClient(', '\n}\n')).runInContext(env.dom.getInternalVMContext());
     },
   });
-  const slugify = (legacy.window as unknown as { slugifyClient(name: unknown): string }).slugifyClient;
+  if (!hasSlugify(legacy.window)) throw new TypeError('slugifyClient is not on the page');
+  const slugify = legacy.window.slugifyClient;
   const inputs: unknown[] = ['My Project', '  Hello,   World!  ', 'ÄÖÜ ß', '', null, undefined, 0, 'a'.repeat(80), `${'ab-'.repeat(25)}x`, '---', 'Crème brûlée 2', 'a/b\\c', `${'a'.repeat(59)} b`];
   golden.expectGolden('new-project-slugify', { cases: inputs.map(value => ({ input: value === undefined ? '[undefined]' : value, slug: slugify(value) })) }, { dir: path.join(__dirname, '__goldens__') });
   legacy.close();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -52,17 +52,18 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * screen is wide, the Session Overview page (OverviewPage) shows the same
  * sessions as cards with their terminals.
  */
-export function SessionList({ projectId, onShowSession }: {
+export function SessionList({ projectId, onShown }: {
   projectId?: string;
-  /** A project's cards: back to the session it was showing, when there is one. */
-  onShowSession?: () => void;
+  /** Told of the open sessions it shows, in their order. */
+  onShown?: (ids: readonly string[]) => void;
 }) {
   const model = useSessionListModel(projectId);
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing, launches } = data.facts;
 
   const [earlierOpen, setEarlierOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const grouped = applied.group.by !== 'none';
+  // With no grouping there are headings too once some are under "Later".
+  const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return list.groups.map((group) => {
@@ -75,6 +76,9 @@ export function SessionList({ projectId, onShowSession }: {
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : items };
     });
   }, [list.groups, grouped, applied.group.collapsed, earlierOpen]);
+
+  const running = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'card' && item.card.live ? [item.card.id] : []))), [sections]);
+  useEffect(() => { onShown?.(running); }, [running, onShown]);
 
   const [inView, setInView] = useState<Session[]>([]);
   // One function for the list's life: React Native refuses a new one later.
@@ -154,7 +158,7 @@ export function SessionList({ projectId, onShowSession }: {
 
   return (
     <View style={[styles.fill, !projectId && styles.side]}>
-      <ListControls model={model} onShowSession={onShowSession} />
+      <ListControls model={model} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

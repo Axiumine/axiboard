@@ -6,6 +6,7 @@
 // builders of tab.ts (prNoticeHtml, prRemoteSelectHtml, prRemotesButtonHtml,
 // prDialogHeadHtml, prConfirmHtml, prMergeDialogHtml, the menus' innerHTML);
 // the tab gives them what to do on a click, so rendered alone they are markup.
+import { present } from '../../../common/present';
 import { createElement, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import { FormDialog } from '../../ui/FormDialog';
 import { PrdAvatar } from './conversation';
@@ -42,12 +43,12 @@ function parseMarkup(html: string): (Node | string)[] {
   const root: Node = { tag: '', attrs: {}, children: [] };
   const stack: Node[] = [root];
   for (const match of html.matchAll(/<(\/?)([\w-]+)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g)) {
-    const top = stack[stack.length - 1]!;
+    const top = present(stack.at(-1), 'open tag');
     if (match[5] !== undefined) { top.children.push(match[5]); continue; }
     if (match[1]) { if (stack.length > 1) stack.pop(); continue; }
     const attrs: Record<string, string> = {};
-    for (const attr of (match[3] || '').matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[attr[1]!] = attr[2] ?? '';
-    const node: Node = { tag: match[2]!, attrs, children: [] };
+    for (const attr of (match[3] || '').matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[present(attr[1], 'attribute name')] = attr[2] ?? '';
+    const node: Node = { tag: present(match[2], 'tag name'), attrs, children: [] };
     top.children.push(node);
     if (!match[4]) stack.push(node);
   }
@@ -67,7 +68,7 @@ export function IconSvg({ svg }: { svg: string }): ReactElement | null {
 
 // --- The notice line ---
 
-export type PrNoticeData = { kind: string; text: string } | null | undefined;
+export type PrNoticeData = { kind: string; text: string | undefined } | null | undefined;
 
 export function PrNotice({ notice, icons, onClose }: { notice: PrNoticeData; icons: Icons; onClose?: () => void }): ReactElement | null {
   if (!notice) return null;
@@ -88,7 +89,7 @@ export type RemoteData = { remotes?: { name: string; slug: string }[]; remote?: 
 export function PrRemoteSelect({ data, onPick }: { data: RemoteData; onPick?: (remote: string) => void }): ReactElement | null {
   const remotes = data.remotes || [];
   if (remotes.length < 2) return null;
-  const current = data.remote || remotes[0]!.name;
+  const current = data.remote || present(remotes[0], 'remote').name;
   return (
     <select className="ws-select pr-remote" id="pr-remote" title="Whose pull requests are listed" aria-label="Remote" defaultValue={current} onChange={onPick ? (event) => onPick(event.currentTarget.value) : undefined}>
       {remotes.map(r => <option key={r.name} value={r.name}>{`${r.name} · ${r.slug}`}</option>)}
@@ -170,7 +171,7 @@ export function PrMergeBody({ pr, repo, methodRef, deleteRef }: {
   deleteRef?: Ref<HTMLInputElement>;
 }): ReactElement {
   const methods = (repo && repo.mergeMethods) || [];
-  const chosen = methods.includes(repo?.defaultMethod as string) ? repo!.defaultMethod : methods[0];
+  const chosen = repo?.defaultMethod && methods.includes(repo.defaultMethod) ? repo.defaultMethod : methods[0];
   const warnings: string[] = [];
   if (pr.checks === 'FAILURE' || pr.checks === 'ERROR') warnings.push('Its checks failed.');
   else if (pr.checks === 'PENDING' || pr.checks === 'EXPECTED') warnings.push('Its checks are still running.');
@@ -215,7 +216,7 @@ export function PrFilterMenuContent({ filter, onToggle, onReset }: { filter: rea
         return (
           <label key={`${key}:${on}:${last}`} className={`pr-filter-option${last ? ' is-last' : ''}`} title={last ? 'At least one stays chosen' : ''}>
             <input type="checkbox" data-key={key} defaultChecked={on} disabled={last} onChange={() => onToggle(key)} />
-            <Html tag="span" className={`pr-state pr-state--${key}`} html={PR_ICONS[key as 'open'](13)} />
+            <Html tag="span" className={`pr-state pr-state--${key}`} html={PR_ICONS[key](13)} />
             <span>{label}</span>
           </label>
         );
@@ -278,7 +279,7 @@ export function PrActionDialog({ title, primaryLabel, primaryDanger, focusSelect
   title: string; primaryLabel: string; primaryDanger?: boolean; focusSelector?: string; onCancel(): void; onSubmit(): Promise<void>; children: ReactNode;
 }): ReactElement {
   useGlobalEvent('document', 'keydown', (e) => {
-    if ((e as KeyboardEvent).key !== 'Enter') return;
+    if (!('key' in e) || e.key !== 'Enter') return;
     const focused = activeElementInPage();
     if (focused && focused.tagName === 'BUTTON' && focused.closest('.pr-dialog')) e.stopImmediatePropagation();
   }, { capture: true });

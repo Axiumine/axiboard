@@ -13,6 +13,8 @@ import { ThemeNotice } from '@/app-theme/ThemeNotice';
 import { ThemeSync } from '@/app-theme/ThemeSync';
 import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
+import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
+import { VoiceBar, useVoiceBar } from '@/components/voice/VoiceBar';
 import { DownloadBar } from '@/components/files/DownloadBar';
 import { NoteFloating } from '@/components/notes/NoteFloating';
 import { NotificationDialogs } from '@/components/notifications/NotificationDialogs';
@@ -25,10 +27,11 @@ import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
+import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
 import { ShellCommands } from '@/shell/ShellCommands';
-import { StatusBar as ComputerStatusBar } from '@/computer/StatusBar';
+import { StatusBar as ComputerStatusBar, useStatusBarShown } from '@/computer/StatusBar';
 import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { useDonateUsage } from '@/store/donate';
@@ -75,16 +78,26 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
+            <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
+            <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="voice" options={{ title: 'Voice' }} />
+            <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
+            <Stack.Screen name="genui" options={{ title: 'Interface' }} />
+            <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
+            <Stack.Screen name="folder-settings" options={{ title: 'Folder settings' }} />
             <Stack.Screen name="files" options={{ title: 'Files' }} />
             <Stack.Screen name="file" options={{ title: 'File' }} />
             <Stack.Screen name="local-file" options={{ title: 'File' }} />
             <Stack.Screen name="timeline" options={{ title: 'Timeline' }} />
             <Stack.Screen name="file-diff" options={{ title: 'Change' }} />
             <Stack.Screen name="schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="prompt-improver-template" options={{ title: 'Improver prompt' }} />
             <Stack.Screen name="git" options={{ title: 'Git' }} />
             <Stack.Screen name="diff" options={{ title: 'Diff' }} />
@@ -98,6 +111,7 @@ export default function RootLayout() {
             <Stack.Screen name="worktrees/new" options={{ title: 'New worktree' }} />
             <Stack.Screen name="worktrees/remove" options={{ title: 'Remove worktree' }} />
             <Stack.Screen name="worktrees/merged" options={{ title: 'Remove merged' }} />
+            <Stack.Screen name="worktrees/remove-many" options={{ title: 'Remove worktrees' }} />
             <Stack.Screen name="worktrees/settings" options={{ title: 'Worktree settings' }} />
             <Stack.Screen name="worktrees/folder" options={{ title: 'Worktree folder' }} />
             <Stack.Screen name="worktrees/changes" options={{ title: 'Uncommitted and unpushed' }} />
@@ -115,6 +129,7 @@ export default function RootLayout() {
             <Stack.Screen name="actions/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="actions/dispatch" options={{ title: 'Run workflow' }} />
             <Stack.Screen name="actions/review" options={{ title: 'Review deployments' }} />
+            <Stack.Screen name="actions/pending" options={{ title: 'Pending jobs' }} />
             <Stack.Screen name="actions/caches" options={{ title: 'Caches' }} />
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />
@@ -127,6 +142,11 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/pipeline/[id]" options={{ title: 'Pipeline' }} />
             <Stack.Screen name="gitlab/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="gitlab/write" options={{ title: 'Comment' }} />
+            <Stack.Screen name="gitlab/run" options={{ title: 'Run pipeline' }} />
+            <Stack.Screen name="gitlab/schedules" options={{ title: 'Schedules' }} />
+            <Stack.Screen name="gitlab/schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="gitlab/manage" options={{ title: 'Manage' }} />
+            <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
         </WithDownloadBar>
@@ -142,6 +162,8 @@ export default function RootLayout() {
         <NoteFloating />
         {/* Send, and what another device sent: from the Notifications tab, the bell or a system notification. */}
         <NotificationDialogs />
+        {/* The command palette: from a keyboard's Ctrl+Shift+P (Cmd+Shift+P) or the Sessions tab's button. */}
+        <CommandPalette />
         {/* A photo on its way to a session, cropped and drawn on first. */}
         <PhotoEditor />
       </QueryClientProvider>
@@ -150,9 +172,10 @@ export default function RootLayout() {
 }
 
 /**
- * The screens, and under them the download bar while a file comes down from
+ * The screens, and under them the voice's plan, the questions of sessions, the download bar while a file comes down from
  * the computer or goes up to it, whatever screen is open, and the notice of a
- * new theme that waits for a restart. Not while typing: the keyboard covers
+ * new theme that waits for a restart. Last, on a computer and on DeX, the
+ * status bar. Not while typing: the keyboard covers
  * that part of the window, and the composer must sit right on it.
  */
 function WithDownloadBar({ children }: { children: ReactNode }) {
@@ -161,12 +184,21 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const typing = useKeyboardState((s) => s.isVisible);
   const shown = downloading && !typing;
   const notice = waiting && !typing;
+  const count = useAsking();
+  const asking = count > 0 && !typing;
+  const voice = useVoiceBar();
+  const telling = voice !== null && !typing;
+  const status = useStatusBarShown() && !typing;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice}><View style={styles.screens}>{children}</View></BottomInsetTaken>
-      {notice ? <ThemeNotice atBottom={!shown} /> : null}
-      {shown ? <DownloadBar /> : null}
-      {ON_COMPUTER ? <ComputerStatusBar /> : null}
+      <BottomInsetTaken taken={shown || notice || asking || telling || status}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      <BottomInsetTaken taken={status}>
+        {telling ? <VoiceBar text={voice} atBottom={!shown && !notice && !asking} /> : null}
+        {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
+        {notice ? <ThemeNotice atBottom={!shown} /> : null}
+        {shown ? <DownloadBar /> : null}
+      </BottomInsetTaken>
+      {status ? <ComputerStatusBar /> : null}
     </View>
   );
 }

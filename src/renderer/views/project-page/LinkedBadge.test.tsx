@@ -4,11 +4,12 @@
 // several in a menu, as a React element and as the element of its own the legacy builder returned.
 import { fireEvent, render } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import type { MenuItem } from '../../ui/menu-model';
 
 const h = vi.hoisted(() => ({
   linked: [] as Array<{ session: { sessionId: string; title: string }; link: { kind: string; at: number | string; file: string; itemText: string; sessionId: string } }>,
   selectSession: vi.fn(),
-  showContextMenu: vi.fn(),
+  showContextMenu: vi.fn<(rows: MenuItem[], options: { anchor: Element }) => void>(),
 }));
 
 vi.mock('./tabs-calls', () => ({ own: { linkedSessions: () => h.linked } }));
@@ -19,8 +20,9 @@ vi.mock('../../ui/utils', () => ({ formatDate: (date: Date) => `d${date.getTime(
 import { LinkedBadge, linkedBadge } from './LinkedBadge';
 import type { ShellProject } from './shell-state';
 import { must, pick } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 const entry = (id: string, title: string, kind: string, at: number | string) => ({
   session: { sessionId: id, title },
   link: { file: 'plan.md', itemText: 'x', sessionId: id, kind, at },
@@ -59,12 +61,12 @@ describe('LinkedBadge', () => {
     expect(button.textContent).toBe('2 sessions');
     expect(button.title).toBe('Fix login\nReview');
     fireEvent.click(button);
-    const [rows, options] = must(h.showContextMenu.mock.calls.at(0)) as [Array<Record<string, unknown>>, { anchor: Element }];
+    const [rows, options] = must(h.showContextMenu.mock.calls.at(0));
     expect(options.anchor).toBe(button);
     expect(rows[0]).toEqual({ head: 'Sessions that worked on this' });
     expect(rows[1]).toMatchObject({ label: 'Fix login', icon: 'icon:s1:13', hint: 'started · d5' });
     expect(rows[2]).toMatchObject({ label: 'Review', icon: 'icon:s2:13', hint: `ticked · d${new Date('2026-01-02T00:00:00Z').getTime()}` });
-    (must(rows.at(2)).onClick as () => void)();
+    must(must(rows.at(2)).onClick)();
     expect(h.selectSession).toHaveBeenCalledWith(must(h.linked.at(1)).session);
   });
 });
@@ -92,7 +94,7 @@ describe('linkedBadge', () => {
     const badge = must(linkedBadge(project, null, 'plan', 'x'));
     expect(badge.textContent).toBe('2 sessions');
     badge.click();
-    const [rows, options] = must(h.showContextMenu.mock.calls.at(0)) as [unknown[], { anchor: Element }];
+    const [rows, options] = must(h.showContextMenu.mock.calls.at(0));
     expect(rows).toHaveLength(3);
     expect(options.anchor).toBe(badge);
   });

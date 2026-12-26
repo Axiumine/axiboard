@@ -31,12 +31,20 @@ test('a setting that has a value stays in view, and a resume form hides what onl
   expect(new FormModel({ runtime: 'claude' }).fields.map(f => f.key)).toContain('worktree');
 });
 
+test('the settings the caller does not offer are left out, tucked or not', () => {
+  const model = new FormModel({ runtime: 'claude', without: ['worktree', 'worktreeName'] });
+  const keys = [...model.visible, ...model.tucked].map(f => f.key);
+  expect(keys).not.toContain('worktree');
+  expect(keys).not.toContain('worktreeName');
+  expect(keys).toContain('model');
+});
+
 test('overrides the runtime does not know are refused', () => {
   expect(() => new FormModel({ runtime: 'claude', overrides: { nonsense: 1 } })).toThrow('Unsupported claude setting: nonsense');
 });
 
 test('typing saves the value, shows it, tells the listeners and gives onChange a copy', () => {
-  const onChange = vi.fn();
+  const onChange = vi.fn<(values: Record<string, unknown>) => void>();
   const model = new FormModel({ runtime: 'claude', onChange, defaults: { model: 'sonnet' } });
   expect(model.values.model).toBe('sonnet');
   const listener = vi.fn();
@@ -48,7 +56,7 @@ test('typing saves the value, shows it, tells the listeners and gives onChange a
   expect(model.values.model).toBe('opus');
   expect(model.getVersion()).toBe(before + 1);
   expect(listener).toHaveBeenCalledTimes(1);
-  const copy = onChange.mock.calls[0]?.[0] as Record<string, unknown>;
+  const copy = onChange.mock.calls[0]?.[0];
   expect(copy).toEqual({ model: 'opus' });
   expect(copy).not.toBe(model.saved);
   expect(model.getOptions().model).toBe('opus');

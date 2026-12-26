@@ -17,6 +17,8 @@
 
 // --- The search ---
 
+import { present } from '../../../common/present';
+
 export type TextTerm = { kind: 'text'; text: string; lower: string; number: number | null };
 export type GlobTerm = { kind: 'glob'; text: string; re: RegExp; path: boolean; anchored: boolean };
 export type SearchTerm = TextTerm | GlobTerm;
@@ -25,6 +27,8 @@ export type Search = { raw: string; terms: SearchTerm[] };
 export type MaybeSearch = Search | null | undefined;
 
 export type SearchWhere = { title: boolean; body: boolean; comments: number; files: string[] };
+/** Where a search found its words beyond the title (prSearchMatch). */
+export type WhereLike = Partial<SearchWhere> & Pick<SearchWhere, 'files'>;
 export type SearchMatch = { match: boolean | null; where: SearchWhere };
 
 /** What GitHub gave for a pull request's texts (pull-request-search.js in main). */
@@ -259,7 +263,7 @@ export function prMarkInHtml(html: string, search: MaybeSearch): string {
     for (const u of units) { starts.push(width); width += u.text.length; }
     const unitAt = (offset: number): number => {
       let i = starts.length - 1;
-      while (i > 0 && starts[i]! > offset) i--;
+      while (i > 0 && present(starts[i], 'unit start') > offset) i--;
       return i;
     };
     let out = '';

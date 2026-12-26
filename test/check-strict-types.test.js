@@ -18,7 +18,7 @@ async function root(t, byProject = {}) {
   return dir;
 }
 
-const error = (file, code) => `${file}(3,5): error ${code}: Something is wrong.\n`;
+const error = (file, code, line = 3, column = 5) => `${file}(${line},${column}): error ${code}: Something is wrong.\n`;
 
 test('every project is a tsconfig of the repository', async () => {
   const { PROJECTS } = await load();
@@ -63,11 +63,11 @@ test('main compiles every project again with the two strict options, in the root
   }
 });
 
-test('main --init writes the errors per file and code, and counts a file that two projects both report twice', async (t) => {
+test('main --init writes the errors per file and code, adding up what every project reports', async (t) => {
   const { main } = await load();
   const dir = await root(t, {
-    'tsconfig.json': { stdout: error('src/a.ts', 'TS2532') + error('src/a.ts', 'TS2532') + error('src/b.ts', 'TS2375'), status: 2 },
-    'tsconfig.common.json': { stderr: error('src/a.ts', 'TS2532'), status: 2 },
+    'tsconfig.json': { stdout: error('src/a.ts', 'TS2532') + error('src/a.ts', 'TS2532', 4) + error('src/b.ts', 'TS2375'), status: 2 },
+    'tsconfig.common.json': { stderr: error('src/a.ts', 'TS2532', 5), status: 2 },
     'shared/tsconfig.json': { stdout: error('shared/src/c.ts', 'TS2379'), status: 2 },
   });
   const run = collect();
@@ -82,6 +82,19 @@ test('main --init writes the errors per file and code, and counts a file that tw
   assert.equal(await main(['--init'], again.io, dir), 2);
   assert.match(again.err[0], /^strict types: .*\.strict-types-baseline\.json exists: use --force to overwrite$/);
   assert.equal(await main(['--force', '--init'], collect().io, dir), 0);
+});
+
+test('main counts an error once, by file, line, column and code, however many projects report it', async (t) => {
+  const { main } = await load();
+  const shared = error('src/a.ts', 'TS2532') + error('src/a.ts', 'TS2532', 3, 9) + error('src/a.ts', 'TS2375');
+  const dir = await root(t, {
+    'tsconfig.json': { stdout: shared, status: 2 },
+    // The same three through another project, one of them with \\ for /, and one of their own line.
+    'tsconfig.scripts.json': { stdout: shared.replaceAll('src/a.ts', 'src\\a.ts') + error('src/a.ts', 'TS2532', 7), status: 2 },
+    'e2e/tsconfig.json': { stderr: error('src/a.ts', 'TS2532'), status: 2 },
+  });
+  assert.equal(await main(['--init'], collect().io, dir), 0);
+  assert.deepEqual(JSON.parse(read(dir, BASELINE)).counts, { 'src/a.ts::TS2375': 1, 'src/a.ts::TS2532': 3 });
 });
 
 test('main checks the errors against the baseline: ok when nothing is new', async (t) => {
@@ -99,7 +112,7 @@ test('main checks the errors against the baseline: ok when nothing is new', asyn
 test('main fails on an error that is new or more frequent, and says how to see it', async (t) => {
   const { main } = await load();
   const dir = await root(t, {
-    'tsconfig.json': { stdout: error('src/a.ts', 'TS2532') + error('src/a.ts', 'TS2532') + error('src/new.ts', 'TS2375'), status: 2 },
+    'tsconfig.json': { stdout: error('src/a.ts', 'TS2532') + error('src/a.ts', 'TS2532', 4) + error('src/new.ts', 'TS2375'), status: 2 },
   });
   put(dir, BASELINE, JSON.stringify({ version: 1, counts: { 'src/a.ts::TS2532': 1 } }));
   const run = collect();

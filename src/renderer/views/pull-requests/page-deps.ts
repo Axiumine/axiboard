@@ -17,43 +17,49 @@ import { gitGraphState } from '../git-graph/state';
 import { pathBasename } from '../projects/helpers';
 import { projectHelpers } from '../projects/helpers-island';
 import { openWebPagePanel } from '../web/WebPage';
+import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
+import type { GgProject, GgRepo } from '../git-graph/types';
+import type { Project } from './tab';
 
-/** What these modules pass the callees: their own loose types, cast at the edge. */
-type Loose = never;
+/** The loader fills what it is given and reads none of it: a holder of the list is enough. */
+interface RepositoryLoader {
+  load(project: GgProject, holder: { repositories?: GgRepo[] | null }): Promise<unknown>;
+}
 
 export interface PrPageDeps {
   PICONS(): Record<string, ((size?: number) => string) | undefined>;
-  showContextMenu(items: unknown, position: unknown): unknown;
-  selectedProject(): { id?: string } | null | undefined;
-  projectTab(project: unknown): unknown;
-  projectGitView(project: unknown): unknown;
+  showContextMenu(items: readonly MenuEntry[], position: MenuPosition): unknown;
+  selectedProject(): Project | null | undefined;
+  projectTab(project: Project): unknown;
+  projectGitView(project: Project): unknown;
   pathBasename(path: string): string;
   fileIconHtml(name: string): string;
   openWebPagePanel(options: { url: string; title: string }): unknown;
-  openActionsRun(project: unknown, target: { repoPath: string; runId: number; jobId: number | null }): unknown;
-  gitGraphRepoList(project: unknown): { path: string }[];
-  gitGraphLoadRepositories(project: unknown, holder: { repositories?: unknown[] }): Promise<void>;
-  gitGraphSortRepositories(repos: unknown[], order: string): unknown[];
-  gitGraphState(projectId: string): { repositoryDropdownOrder: string; selectedRepo?: string | null };
+  openActionsRun(project: Project, target: { repoPath: string; runId: number; jobId: number | null }): unknown;
+  gitGraphRepoList(project: Project): { path: string }[];
+  gitGraphLoadRepositories(project: Project, holder: { repositories?: GgRepo[] }): Promise<void>;
+  gitGraphSortRepositories(repos: GgRepo[], order?: string): GgRepo[];
+  gitGraphState(projectId: string): { repositoryDropdownOrder?: string; selectedRepo?: string | null };
 }
 
 export const pageDeps: PrPageDeps = {
-  PICONS: () => PICONS as unknown as ReturnType<PrPageDeps['PICONS']>,
-  showContextMenu: (items, position) => showContextMenu(items as Loose, position as Loose),
+  PICONS: () => PICONS,
+  showContextMenu: (items, position) => showContextMenu(items, position),
   selectedProject: () => projectHelpers().selectedProject(),
-  projectTab: (project) => projectHelpers().projectTab(project as Loose),
-  projectGitView: (project) => projectGitView(project as Loose),
+  projectTab: (project) => projectHelpers().projectTab(project),
+  projectGitView: (project) => projectGitView(project),
   pathBasename: (path) => pathBasename(path),
   fileIconHtml: (name) => fileIconHtml(name),
   openWebPagePanel: (options) => openWebPagePanel(options),
-  openActionsRun: (project, target) => openActionsRun(project as Loose, target),
-  gitGraphRepoList: (project) => gitGraphRepoList(project as Loose),
+  openActionsRun: (project, target) => openActionsRun(project, target),
+  gitGraphRepoList: (project) => gitGraphRepoList(project),
   gitGraphLoadRepositories: async (project, holder) => {
     // gitGraphLoadRepositories fills the state it is given; the view reads the list from it.
-    await gitGraphLoadRepositories(project as Loose, holder as Loose);
+    const loader: RepositoryLoader = { load: gitGraphLoadRepositories };
+    await loader.load(project, holder);
   },
-  gitGraphSortRepositories: (repos, order) => gitGraphSortRepositories(repos as Loose, order),
-  gitGraphState: (projectId) => gitGraphState(projectId) as unknown as ReturnType<PrPageDeps['gitGraphState']>,
+  gitGraphSortRepositories: (repos, order) => gitGraphSortRepositories(repos, order),
+  gitGraphState: (projectId) => gitGraphState(projectId),
 };
 
 export { pageHas } from './page-has';

@@ -7,6 +7,7 @@
 import * as React from 'react';
 import { CommandPaletteHooked, CommandsWindow, commandsMain, setupCommandsMain } from '../../../../src/renderer/views/commands/CommandPalette';
 import type { CommandPaletteController } from '../../../../src/renderer/views/commands/controller';
+import { pageWindow } from '../../publish';
 
 /** `commandPalette` as the legacy global: the open palette (its `anchor` is what grid cards compare), or null. */
 export function publishPalette(controller: CommandPaletteController, target: object = window): void {
@@ -17,7 +18,7 @@ export function publishPalette(controller: CommandPaletteController, target: obj
 export function CommandsMain(): React.ReactElement | null {
   const [controller, setController] = React.useState<CommandPaletteController | null>(null);
   React.useEffect(() => {
-    const win = window as unknown as Record<string, unknown>;
+    const win = pageWindow();
     const made = setupCommandsMain();
     const fns = commandsMain() ?? {};
     const names = Object.keys(fns);

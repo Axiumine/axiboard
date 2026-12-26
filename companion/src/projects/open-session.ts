@@ -5,6 +5,7 @@ import { CommonActions, TabActions } from 'expo-router/react-navigation';
 import { createContext, useCallback, useContext } from 'react';
 
 import { isDuoModel, twoPanesNow } from '@/layout/hinge';
+import { afterOverview } from '@/overview/edit/leave';
 import { queryClient } from '@/remote/query';
 import { useListUi } from './list-ui';
 import { projectSessions, type Project } from './model';
@@ -56,7 +57,7 @@ export function openInProject(navigation: Navigator | undefined, projectId: stri
   const stack = projectStack(navigation);
   const front = projectInFront(stack && stateOf(stack), projectId);
   if (stack && front) {
-    stack.dispatch({ ...CommonActions.setParams(sessionTabParams(sessionId, view)), source: front.key });
+    afterOverview(projectId, () => stack.dispatch({ ...CommonActions.setParams(sessionTabParams(sessionId, view)), source: front.key }));
     return;
   }
   router.push({ pathname: '/project/[id]', params: { id: projectId, ...sessionTabParams(sessionId, view) } });
@@ -142,7 +143,7 @@ function tabsOf(navigation: Navigator | undefined): Navigator | undefined {
 }
 
 /** The project a session belongs to, from the project tree already read (useProjectTree), or null. */
-function projectOfSession(sessionId: string): string | null {
+export function projectOfSession(sessionId: string): string | null {
   const tree = queryClient.getQueryData<{ projects: Project[] }>(['project-tree']);
   return tree?.projects.find((p) => projectSessions(p).some((s) => s.sessionId === sessionId))?.id ?? null;
 }

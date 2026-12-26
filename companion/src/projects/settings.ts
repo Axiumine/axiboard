@@ -154,11 +154,11 @@ export function isRemoveProjectWord(value: string | null | undefined): boolean {
   return String(value ?? '').trim().toLowerCase() === REMOVE_PROJECT_WORD;
 }
 
-/** What removing a project says: the folder and the sessions stay, its tracks and schedules go. */
+/** What removing a project says: the folder, the sessions and the plan, in files, stay; what the computer's database has of it goes. */
 export function removeProjectQuestion(project: Pick<Project, 'name' | 'root'>): { title: string; message: string } {
   return {
     title: `Remove ${project.name} from Axiboard?`,
-    message: `The folder ${project.root} and all its sessions stay on disk. The project's tracks and schedules are removed with it.\n\nType ${REMOVE_PROJECT_WORD} to confirm.`,
+    message: `The folder ${project.root} and all its sessions stay on disk, and the plan is saved there in files. What Axiboard keeps of the project is deleted: its tracks and schedules, the activity of its agents and the jobs of its software factory.\n\nType ${REMOVE_PROJECT_WORD} to confirm.`,
   };
 }
 

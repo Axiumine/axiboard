@@ -7,6 +7,7 @@ import { ctxOf, event, flush, head, makeCtl, message, renderLive, setUpWorld, te
 import type { HeadExtra, World } from '../../../../testing/issues-kit';
 import type { IssueDetail } from './model';
 import { IssuePage } from './IssuePage';
+import { instance, must } from '../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,7 +18,7 @@ function draw(headExtra: HeadExtra | null = {}, detail: Partial<IssueDetail> = {
   if (headExtra) ctxOf(rig.ctl, { head: headExtra, detail });
   else Object.assign(rig.ctl.detailOf(PATH, 7), detail);
   const view = renderLive(rig.ctl, () => <IssuePage ctl={rig.ctl} repo={rig.repo} data={rig.data} number={7} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
   return { ...view, ...rig, pick, detail: rig.ctl.detailOf(PATH, 7) };
 }
 
@@ -84,11 +85,11 @@ describe('the title', () => {
     const { pick, container, detail } = draw();
     fireEvent.click(pick('.iss-title button'));
     expect(detail.editing).toBe('title');
-    const input = container.querySelector('input[name="title"]') as HTMLInputElement;
+    const input = must(container.querySelector<HTMLInputElement>('input[name="title"]'));
     expect(input.value).toBe('Fix the cart');
     expect(input.maxLength).toBe(256);
     input.value = 'Fix the basket';
-    fireEvent.submit(container.querySelector('form.iss-title-edit') as HTMLElement);
+    fireEvent.submit(must(container.querySelector<HTMLElement>('form.iss-title-edit')));
     await flush();
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, { kind: 'title', issueId: 'I1', title: 'Fix the basket' });
     expect(detail.editing).toBeNull();
@@ -98,7 +99,7 @@ describe('the title', () => {
   test('Cancel and Escape end the edit; another key does not', () => {
     const { pick, container, detail } = draw();
     fireEvent.click(pick('.iss-title button'));
-    const input = container.querySelector('input[name="title"]') as HTMLInputElement;
+    const input = must(container.querySelector<HTMLInputElement>('input[name="title"]'));
     fireEvent.keyDown(input, { key: 'a' });
     expect(detail.editing).toBe('title');
     fireEvent.keyDown(input, { key: 'Escape' });
@@ -129,7 +130,7 @@ describe('the timeline\'s pages', () => {
   test('says it is loading, and is off, while the next page is read', () => {
     const { pick } = draw({}, { hasNextPage: true, loadingMore: true });
     expect(pick('#iss-timeline-more').textContent).toBe('Loading…');
-    expect((pick('#iss-timeline-more') as HTMLButtonElement).disabled).toBe(true);
+    expect(instance(pick('#iss-timeline-more'), HTMLButtonElement).disabled).toBe(true);
   });
 
   test('a page that could not be read says so under the timeline', () => {
@@ -152,7 +153,7 @@ describe('the buttons over the page', () => {
   });
 
   test('Refresh is off while the issue is read', () => {
-    expect((draw({}, { loading: true }).pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect(instance(draw({}, { loading: true }).pick('#iss-refresh'), HTMLButtonElement).disabled).toBe(true);
   });
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {

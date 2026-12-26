@@ -7,6 +7,8 @@ import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { fakeClasses, makeProject, pageGlobals } from '../src/renderer/views/project-files/files-tab.drive';
 import type { Project } from '../src/renderer/views/project-files/files-tab.drive';
+import { callable, keysOf, must } from './must';
+import { partly } from './stand-in';
 
 export { APP, FEATURE, ROOT, makeProject } from '../src/renderer/views/project-files/files-tab.drive';
 
@@ -46,12 +48,25 @@ export class RecPanel {
   goToLocation(line: number, column?: number): void { this.calls.push(['goTo', line, column]); }
 }
 
+type FakeTabs = InstanceType<ReturnType<typeof fakeClasses>['FakeEditorTabs']>;
+const madeTabs: FakeTabs[] = [];
+
+/** The stand-in behind an editor's tabs, for what the tabs of the app do not show (what they were made with). */
+export function tabsOf(editor: { tabs: unknown }): FakeTabs {
+  return must(madeTabs.find((made) => Object.is(made, editor.tabs)), 'the fake tabs of the editor');
+}
+
+/** The recording panel a viewer of the tab is. */
+export function panelOf(viewer: unknown): RecPanel {
+  return must(madePanels.find((made) => Object.is(made, viewer)), 'the recording panel');
+}
+
 export interface TabWorld {
   /** The freshly loaded module. */
   tab: typeof import('../src/renderer/views/project-files/files-tab');
   project: Project;
   /** What the page stand-ins recorded, in order. */
-  log: unknown[];
+  log: unknown[][];
   /** The names filesEnv reads: change one and the tab sees it at its next call. */
   globals: Record<string, unknown>;
   /** The page's #project-viewer, in the document. */
@@ -64,13 +79,14 @@ export type ApiSpy = Mock<(...args: unknown[]) => unknown>;
 
 export function installApi<K extends string>(methods: Record<K, unknown>, platform = 'linux'): Record<K, ApiSpy> {
   const api: Record<string, unknown> = { platform };
-  const spies = {} as Record<K, ApiSpy>;
-  for (const [name, value] of Object.entries<unknown>(methods)) {
-    const spy = vi.fn(typeof value === 'function' ? (value as (...args: unknown[]) => unknown) : () => value);
-    spies[name as K] = spy;
+  const spies = partly<Record<K, ApiSpy>>({});
+  for (const name of keysOf(methods)) {
+    const value = methods[name];
+    const spy = vi.fn(typeof value === 'function' ? callable(value) : () => value);
+    spies[name] = spy;
     api[name] = spy;
   }
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   if (!(globalThis as { CSS?: { escape?: unknown } }).CSS?.escape) {
     Reflect.set(globalThis, 'CSS', { escape: (value: string) => value.replace(/["\\]/g, '\\$&') });
   }
@@ -81,9 +97,16 @@ export function installApi<K extends string>(methods: Record<K, unknown>, platfo
 export async function loadTab(over: Record<string, unknown> = {}, project: Project = makeProject(true)): Promise<TabWorld> {
   vi.resetModules();
   madePanels.length = 0;
-  const log: unknown[] = [];
+  const log: unknown[][] = [];
+  madeTabs.length = 0;
   const { FakeEditorTabs } = fakeClasses(log);
-  const globals: Record<string, unknown> = { ...pageGlobals({ project }, log), EditorTabs: FakeEditorTabs, ViewerPanel: RecPanel, ...over };
+  class KeptTabs extends FakeEditorTabs {
+    constructor(...made: ConstructorParameters<typeof FakeEditorTabs>) {
+      super(...made);
+      madeTabs.push(this);
+    }
+  }
+  const globals: Record<string, unknown> = { ...pageGlobals({ project }, log), EditorTabs: KeptTabs, ViewerPanel: RecPanel, ...over };
   const viewer = document.createElement('div');
   viewer.id = 'project-viewer';
   viewer.innerHTML = '<div id="ws-body"></div>';

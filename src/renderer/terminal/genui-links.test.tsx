@@ -4,6 +4,7 @@
 // provider over a fake xterm buffer (plain, wrapped and several links on a row).
 import { describe, expect, test, vi } from 'vitest';
 import { createGenUiLinkProvider, findGenUiLinks, genUiIdOfUri, GENUI_LINK_HINT } from './genui-links';
+import { must } from '../../../testing/must';
 
 const ID = 'aB3dE6gH9j';
 
@@ -56,7 +57,7 @@ function fakeTerminal(rows: [string, boolean][], cols: number) {
   return {
     cols,
     buffer: { active: { length: lines.length, getLine: (y: number) => lines[y], getNullCell: nullCell } },
-  } as unknown as Parameters<typeof createGenUiLinkProvider>[0];
+  };
 }
 
 const provide = (provider: ReturnType<typeof createGenUiLinkProvider>, y: number) => {
@@ -70,8 +71,8 @@ const hoverFixture = () => {
   const showTooltip = vi.fn();
   const hideTooltip = vi.fn();
   const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false]], 40), vi.fn(), { showTooltip, hideTooltip });
-  const link = provide(provider, 1)![0]!;
-  const event = { clientX: 1, clientY: 2 } as MouseEvent;
+  const link = must(provide(provider, 1)?.[0]);
+  const event = new MouseEvent('mousemove', { clientX: 1, clientY: 2 });
   return { showTooltip, hideTooltip, provider, link, event };
 };
 
@@ -80,12 +81,13 @@ describe('createGenUiLinkProvider', () => {
     const open = vi.fn();
     const line = `Shown: axiboard-ui://${ID} (Plan)`;
     const provider = createGenUiLinkProvider(fakeTerminal([[line, false]], 60), open);
-    const links = provide(provider, 1)!;
+    const links = must(provide(provider, 1));
     expect(links).toHaveLength(1);
-    expect(links[0]!.text).toBe(`axiboard-ui://${ID}`);
+    const link = must(links[0]);
+    expect(link.text).toBe(`axiboard-ui://${ID}`);
     // 1-based cells, end inclusive.
-    expect(links[0]!.range).toEqual({ start: { x: 8, y: 1 }, end: { x: 8 + 'axiboard-ui://'.length + 10 - 1, y: 1 } });
-    links[0]!.activate({} as MouseEvent, links[0]!.text);
+    expect(link.range).toEqual({ start: { x: 8, y: 1 }, end: { x: 8 + 'axiboard-ui://'.length + 10 - 1, y: 1 } });
+    link.activate(new MouseEvent('click'), link.text);
     expect(open).toHaveBeenCalledWith(ID);
   });
 
@@ -95,10 +97,11 @@ describe('createGenUiLinkProvider', () => {
     const full = `Shown: axiboard-ui://${ID}`; // 7 + 24 = 31 cells
     const provider = createGenUiLinkProvider(fakeTerminal([[full.slice(0, cols), false], [full.slice(cols), true]], cols), open);
     for (const y of [1, 2]) {
-      const links = provide(provider, y)!;
+      const links = must(provide(provider, y));
       expect(links).toHaveLength(1);
-      expect(links[0]!.range.start).toEqual({ x: 8, y: 1 });
-      expect(links[0]!.range.end.y).toBe(2);
+      const { range } = must(links[0]);
+      expect(range.start).toEqual({ x: 8, y: 1 });
+      expect(range.end.y).toBe(2);
     }
   });
 
@@ -106,20 +109,20 @@ describe('createGenUiLinkProvider', () => {
     const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID}`, false], ['nothing here', false], [`axiboard-ui://Zz09Zz09Zz`, false]], 40), vi.fn());
     expect(provide(provider, 1)).toHaveLength(1);
     expect(provide(provider, 2)).toBeUndefined();
-    expect(provide(provider, 3)![0]!.text).toBe('axiboard-ui://Zz09Zz09Zz');
+    expect(must(provide(provider, 3)?.[0]).text).toBe('axiboard-ui://Zz09Zz09Zz');
   });
 
   test('two links on a row, and none for a junk id', () => {
     const provider = createGenUiLinkProvider(fakeTerminal([[`axiboard-ui://${ID} axiboard-ui://Zz09Zz09Zz axiboard-ui://short`, false]], 80), vi.fn());
-    expect(provide(provider, 1)!.map(l => l.text)).toEqual([`axiboard-ui://${ID}`, 'axiboard-ui://Zz09Zz09Zz']);
+    expect(must(provide(provider, 1)).map(l => l.text)).toEqual([`axiboard-ui://${ID}`, 'axiboard-ui://Zz09Zz09Zz']);
   });
 
   test('shows the hint on hover and hides it on leave, and gives nothing once disposed', () => {
     const { showTooltip, hideTooltip, provider, link, event } = hoverFixture();
-    link.hover!(event, link.text);
+    link.hover?.(event, link.text);
     expect(showTooltip).toHaveBeenCalledWith(event, GENUI_LINK_HINT);
     expect(GENUI_LINK_HINT).toBe('Open the interface');
-    link.leave!(event, link.text);
+    link.leave?.(event, link.text);
     expect(hideTooltip).toHaveBeenCalled();
     provider.dispose();
     expect(provide(provider, 1)).toBeUndefined();
@@ -127,14 +130,14 @@ describe('createGenUiLinkProvider', () => {
 
   test('a hover after the click (a slower provider answering late) shows no hint, until the mouse leaves', () => {
     const { showTooltip, hideTooltip, link, event } = hoverFixture();
-    link.hover!(event, link.text);
-    link.activate({} as MouseEvent, link.text);
+    link.hover?.(event, link.text);
+    link.activate(new MouseEvent('click'), link.text);
     expect(hideTooltip).toHaveBeenCalled();
     showTooltip.mockClear();
-    link.hover!(event, link.text);
+    link.hover?.(event, link.text);
     expect(showTooltip).not.toHaveBeenCalled();
-    link.leave!(event, link.text);
-    link.hover!(event, link.text);
+    link.leave?.(event, link.text);
+    link.hover?.(event, link.text);
     expect(showTooltip).toHaveBeenCalledTimes(1);
   });
 });

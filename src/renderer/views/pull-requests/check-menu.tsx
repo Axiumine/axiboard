@@ -8,6 +8,8 @@
 // never on the page), so a caller that fills it with a root of its own
 // (Actions) is given the element, and the Pull Requests menus give their
 // contents as elements.
+import { nodeOf } from '../../ui/event-target';
+import { present } from '../../../common/present';
 import { useLayoutEffect, useRef } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -35,12 +37,12 @@ function CheckMenuShell({ button, className, content }: Omit<Open, 'id'>): React
   const menu = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     // A layout effect runs after the commit, when the portal's div and its ref are there.
-    const node = menu.current as HTMLDivElement;
+    const node = present(menu.current, 'menu');
     element = node;
     place(node, button);
     button.setAttribute('aria-expanded', 'true');
     const doc = target.document;
-    const onDown = (e: Event): void => { if (!node.contains(e.target as Node) && !button.contains(e.target as Node)) closeCheckMenu(); };
+    const onDown = (e: Event): void => { if (!node.contains(nodeOf(e.target)) && !button.contains(nodeOf(e.target))) closeCheckMenu(); };
     const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); closeCheckMenu(); button.focus?.(); } };
     doc.addEventListener('pointerdown', onDown, true);
     doc.addEventListener('keydown', onKey, true);
@@ -81,7 +83,7 @@ export function openCheckMenu(button: HTMLElement, className: string, content: R
   current = { id: ++seq, button, className, content };
   paintHost();
   // paintHost mounts with sync: true, so the layout effect has set `element`.
-  const menu = element as HTMLElement;
+  const menu = present(element, 'open menu');
   if (fill) {
     fill(menu);
     place(menu, button);

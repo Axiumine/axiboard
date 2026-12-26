@@ -13,6 +13,8 @@ import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import type { MrCtx } from './mr-actions';
 import { NoteCard, cardOfDescription, cardOfNote } from './NoteCard';
 import type { CardData } from './NoteCard';
+import { must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const menuMock = vi.mocked(showContextMenu);
 
@@ -26,7 +28,7 @@ afterEach(tearDownWorld);
 function draw(card: (ctx: MrCtx) => CardData, extra: Parameters<typeof ctxOf>[1] = {}, compact = false) {
   const ctx = ctxOf(makeCtl().ctl, extra);
   const view = renderLive(ctx.ctl, () => <NoteCard ctx={ctx} card={card(ctx)} compact={compact} />);
-  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
 const aNote = (extra: Parameters<typeof note>[1] = {}) => (): CardData => cardOfNote(note(5, extra));
@@ -117,7 +119,7 @@ describe('the menu', () => {
 describe('editing', () => {
   const edit = (card: (ctx: MrCtx) => CardData) => {
     const view = draw(card, { head: { canMerge: true }, detail: { editing: card === description ? 'description' : 'note:5' } });
-    const box = (): HTMLTextAreaElement => view.container.querySelector('textarea') as HTMLTextAreaElement;
+    const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
     return { ...view, box };
   };
 

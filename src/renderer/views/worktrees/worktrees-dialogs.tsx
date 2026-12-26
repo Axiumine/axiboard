@@ -5,6 +5,7 @@
 // wtMoveDialog) over the WtFormDialog shell. What the tab owns (its state, its
 // notice line, the reload) comes through a WtDialogHost, by default the tab's
 // own state and actions, read when a dialog opens, never at module load.
+import { reasonOf } from '../../../common/unknown-values';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename, wtLabel, wtPlural, wtSessionsByWorktree, wtShortPath } from './worktrees-list';
 import type { LiveByPath, Worktree, WorktreeRepo, WorktreeSettings, WtNotice } from './worktrees-list';
@@ -13,17 +14,16 @@ import { wtTabState } from './worktrees-actions';
 import type { WtActionProject } from './worktrees-actions';
 import { wtActions } from './worktrees-tab';
 import { WtCheck, WtDialogList } from './WtDialogParts';
+import { wtBranchWord, wtIsHg } from './worktrees-vcs';
 
 
-/** The project a dialog works for: its id is all it reads. */
-export interface WtDialogProject {
-  id: string;
-}
+/** The project a dialog works for: its id is all a dialog reads; the tab's actions take it on. */
+export type WtDialogProject = WtActionProject;
 
 /** The part of the tab's state (legacy wtTabState) the dialogs read and set. */
 export interface WtDialogTabState {
   repositories: WorktreeRepo[] | null;
-  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string }) | null;
+  settings?: (WorktreeSettings & { preRemoveCmd?: string; postCreateCmd?: string; startAfterCreate?: string }) | null;
   dialogOpen: boolean;
 }
 
@@ -38,9 +38,9 @@ export interface WtDialogHost {
 
 /** The tab's own state and actions, looked up when called. */
 export const defaultDialogHost: WtDialogHost = {
-  tabState: projectId => wtTabState(projectId) as WtDialogTabState,
-  setNotice: (project, notice) => { wtActions().setNotice(project as WtActionProject, notice); },
-  reload: project => wtActions().reload(project as WtActionProject),
+  tabState: projectId => wtTabState(projectId),
+  setNotice: (project, notice) => { wtActions().setNotice(project, notice); },
+  reload: project => wtActions().reload(project),
   sessionsByWorktree: repositories => wtSessionsByWorktree(repositories),
 };
 
@@ -57,15 +57,20 @@ export interface WtApiResult {
   unmerged?: boolean;
 }
 
-/** Call a preload method; a missing one or a throw comes back as { error }. */
+type PreloadCall = (...args: unknown[]) => WtApiResult | Promise<WtApiResult | undefined> | undefined;
+/** What a preload method answers is checked no further than this. */
+const isCall = (fn: unknown): fn is PreloadCall => typeof fn === 'function';
+
+/** Call a preload method; a missing one or a throw comes back as { error }. `R` is what main answers for that method: nothing checks it here. */
+export function wtApi<R extends WtApiResult = WtApiResult>(name: string, ...args: unknown[]): Promise<R>;
 export async function wtApi(name: string, ...args: unknown[]): Promise<WtApiResult> {
-  const api = typeof window !== 'undefined' ? (window.api as unknown as Record<string, unknown> | undefined) : undefined;
-  const fn = api?.[name];
-  if (typeof fn !== 'function') return { error: 'This version of Axiboard cannot do that.' };
+  const api: object | undefined = typeof window !== 'undefined' ? window.api : undefined;
+  const fn: unknown = api && Reflect.get(api, name);
+  if (!isCall(fn)) return { error: 'This version of Axiboard cannot do that.' };
   try {
-    return ((await (fn as (...a: unknown[]) => unknown)(...args)) as WtApiResult | undefined) || { error: 'No answer from Axiboard.' };
+    return (await fn(...args)) || { error: 'No answer from Axiboard.' };
   } catch (err) {
-    return { error: (err as { message?: string } | null)?.message || String(err) };
+    return { error: reasonOf(err) };
   }
 }
 
@@ -99,11 +104,39 @@ export interface WtRemoveResult extends WtApiResult {
   branch?: string;
 }
 
-export function wtRemoveDialog(project: WtDialogProject, repo: WorktreeRepo, wt: Worktree, host: WtDialogHost = defaultDialogHost): Promise<WtRemoveResult | null> {
-  const state = host.tabState(project.id);
-  const live = host.sessionsByWorktree(state.repositories).get(wt.path) || [];
-  const settings = state.settings || {};
-  const body = (
+interface RemoveProps {
+  readonly hg: boolean;
+  readonly wt: Worktree;
+  readonly live: NonNullable<ReturnType<LiveByPath['get']>>;
+  readonly preRemoveCmd: string | undefined;
+}
+
+/** What to tick before the worktree can go: its lock, its changes, its branch. */
+function RemoveChecks({ hg, wt }: Pick<RemoveProps, 'hg' | 'wt'>) {
+  const lost = `It has some. They are lost: ${hg ? 'Mercurial' : 'git'} cannot bring them back.`;
+  return (
+    <>
+      {wt.locked ? <WtCheck id="wt-r-unlock" label="Unlock it first" help={wt.lockReason ? `Locked: ${wt.lockReason}` : 'It is locked.'} /> : null}
+      {wt.exists ? <WtCheck id="wt-r-force" label="Discard its uncommitted changes" help={wt.dirty ? lost : 'Only needed if it has any.'} /> : null}
+      {wt.branch ? <WtCheck id="wt-r-branch" label={<>Also delete the {hg ? 'bookmark' : 'branch'} <span className="mono">{wt.branch}</span></>} help={hg ? 'Its commits stay in the repository.' : 'If it is not merged you are asked again.'} /> : null}
+    </>
+  );
+}
+
+/** What else goes with the worktree. */
+function RemoveNotes({ hg, wt, preRemoveCmd }: Omit<RemoveProps, 'live'>) {
+  return (
+    <>
+      {preRemoveCmd && wt.exists ? <div className="add-project-hint wt-hint">Runs <code>{preRemoveCmd}</code> first. If it fails, the worktree stays.</div> : null}
+      {wt.exists ? <div className="add-project-hint wt-hint">{`Files ${hg ? 'Mercurial' : 'git'} ignores there, like node_modules or a copied .env, go with the folder.`}</div> : null}
+      {wt.attached ? <div className="add-project-hint wt-hint">It is detached from the project too.</div> : null}
+    </>
+  );
+}
+
+/** What removing the worktree touches, and what to tick for it. */
+function RemoveBody({ hg, wt, live, preRemoveCmd }: RemoveProps) {
+  return (
     <>
       <div className="add-project-hint mono wt-dialog-path" title={wt.path}>{wtShortPath(wt.path)}</div>
       {live.length ? (
@@ -112,15 +145,17 @@ export function wtRemoveDialog(project: WtDialogProject, repo: WorktreeRepo, wt:
           <WtDialogList lines={live.map(s => String(s.name || s.summary || s.sessionId))} />
         </>
       ) : null}
-      {!wt.exists ? <div className="add-project-hint">The folder is already gone: this drops git's record of it.</div> : null}
-      {wt.locked ? <WtCheck id="wt-r-unlock" label="Unlock it first" help={wt.lockReason ? `Locked: ${wt.lockReason}` : 'It is locked.'} /> : null}
-      {wt.exists ? <WtCheck id="wt-r-force" label="Discard its uncommitted changes" help={wt.dirty ? 'It has some. They are lost: git cannot bring them back.' : 'Only needed if it has any.'} /> : null}
-      {wt.branch ? <WtCheck id="wt-r-branch" label={<>Also delete the branch <span className="mono">{wt.branch}</span></>} help="If it is not merged you are asked again." /> : null}
-      {settings.preRemoveCmd && wt.exists ? <div className="add-project-hint wt-hint">Runs <code>{settings.preRemoveCmd}</code> first. If it fails, the worktree stays.</div> : null}
-      {wt.exists ? <div className="add-project-hint wt-hint">Files git ignores there, like node_modules or a copied .env, go with the folder.</div> : null}
-      {wt.attached ? <div className="add-project-hint wt-hint">It is detached from the project too.</div> : null}
+      {!wt.exists ? <div className="add-project-hint">{`The folder is already gone: this drops ${hg ? 'the' : "git's"} record of it.`}</div> : null}
+      <RemoveChecks hg={hg} wt={wt} />
+      <RemoveNotes hg={hg} wt={wt} preRemoveCmd={preRemoveCmd} />
     </>
   );
+}
+
+export function wtRemoveDialog(project: WtDialogProject, repo: WorktreeRepo, wt: Worktree, host: WtDialogHost = defaultDialogHost): Promise<WtRemoveResult | null> {
+  const state = host.tabState(project.id);
+  const live = host.sessionsByWorktree(state.repositories).get(wt.path) || [];
+  const body = <RemoveBody hg={wtIsHg(project.id)} wt={wt} live={live} preRemoveCmd={state.settings?.preRemoveCmd} />;
   const readiness = (ui: { dialog: HTMLElement; setConfirm(label?: string, enabled?: boolean): void }): void => {
     const unlock = ui.dialog.querySelector<HTMLInputElement>('#wt-r-unlock');
     const force = ui.dialog.querySelector<HTMLInputElement>('#wt-r-force');
@@ -150,11 +185,11 @@ export function wtRemoveDialog(project: WtDialogProject, repo: WorktreeRepo, wt:
   }), host).then(async (result) => {
     if (!result || result === true) return null;
     let text = `Removed ${wtLabel(wt)}`;
-    if (result.branchDeleted) text += ` and the branch ${result.branch}`;
+    if (result.branchDeleted) text += ` and the ${wtBranchWord(project.id)} ${result.branch}`;
     host.setNotice(project, { kind: 'ok', text });
     await host.reload(project);
     if (result.unmerged) await wtForceDeleteBranchDialog(project, repo, result.branch || '', result.branchError, host);
-    else if (result.branchError) host.setNotice(project, { kind: 'error', text: `${text}, but the branch stays: ${result.branchError}` });
+    else if (result.branchError) host.setNotice(project, { kind: 'error', text: `${text}, but the ${wtBranchWord(project.id)} stays: ${result.branchError}` });
     return result;
   });
 }
@@ -218,7 +253,7 @@ export function wtMoveDialog(project: WtDialogProject, wt: Worktree, host: WtDia
           <input type="text" className="ws-input wt-field mono" id="wt-m-path" defaultValue={wt.path} spellCheck={false} autoComplete="off" />
           <button type="button" className="ws-btn ws-btn--sm" id="wt-m-browse" title="Pick the folder to move it into">Choose…</button>
         </div>
-        <div className="add-project-hint wt-hint">{`Git moves the folder and keeps track of it.${wt.attached ? ' The project\'s folder, default folder and track folders follow.' : ''} Past sessions keep the old folder, so they will not resume there.`}</div>
+        <div className="add-project-hint wt-hint">{`${wtIsHg(project.id) ? 'The folder moves and is still a share of its repository.' : 'Git moves the folder and keeps track of it.'}${wt.attached ? ' The project\'s folder, default folder and track folders follow.' : ''} Past sessions keep the old folder, so they will not resume there.`}</div>
       </>
     ),
     confirm: 'Move',

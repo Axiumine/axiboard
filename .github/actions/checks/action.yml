@@ -30,9 +30,11 @@ runs:
     - name: Stricter compiler options, ratcheted (.strict-types-baseline.json)
       shell: bash
       run: npm run typecheck:strict
+    # Two workers with a 6 GB heap each (package.json): every worker holds TypeScript programs of its own, about 5 GB,
+    # so one for every two cores (`--concurrency auto`) took all the memory of a runner.
     - name: ESLint, zero findings outside eslint-suppressions.json
       shell: bash
-      run: npx eslint . --max-warnings 0 --concurrency auto
+      run: npm run lint
     - name: Knip, ratcheted (.knip-baseline.json)
       shell: bash
       run: npm run knip
@@ -49,11 +51,13 @@ runs:
     - name: actionlint
       shell: bash
       run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
-    # The tests, measured: a new file at 100% lines, branches and functions, no file with more uncovered
-    # than in its baseline (scripts/check-coverage.ts). Linux only, where coverage is the same on every run.
+    # The tests of the Mercurial side run hg.
+    - uses: ./.github/actions/mercurial
+    # The tests, measured: every file at 100% lines, branches and functions (scripts/check-coverage.ts).
+    # Linux only, where coverage is the same on every run.
     - shell: bash
       run: npm run test:coverage
-    - name: Coverage per file (.coverage-baseline.json)
+    - name: Coverage, every file at 100%
       id: coverage
       shell: bash
       run: npm run coverage:check
@@ -72,6 +76,6 @@ runs:
         path: |
           coverage/*/coverage-summary.json
           coverage/*/coverage-final.json
-    - name: Type coverage per tsconfig (.type-coverage-baseline.json)
+    - name: Type coverage, every tsconfig at 100%
       shell: bash
       run: npm run type-coverage

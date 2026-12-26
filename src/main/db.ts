@@ -6,12 +6,15 @@ import path from 'node:path';
 import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
 import { migrate, openDatabase } from './db-open';
+import { messageWindowDb } from './message-window-db';
+import { keepPlanMarks, rekeyPlanMarks } from './plan-marks';
 import type { SessionCacheFolderRow, SessionCacheInfoRow, SessionCacheListRow, SessionCacheRow } from './db-session-rows';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
 /** A value SQLite can store; `undefined` is what a caller leaves out of an optional field. */
 type SqlValue = string | number | bigint | Buffer | null;
 type Bind = SqlValue | undefined;
+declare const module: { exports: unknown }; // This file stays CommonJS: the tests replace functions of what it exports.
 
 interface SessionMetaRow {
   sessionId: string;
@@ -40,12 +43,6 @@ interface SlugSessionRow {
   modified: string | null;
   projectId: string | null;
   archived: number | null;
-}
-
-interface MessageWindowRow {
-  sessionId: string;
-  headTexts: string | null;
-  tailTexts: string | null;
 }
 
 interface CacheMetaRow {
@@ -83,7 +80,7 @@ interface ProjectRow {
   lspServers: string | null;
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
-  planStore: string | null;
+  planStore: string | null; planDatesSince: string | null; // plan-marks.ts
 }
 
 interface ProjectFolderRow {
@@ -648,6 +645,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_plan_entries_project ON plan_entries(pro
     })();
   }
 }
+keepPlanMarks(db); // when each entry was closed, and by whom
 // Every plan file read into the database, with its whole text: a second
 // backup besides the copy in the project folder.
 db.exec(`
@@ -746,17 +744,6 @@ const stmts = {
       sessionFile, customTitle, headHash, indexedBytes, firstTimestamp, lastTimestamp, headTexts, tailTexts
     FROM session_cache WHERE sessionId = ?
   `),
-  // What search in messages reads (message-windows.js): every row, or the rows asked for.
-  cacheGetMessageWindows: db.prepare<[], MessageWindowRow>('SELECT sessionId, headTexts, tailTexts FROM session_cache'),
-  cacheGetMessageWindowsOf: db.prepare<[string], MessageWindowRow>(`
-    SELECT sessionId, headTexts, tailTexts FROM session_cache
-    WHERE sessionId IN (SELECT value FROM json_each(?))
-  `),
-  // Cached sessions with no search document, which the index cannot find.
-  cacheGetUnindexedIds: db.prepare<[], { sessionId: string }>(`
-    SELECT sessionId FROM session_cache
-    WHERE sessionId NOT IN (SELECT id FROM search_map WHERE type = 'session')
-  `),
   cacheUpdateAiTitle: db.prepare<[string | null, string, string]>('UPDATE session_cache SET aiTitle = ? WHERE sessionId = ? AND runtime = ?'),
   cacheDeleteSession: db.prepare<[string]>('DELETE FROM session_cache WHERE sessionId = ?'),
   cacheDeleteFolder: db.prepare<[string]>('DELETE FROM session_cache WHERE folder = ?'),
@@ -808,16 +795,6 @@ const stmts = {
       AND search_map.id IN (SELECT value FROM json_each(?))
       AND search_fts MATCH ?
   `),
-  // Every cached session whose messages hold a text, without the 50-row limit
-  // of searchQuery: the same sessions First and Last look at. CROSS JOIN keeps
-  // the index lookup outermost, run once rather than once per cached session.
-  searchSessionBodyIds: db.prepare<[string], { id: string }>(`
-    SELECT DISTINCT search_map.id
-    FROM search_fts
-    CROSS JOIN search_map ON search_map.rowid = search_fts.rowid
-    WHERE search_fts MATCH ? AND search_map.type = 'session'
-      AND search_map.id IN (SELECT sessionId FROM session_cache)
-  `),
   // Project statements
   projectList: db.prepare<[], ProjectRow>('SELECT * FROM projects ORDER BY created'),
   projectGet: db.prepare<[string], ProjectRow>('SELECT * FROM projects WHERE id = ?'),
@@ -864,7 +841,6 @@ const stmts = {
     INSERT INTO session_meta (sessionId, scheduleId, scheduledAt) VALUES (?, ?, ?)
     ON CONFLICT(sessionId) DO UPDATE SET scheduleId = excluded.scheduleId, scheduledAt = excluded.scheduledAt
   `),
-  scheduleLinkRekey: db.prepare<[string | null, string | null, string]>('UPDATE session_meta SET scheduleId = ?, scheduledAt = ? WHERE sessionId = ?'),
   scheduleLinkClear: db.prepare<[string]>('UPDATE session_meta SET scheduleId = NULL, scheduledAt = NULL WHERE scheduleId = ?'),
   // Session ↔ project assignment lives on session_meta so it survives cache
   // rebuilds. name/starred/archived are left untouched by these statements.
@@ -895,9 +871,9 @@ const stmts = {
     ON CONFLICT(sessionId) DO UPDATE SET launchedBy = excluded.launchedBy, squadId = excluded.squadId,
       squadName = excluded.squadName, controlTokenHash = excluded.controlTokenHash
   `),
-  launchClear: db.prepare<[string]>('UPDATE session_meta SET launchedBy = NULL, squadId = NULL, squadName = NULL, controlTokenHash = NULL WHERE sessionId = ?'),
+  launchClear: db.prepare<[string]>('UPDATE session_meta SET squadId = NULL, squadName = NULL, controlTokenHash = NULL WHERE sessionId = ?'),
   launchChildrenRekey: db.prepare<[string, string]>('UPDATE session_meta SET launchedBy = ? WHERE launchedBy = ?'),
-  launchCount: db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM session_meta WHERE launchedBy = ?'),
+  launchCount: db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM session_meta WHERE launchedBy = ? AND squadId IS NOT NULL'),
   squadMembers: db.prepare<[string], { sessionId: string; squadName: string | null; launchedBy: string | null }>('SELECT sessionId, squadName, launchedBy FROM session_meta WHERE squadId = ? ORDER BY rowid'),
   assignmentClearProject: db.prepare<[string]>('UPDATE session_meta SET projectId = NULL, trackId = NULL WHERE projectId = ?'),
   assignmentClearTrack: db.prepare<[string]>('UPDATE session_meta SET trackId = NULL WHERE trackId = ?'),
@@ -925,7 +901,7 @@ const stmts = {
     VALUES (@projectId, @file, @kind, @importedAt, @sha256, @content, @backupPath, @revision)
   `),
   planImportsList: db.prepare<[string], PlanImportRow>('SELECT * FROM plan_imports WHERE projectId = ? ORDER BY id'),
-  projectPlanStoreSet: db.prepare<[string, string]>('UPDATE projects SET planStore = ? WHERE id = ?'),
+  projectPlanStoreSet: db.prepare<[string, string]>("UPDATE projects SET planStore = ?, planDatesSince = COALESCE(planDatesSince, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ?"),
   planDocsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_docs WHERE projectId = ?'),
   planRevisionsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_doc_revisions WHERE projectId = ?'),
   planEntriesDeleteByProject: db.prepare<[string]>('DELETE FROM plan_entries WHERE projectId = ?'),
@@ -951,8 +927,8 @@ function setName(sessionId: string, name: string | null): void {
 function toggleStar(sessionId: string): { starred: number | null; starTint: number | null } {
   const used = stmts.starTints.all(sessionId).map(r => r.starTint);
   stmts.upsertStar.run({ sessionId, tint: starTints.pickStarTint(used) });
-  const row = stmts.get.get(sessionId)!;
-  return { starred: row.starred, starTint: row.starTint ?? null };
+  const row = stmts.get.get(sessionId);
+  return { starred: Number(row?.starred), starTint: row?.starTint ?? null };
 }
 
 /** The pinned sessions in the order given, the first one 0. Sessions not pinned are left alone. */
@@ -969,7 +945,7 @@ function setArchived(sessionId: string, archived: unknown): void {
 // --- Session cache functions ---
 
 function isCachePopulated(): boolean {
-  return stmts.cacheCount.get()!.cnt > 0;
+  return stmts.cacheCount.all().some(row => row.cnt > 0);
 }
 
 function getAllCached(): SessionCacheListRow[] {
@@ -1114,49 +1090,16 @@ function searchSessionIds(query: string, sessionIds: string[]): string[] {
   return stmts.searchSessionIds.all(JSON.stringify(sessionIds), match).map(row => row.id);
 }
 
-/**
- * The sessions whose messages (the FTS body) hold `query` literally, without
- * regard to case. Quoted as one phrase, so FTS syntax and LIKE wildcards are
- * plain text; under 3 characters, which the trigram index cannot look up,
- * nothing matches. Null when the index refuses the query, or cannot be read:
- * the second is logged, as it is no fault of the query.
- */
-function matchSessionBodyIds(query: unknown): string[] | null {
-  const text = typeof query === 'string' ? query.trim() : '';
-  if (text.length < 3) return [];
-  try {
-    return stmts.searchSessionBodyIds.all('body:"' + text.replace(/"/g, '""') + '"').map(row => row.id);
-  } catch (err) {
-    if (!isRefusedFtsQuery(err)) console.warn('[search] The message index could not be read:', (err as Error).message);
-    return null;
-  }
-}
-
-/** What FTS5 says of a query it cannot parse (a NUL in it ends the phrase early). */
-function isRefusedFtsQuery(err: unknown): boolean {
-  const e = err as { code?: unknown; message?: unknown } | null | undefined;
-  return e?.code === 'SQLITE_ERROR' && /unterminated string|^fts5: /i.test(String(e.message));
-}
+// What "Search in messages" reads, on this connection (message-window-db.ts).
+const { matchSessionBodyIds, getMessageWindows, getUnindexedSessionIds } = messageWindowDb(db);
 
 /** matchSessionBodyIds, where a query the index refuses finds nothing. */
 function searchSessionBodyIds(query: unknown): string[] {
   return matchSessionBodyIds(query) || [];
 }
 
-/** The cached sessions that have no search document. */
-function getUnindexedSessionIds(): string[] {
-  return stmts.cacheGetUnindexedIds.all().map(row => row.sessionId);
-}
-
-/** { sessionId, headTexts, tailTexts } of every cached session, or of those in `sessionIds`. */
-function getMessageWindows(sessionIds: string[] | null = null): MessageWindowRow[] {
-  if (sessionIds === null) return stmts.cacheGetMessageWindows.all();
-  return sessionIds.length ? stmts.cacheGetMessageWindowsOf.all(JSON.stringify(sessionIds)) : [];
-}
-
 function isSearchIndexPopulated(): boolean {
-  const row = db.prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?').get('session')!;
-  return row.cnt > 0;
+  return db.prepare<[string], { cnt: number }>('SELECT COUNT(*) as cnt FROM search_map WHERE type = ?').all('session').some(row => row.cnt > 0);
 }
 
 // --- Settings functions ---
@@ -1222,7 +1165,7 @@ function updateProject(id: string, patch: Record<string, unknown>): number {
   return updatePatch('projects', PROJECT_PATCH_KEYS, id, patch);
 }
 
-const deleteProjectTx = db.transaction((id: string) => {
+const deleteProjectTx = db.transaction((id: string, clean?: () => void) => {
   stmts.assignmentClearProject.run(id);
   stmts.tracksDeleteByProject.run(id);
   stmts.schedulesDeleteByProject.run(id);
@@ -1233,7 +1176,7 @@ const deleteProjectTx = db.transaction((id: string) => {
   stmts.planRevisionsDeleteByProject.run(id);
   stmts.planEntriesDeleteByProject.run(id);
   stmts.planImportsDeleteByProject.run(id);
-  stmts.projectDelete.run(id);
+  stmts.projectDelete.run(id); clean?.();
 });
 
 // --- Plan links ---
@@ -1246,13 +1189,13 @@ function listPlanLinks(projectId: string): PlanLinkRow[] {
   return stmts.planLinksByProject.all(projectId);
 }
 
-/** A session that started under a temporary id keeps its links once the real id is known. */
+/** A session that started under a temporary id keeps its links, and what it closed, once the real id is known. */
 function rekeyPlanLinks(fromId: string, toId: string): number {
-  return stmts.planLinksRekey.run(toId, fromId).changes;
+  return stmts.planLinksRekey.run(toId, fromId).changes + rekeyPlanMarks(db, fromId, toId);
 }
 
-function deleteProject(id: string): void {
-  deleteProjectTx(id);
+function deleteProject(id: string, clean?: () => void): void {
+  deleteProjectTx(id, clean);
 }
 
 // --- The plan (plan-store.ts) ---
@@ -1284,15 +1227,12 @@ function insertPlanEntry(row: PlanEntryRow): void {
   stmts.planEntryInsert.run(row);
 }
 
-const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy'];
+const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy'] as const;
 
 function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
   const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);
   if (!keys.length) return 0;
-  const values = keys.map(key => {
-    const value = (patch as Record<string, unknown>)[key];
-    return (value === undefined ? null : value) as SqlValue;
-  });
+  const values = keys.map(key => patch[key] ?? null);
   return db.prepare(`UPDATE plan_entries SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 
@@ -1305,9 +1245,9 @@ function listPlanImports(projectId: string): PlanImportRow[] {
 }
 
 function updatePlanImport(id: number, patch: { kind?: string; backupPath?: string | null; revision?: number | null }): number {
-  const keys = ['kind', 'backupPath', 'revision'].filter(key => key in patch);
+  const keys = (['kind', 'backupPath', 'revision'] as const).filter(key => key in patch);
   if (!keys.length) return 0;
-  const values = keys.map(key => ((patch as Record<string, unknown>)[key] ?? null) as SqlValue);
+  const values = keys.map(key => patch[key] ?? null);
   return db.prepare(`UPDATE plan_imports SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 
@@ -1461,14 +1401,11 @@ function recordScheduleRun(scheduleId: string, sessionId: string, at: string): v
   recordScheduleRunTx(scheduleId, sessionId, at);
 }
 
-// A session that started under a temporary id keeps its schedule link once
-// the real id is known (codex).
+// A session whose id changes keeps its schedule link, and the schedule knows it by the new id. What it was before a
+// fork keeps the link too, as it keeps who launched it: resumed, it must not pass for one that the user started.
 const rekeyScheduleSessionTx = db.transaction((fromId: string, toId: string) => {
   const row = stmts.get.get(fromId);
-  if (row?.scheduleId) {
-    stmts.scheduleLinkSet.run(toId, row.scheduleId, row.scheduledAt);
-    stmts.scheduleLinkRekey.run(null, null, fromId);
-  }
+  if (row?.scheduleId) stmts.scheduleLinkSet.run(toId, row.scheduleId, row.scheduledAt);
   stmts.scheduleRekeySession.run(toId, fromId);
 });
 
@@ -1507,10 +1444,11 @@ function setOpencodeText(sessionId: string, written: unknown): void {
 }
 
 // A session whose id changes (codex learns its real id late; claude forks or
-// accepts a plan) keeps who launched it, its squad and its token, and the
+// accepts a plan) keeps who launched it, a schedule too, its squad and its token, and the
 // sessions it launched keep pointing at it. The values move, never copy, so a
 // token hash is on one row only.
 const rekeySessionLaunchTx = db.transaction((fromId: string, toId: string) => {
+  rekeyScheduleSessionTx(fromId, toId);
   const row = stmts.get.get(fromId);
   if (row && (row.launchedBy || row.squadId || row.squadName || row.controlTokenHash)) {
     stmts.launchMove.run(toId, row.launchedBy, row.squadId, row.squadName, row.controlTokenHash);
@@ -1525,7 +1463,7 @@ function rekeySessionLaunch(fromId: string, toId: string): void {
 }
 
 function countLaunchedBy(sessionId: string): number {
-  return stmts.launchCount.get(sessionId)!.n;
+  return stmts.launchCount.all(sessionId).reduce((count, row) => count + row.n, 0);
 }
 
 function squadMembers(squadId: string): Array<{ sessionId: string; squadName: string | null; launchedBy: string | null }> {

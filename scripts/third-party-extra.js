@@ -51,6 +51,9 @@ module.exports = {
   texts: {
     // From its README.md.
     'isarray@1.0.0': mit('Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>'),
+    // The native part of koffi for each computer the app is built on or for: koffi's own text, which these leave out.
+    ...Object.fromEntries(['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'].map(system =>
+      [`@koromix/koffi-${system}@3.5.1`, read('..', 'node_modules', 'koffi', 'LICENSE.txt')])),
     // Neither the package nor its repository has a licence file: the licence
     // and the author are the ones its package.json names.
     'lazy-val@1.0.5': mit('Copyright (c) Vladimir Krivosheev'),
@@ -64,14 +67,22 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code.
+  // Work copied into the code, and what is compiled into git-mq.
   copied: [
+    ...require('./git-mq-licenses').components(),
     {
       name: 'crew',
       license: 'MIT',
       url: 'https://github.com/mrfoxes/crew',
       note: 'Command rules and matching logic in agent-forbid.ts.',
       text: mit('Copyright (c) 2026 Andrea Volpi'),
+    },
+    {
+      name: 'Freefall',
+      license: 'MIT',
+      url: 'https://github.com/walidboulanouar/freefall',
+      note: 'The mapping from an image to the screen and the limits of a drawing, written again in screen/coordinates.ts and screen/marks.ts.',
+      text: mit('Copyright (c) 2026 Freefall contributors'),
     },
     {
       name: 'Colour themes',

@@ -6,6 +6,13 @@
 // the reference the tests compare it with (search.golden, search-mark-html).
 import { prSearchRanges } from '../src/renderer/views/pull-requests/search';
 import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';
+import { unchecked } from './stand-in';
+
+/** A list of elements, not one (an element has no length). */
+const isList = (roots: Element | ArrayLike<Element>): roots is ArrayLike<Element> => 'length' in roots && typeof roots.length === 'number';
+
+/** A text node of the walker, which the page's window made (so no `instanceof` of this one's). */
+const textOf = (node: Node): Text => unchecked<Text>(node);
 
 /**
  * Mark the search's words in the text under `roots` (GitHub's HTML of a
@@ -14,7 +21,7 @@ import type { MaybeSearch } from '../src/renderer/views/pull-requests/search';
  * many pieces were marked.
  */
 export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined, search: MaybeSearch): number {
-  const list: Element[] = !roots ? [] : 'length' in roots && typeof roots.length === 'number' ? Array.from(roots) : [roots as Element];
+  const list: Element[] = !roots ? [] : isList(roots) ? Array.from(roots) : [roots];
   let count = 0;
   for (const root of list) {
     const doc = root && root.ownerDocument;
@@ -24,7 +31,7 @@ export function prMarkIn(roots: Element | ArrayLike<Element> | null | undefined,
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const parent = node.parentElement;
       if (!parent || parent.closest('mark.pr-hit, textarea, input, script, style')) continue;
-      if (prSearchRanges(node.nodeValue, search).length) nodes.push(node as Text);
+      if (prSearchRanges(node.nodeValue, search).length) nodes.push(textOf(node));
     }
     for (const node of nodes) {
       const text = node.data;

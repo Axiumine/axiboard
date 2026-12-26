@@ -3,6 +3,7 @@
 // transcript-reads.ts, the main thread's side of the transcript worker, against a fake worker thread: what it asks, what
 // it does with the answers, a worker that fails or does not answer, reads that are one read, and the worker let go.
 const srcPaths = require('../testing/paths');
+require('../testing/compiler-worker'); // before the fake Worker of these tests
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
@@ -59,6 +60,8 @@ test('each read is a message to the worker with the read, the session\'s row and
     [reads.before(row, 40, 10), { op: 'before', row, before: 40, count: 10 }, { entries: [], before: 0, earlier: 0 }],
     [reads.lastAssistant(row), { op: 'lastAssistant', row }, { text: 'hi', truncated: false }],
     [reads.recent(row, 50), { op: 'recent', row, messages: 50 }, { entries: [], complete: true }],
+    [reads.contextUsage(row), { op: 'contextUsage', row }, { tokens: 1, window: null }],
+    [reads.openQuestion(row, 5, '1:2'), { op: 'openQuestion', row, since: 5, stamp: '1:2' }, { stamp: '1:2' }],
   ];
   assert.equal(FakeWorker.instances.length, 1, 'one worker serves every read');
   asked.forEach(([, request], i) => assert.deepEqual(worker().posted[i + 1], { id: i + 2, ...request }));
@@ -66,6 +69,25 @@ test('each read is a message to the worker with the read, the session\'s row and
     worker().answer(result, i + 1);
     assert.deepEqual(await promise, result);
   }
+});
+
+test('the size of an answer goes to the worker with the read, and a read with another size is another read', async (t) => {
+  const { reads, worker } = setup(t);
+  const window = reads.tail(row, 500);
+  const device = reads.tail(row, 500, 4096);
+  const others = [reads.since(row, 12, 4096), reads.before(row, 40, 10, 4096)];
+  assert.deepEqual(worker().posted, [
+    { id: 1, op: 'tail', row, count: 500 },
+    { id: 2, op: 'tail', row, count: 500, maxBytes: 4096 },
+    { id: 3, op: 'since', row, cursor: 12, maxBytes: 4096 },
+    { id: 4, op: 'before', row, before: 40, count: 10, maxBytes: 4096 },
+  ]);
+  worker().answer({ before: 0 }, 0);
+  worker().answer({ before: 9 }, 1);
+  assert.deepEqual([await window, await device], [{ before: 0 }, { before: 9 }]);
+  worker().answer({}, 2);
+  worker().answer({}, 3);
+  await Promise.all(others);
 });
 
 test('only what the worker needs of a cached row goes to it, not the text of the session', async (t) => {
@@ -230,4 +252,12 @@ test('closing ends the worker, fails what waits for it, and does nothing when th
   assert.equal(FakeWorker.instances.length, 2, 'a read after closing starts a new worker');
   worker(1).answer([]);
   assert.deepEqual(await next, []);
+});
+
+test('an action is a read of the transcript it is in, with the call to find there', async (t) => {
+  const { reads, worker } = setup(t);
+  const read = reads.action(row, { path: '/work/s1/subagents/agent-a.jsonl', callId: 'toolu_1' });
+  assert.deepEqual(worker().posted, [{ id: 1, op: 'action', row, action: { path: '/work/s1/subagents/agent-a.jsonl', callId: 'toolu_1' } }]);
+  worker().answer({ input: '{}', output: 'done' });
+  assert.deepEqual(await read, { input: '{}', output: 'done' });
 });

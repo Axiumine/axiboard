@@ -10,14 +10,15 @@ vi.mock('../../terminal/terminal-gpu', () => ({ pageGpu: () => (h.gpu.present ? 
 
 import { disposeTaskLog, gpuId, keepTaskLog, taskLogViews, taskViewKey, writeTaskOutput } from './task-log-view';
 import type { TaskLogEntry } from './task-log-view';
+import { partly } from '../../../../testing/stand-in';
 
 /** A log entry with a terminal that records what is done to it. */
 function entryFor(label: string): TaskLogEntry {
   const key = taskViewKey('/p', label);
   const element = document.createElement('div');
   document.body.append(element);
-  const terminal = { dispose: vi.fn(), write: vi.fn() } as unknown as Terminal;
-  const entry = { key, projectPath: '/p', label, terminal, element, loading: false, outputMirror: '', queued: [] } as unknown as TaskLogEntry;
+  const terminal = partly<Terminal>({ dispose: vi.fn(), write: vi.fn() });
+  const entry = partly<TaskLogEntry>({ key, projectPath: '/p', label, terminal, element, loading: false, outputMirror: '', queued: [] });
   keepTaskLog(entry);
   return entry;
 }

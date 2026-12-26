@@ -4,9 +4,10 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { isClientId } from '@axiboard/shared/client-id';
 import type { NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, UserNotification } from '@axiboard/shared/notifications-model';
 
-import { request, useCapability, useConnection } from '@/store/connection';
+import { hasCapability, request, useCapability, useConnection } from '@/store/connection';
 
 import { COUNTS, PAGES, notificationsChanged } from './cache';
 import { placeOf, type CenterAlert } from './center';
@@ -72,6 +73,13 @@ export function readNotification(id: number): void {
   request('move-notifications', [[id], 'read']).catch(() => {});
 }
 
+/** The review of a project's agent setup; false with a computer that has it in its own window only. */
+function openSetup(projectId: string): boolean {
+  if (!hasCapability(useConnection.getState().status, 'get-agent-setup-changes')) return false;
+  router.push({ pathname: '/agent-setup', params: { id: projectId } });
+  return true;
+}
+
 /** Reads a notification and opens what it is about. */
 export function openNotification(item: UserNotification): void {
   if (item.box === 'unread') readNotification(item.id);
@@ -79,14 +87,17 @@ export function openNotification(item: UserNotification): void {
     useCenterDialogs.getState().openSent(item);
     return;
   }
+  if (item.setup && openSetup(item.setup)) return;
   const { diffs } = useConnection.getState();
   router.push(placeOf(item, (diffId) => diffId in diffs));
 }
 
-/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, or what another device sent. */
-export function openAlert({ notificationId, diffId, sessionId, sent }: CenterAlert): void {
+/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, what another device sent, or the questions when an app outside Axiboard asks. */
+export function openAlert({ notificationId, diffId, sessionId, sent, setup }: CenterAlert): void {
   if (notificationId !== undefined) readNotification(notificationId);
   if (sent) useCenterDialogs.getState().openSent(sent);
+  else if (setup && openSetup(setup)) return;
   else if (diffId) router.push({ pathname: '/ide-diff', params: { diffId } });
+  else if (isClientId(sessionId)) router.push('/confirmations');
   else router.push({ pathname: '/session/[id]', params: { id: sessionId } });
 }

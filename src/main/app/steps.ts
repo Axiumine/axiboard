@@ -6,6 +6,7 @@
 // schedule clock unstarted, and a failing server does not leave the sessions
 // unstopped.
 import { failStartup, startFailed } from './crash-guard';
+import { fieldOf } from '../../common/unknown-values';
 
 export type Step = readonly [name: string, run: () => unknown];
 
@@ -14,7 +15,7 @@ interface StepLog {
 }
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
-  return typeof (value as { then?: unknown } | null)?.then === 'function';
+  return value !== null && value !== undefined && typeof fieldOf(value, 'then') === 'function';
 }
 
 /** Runs one step: a failure, now or later, is logged under `scope` and `name`, and goes no further. */

@@ -125,7 +125,7 @@ function score(entry: CommandDoc, q: string): number {
  * that order, so a shell's search lists the CLI's commands before slash
  * commands it cannot run. With no query, the entries in their own order.
  */
-function searchCommands(entries: readonly CommandDoc[], query: string, options?: { tab?: CatalogTab['id'] | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
+function searchCommands(entries: readonly CommandDoc[], query: string, options?: { tab?: string | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
   const { tab = null, limit = Infinity, tabs = null } = options || {};
   const list = (entries || []).filter((e) => !tab || tabOf(e) === tab);
   const q = bare(String(query || '').trim());
@@ -150,6 +150,8 @@ function sigilsOf(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | u
   return out;
 }
 
+const SIGILS: readonly ('/' | '$' | '@')[] = ['/', '$', '@'];
+
 /**
  * The command being typed when the text is only `/comp`, `$dep` or `@rev`
  * (no space yet): { sigil, query }. Null otherwise, in a plain terminal, and
@@ -158,9 +160,10 @@ function sigilsOf(catalog: Pick<CommandCatalog, 'entries' | 'target'> | null | u
  */
 function typedCommand(text: string, catalog?: Pick<CommandCatalog, 'entries' | 'target'> | null): { sigil: '/' | '$' | '@'; query: string } | null {
   const m = /^([/$@])(\S*)$/.exec(String(text || ''));
-  if (!m) return null;
-  if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(m[1]))) return null;
-  return { sigil: m[1] as '/' | '$' | '@', query: m[2] };
+  const sigil = m && SIGILS.find(known => known === m[1]);
+  if (!m || !sigil) return null;
+  if (catalog && (catalog.target !== 'agent' || !sigilsOf(catalog).has(sigil))) return null;
+  return { sigil, query: m[2] };
 }
 
 /**
@@ -220,7 +223,7 @@ function insertionFor(entry: CommandDoc, options?: { target?: CommandCatalog['ta
  * the prompt that needs no argument, in a CLI's session that is idle.
  * `{ ok, reason }`, the reason saying why not.
  */
-function canRun(entry: CommandDoc, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
+function canRun(entry: Pick<CommandDoc, 'kind' | 'argsRequired' | 'inputArgs'>, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
   const { target = 'agent', state = 'idle' } = options || {};
   if (!entry || !PROMPT_KINDS.has(entry.kind) || target !== 'agent') return { ok: false, reason: 'Only commands typed at the prompt can run.' };
   if (entry.argsRequired) return { ok: false, reason: `Needs ${entry.inputArgs || 'an argument'}: insert it and add the rest.` };
@@ -249,7 +252,7 @@ function needsConfirm(entry: CommandDoc): string | null {
  * what is typed goes to its question, while it works a command waits for
  * the turn to end (a few run at once). Null when there is nothing to say.
  */
-function stateNotice(entry: CommandDoc, state: CatalogSessionState): string | null {
+function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'>, state: CatalogSessionState): string | null {
   if (state === 'attention') return 'The CLI is waiting for your answer: what you insert goes to its question.';
   if (BUSY.has(state) && entry && PROMPT_KINDS.has(entry.kind)) {
     return (entry.flags || []).includes('runsWhileBusy') ? 'Runs at once, while the CLI works.' : 'Runs after the current turn.';
@@ -263,7 +266,8 @@ function stateNotice(entry: CommandDoc, state: CatalogSessionState): string | nu
  */
 function applyToDraft(draft: string, text: string): string {
   const pick = cleanText(text);
-  const rest = String(draft || '').replace(/^\s*[/$]\S*\s*/, '');
+  // A command's name only: a path (/etc/hosts) or $HOME/x at the start is part of the message.
+  const rest = String(draft || '').replace(/^\s*[/$][\w:.-]*(?!\S)\s*/, '');
   return rest ? `${pick.trimEnd()} ${rest}` : pick;
 }
 
@@ -304,7 +308,8 @@ function badgesOf(entry: CommandDoc, version?: string | null): CommandBadge[] {
   if (!entry) return out;
   if (entry.bundled === 'skill') out.push({ id: 'bundled', label: 'Bundled skill' });
   if (entry.bundled === 'workflow') out.push({ id: 'bundled', label: 'Workflow' });
-  if (SOURCE_LABELS[entry.source]) out.push({ id: 'source', label: entry.origin ? `${SOURCE_LABELS[entry.source]}: ${entry.origin}` : SOURCE_LABELS[entry.source]! });
+  const source = SOURCE_LABELS[entry.source];
+  if (source) out.push({ id: 'source', label: entry.origin ? `${source}: ${entry.origin}` : source });
   const flags = entry.flags || [];
   if (flags.includes('endsSession')) out.push({ id: 'danger', label: 'Ends the session' });
   if (flags.includes('replacesConversation')) out.push({ id: 'danger', label: 'New conversation' });
@@ -324,7 +329,31 @@ function cliLabel(cli: string): string {
   return CLI_LABELS[cli] || cli || 'CLI';
 }
 
+/** How often a skill or command of the user's was used, and when last. */
+export type SkillUse = { count: number; lastUsedAt?: number };
+
+/** "3 days ago", of a time in milliseconds. */
+function timeAgo(at: number, now: number): string {
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return 'just now';
+  const hours = Math.floor(minutes / 60);
+  let [count, unit] = [minutes, 'minute'];
+  if (hours >= 24) [count, unit] = [Math.floor(hours / 24), 'day'];
+  else if (hours) [count, unit] = [hours, 'hour'];
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+/** The line of one of the user's own skills or commands. */
+function usageText(used: SkillUse | undefined, now: number): string {
+  if (!used) return 'Not tracked';
+  if (!used.count) return 'Not used';
+  const times = `Used ${used.count} time${used.count === 1 ? '' : 's'}`;
+  return used.lastUsedAt ? `${times} · last ${timeAgo(used.lastUsedAt, now)}` : times;
+}
+
 export {
+  timeAgo,
+  usageText,
   TABS,
   tabOf,
   tabsFor,

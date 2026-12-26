@@ -12,7 +12,9 @@
 // What each TUI shows (Claude Code 2.1.332, Codex 0.172.0, OpenCode 2.4.2):
 //   - placeholders are faint (Claude, Codex: the dim attribute) or grey
 //     (OpenCode: the colour of the "·" in its status row), and so is Claude's
-//     ghost completion: faint text is never part of the prompt;
+//     ghost completion: faint text is never part of the prompt. Where Claude
+//     has the focus it draws its cursor on the first letter of that text,
+//     which is then inverse and not faint (seen in 2.1.358);
 //   - Claude: the box sits between the last two rows of "─"; its first row
 //     starts with "❯", the next ones are indented by two. A long prompt
 //     scrolls inside the box ("─── ↑ 3 more ───"): only part of it is on
@@ -45,12 +47,12 @@ function rowText(row: Row | undefined): string {
 }
 
 /** Rows of the active buffer, the last `count` above the bottom of the screen. */
-function rowsFromXterm(terminal: Xterm | null | undefined, count = 60): Row[] {
+function rowsFromXterm(terminal: Partial<Xterm> | null | undefined, count = 60): Row[] {
   const buffer = terminal && terminal.buffer && terminal.buffer.active;
   if (!buffer) return [];
-  const end = buffer.baseY + terminal.rows;
+  const end = buffer.baseY + Number(terminal.rows);
   const start = Math.max(0, end - count);
-  const rows = [];
+  const rows: Row[] = [];
   const cell = buffer.getNullCell ? buffer.getNullCell() : undefined;
   for (let y = start; y < end; y++) {
     const line = buffer.getLine(y);
@@ -77,23 +79,20 @@ function rowsFromXterm(terminal: Xterm | null | undefined, count = 60): Row[] {
 /** A row from plain text with marks: tests and fixtures. `styles` maps an index to {dim, bold, inverse, fg}. */
 function rowFromText(text: string, style: RowStyle | ((i: number, ch: string | undefined) => RowStyle | undefined) = {}): Row {
   const chars = Array.from(text);
-  const at = (key: keyof RowStyle, i: number): never => {
-    const s = typeof style === 'function' ? style(i, chars[i]) : style;
-    return (s && s[key] !== undefined ? s[key] : (key === 'fg' ? null : false)) as never;
-  };
+  const marks = chars.map((ch, i) => (typeof style === 'function' ? style(i, ch) : style));
   return {
     chars,
-    dim: chars.map((_, i) => at('dim', i)),
-    bold: chars.map((_, i) => at('bold', i)),
-    inverse: chars.map((_, i) => at('inverse', i)),
-    fg: chars.map((_, i) => at('fg', i)),
+    dim: marks.map((mark) => mark?.dim ?? false),
+    bold: marks.map((mark) => mark?.bold ?? false),
+    inverse: marks.map((mark) => mark?.inverse ?? false),
+    fg: marks.map((mark) => mark?.fg ?? null),
   };
 }
 
 // The characters of `row` from `from`, without those `skip(i)` leaves out.
-function textFrom(row: Row, from: number, skip: (i: number) => boolean | null | undefined): string {
+function textFrom(row: Row, from: number, skip: (i: number, row: Row) => boolean | null | undefined): string {
   let out = '';
-  for (let i = from; i < row.chars.length; i++) if (!skip(i)) out += row.chars[i];
+  for (let i = from; i < row.chars.length; i++) if (!skip(i, row)) out += row.chars[i];
   return out.replace(/\u00a0/g, ' ').replace(/\s+$/, '');
 }
 
@@ -132,6 +131,12 @@ function result(lines: string[], width: number, confident: boolean, reason: stri
   return { text, confident: !!confident, reason: reason || null };
 }
 
+/** The letter of a grey text that is under Claude's cursor: what comes after it is faint, as the user's own words never are. */
+function isUnderCursor(row: Row, at: number): boolean {
+  const after = row.dim.filter((_, i) => i > at && row.chars[i] !== ' ');
+  return row.inverse.at(at) === true && after.at(0) === true;
+}
+
 function readClaude(rows: Row[], cols: number): ReadResult | null {
   const rules: number[] = [];
   rows.forEach((row, i) => {
@@ -152,7 +157,7 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
   for (let y = top + 1; y < bottom; y++) {
     const row = rows[y];
     const lead = y === top + 1 && prompted;
-    let line = textFrom(row, lead ? start + 1 : 0, (i) => row.dim[i]);
+    let line = textFrom(row, lead ? start + 1 : 0, (i, its) => row.dim[i] || isUnderCursor(its, i));
     line = lead ? line.replace(/^ /, '') : line.replace(/^ {2}/, '');
     lines.push(line);
   }
@@ -261,4 +266,5 @@ function typeKeys(text: string): string {
   return clean.split('\n').join('\x1b[13;2u');
 }
 
+export type { Xterm };
 export { readTuiPrompt, rowsFromXterm, rowFromText, rowText, joinLines, clearKeys, typeKeys };

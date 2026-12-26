@@ -9,6 +9,8 @@ import { PR_DETAIL_TAB_KEY, prdRefresh } from './detail';
 import { closeOpenSidePicker } from './side-picker';
 import { all, clickOn, comment, conversationEntry, editsOf, listPr, one, openDetail, settle, thread } from '../../../../testing/pull-requests-detail-coverage-kit';
 import type { Opened } from '../../../../testing/pull-requests-detail-coverage-kit';
+import { unchecked } from '../../../../testing/stand-in';
+import { callsOf, instance } from '../../../../testing/must';
 
 let open: Opened | null = null;
 afterEach(() => {
@@ -21,7 +23,7 @@ afterEach(() => {
 });
 
 const click = (selector: string): Promise<void> => clickOn(one(selector));
-const menuItems = (o: Opened, call = 0): Record<string, unknown>[] => o.seams.showContextMenu.mock.calls[call]?.[0] as Record<string, unknown>[];
+const menuItems = (o: Opened, call = 0): Record<string, unknown>[] => unchecked<Record<string, unknown>[]>(callsOf(o.seams.showContextMenu)[call]?.[0]);
 
 function rich(): Opened {
   return openDetail({
@@ -72,7 +74,7 @@ describe('the tabs', () => {
   test('a refresh paints the pull request the list has now; a pull request given again replaces it', () => {
     open = openDetail();
     expect(one('[data-tab="files"]').textContent).toContain('2');
-    (open.data.open as { items: unknown[] }).items = [listPr({ changedFiles: 5 })];
+    (unchecked<{ items: unknown[] }>(open.data.open)).items = [listPr({ changedFiles: 5 })];
     const { ctx } = open;
     act(() => { prdRefresh(ctx); });
     expect(one('[data-tab="files"]').textContent).toContain('5');
@@ -87,7 +89,7 @@ describe('a message', () => {
     const button = one('[data-act="msg-more"][data-msg="IC_1"]');
     await click('[data-act="msg-more"][data-msg="IC_1"]');
     expect(open.seams.showContextMenu).toHaveBeenCalledTimes(1);
-    expect(open.seams.showContextMenu.mock.calls[0]?.[1]).toEqual({ anchor: button });
+    expect(callsOf(open.seams.showContextMenu)[0]?.[1]).toEqual({ anchor: button });
     expect(menuItems(open).map(item => item.label)).toContain('Quote reply');
   });
 
@@ -98,7 +100,7 @@ describe('a message', () => {
     expect(items.map(item => item.label)).toEqual(['Thumbs up', 'Thumbs down', 'Laugh', 'Hooray', 'Confused', 'Heart', 'Rocket', 'Eyes']);
     expect(items.map(item => item.hint)).toEqual(['yours', '', '', '', '', '', '', '']);
     expect(items[0]?.icon).toBe('<span class="pr-menu-emoji">👍</span>');
-    await act(async () => { await (items[5]?.onClick as () => Promise<void>)(); });
+    await act(async () => { await (unchecked<() => Promise<void>>(items[5]?.onClick))(); });
     expect(editsOf(open)).toEqual([{ kind: 'react', subjectId: 'IC_1', content: 'HEART' }]);
   });
 
@@ -184,7 +186,7 @@ describe('the status box, the timeline and the sidebar', () => {
 
   test('the composer sends a comment and clears itself', async () => {
     open = openDetail({ api: { getPullRequestConversation: { ok: true, pr: { id: 'PR_7' } } } });
-    const area = (one('[data-editor="composer:7"] textarea') as HTMLTextAreaElement);
+    const area = (instance(one('[data-editor="composer:7"] textarea'), HTMLTextAreaElement));
     fireEvent.change(area, { target: { value: 'A new comment' } });
     expect(open.data.drafts.get('composer:7')).toBe('A new comment');
     await click('[data-editor-act="comment"]');
@@ -198,7 +200,7 @@ describe('the status box, the timeline and the sidebar', () => {
     open.d.editors.add('edit:description');
     open.data.drafts.set('edit:description', 'Changed');
     open.rerender();
-    expect((one('[data-editor="edit:description"] textarea') as HTMLTextAreaElement).value).toBe('Changed');
+    expect((instance(one('[data-editor="edit:description"] textarea'), HTMLTextAreaElement)).value).toBe('Changed');
     await click('[data-editor="edit:description"] [data-editor-act="save"]');
     expect(editsOf(open)).toEqual([{ kind: 'body', pullRequestId: 'PR_7', body: 'Changed' }]);
     expect(open.d.editors.has('edit:description')).toBe(false);

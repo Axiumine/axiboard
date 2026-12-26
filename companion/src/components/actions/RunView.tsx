@@ -13,7 +13,12 @@ import { editActions, useRun, useWorkflows, type ActionsRef } from '@/actions/qu
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { actionsLog, artifactZip } from '@/downloads/ci';
+import { DownloadButton } from '@/downloads/DownloadButton';
+import { downloadPrepared } from '@/downloads/prepared';
+import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 import { actionStyles as s, openGitHubHere, openJob, refParams, StateIcon, useNow } from './parts';
@@ -34,8 +39,11 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
   const [busy, setBusy] = useState('');
   const run = useRun(actionsRef, runId, attempt);
   const workflows = useWorkflows(actionsRef);
+  const canZip = useCapability('prepare-actions-artifact');
+  const canLog = useCapability('prepare-actions-log');
   const canWrite = !!(workflows.data?.ok && workflows.data.repo.canWrite);
   const answer = run.data;
+  useGoneRow(actionsRef.projectId, { kind: 'run', repoPath: actionsRef.folder, id: runId }, answer?.ok === false && answer.code === 'not-found');
   const now = useNow(2_000);
   const pull = usePullRefresh(() => run.refetch());
   const graph = useMemo(() => (answer?.ok ? graphLayout(answer.workflow.jobs, answer.jobs, now, !isActive(answer.run.status)) : null), [answer, now]);
@@ -96,6 +104,7 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
       if (!answer.workflow.dynamic) options.push({ label: 'View workflow file', onPress: () => router.push({ pathname: '/actions/file', params: { ...refParams(actionsRef), path: r.path, ref: r.sha, title: r.path.split('/').pop() || 'Workflow file' } }) });
       options.push({ label: 'Open on GitHub here', onPress: () => openGitHubHere(r.url, `${r.workflow} #${r.number}`) });
       options.push({ label: 'Open in the browser', onPress: () => openInAppBrowser(r.url) });
+      if (canLog && !active) options.push({ label: 'Download log archive', onPress: () => downloadPrepared(actionsLog(actionsRef, { runId: r.id, attempt: answer.attempt }, `${r.workflow}-${r.number}-logs`)) });
       if (canWrite && active) options.push({ label: 'Force cancel workflow', destructive: true, onPress: () => confirm('Force cancel?', 'Force cancel stops the run even past steps that run always(). Use it when Cancel does not stop it.', 'Force cancel', true, { kind: 'force-cancel', runId: r.id }) });
       if (canWrite && !active) {
         options.push({ label: 'Delete all logs', destructive: true, onPress: () => confirm('Delete all logs?', 'Every log of this run is deleted on GitHub. This cannot be undone.', 'Delete logs', true, { kind: 'delete-logs', runId: r.id }) });
@@ -239,11 +248,13 @@ export function RunView({ actionsRef, runId, title }: { actionsRef: ActionsRef; 
                   <Text style={s.text}>{a.name}</Text>
                   <Text style={s.faint}>{formatBytes(a.size)}{a.digest ? ` · ${a.digest.slice(0, 19)}…` : ''}{a.expiresAt ? ` · expires ${relativeTime(a.expiresAt)}` : ''}</Text>
                 </View>
-                <Pressable onPress={() => openInAppBrowser(r.url)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Download ${a.name} on GitHub`}><Ionicons name="download-outline" size={20} color={colors.textDim} /></Pressable>
+                {canZip
+                  ? <DownloadButton prepare={artifactZip(actionsRef, a.id, a.name)} accessibilityLabel={`Download ${a.name}`} size={20} />
+                  : <Pressable onPress={() => openInAppBrowser(r.url)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Download ${a.name} on GitHub`}><Ionicons name="download-outline" size={20} color={colors.textDim} /></Pressable>}
                 {canWrite ? <Pressable onPress={() => confirm(`Delete ${a.name}?`, 'The artifact is deleted on GitHub. This cannot be undone.', 'Delete', true, { kind: 'delete-artifact', artifactId: a.id })} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Delete ${a.name}`}><Ionicons name="trash-outline" size={19} color={colors.danger} /></Pressable> : null}
               </View>
             ))}
-            <Text style={s.faint}>{`Downloads open the run's page on GitHub, where the files come down to this ${DEVICE}.`}</Text>
+            <Text style={s.faint}>{canZip ? `The computer fetches the zip (64 MB at most) and sends it to this ${DEVICE}.` : `Downloads open the run's page on GitHub, where the files come down to this ${DEVICE}.`}</Text>
           </View>
         ) : null}
 

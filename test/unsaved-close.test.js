@@ -14,10 +14,10 @@ const soon = () => new Promise(resolve => { setImmediate(resolve); });
 
 function setup() {
   const app = Object.assign(new EventEmitter(), { quits: 0, quit() { app.quits += 1; } });
-  const world = { app, asked: [], answer: 0, failed: [], unsaved: false, settles: true, stays: 0, heard: [], mainWindow: null };
+  const world = { app, asked: [], answer: 0, failed: [], unsaved: false, settles: true, stays: 0, heard: [], mainWindow: null, ipcMain: new EventEmitter() };
   world.close = new UnsavedClose({
     app, drafts: { failed: () => world.failed }, stay: () => { world.stays += 1; }, mainWindow: () => world.mainWindow,
-    windowOf: contents => contents.win ?? null,
+    windowOf: contents => contents.win ?? null, ipcMain: world.ipcMain,
     dialog: { showMessageBoxSync: (...args) => { world.asked.push(args); return world.answer; } },
     untitled: { anyUnsaved: () => world.unsaved, settle: async () => { world.unsaved = !world.settles; return world.settles; }, hear: contents => world.heard.push(contents) },
   });

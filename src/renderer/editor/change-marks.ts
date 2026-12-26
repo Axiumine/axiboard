@@ -10,6 +10,8 @@ import type { Extension, Transaction } from '@codemirror/state';
 import { EditorView, GutterMarker, gutter } from '@codemirror/view';
 import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import { Chunk } from '@codemirror/merge';
+import { effectsOf } from './effects';
+import { present } from '../../common/present';
 
 type LineKind = 'added' | 'changed';
 
@@ -142,7 +144,7 @@ function compare(text: string, doc: Text): ChangeState {
 const changeField = StateField.define<ChangeState>({
   create: () => NO_MARKS,
   update(value: ChangeState, tr: Transaction) {
-    for (const effect of tr.effects) {
+    for (const effect of effectsOf(tr)) {
       if (!effect.is(setChangeBase)) continue;
       return typeof effect.value === 'string' ? compare(effect.value, tr.state.doc) : NO_MARKS;
     }
@@ -264,7 +266,7 @@ function setEditorChangeBase(view: EditorView | null | undefined, text: string |
   const current = view?.state?.field(changeField, false);
   if (!current) return;
   const next = typeof text === 'string' ? text : null;
-  if (current.text !== next) view!.dispatch({ effects: setChangeBase.of(next) });
+  if (current.text !== next) present(view, 'view').dispatch({ effects: setChangeBase.of(next) });
 }
 
 export { changeMarks, setEditorChangeBase, changeField, setChangeBase, alignLines, markerFor, chunkLines };

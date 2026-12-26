@@ -4,7 +4,7 @@
 // session's place, deleting a track, and the project lists.
 const srcPaths = require('../testing/paths');
 const { fakeIpc, wrappers } = require('../testing/fake-ipc');
-const { test, beforeEach, afterEach } = require('node:test');
+const { test, beforeEach, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -307,4 +307,30 @@ test('the project list fills the cache first when the index has not finished, an
   const broken = world({ reconcileCacheFromFilesystem: () => { throw new Error('disk'); } });
   assert.deepEqual(broken.ipc.invoke('get-projects'), []);
   assert.deepEqual(broken.log.errors, ['Error listing projects:']);
+});
+
+test('once the index is complete, the lists asked for one after the other check the folders once every 30 seconds', (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  const w = world();
+  for (let i = 0; i < 4; i++) assert.deepEqual(w.ipc.invoke('get-projects', false), ['built'], 'the list itself is always built');
+  assert.equal(w.called('reconcile').length, 1);
+  mock.timers.tick(30_000);
+  assert.equal(w.called('reconcile').length, 2, 'a change the watcher missed is found at the end of the wait');
+  mock.timers.tick(30_000);
+  assert.equal(w.called('reconcile').length, 2, 'with no list asked for, the folders are left alone');
+});
+
+test('a check of the folders that fails after the wait is logged, and the next one still comes', (t) => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  t.after(() => mock.timers.reset());
+  let checks = 0;
+  const w = world({ reconcileCacheFromFilesystem: () => { if (++checks === 2) throw new Error('disk'); } });
+  w.ipc.invoke('get-projects');
+  w.ipc.invoke('get-projects');
+  mock.timers.tick(30_000);
+  assert.deepEqual(w.log.errors, ['Error checking the session folders:']);
+  w.ipc.invoke('get-projects');
+  mock.timers.tick(30_000);
+  assert.equal(checks, 3);
 });

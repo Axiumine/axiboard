@@ -13,13 +13,13 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import ts from 'typescript';
 import { NOW, SCENARIOS, playScenario } from '../../../../testing/golden/r16/schedules.fixtures';
-import type { Env } from '../../../../testing/golden/r16/schedules.fixtures';
 import { installSchedulesIsland } from './island';
 import { installSchedulesIsland as publishScheduleNames } from '../../../../testing/page-names/views/schedules/island';
+import { golden } from '../../../../testing/golden-api';
+import { instance } from '../../../../testing/must';
 
 // R23e: the module imports what it calls; the world's stubs on window stand for it.
 // Without the actual module: it imports session-launch back (a cycle the mock would lose).
@@ -29,12 +29,15 @@ vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(a
 // The session settings form: the world's SessionConfigForm stub on window mounts it.
 vi.mock('../session-config-form/SessionConfigForm', async (actual) => ({
   ...(await actual()),
-  mountSessionConfigForm: (container: HTMLElement, options: object) => (window as unknown as { SessionConfigForm: { mount(c: HTMLElement, o: object): unknown } }).SessionConfigForm.mount(container, options),
+  mountSessionConfigForm: (container: HTMLElement, options: object): unknown => {
+    const form: object = Object(Reflect.get(window, 'SessionConfigForm'));
+    const mount: unknown = Reflect.get(form, 'mount');
+    if (typeof mount !== 'function') throw new TypeError('the world has no SessionConfigForm');
+    return Reflect.apply(mount, form, [container, options]);
+  },
 }));
 vi.mock('../../ui/icons', async (actual) => (await import('../../../../testing/window-forward')).valuesFromWindow({ ...(await actual()) }, ['PICONS']));
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const COMMON = path.join(import.meta.dirname, '../../../common');
 const skip = !!golden.missingDeps();
@@ -50,7 +53,8 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
-        results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
+        // The legacy dialog had no "Start from": switched off, the twin's is the same.
+        results: { getSetting: { scheduleTemplates: false }, ...scenario.results }, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
       });
       // The page's console, as the legacy page's jsdom console was recorded.
       const real = console.error.bind(console);
@@ -61,7 +65,7 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       new vm.Script(scheduleTime()).runInContext(env.dom.getInternalVMContext());
       installSchedulesIsland();
       publishScheduleNames();
-      const steps = await playScenario(env as Env, scenario, element => golden.normalizeHtml(element));
+      const steps = await playScenario(env, scenario, element => golden.normalizeHtml(instance(element, Node)));
       golden.matchGolden(`schedules-${name}`, { steps }, { dir: GOLDENS });
       expect(true).toBe(true);
       await env.unmount();

@@ -3,6 +3,9 @@
 // Where the user is (current-place.ts): a session, a project and its tab, the
 // list of projects, or nowhere in particular.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { byId } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { app, openSessions, sessionMap, setProjectWindowInfo, setSessionWindowInfo } from '../shell/state';
 import { currentFolder, currentPlace, placeInFront } from './current-place';
 
@@ -13,12 +16,12 @@ vi.mock('../../views/projects/helpers-island', () => ({
 
 const S1 = { sessionId: 's1', projectPath: '/work/app/web', runtime: 'codex' };
 const P1 = { id: 'p1', root: '/work/app' };
-const show = (id: string, shown: boolean) => { (document.getElementById(id) as HTMLElement).style.display = shown ? 'flex' : 'none'; };
+const show = (id: string, shown: boolean) => { byId(id).style.display = shown ? 'flex' : 'none'; };
 /** The terminal of S1, on screen or behind another page. */
 function terminal(visible: boolean): void {
   const element = document.createElement('div');
   element.className = visible ? 'terminal-container visible' : 'terminal-container';
-  openSessions.set('s1', { element, session: S1 } as never);
+  openSessions.set('s1', partly<TerminalEntry>({ element, session: S1 }));
 }
 
 beforeEach(() => {

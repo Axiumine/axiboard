@@ -97,8 +97,8 @@ function withPlanFiles(files: PhoneFileMethods, { projects, roots }: { projects:
         : path.isAbsolute(text) ? text
         : typeof cwd === 'string' && path.isAbsolute(cwd) ? path.resolve(cwd, text) : null;
       const ref = absolute ? projects.planFileAt(path.resolve(absolute)) : null;
-      if (!ref || !reachable(path.dirname(path.resolve(absolute as string)))) return files['locate-file'](client, filePath, cwd);
-      return { ok: true, root: path.dirname(path.resolve(absolute as string)), relativePath: ref.name, type: 'file' };
+      if (!absolute || !ref || !reachable(path.dirname(path.resolve(absolute)))) return files['locate-file'](client, filePath, cwd);
+      return { ok: true, root: path.dirname(path.resolve(absolute)), relativePath: ref.name, type: 'file' };
     },
   };
 }

@@ -11,6 +11,10 @@ import * as AgentsModule from './agents';
 import * as Files from './state';
 import { knState, knowledgeTabs } from './state';
 import { knowledgeHarness, project, renderKnowledgeView, settle } from './knowledge.scenarios';
+import { pick, pickOf } from '../../../../testing/dom-query';
+import type { TestImpact } from '../../../../shared/src/knowledge-model';
+import { fieldsOf } from '../../../common/unknown-values';
+import { partly } from '../../../../testing/stand-in';
 
 const h = knowledgeHarness();
 const P = project();
@@ -25,7 +29,7 @@ const view = (init: Partial<ImpactView> = {}): ImpactView => {
   knowledgeTabs.delete(P.id);
   return Object.assign(knImpact(knState(P), '/work/api'), init);
 };
-const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery').map(c => c[1][3] as Record<string, unknown>);
+const queries = () => h.calls.filter(c => c[0] === 'knowledgeQuery').map(c => fieldsOf(c[1][3]));
 
 describe('the arguments', () => {
   test('a depth that is not a number is 2; a reference that is empty names no base', () => {
@@ -58,14 +62,14 @@ describe('running the analysis', () => {
     h.answers.knowledgeQuery = () => page({ impacted: { cols: ['qn', 'name'], rows: [['x.c', 'c']] } });
     await knRunImpact(P, '/work/api', d, { more: true });
     expect(queries().at(-1)).toMatchObject({ impact_cursor: 'c1' });
-    expect((d.result as { impacted: unknown[] }).impacted).toHaveLength(2);
-    d.result = { tests: {} } as never;
+    expect(d.result).toHaveProperty('impacted.length', 2);
+    d.result = { tests: partly<TestImpact>({}) };
     await knRunImpact(P, '/work/api', d, { more: true });
     expect(queries().at(-1)).not.toHaveProperty('impact_cursor');
-    expect((d.result as { impacted: unknown[] }).impacted).toHaveLength(1);
+    expect(d.result).toHaveProperty('impacted.length', 1);
     Object.assign(d, { result: null });
     await knRunImpact(P, '/work/api', d, { more: true });
-    expect((d as { result: { impacted: unknown[] } }).result.impacted).toHaveLength(1);
+    expect(d).toHaveProperty('result.impacted.length', 1);
   });
 });
 
@@ -119,8 +123,8 @@ describe('what the answer shows', () => {
     const run = vi.fn(() => Promise.resolve());
     const { container } = render(<ImpactResultView project={P} folder="/work/api" d={d} run={run} />);
     expect(container.querySelector('.kn-result-meta')?.textContent).toBe('via b (IMPORTS)');
-    fireEvent.click(container.querySelector('[data-kn-file]') as HTMLElement);
-    fireEvent.click(container.querySelector('[data-kn-act="more"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-file]'));
+    fireEvent.click(pick(container, '[data-kn-act="more"]'));
     expect(run).toHaveBeenCalledWith({ more: true });
     expect(open).toHaveBeenCalledWith(P, '/work/api', 'a.ts');
   });
@@ -147,8 +151,8 @@ describe('the form', () => {
     h.answers.knowledgeQuery = () => page();
     const { container } = impact();
     expect(container.querySelector<HTMLInputElement>('[data-kn-field="ref"]')?.placeholder).toMatch(/^base branch/);
-    fireEvent.change(container.querySelector('[data-kn-field="ref"]') as HTMLElement, { target: { value: ' dev ' } });
-    fireEvent.submit(container.querySelector('form') as HTMLElement);
+    fireEvent.change(pick(container, '[data-kn-field="ref"]'), { target: { value: ' dev ' } });
+    fireEvent.submit(pick(container, 'form'));
     await settle();
     expect(queries().at(-1)).toMatchObject({ base_branch: 'dev' });
   });
@@ -157,13 +161,13 @@ describe('the form', () => {
     h.answers.knowledgeQuery = () => page();
     const { container } = impact();
     expect(container.querySelector('[data-kn-field="ref"]')).toBeNull();
-    fireEvent.change(container.querySelector('[data-kn-field="against"]') as HTMLElement, { target: { value: 'since' } });
-    const ref = container.querySelector<HTMLInputElement>('[data-kn-field="ref"]') as HTMLInputElement;
+    fireEvent.change(pick(container, '[data-kn-field="against"]'), { target: { value: 'since' } });
+    const ref = pickOf(container, '[data-kn-field="ref"]', HTMLInputElement);
     expect(ref.placeholder).toBe('commit, tag or ref');
     fireEvent.change(ref, { target: { value: 'v1' } });
-    fireEvent.change(container.querySelector('[data-kn-field="depth"]') as HTMLElement, { target: { value: '5' } });
-    fireEvent.click(container.querySelector('[data-kn-field="fixpoint"]') as HTMLElement);
-    fireEvent.submit(container.querySelector('form') as HTMLElement);
+    fireEvent.change(pick(container, '[data-kn-field="depth"]'), { target: { value: '5' } });
+    fireEvent.click(pick(container, '[data-kn-field="fixpoint"]'));
+    fireEvent.submit(pick(container, 'form'));
     await settle();
     expect(queries().at(-1)).toMatchObject({ since: 'v1', depth: 5, fixpoint: true });
   });
@@ -172,7 +176,7 @@ describe('the form', () => {
     h.answers.knowledgeQuery = () => page();
     const { container } = impact();
     for (const field of Array.from(container.querySelectorAll('[data-kn-field]'))) field.remove();
-    fireEvent.click(container.querySelector('[data-kn-scope="files"]') as HTMLElement);
+    fireEvent.click(pick(container, '[data-kn-scope="files"]'));
     await settle();
     expect(queries().at(-1)).toMatchObject({ scope: 'files', depth: 2, since: 'HEAD' });
     expect(knImpact(knState(P), '/work/api').fixpoint).toBe(false);
@@ -196,7 +200,7 @@ describe('the form', () => {
     const ask = vi.spyOn(AgentsModule, 'knAskAgent').mockImplementation(() => undefined);
     const d = knImpact(knState(P), '/work/api');
     const { container, props } = impact();
-    const button = () => container.querySelector('[data-kn-ask="review"]') as HTMLElement;
+    const button = () => pick(container, '[data-kn-ask="review"]');
     fireEvent.click(button());
     expect(ask).toHaveBeenLastCalledWith(props.project, '/work/api', 'review', { change: 'the uncommitted changes', base_branch: '' });
     d.against = 'branch';

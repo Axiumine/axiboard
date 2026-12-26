@@ -4,14 +4,20 @@
 
 import { pathBasename } from '../projects/helpers';
 import { folderChipLabel } from '../project-page/folder-git';
-import type { ShellFolder, ShellProject } from '../project-page/shell-state';
+
+/** folderChipLabel as the roots call it (a method's parameters are compared both ways). */
+type ChipLabel = { of(project: FilesProject, folder: FolderRef): string }['of'];
 
 /**
  * What the roots call outside this module: the folder's label (the project page's) and the basename.
  * A test seam: the worlds that stub those as page globals point it at them (project-files/files-tab-world.ts).
  */
 export const filesPathsCalls = {
-  folderChipLabel: (project: FilesProject, folder: FolderRef): string => folderChipLabel(project as unknown as ShellProject, folder as unknown as ShellFolder),
+  folderChipLabel: (project: FilesProject, folder: FolderRef): string => {
+    // It reads the project's id and the folder's path, mode and branch: a files project has them.
+    const label: ChipLabel = folderChipLabel;
+    return label(project, folder);
+  },
   pathBasename: (path: string): string => pathBasename(path),
 };
 

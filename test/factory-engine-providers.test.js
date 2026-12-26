@@ -379,10 +379,10 @@ test('consent that the code goes to Codex: given where Codex can run stages, kep
   h.engine.providerConsent(h.P, 'codex', true);
   assert.equal(h.engine.state(h.P).settings.providerConsents.codex, first);
   h.engine.providerConsent(h.P, 'opencode', true);
-  assert.deepEqual(Object.keys(h.engine.state(h.P).settings.providerConsents).sort(), ['codex', 'opencode']);
+  assert.deepEqual(Object.keys(h.engine.state(h.P).settings.providerConsents).sort(), ['codex', 'opencode', 'opencodeBuilder']);
   assert.deepEqual(h.engine.providerConsent(h.P, 'codex', false), { ok: true });
   const { settings } = h.engine.state(h.P);
-  assert.deepEqual(Object.keys(settings.providerConsents), ['opencode']);
+  assert.deepEqual(Object.keys(settings.providerConsents).sort(), ['opencode', 'opencodeBuilder']);
   assert.deepEqual(settings.providers, { spec: 'opencode', review: 'claude' }, 'every stage that stood on Codex is on Claude Code again');
   assert.ok(!('providerModels' in settings), 'the model chosen for Codex goes with its stage: nothing of it stays in the settings');
   h.engine.providerConsent(h.P, 'opencode', false);

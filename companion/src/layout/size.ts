@@ -32,6 +32,11 @@ export function useWindowHeight(): number {
   return useWindowDimensions().height;
 }
 
+/** How much bigger than usual the phone asks for text to be, in its settings: 1 where it does not. */
+export function useTextScale(): number {
+  return useWindowDimensions().fontScale;
+}
+
 /** The class of the area now (it follows rotation, Split View, multi-window and a Surface Duo's screens). */
 export function useLayoutClass(): LayoutClass {
   return layoutClass(useAreaWidth());

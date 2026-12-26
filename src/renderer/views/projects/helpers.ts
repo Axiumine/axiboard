@@ -8,6 +8,7 @@
 // createProjectHelpers builds them over a HelpersEnv (env.ts): the state and functions of the
 // other classic scripts, read when used. The functions call each other through the returned
 // object, so a test can stand in for one of them as it stubbed the global.
+import { present } from '../../../common/present';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName, escapeAttr, escapeHtml, harnessIcon, harnessLabel } from '../../ui/utils';
 import type { HelpersEnv } from './env';
@@ -18,13 +19,14 @@ import { mountIsland } from '../../app/mount';
 import { toggleSessionArchive } from './archive-session';
 import { createSessionLaunches } from './session-launches';
 import { batchListUpdates } from './list-render';
+import { dedupTree, injectPendingIntoTree, treeTaskPaths } from './project-trees';
 import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
 import { currentPainter } from '../../theme/paint';
 import type { SessionRowViewsOf } from './session-row';
 import type { SessionLaunches } from './session-launches';
 import { queryAllInPage } from '../sidebar/owner-document';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PROJECT_DOT_STATES, PROJECT_WORKSPACE_TABS, saveProjectsUi } from './ui-state';
-import type { LaunchTarget, PFolder, PProject, PSession, PTrack, ProjectNavigation, ProjectTree } from './types';
+import type { LaunchTarget, PFolder, PProject, PSession, PTrack, ProjectNavigation, ProjectTree, TaskEntry, TracksOf } from './types';
 
 type ProjectOrId = PProject | string | null | undefined | { id?: string };
 
@@ -34,7 +36,7 @@ export interface TaskPseudoProject {
   id: string;
   projectPath: string;
   projectPaths: string[];
-  tasks: Array<Record<string, unknown>>;
+  tasks: NonNullable<TaskEntry['tasks']>;
   taskError: string | null;
   hasTaskFile: boolean;
 }
@@ -86,10 +88,9 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     projectNavigation(projectOrId: ProjectOrId = env.projectsUi.selectedProjectId): ProjectNavigation {
       const projectId = idOf(projectOrId);
       if (!projectId) return { tab: 'overview', sessionId: null };
-      if (!env.projectsUi.navigationByProject.has(projectId)) {
-        env.projectsUi.navigationByProject.set(projectId, { tab: 'overview', sessionId: null });
-      }
-      return env.projectsUi.navigationByProject.get(projectId)!;
+      const navigation = env.projectsUi.navigationByProject.get(projectId) ?? { tab: 'overview', sessionId: null };
+      env.projectsUi.navigationByProject.set(projectId, navigation);
+      return navigation;
     },
 
     /**
@@ -138,7 +139,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       if (!entry && !(typeof env.stoppedSessionShown === 'function' && env.stoppedSessionShown(state.sessionId))) return null;
       const session = env.sessionMap.get(state.sessionId) || entry?.session;
       if (h.projectForSession(session)?.project?.id !== project.id) return null;
-      return session as PSession;
+      return present(session, 'session');
     },
 
     /** Bring back the session projectTabSession gave, as it was last shown: its messages, or its terminal. */
@@ -193,18 +194,18 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** The closed-by-default "Archived · N" section: a hairline, a toggle line, and the dimmed rows when open. */
-    buildArchivedSection(project: PProject, sessions: PSession[], key: string, { showTrack, rowClass }: { showTrack?: boolean; rowClass?: string }): HTMLElement {
+    buildArchivedSection(project: PProject, sessions: PSession[], key: string, { showTrack, rowClass }: { showTrack: boolean; rowClass: string }): HTMLElement {
       // The section element is the root of its React parts (its toggle and rows), so they work wherever it is put.
       const wrap = document.createElement('div');
       wrap.className = 'archived-sec';
       const views = rowViews();
       // The rows' state is read here, once each in order, as the rows were built.
       const rowModels = env.projectsUi.archivedOpen[key] ? sessions.map((s) => views.sessionRowModel(project, s, { showTrack, className: rowClass })) : [];
-      mountIsland(wrap, createElement(views.ArchivedSectionParts, { project, sessions, sectionKey: key, options: { showTrack: showTrack as boolean, rowClass: rowClass as string }, rowModels }), { sync: true });
+      mountIsland(wrap, createElement(views.ArchivedSectionParts, { project, sessions, sectionKey: key, options: { showTrack, rowClass }, rowModels }), { sync: true });
       return wrap;
     },
 
-    projectSessionsAll(project: PProject): PSession[] {
+    projectSessionsAll(project: { sessions?: PSession[]; tracks?: PTrack[] }): PSession[] {
       const all = [...(project.sessions || [])];
       for (const track of project.tracks || []) all.push(...(track.sessions || []));
       return all;
@@ -228,10 +229,10 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** 'in-place' or 'worktree' for a folder some project attached, else null. */
-    projectFolderMode(projectPath: string): string | null {
+    projectFolderMode(projectPath: string): string | null | undefined {
       for (const project of env.cachedProjectTreeAll?.projects || []) {
         const folder = (project.folders || []).find((f: PFolder) => f.path === projectPath);
-        if (folder) return folder.mode as string;
+        if (folder) return folder.mode;
       }
       return null;
     },
@@ -257,32 +258,12 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     // Both trees must reference the same session objects as the Sessions tab, so
     // a pin, rename or exit changes every view at once.
     dedupTree(tree: ProjectTree | null | undefined): void {
-      for (const project of tree?.projects || []) {
-        const lists = [project.sessions, ...(project.tracks || []).map((t) => t.sessions)];
-        for (const list of lists) {
-          for (let i = 0; i < list.length; i++) {
-            const s = list[i];
-            if (env.sessionMap.has(s.sessionId)) {
-              Object.assign(env.sessionMap.get(s.sessionId)!, s);
-              list[i] = env.sessionMap.get(s.sessionId)!;
-            } else {
-              env.sessionMap.set(s.sessionId, s);
-            }
-          }
-        }
-      }
+      dedupTree(tree, env.sessionMap);
     },
 
     /** A just-launched session has no transcript yet; show it under its project now. */
     injectPendingIntoTree(session: PSession | null | undefined): void {
-      if (!session?.projectId) return;
-      for (const tree of [env.cachedProjectTree, env.cachedProjectTreeAll]) {
-        const project = (tree?.projects || []).find((p) => p.id === session.projectId);
-        if (!project) continue;
-        const track = session.trackId ? (project.tracks || []).find((t) => t.id === session.trackId) : null;
-        const list = track ? track.sessions : project.sessions;
-        if (!list.some((s) => s.sessionId === session.sessionId)) list.unshift(session);
-      }
+      injectPendingIntoTree(session, [env.cachedProjectTree, env.cachedProjectTreeAll]);
     },
 
     removeSessionFromTrees(sessionId: string): void {
@@ -297,14 +278,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** Every path the task runner should know about for the tree's projects. */
-    treeTaskPaths(tree: ProjectTree | null | undefined): string[] {
-      const paths = new Set<string>();
-      for (const project of tree?.projects || []) {
-        paths.add(project.root);
-        for (const folder of project.folders || []) paths.add(folder.path);
-      }
-      return [...paths];
-    },
+    treeTaskPaths,
 
     /** The launch target a project's or track's New session button hands to the popover. */
     launchTargetFor(project: PProject, track: PTrack | null = null): LaunchTarget {
@@ -326,7 +300,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       const unique = [...new Set(paths)];
       const contributing = unique.filter((p) => (env.tasksByPath.get(p)?.tasks || []).length);
       const multi = contributing.length > 1;
-      const tasks: Array<Record<string, unknown>> = [];
+      const tasks: TaskPseudoProject['tasks'] = [];
       let taskError: string | null = null;
       let hasTaskFile = false;
       for (const p of unique) {
@@ -342,7 +316,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     runningTasksFor(project: PProject): number {
-      return h.taskPseudoProject(project).tasks.filter((t) => (t.run as { running?: boolean } | null | undefined)?.running).length;
+      return h.taskPseudoProject(project).tasks.filter((t) => (t.run)?.running).length;
     },
 
     /** The header's Schedules button: a count of the project's scheduled tasks, tinted while any is on. */
@@ -354,7 +328,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** A track's +: straight to its CLI when it has one, else the shared Project View menu. */
-    async launchFromTrack(project: PProject, track: PTrack | null, anchor: unknown): Promise<void> {
+    async launchFromTrack(project: PProject, track: PTrack | null, anchor: Element | null): Promise<void> {
       const target = h.launchTargetFor(project, track);
       if (track?.cli) {
         const options = await env.resolveDefaultSessionOptions(target);
@@ -405,14 +379,14 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
      * One color per track, spread around the wheel from the project's own hue so
      * two tracks in a project never share one. General is grey.
      */
-    trackColors(project: PProject, track: PTrack | null | undefined): TrackColors {
+    trackColors(project: TracksOf, track: PTrack | null | undefined): TrackColors {
       if (!track) return { fg: '#9090a8', bg: 'rgba(255,255,255,0.08)' };
       const index = Math.max(0, (project.tracks || []).findIndex((t) => t.id === track.id));
       const hue = Math.round((h.projectHue(project.id) + 40 + index * 137.5) % 360);
       return { fg: `hsl(${hue},78%,72%)`, bg: `hsla(${hue},70%,60%,0.16)` };
     },
 
-    trackTagHtml(project: PProject, track: PTrack | null | undefined): string {
+    trackTagHtml(project: TracksOf, track: PTrack | null | undefined): string {
       const c = h.trackColors(project, track);
       return `<span class="pane-tag" style="color:${c.fg};background:${c.bg}">${escapeHtml(track ? track.name : 'General')}</span>`;
     },
@@ -436,7 +410,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
      * the root of its React parts (SessionRowParts, session-row.tsx), so its buttons work wherever
      * the caller puts it; the row's own click and context menu are its handlers, as before.
      */
-    buildSessionRow(project: PProject, session: PSession, { showTrack = true, className = 'pane-session', hoverPreview = false }: SessionRowOptions = {}): HTMLElement {
+    buildSessionRow(project: Parameters<SessionRowViewsOf['sessionRowModel']>[0], session: PSession, { showTrack = true, className = 'pane-session', hoverPreview = false }: SessionRowOptions = {}): HTMLElement {
       const views = rowViews();
       const id = session.sessionId;
       const model = views.sessionRowModel(project, session, { showTrack, className });
@@ -445,7 +419,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       row.dataset.sessionId = id;
       mountIsland(row, createElement(views.SessionRowParts, { model, handlers: views.sessionRowHandlers(session, model, hoverPreview) }), { sync: true });
       // After the root's listeners: a button that stopped the click (React) keeps it from the row.
-      row.onclick = (e) => { if ((e as unknown as { cancelBubble: boolean }).cancelBubble) return; if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); };
+      row.onclick = (e) => { const click: { cancelBubble: boolean } = e; if (click.cancelBubble) return; if (hoverPreview) hover.hideSessionHoverPreview(id); env.selectSession(session); };
       row.oncontextmenu = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -460,7 +434,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     paintPaneStar(pin: HTMLElement, session: PSession): void {
       const pinned = !!session.starred;
       pin.classList.toggle('pinned', pinned);
-      pin.title = pinned ? 'Unstar session' : 'Star session';
+      pin.title = pinned ? 'Unpin session' : 'Pin session';
       pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(pinned));
       const color = pinned ? env.sessionStarColor(session) : '';
@@ -523,9 +497,9 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       return `<span class="proj-dot ${state} ${extraClass}"${label ? ` title="${label}"` : ''}></span>`;
     },
 
-    applyProjectDotState(dot: Element, state: string): void {
+    applyProjectDotState(dot: HTMLElement, state: string): void {
       for (const name of PROJECT_DOT_STATES) dot.classList.toggle(name, state === name);
-      if (GROUP_STATE_LABEL[state]) (dot as HTMLElement).title = GROUP_STATE_LABEL[state]; else dot.removeAttribute('title');
+      if (GROUP_STATE_LABEL[state]) dot.title = GROUP_STATE_LABEL[state]; else dot.removeAttribute('title');
     },
 
     updateProjectHeaderStatus(project: PProject): void {
@@ -534,11 +508,11 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
       const titleLine = projectViewer?.querySelector('.ws-title-status') || projectViewer?.querySelector('.ws-title-line');
       if (!titleLine) return;
       const state = h.groupState(h.projectSessionsAll(project));
-      const dot = titleLine.querySelector('.proj-dot--lg');
+      const dot = titleLine.querySelector<HTMLElement>('.proj-dot--lg');
       if (isReactOwned(titleLine)) { /* drawn by React */ } else if (!state) dot?.remove();
       else if (dot) h.applyProjectDotState(dot, state);
       else titleLine.insertAdjacentHTML('beforeend', h.stateDot(state, 'proj-dot--lg'));
-      const tabDot = projectViewer!.querySelector('.ws-tab[data-tab="session"] .proj-dot');
+      const tabDot = present(projectViewer, 'project viewer').querySelector<HTMLElement>('.ws-tab[data-tab="session"] .proj-dot');
       if (tabDot) h.applyProjectDotState(tabDot, h.sessionTabState(project));
     },
 
@@ -551,7 +525,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     /** Roll running / attention up onto every project row, card and session row. */
     updateProjectStatusDots(): void {
       const applyState = (el: Element, state: string): void => {
-        const dot = el.querySelector(':scope > .proj-dot, :scope > .proj-status > .proj-dot, :scope > .proj-side > .proj-status > .proj-dot, :scope > .tcard-h > .proj-dot');
+        const dot = el.querySelector<HTMLElement>(':scope > .proj-dot, :scope > .proj-status > .proj-dot, :scope > .proj-side > .proj-status > .proj-dot, :scope > .tcard-h > .proj-dot');
         if (!dot) return;
         h.applyProjectDotState(dot, state);
       };
@@ -572,13 +546,13 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
         const cardProject = h.findTreeProject(el.dataset.projectId);
         if (!cardProject) return;
         const key = el.dataset.trackKey;
-        const sessions = key === 'general' ? cardProject.sessions : ((cardProject.tracks as PTrack[]).find((t) => t.id === key)?.sessions || []);
+        const sessions = key === 'general' ? cardProject.sessions : (present(cardProject.tracks, 'tracks').find((t) => t.id === key)?.sessions || []);
         apply(el, sessions);
       });
       queryAllInPage<HTMLElement>('.pane-session[data-session-id], .tcard-session[data-session-id]').forEach((el) => {
         // A row of a React tree draws its dot and star again itself (bumpSessionRowStatus, below).
         if (isReactOwned(el)) return;
-        const session = env.sessionMap.get(el.dataset.sessionId as string);
+        const session = env.sessionMap.get(String(el.dataset.sessionId));
         // A pin from the phone, or from another row of the same session.
         const pin = el.querySelector<HTMLElement>('.pane-pin');
         if (session && pin && pin.getAttribute('aria-pressed') !== String(!!session.starred)) h.paintPaneStar(pin, session);
@@ -612,5 +586,5 @@ export type ProjectHelpers = ReturnType<typeof createProjectHelpers>;
 const rowViewsOf = new WeakMap<object, () => SessionRowViewsOf>();
 /** The session row and archived section components of `helpers` (React, session-row.tsx). */
 export function sessionRowViewsOf(helpers: ProjectHelpers): SessionRowViewsOf {
-  return (rowViewsOf.get(helpers) as () => SessionRowViewsOf)();
+  return present(rowViewsOf.get(helpers), 'row views')();
 }

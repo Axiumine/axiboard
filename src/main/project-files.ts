@@ -6,6 +6,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { mapLimit } from './disk-usage';
 import { createPreviewAssetUrl } from './preview-assets';
+import { codeOf } from '../common/unknown-values';
 
 /** The Electron shell calls the file actions use. */
 interface OpenPathShell {
@@ -144,7 +145,7 @@ export async function isViewableFileAsync(filePath: string, stat: fs.Stats): Pro
 async function entryOf(root: string, resolved: string, dirent: fs.Dirent): Promise<ProjectEntry | null> {
   const absolutePath = path.join(resolved, dirent.name);
   const stat = await fsp.lstat(absolutePath).catch((err: unknown) => {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if (codeOf(err) === 'ENOENT') return null;
     throw err;
   });
   if (!stat) return null;

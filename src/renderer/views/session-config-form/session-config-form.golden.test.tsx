@@ -11,14 +11,12 @@ process.env.TZ = 'UTC';
 
 import { describe, expect, test } from 'vitest';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as React from 'react';
 import { FormRecorder, SCENARIOS } from '../../../../testing/golden/r16/session-config-form.fixtures';
 import type { FormDriver, MountArgs } from '../../../../testing/golden/r16/session-config-form.fixtures';
 import { mountSessionConfigForm } from './SessionConfigForm';
+import { golden } from '../../../../testing/golden-api';
 
-const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -41,9 +39,9 @@ describe('session config form, React twin against the legacy goldens', () => {
             recorder.mounted(() => mountSessionConfigForm(host, { ...args, onChange }));
           });
         },
-        click: sel => env.click(sel),
-        input: (sel, value) => env.input(sel, value),
-        change: (sel, value) => env.change(sel, value),
+        click: async sel => { await env.click(sel); },
+        input: async (sel, value) => { await env.input(sel, value); },
+        change: async (sel, value) => { await env.change(sel, value); },
         settle: () => golden.settle(),
         snap(label) {
           recorder.snap(label, hosts.map(sel => env.html(sel)), env.fake.take());

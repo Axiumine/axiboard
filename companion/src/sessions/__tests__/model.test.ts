@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { expect, test } from '@jest/globals';
+import { describe, expect, it, test } from '@jest/globals';
 import { applyLiveEvent, canFork, cleanDisplayName, cliLabel, elapsedLabel, liveFromStates, noticesFrom, relativeTime, rowState, sessionState, sessionSubtitle, sessionTitle, shortProjectPath, type LiveState } from '../model';
 
 const now = Date.parse('2026-11-01T15:00:00Z');
@@ -178,4 +178,42 @@ test('an OpenCode session cannot be forked yet, and neither can a terminal', () 
   expect(canFork({})).toBe(true);
   expect(canFork({ runtime: 'opencode' })).toBe(false);
   expect(canFork({ type: 'terminal' })).toBe(false);
+});
+
+describe('the context of a session', () => {
+  const usage = { tokens: 142_000, window: 258_000 };
+  const states = (over: object = {}) => liveFromStates([{ sessionId: 's1', context: usage, ...over }]);
+
+  it('comes with the live states, and not from an older computer', () => {
+    expect(states().s1.context).toEqual(usage);
+    expect(liveFromStates([{ sessionId: 's1' }]).s1).not.toHaveProperty('context');
+    expect(states({ context: { tokens: 'many' } }).s1.context).toBeUndefined();
+  });
+
+  it('is not shown for a session that ended', () => {
+    expect(states({ exited: true }).s1.context).toBeUndefined();
+    expect(applyLiveEvent(states(), 'process-exited', ['s1']).s1.context).toBeUndefined();
+  });
+
+  it('follows the session-context event, also without a window', () => {
+    const next = applyLiveEvent(states(), 'session-context', ['s1', { tokens: 950, window: null }]);
+    expect(next.s1.context).toEqual({ tokens: 950, window: null });
+    expect(applyLiveEvent({}, 'session-context', ['s1', usage]).s1.context).toEqual(usage);
+  });
+
+  it('is taken back by the computer, when switched off', () => {
+    expect(applyLiveEvent(states(), 'session-context', ['s1', null]).s1.context).toBeUndefined();
+  });
+
+  it('redraws nothing when the row already reads so', () => {
+    const live = states();
+    expect(applyLiveEvent(live, 'session-context', ['s1', { ...usage }])).toBe(live);
+    const none = {};
+    expect(applyLiveEvent(none, 'session-context', ['s1', null])).toBe(none);
+  });
+
+  it('moves to the new id of a fork or a detected session', () => {
+    expect(applyLiveEvent(states(), 'session-forked', ['s1', 's2']).s2.context).toEqual(usage);
+    expect(applyLiveEvent(states(), 'session-detected', ['s1', 's2']).s2.context).toEqual(usage);
+  });
 });

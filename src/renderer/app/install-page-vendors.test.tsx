@@ -3,6 +3,7 @@
 // installPageVendors (install-page-vendors.ts): the editor, marked and DOMPurify go into the page's registry, with the project
 // switch when the main window has one. The registry and the editor's factory are stand-ins.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { callArg } from '../../../testing/must';
 
 const mocks = vi.hoisted(() => ({
   set: vi.fn(),
@@ -24,14 +25,14 @@ describe('installPageVendors', () => {
   test('gives the page the editor, the Markdown parser and the sanitizer', () => {
     installPageVendors();
     expect(mocks.set).toHaveBeenCalledTimes(1);
-    expect(mocks.set.mock.calls.at(0)?.[0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify });
+    expect(callArg(mocks.set, 0, 0)).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify });
   });
 
   test("the main window also gives its project switch, a file window does not", () => {
     const selectProject = () => {};
     installPageVendors({ selectProject });
-    expect(mocks.set.mock.calls.at(0)?.[0]).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify, selectProject });
+    expect(callArg(mocks.set, 0, 0)).toEqual({ editor: mocks.editor, marked, domPurify: DOMPurify, selectProject });
     installPageVendors({});
-    expect(mocks.set.mock.calls.at(1)?.[0]).not.toHaveProperty('selectProject');
+    expect(callArg(mocks.set, 1, 0)).not.toHaveProperty('selectProject');
   });
 });

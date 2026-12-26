@@ -5,6 +5,7 @@
 // the app's own look's. The app theme is read through window.AppTheme (the head's
 // theme scripts) at call time, never at load.
 import type { ITheme } from '@xterm/xterm';
+import { headScriptValue } from '../theme/paint';
 
 export type TerminalTheme = ITheme;
 
@@ -21,7 +22,7 @@ export const DEFAULT_TERMINAL_THEME: TerminalTheme = {
 
 /** window.AppTheme (the head's theme scripts), when the page has it. */
 export function appTheme(): AppThemeGlobal | undefined {
-  return typeof window !== 'undefined' ? (window as unknown as { AppTheme?: AppThemeGlobal }).AppTheme : undefined;
+  return typeof window !== 'undefined' ? headScriptValue<AppThemeGlobal>('AppTheme') : undefined;
 }
 
 /** The app theme's terminal colours; null with the app's own look. */

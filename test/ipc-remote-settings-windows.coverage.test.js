@@ -313,6 +313,18 @@ function windowsRig(over = {}) {
   return { rec, log, projectWindows, deps };
 }
 
+test('zoom-page zooms the page that asks, half a level at a time, back to the start with 0, and nothing for anything else', () => {
+  const { rec } = windowsRig();
+  let level = 0;
+  const page = { getZoomLevel: () => level, setZoomLevel: (next) => { level = next; } };
+  for (const step of [1, 1, -1, 'big', 2]) rec.sendWith('zoom-page', { sender: page }, step);
+  assert.equal(level, 0.5);
+  rec.sendWith('zoom-page', { sender: page }, 0);
+  assert.equal(level, 0);
+  rec.sendWith('zoom-page', null, 1);
+  assert.equal(level, 0);
+});
+
 test('open-tool-window and open-project-window hand the request to main.ts', () => {
   const { rec, log } = windowsRig();
   assert.equal(rec.invoke('open-tool-window', 5), true);
@@ -400,6 +412,18 @@ test('project-window-run lets a project window have the main window run somethin
   assert.equal(log.length, 1);
 });
 
+test('project-window-run leaves the user where they are when a session is restarted without being shown', () => {
+  const { rec, projectWindows, log } = windowsRig({ mainWindow: fakeWin('main'), PROJECT_WINDOW_RUN: new Set(['restartSession']) });
+  const child = fakeWin('child');
+  projectWindows.set('p1\nfiles', child);
+  const restart = (options) => rec.invokeWith('project-window-run', { sender: child.webContents }, 'restartSession', ['s1', options]);
+  assert.equal(restart({ isShown: false }), true);
+  assert.deepEqual(log, []);
+  assert.equal(restart({ isShown: true }), true);
+  assert.deepEqual(log, [['forward', 'main']]);
+  assert.equal(fakeWin.sent.splice(0).length, 2);
+});
+
 test('relayed-start-failed tells the project window or the session window that asked, and only when the main window says it', () => {
   const [MAIN, PROJECT, SESSION, STRANGER, GONE, MISSING] = [1, 2, 3, 4, 5, 6];
   const main = fakeWin(MAIN);
@@ -460,14 +484,14 @@ test('the pin and the session window channels are the ones of the pin and of ses
   assert.equal(rec.invoke('close-session-window', 's1'), 'close');
   assert.equal(rec.invokeWith('session-window-run', { sender: 'W' }, 'run-it', [1]), 'run');
   assert.equal(rec.invokeWith('session-window-run', null, 'run-it', [1]), 'run');
-  assert.equal(rec.invokeWith('move-session-to-window', { sender: 'W' }, 's1', 3), 'move');
+  assert.equal(rec.invokeWith('move-session-to-window', { sender: 'W' }, 's1', 3, 'relay'), 'move');
   assert.equal(rec.invokeWith('move-session-to-window', undefined, 's1', 3), 'move');
   rec.sendWith('session-window-viewing', { sender: 'W' }, 's1');
   rec.sendWith('session-window-viewing', null, 's1');
   assert.deepEqual(log, [
     ['open', 's1'], ['focus', 's1'], ['close', 's1'],
     ['run', 'W', 'run-it', [1]], ['run', undefined, 'run-it', [1]],
-    ['move', 'W', 's1', 3], ['move', undefined, 's1', 3],
+    ['move', 'W', 's1', 3, 'relay'], ['move', undefined, 's1', 3, undefined],
     ['viewing', 'W', 's1'], ['viewing', undefined, 's1'],
   ]);
 });

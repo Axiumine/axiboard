@@ -10,6 +10,7 @@
 // imperative: it lays them out and never renders them.
 //
 // tileIsSplit, tileIsCards and setTileRatio are imported from tile-layout-model.ts.
+import { present } from '../../../common/present';
 import { DividerDrag } from './tile-drag';
 import type { Divider, Rect } from './tile-drag';
 import { setTileRatio, tileIsCards, tileIsSplit } from './tile-layout-model';
@@ -98,7 +99,7 @@ export function mountTileTree(
       keys.add(key);
       let el = leaves.get(key);
       if (!el) {
-        el = (renderLeaf as (key: string) => HTMLElement)(key);
+        el = present(renderLeaf, 'renderLeaf')(key);
         leaves.set(key, el);
       }
       if (el.parentNode !== root) root.appendChild(el);

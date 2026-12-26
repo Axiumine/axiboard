@@ -4,8 +4,9 @@
 // in a project or session window) and `NavBack` ({ noteScreen, goBack, history }), for the tests that drive a page by
 // them (testing/page-names/README.md). The production install runs first.
 import { currentNavBack } from '../../../../src/renderer/app/nav/nav-back';
+import { pageWindow } from '../../publish';
 
-export function installNav(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installNav(target: Record<string, unknown> = pageWindow()): void {
   const nav = currentNavBack();
   if (!nav) return;
   target.NavBack = nav;

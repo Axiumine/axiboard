@@ -5,13 +5,13 @@
 // repository's own (gh). It is a menu at the end of the body (a portal, as
 // the other menus are), drawn by a root of its own. Closing it hands what is
 // chosen to the caller, which saves what changed, as GitHub's sidebar does.
+import { nodeOf } from '../../ui/event-target';
 import { StrictMode, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { PrdAvatar, PrdLabel } from './conversation';
 import { overlayTarget } from '../../ui/overlay-target';
-import type { PrLabel } from './conversation';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 
 export type PickItem = { id?: string; login?: string; name?: string; avatar?: string | null; color?: string | null; description?: string | null; kind?: string; state?: string };
@@ -54,7 +54,7 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const started = useRef(false);
   const alive = useRef(true);
-  const keyOf = (item: PickItem): string => (side === 'reviewers' ? item.login : item.id) as string;
+  const keyOf = (item: PickItem): string => String(side === 'reviewers' ? item.login : item.id);
 
   const ask = (query: string): void => {
     const mine = ++request.current;
@@ -71,12 +71,12 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
   useLayoutEffect(() => {
     alive.current = true;
     const onDown = (e: Event): void => {
-      const target = e.target as Node;
+      const target = nodeOf(e.target);
       if (!menu.current?.contains(target) && !anchor.contains(target)) close();
     };
-    const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const onKey = (e: Event): void => { if ('key' in e && e.key === 'Escape') { e.stopPropagation(); close(); } };
     const stopDown = listenOnBothWindows('document', 'pointerdown', (e) => onDown(e), { capture: true });
-    const stopKey = listenOnBothWindows('document', 'keydown', (e) => onKey(e as KeyboardEvent), { capture: true });
+    const stopKey = listenOnBothWindows('document', 'keydown', (e) => onKey(e), { capture: true });
     search.current?.focus();
     // The candidates are asked for once, when it opens.
     if (!started.current) { started.current = true; ask(''); }
@@ -109,7 +109,7 @@ function SidePicker({ options, chosen, close }: { options: SidePickerOptions; ch
             onChange={(e) => { if (e.target.checked) chosen.add(key); else chosen.delete(key); }}
           />
           {side === 'labels'
-            ? <PrdLabel label={item as PrLabel} />
+            ? <PrdLabel label={item} />
             : <>
               <PrdAvatar login={item.login} url={item.avatar} size={16} />
               <span>{item.login}</span>

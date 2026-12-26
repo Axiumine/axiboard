@@ -5,18 +5,13 @@
 // Moved from main.js unchanged. createProjectWindows is made where main.js had
 // the windows, and adds its sink there; main.js's state is read through `get`
 // when a window opens.
+import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
-
-interface ProjectWindow {
-  isDestroyed(): boolean;
-  webContents: { send(channel: string, ...args: unknown[]): void };
-  loadFile(file: string, options: { query: Record<string, string> }): PromiseLike<unknown>;
-  on(event: 'closed', listener: () => void): unknown;
-}
+import type { PageWindowSpec, WindowSettings } from './page-windows';
 
 export interface ProjectWindowsDeps {
-  bringForward(win: ProjectWindow): void;
-  createPageWindow(kind: string, spec: object, options: { offset: number; bounds?: unknown; inactive: boolean }): ProjectWindow;
+  bringForward(win: BrowserWindow): void;
+  createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number; inactive: boolean } & Partial<{ bounds: WindowSettings | null | undefined }>): BrowserWindow;
   appPaths: { page(name: string): string };
   rememberOpenWindows(): void;
 }
@@ -29,29 +24,33 @@ export interface ProjectWindowsDeps {
 // and whether it stays on top. They close with the main window. A tab's
 // window can move to another tab (switch-project-window-tab). 'note' is the
 // project's note.md (src/renderer/views/files/note-panel.tsx), in a smaller window.
-export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'knowledge', 'env', 'settings', 'note']);
+export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
 // webview: the Git tab's Pull Requests can open a pull request's page in a panel.
 export const PROJECT_WINDOW_SPEC = { title: 'Axiboard', width: 1000, height: 760, minWidth: 520, minHeight: 360, onTop: false, webview: true };
 export const NOTE_WINDOW_SPEC = { title: 'Note', width: 560, height: 640, minWidth: 340, minHeight: 260, onTop: false };
 // What a project window asks the main window to do (the renderer's onProjectWindowRun handler, app/shell/init.ts).
-export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession']);
+export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction']);
 // The events a project's page lives on. Terminal output, notices and the
-// rest stay with the main window.
+// rest stay with the main window. Its session rows show the context, and
+// keep it through a session's change of id.
 export const PROJECT_WINDOW_EVENTS = new Set([
   'projects-changed', 'project-plan-changed', 'git-graph-repo-changed', 'git-graph-action-progress',
   'task-state-changed', 'project-tasks-changed', 'harnesses-changed', 'file-changed',
-  'knowledge-changed', 'factory-changed',
+  'knowledge-changed', 'factory-changed', 'activity-changed', 'database-changed',
+  'merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit',
+  'session-context', 'session-quiet', 'session-detected', 'session-forked', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
+  'confirmations-changed', 'overview-layout-changed', 'overview-source-changed', 'chosen-remote-changed',
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {
-  const projectWindows = new Map<string, ProjectWindow>(); // `${projectId}\n${tab}` → BrowserWindow
+  const projectWindows = new Map<string, BrowserWindow>(); // `${projectId}\n${tab}` → BrowserWindow
 
   addSink((channel: string, args: unknown[]) => {
     if (!PROJECT_WINDOW_EVENTS.has(channel)) return;
     for (const win of projectWindows.values()) if (!win.isDestroyed()) win.webContents.send(channel, ...args);
   });
 
-  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: unknown; inactive?: boolean } = {}): boolean {
+  function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: WindowSettings | null; inactive?: boolean } = {}): boolean {
     const { bringForward, createPageWindow, appPaths, rememberOpenWindows } = get();
     if (typeof projectId !== 'string' || !projectId || projectId.length > 200 || !PROJECT_WINDOW_TABS.has(tab)) return false;
     const key = `${projectId}\n${tab}`;

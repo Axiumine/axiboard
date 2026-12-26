@@ -10,7 +10,7 @@ const m = vi.hoisted(() => {
       activePtyIds: new Set<string>(), activeSessionId: null as string | null, searchMatchIds: null as Set<string> | null, sessionListPrefs: {},
       visibleSessionCount: 0, sessionMaxAgeDays: 0, cachedProjects: [] as unknown[], cachedAllProjects: [] as unknown[], sortedOrder: [] as unknown[],
     },
-    sessionMapValue: new Map(),
+    sessionMapValue: new Map<string, unknown>(),
     elValue: {},
     settings: null as null | { openSettingsViewer: ReturnType<typeof vi.fn> },
     helpers: {
@@ -30,7 +30,7 @@ const m = vi.hoisted(() => {
     statusBar: { paintSessionMemory: fn(), sessionMemoryElement: vi.fn(() => 'memory-element') },
     terminal: { forgetTerminalHistory: fn() },
     menu: { showContextMenu: fn() },
-    dialogs: { showResumeSessionDialog: fn() },
+    dialogs: { showContinueDialog: fn(), showResumeSessionDialog: fn() },
     popover: { showNewSessionPopover: fn() },
     launch: { forkSession: fn() },
     stopped: { selectSession: fn() },
@@ -63,6 +63,7 @@ vi.mock('../../transcript/viewer', () => m.viewer);
 vi.mock('../reveal', () => ({ withReveal: (name: string, fn: (...args: unknown[]) => unknown) => (...args: unknown[]) => { m.withRevealCalls.push(name); return fn(...args); } }));
 
 import { env } from './env';
+import { timeOf } from '../../../ui/utils';
 
 beforeEach(() => {
   m.withRevealCalls.length = 0;
@@ -170,7 +171,9 @@ describe('the dialogs, viewers and menus a row opens', () => {
     expect(m.viewer.showJsonlViewer).toHaveBeenCalledWith(session);
     env.forkSession(session, folder);
     expect(m.launch.forkSession).toHaveBeenCalledWith(session, folder);
-    expect(m.withRevealCalls).toEqual(['showJsonlViewer', 'forkSession']);
+    env.showContinueDialog(session);
+    expect(m.dialogs.showContinueDialog).toHaveBeenCalledWith('s');
+    expect(m.withRevealCalls).toEqual(['showJsonlViewer', 'forkSession', 'showContinueDialog']);
   });
 
   test('the settings open through the Settings controller of the main window', () => {
@@ -192,4 +195,10 @@ test('the functions the legacy code guarded are the page\'s own, read when used'
   expect(env.scheduleChipHtml).toBe(m.schedules.scheduleChipHtml);
   expect(env.launchChipHtml).toBe(m.helpers.launchChipHtml);
   expect(env.launchMenuItems).toBe(m.helpers.launchMenuItems);
+});
+
+test('a session time reads as the Date constructor does: null is the epoch, none is invalid', () => {
+  expect(timeOf('2026-01-02T03:04:05.000Z').toISOString()).toBe('2026-01-02T03:04:05.000Z');
+  expect(timeOf(null).getTime()).toBe(0);
+  expect(timeOf(undefined).getTime()).toBeNaN();
 });

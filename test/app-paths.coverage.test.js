@@ -20,7 +20,6 @@ test('from the sources, the module exports the layout of src/main', () => {
   assert.equal(appPaths.worker('scan-projects'), path.join(ROOT, 'src', 'workers', 'scan-projects.ts'));
   assert.equal(appPaths.worker('no-such-worker'), path.join(ROOT, 'src', 'workers', 'no-such-worker.js'), 'a worker that is not there: the .js name');
   assert.equal(appPaths.guardScript(), path.join(ROOT, 'agent-guard.js'));
-  assert.equal(appPaths.sideAnswersScript(), path.join(ROOT, 'btw-hook.js'));
   assert.equal(appPaths.ideBridgeScript(), path.join(ROOT, 'out', 'main', 'ide-bridge.js'));
   assert.equal(appPaths.asset('build', 'icon.png'), path.join(ROOT, 'build', 'icon.png'));
 });

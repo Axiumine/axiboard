@@ -10,7 +10,9 @@
 // (ui/utils.ts) and loadProjects (the app shell).
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { narrowed } from '../../../common/narrow';
 import * as SquadPresetsModule from '../../../common/squad-presets';
+import { fieldsOf, isList, isRecord, present } from '../../../common/unknown-values';
 import { loadProjects } from '../../app/shell/projects';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { alertOnTarget, appendToPageBody } from '../../ui/overlay-target';
@@ -39,23 +41,21 @@ export interface SquadRequest {
   clis: Record<string, string>;
 }
 
-/** What start-squad answers: the sessions that started, and what did not. */
-interface SquadResult {
-  sessions?: unknown[];
-  error?: string;
-}
+const isMember = (value: unknown): value is SquadMember => isRecord(value) && typeof value.name === 'string' && typeof value.cli === 'string';
+const isPresets = (value: unknown): value is Record<string, SquadMember[]> =>
+  isRecord(value) && Object.values(value).every(members => isList(members) && members.every(isMember));
 
 /** common/squad-presets.ts's presets (a UMD module: its module.exports is the default export). */
 const squadPresets = (): Record<string, SquadMember[]> => {
-  const module = SquadPresetsModule as unknown as { default?: { SQUAD_PRESETS: Record<string, SquadMember[]> }; SQUAD_PRESETS?: Record<string, SquadMember[]> };
-  return (module.default ?? module).SQUAD_PRESETS as Record<string, SquadMember[]>;
+  const module: { default?: unknown; SQUAD_PRESETS?: unknown } = SquadPresetsModule;
+  return narrowed(fieldsOf(module.default ?? module).SQUAD_PRESETS, isPresets, 'the squad presets');
 };
 
 const launchClis = (): readonly string[] => DEFAULT_CLIS;
 
 /** A CLI for each member of a preset: its own, or the one in `chosen` for its name. */
 export function squadMembersHtml(presetId: string, chosen: Record<string, string> = {}): string {
-  return (squadPresets()[presetId] as SquadMember[]).map(({ name, cli }) => {
+  return present(squadPresets()[presetId], 'squad preset').map(({ name, cli }) => {
     const current = chosen[name] || cli;
     const options = launchClis().map(id => `<option value="${escapeAttr(id)}"${id === current ? ' selected' : ''}>${escapeHtml(harnessLabel(id))}</option>`).join('');
     return `<label><span>${escapeHtml(name)}</span><select class="settings-select" data-member="${escapeAttr(name)}">${options}</select></label>`;
@@ -118,7 +118,7 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
   const membersRef = useRef<HTMLDivElement>(null);
 
   const chosenClis = (): Record<string, string> => Object.fromEntries(
-    [...(membersRef.current as HTMLDivElement).querySelectorAll<HTMLSelectElement>('select[data-member]')].map(select => [select.dataset.member as string, select.value]),
+    [...present(membersRef.current, 'members').querySelectorAll<HTMLSelectElement>('select[data-member]')].map(select => [String(select.dataset.member), select.value]),
   );
 
   const close = (): void => {
@@ -130,13 +130,13 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
 
   async function start(): Promise<void> {
     if (busyRef.current) return;
-    const goal = (goalRef.current as HTMLTextAreaElement).value;
+    const goal = present(goalRef.current, 'goal').value;
     if (!goal.trim()) { setError('Write the goal of the squad.'); return; }
     busyRef.current = true;
     setBusy(true);
     const result = await window.api.startSquad(squadRequest(project, {
-      presetId, goal, trackId: (trackRef.current as HTMLSelectElement).value, clis: chosenClis(),
-    })) as SquadResult | null | undefined;
+      presetId, goal, trackId: present(trackRef.current, 'track').value, clis: chosenClis(),
+    }));
     // Sessions that started keep running: the dialog closes, and says what did not start.
     if (result?.sessions?.length || !result?.error) {
       close();
@@ -162,7 +162,7 @@ function SquadDialog({ project, onClose }: { project: SquadProject; onClose: () 
 
   useEffect(() => {
     const handler = keyHandler.current;
-    stopKeys.current = listenOnBothWindows('document', 'keydown', handler as (event: Event) => void);
+    stopKeys.current = listenOnBothWindows('document', 'keydown', handler);
     const timer = setTimeout(() => goalRef.current?.focus(), 0);
     return () => { stopKeys.current?.(); clearTimeout(timer); };
   }, []);

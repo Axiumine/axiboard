@@ -4,12 +4,15 @@
 // licenses, and Licenses… in the app menu): its own and those of the
 // software it ships. scripts/after-pack-licenses.js puts the files in the app.
 //
+// The credits of the speech models, which it downloads, are written here.
+//
 // The window asks for a document by its id, one of the list below: it never
 // names a file. They are shown as text, except Chromium's 19 MB page, which
 // opens outside the app.
 
 import fs from 'fs';
 import path from 'path';
+import { modelNotices } from './speech/notices';
 
 // The About panel's text: the copyright of the packed app (package.json, build.copyright).
 export const ABOUT = {
@@ -36,6 +39,8 @@ interface LicenseDocument {
   title: string;
   kind: 'text' | 'page';
   file: string;
+  /** What to show when it is written by the app itself, and no file has it. */
+  text?: string;
 }
 
 /** { list, read, open } over the documents of this app; openPath is Electron's shell.openPath. */
@@ -57,6 +62,10 @@ export function createLicenseDocuments({ packaged, platform, arch = 'x64', resou
     ]),
     { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
     { id: 'glab', title: 'GitLab CLI', file: path.join(resourcesPath, 'bin', 'glab.LICENSE') },
+    // The merge queue's program is not on Windows (scripts/after-pack-git-mq.js).
+    ...(platform === 'win32' ? [] : [{ id: 'git-mq', title: 'git-mq', file: path.join(resourcesPath, 'bin', 'git-mq.LICENSE') }]),
+    // The app downloads them when asked and does not carry them; there is no dictation on Windows on Arm.
+    ...(platform === 'win32' && arch !== 'x64' ? [] : [{ id: 'speech-models', title: 'Speech models', file: '', text: modelNotices() }]),
     { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
     { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
   ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>).map((document): LicenseDocument => ({ kind: 'text', ...document }));
@@ -64,13 +73,13 @@ export function createLicenseDocuments({ packaged, platform, arch = 'x64', resou
   const find = (id: unknown, kind: LicenseDocument['kind']) => documents.find(document => document.id === id && document.kind === kind);
 
   return {
-    list: () => documents.map(({ id, title, kind, file }) => ({ id, title, kind, available: fs.existsSync(file) })),
+    list: () => documents.map(({ id, title, kind, file, text }) => ({ id, title, kind, available: text !== undefined || fs.existsSync(file) })),
 
     read(id: unknown) {
       const document = find(id, 'text');
       if (!document) return UNKNOWN;
       try {
-        return { text: fs.readFileSync(document.file, 'utf8') };
+        return { text: document.text ?? fs.readFileSync(document.file, 'utf8') };
       } catch {
         return MISSING;
       }

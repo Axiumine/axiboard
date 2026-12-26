@@ -5,10 +5,14 @@
 // Run: npx vitest run src/renderer/views/web/WebPage.coverage.test.tsx
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { must, pickOf } from '../../../../testing/cov24-helpers';
 import { installWebPagePanel, installWebWindow } from './island';
 import { mountWebWindow, openWebPagePanel, WebPage, webPageCanShow, webPageErrorText, WEB_PAGE_PARTITION } from './WebPage';
 import type { WebPageHandle } from './WebPage';
+import { first, instance } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import { blurActive } from '../../ui/event-target';
 
 const pin = vi.hoisted(() => vi.fn());
 vi.mock('../../ui/tool-window', () => ({ setupWindowPin: pin }));
@@ -18,50 +22,52 @@ const PR = 'https://github.com/acme/demo-shop/pull/7';
 /** What Electron's <webview> offers, recorded on the element prototype the page's `webview` element gets. */
 const nav = { back: false, forward: false, throws: false };
 const calls: string[] = [];
-const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+const proto = HTMLElement.prototype;
 const STUBS = ['canGoBack', 'canGoForward', 'goBack', 'goForward', 'reload', 'stop'];
 
-type Api = { openExternal: ReturnType<typeof vi.fn>; writeClipboard: ReturnType<typeof vi.fn>; openWebWindow: ReturnType<typeof vi.fn> };
-const win = window as unknown as { api?: Api };
-
+type Api = { [K in 'openExternal' | 'writeClipboard' | 'openWebWindow']: Mock<typeof window.api[K]> };
 function setApi(): Api {
-  const api: Api = { openExternal: vi.fn(), writeClipboard: vi.fn(), openWebWindow: vi.fn() };
-  win.api = api;
+  const api: Api = {
+    openExternal: vi.fn<typeof window.api.openExternal>(),
+    writeClipboard: vi.fn<typeof window.api.writeClipboard>(),
+    openWebWindow: vi.fn<typeof window.api.openWebWindow>(),
+  };
+  window.api = partly<typeof window.api>(api);
   return api;
 }
 
 beforeEach(() => {
   Object.assign(nav, { back: false, forward: false, throws: false });
   calls.length = 0;
-  proto.canGoBack = () => {
+  Reflect.set(proto, 'canGoBack', () => {
     if (nav.throws) throw new Error('detached');
     return nav.back;
-  };
-  proto.canGoForward = () => nav.forward;
+  });
+  Reflect.set(proto, 'canGoForward', () => nav.forward);
   for (const name of ['goBack', 'goForward', 'reload', 'stop']) {
-    proto[name] = () => {
+    Reflect.set(proto, name, () => {
       if (nav.throws) throw new Error('detached');
       calls.push(name);
-    };
+    });
   }
   pin.mockClear();
 });
 
 afterEach(() => {
   for (const name of STUBS) Reflect.deleteProperty(proto, name);
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
   document.title = '';
   document.body.innerHTML = '';
   vi.useRealTimers();
 });
 
-const webview = (root: ParentNode = document): HTMLElement => root.querySelector('webview') as HTMLElement;
+const webview = (root: ParentNode = document): HTMLElement => first(root, 'webview');
 const fire = (type: string, props: Record<string, unknown> = {}, el: HTMLElement = webview()): void => {
   const event = new Event(type);
   Object.assign(event, props);
   act(() => { el.dispatchEvent(event); });
 };
-const button = (act_: string): HTMLButtonElement => document.querySelector(`[data-act="${act_}"]`) as HTMLButtonElement;
+const button = (act_: string): HTMLButtonElement => instance(document.querySelector(`[data-act="${act_}"]`), HTMLButtonElement);
 
 function mount(props: Partial<Parameters<typeof WebPage>[0]> = {}) {
   const container = document.createElement('div');
@@ -222,8 +228,8 @@ describe('WebPage', () => {
     const listened: string[] = [];
     const add = EventTarget.prototype.addEventListener;
     const spy = vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function (this: EventTarget, type: string, ...rest: unknown[]) {
-      if ((this as Element).localName === 'webview') listened.push(type);
-      (add as (...args: unknown[]) => void).call(this, type, ...rest);
+      if (instance(this, Element).localName === 'webview') listened.push(type);
+      Reflect.apply(add, this, [type, ...rest]);
     });
     try {
       mount();
@@ -268,8 +274,8 @@ describe('WebPage', () => {
     mount({ inWindow: true });
     expect(pin).toHaveBeenCalledWith(document.getElementById('tool-window-pin'));
     expect(document.querySelector('.web-page-title')).toBeNull();
-    expect(button('window')).toBeNull();
-    expect(button('close')).toBeNull();
+    expect(document.querySelector('[data-act="window"]')).toBeNull();
+    expect(document.querySelector('[data-act="close"]')).toBeNull();
     fire('page-title-updated', { title: 'Fix the cart' });
     expect(document.title).toBe('Fix the cart');
     fire('page-title-updated', { title: '' });
@@ -292,7 +298,7 @@ describe('openWebPagePanel', () => {
     expect(openWebPagePanel({ url: 'ftp://x.test/' })).toBeNull();
     expect(openWebPagePanel()).toBeNull();
     expect(api.openExternal).toHaveBeenCalledTimes(1);
-    delete win.api;
+    Reflect.deleteProperty(window, 'api');
     expect(openWebPagePanel({ url: 'http://github.com/acme' })).toBeNull();
   });
 
@@ -339,7 +345,7 @@ describe('openWebPagePanel', () => {
   });
 
   test('without an element that had the focus it just closes', () => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    blurActive();
     const panel = must(openWebPagePanel({ url: PR }));
     expect(() => panel.close()).not.toThrow();
   });

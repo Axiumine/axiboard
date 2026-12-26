@@ -6,24 +6,21 @@
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
+/** @typedef {import('./types').NormalizeOptions} NormalizeOptions */
 /**
- * @typedef {object} NormalizeOptions
- * @property {'trim'|'collapse'|'preserve'} [whitespace='trim']
- *   trim: runs of whitespace become one space, text is trimmed, whitespace-only text is dropped;
- *   collapse: runs become one space, whitespace-only text between elements is dropped;
- *   preserve: text as is.
- * @property {string[]} [ignoreAttrs]  attribute names left out everywhere
- * @property {boolean} [ignoreReactOwned=true]  leave out data-react-owned
- * @property {string} [skip]  a selector: matching elements (and their subtrees) are left out
- * @property {boolean} [formState=true]  adds the live state of form controls as
- *   pseudo-attributes after the real ones: `@value` (input, textarea, select) and
- *   `@checked` (checkbox, radio); the HTML alone does not show what code set
- * @property {boolean} [inner=false]  for an element, its children only
- * @property {number} [indent=2]  spaces per level; 0 puts everything on one line
+ * What a form control or a <template> has besides an element's members.
+ * @typedef {Element & { style?: CSSStyleDeclaration, type?: string, checked?: boolean, value?: string, content?: DocumentFragment }} AnyElement
  */
 
+/** @returns {node is AnyElement} */
+const isElement = (/** @type {Node} */ node) => node.nodeType === 1;
+/** @returns {node is Text} */
+const isText = (/** @type {Node} */ node) => node.nodeType === 3;
+/** @returns {node is Document} */
+const isDocument = (/** @type {Node} */ node) => node.nodeType === 9;
+
 /** Sorted `prop: value` declarations; empty when there are none. */
-function normalizeStyle(style) {
+function normalizeStyle(/** @type {string} */ style) {
   return String(style)
     .split(';')
     .map(d => d.trim())
@@ -37,12 +34,13 @@ function normalizeStyle(style) {
     .join('; ');
 }
 
-function escapeText(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
-function escapeAttr(s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;'); }
+function escapeText(/** @type {string} */ s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/ /g, '&nbsp;'); }
+function escapeAttr(/** @type {string} */ s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/ /g, '&nbsp;'); }
 
-function attributesOf(el, opts) {
+function attributesOf(/** @type {AnyElement} */ el, /** @type {NormalizeOptions} */ opts) {
   const ignore = new Set(opts.ignoreAttrs || []);
   if (opts.ignoreReactOwned !== false) ignore.add('data-react-owned');
+  /** @type {[string, string][]} */
   const out = [];
   for (const attr of Array.from(el.attributes)) {
     const name = attr.name;
@@ -67,30 +65,31 @@ function attributesOf(el, opts) {
   return out.map(([n, v]) => `${n}="${escapeAttr(v)}"`);
 }
 
-function textOf(raw, mode) {
+function textOf(/** @type {string} */ raw, /** @type {NormalizeOptions['whitespace']} */ mode) {
   if (mode === 'preserve') return raw;
   const collapsed = raw.replace(/[ \t\n\r\f]+/g, ' ');
   return mode === 'trim' ? collapsed.trim() : collapsed;
 }
 
 /** Children with comments dropped, skipped elements dropped and adjacent text merged. */
-function childrenOf(node, opts) {
+function childrenOf(/** @type {Node} */ node, /** @type {NormalizeOptions} */ opts) {
+  /** @type {({ text: string, el?: undefined } | { el: AnyElement, text?: undefined })[]} */
   const out = [];
   for (const child of Array.from(node.childNodes)) {
     if (child.nodeType === 8) continue;
-    if (child.nodeType === 1 && opts.skip && child.matches(opts.skip)) continue;
-    if (child.nodeType === 3) {
+    if (isElement(child) && opts.skip && child.matches(opts.skip)) continue;
+    if (isText(child)) {
       const last = out[out.length - 1];
       if (last && last.text !== undefined) { last.text += child.data; continue; }
       out.push({ text: child.data });
       continue;
     }
-    if (child.nodeType === 1) out.push({ el: child });
+    if (isElement(child)) out.push({ el: child });
   }
   return out;
 }
 
-function serialize(node, opts, depth, lines) {
+function serialize(/** @type {Node} */ node, /** @type {NormalizeOptions} */ opts, /** @type {number} */ depth, /** @type {string[]} */ lines) {
   const pad = ' '.repeat(depth * (opts.indent ?? 2));
   for (const item of childrenOf(node, opts)) {
     if (item.text !== undefined) {
@@ -103,12 +102,14 @@ function serialize(node, opts, depth, lines) {
   }
 }
 
-function element(el, opts, depth) {
+/** @returns {string[]} */
+function element(/** @type {AnyElement} */ el, /** @type {NormalizeOptions} */ opts, /** @type {number} */ depth) {
   const pad = ' '.repeat(depth * (opts.indent ?? 2));
   const tag = el.localName;
   const attrs = attributesOf(el, opts);
   const open = `<${tag}${attrs.length ? ' ' + attrs.join(' ') : ''}>`;
   if (VOID.has(tag)) return [pad + open];
+  /** @type {string[]} */
   const inner = [];
   // <template> keeps its children in .content.
   serialize(tag === 'template' && el.content ? el.content : el, opts, depth + 1, inner);
@@ -117,8 +118,9 @@ function element(el, opts, depth) {
   return [pad + open, ...inner, `${pad}</${tag}>`];
 }
 
+/** @type {(Window & typeof globalThis) | null} */
 let parserWindow = null;
-function parse(html) {
+function parse(/** @type {string} */ html) {
   if (!parserWindow) {
     const { JSDOM } = require('jsdom');
     parserWindow = new JSDOM('<!doctype html><html><body></body></html>').window;
@@ -141,9 +143,10 @@ function parse(html) {
 function normalizeHtml(nodeOrHtml, opts = {}) {
   if (nodeOrHtml == null) return '';
   const node = typeof nodeOrHtml === 'string' ? parse(nodeOrHtml) : nodeOrHtml;
+  /** @type {string[]} */
   const lines = [];
-  if (node.nodeType === 1 && !opts.inner) lines.push(...element(node, opts, 0));
-  else serialize(node.nodeType === 9 ? node.documentElement.parentNode : node, opts, 0, lines);
+  if (isElement(node) && !opts.inner) lines.push(...element(node, opts, 0));
+  else serialize(isDocument(node) ? node.documentElement.parentNode ?? node : node, opts, 0, lines);
   return (opts.indent === 0 ? lines.map(l => l.trim()).join('') : lines.join('\n'));
 }
 

@@ -36,8 +36,6 @@
     "src/common/project-icon.ts::function::<anonymous>": 134,
     "src/common/schedule-time.ts::function::<anonymous>": 183,
     "src/common/squad-presets.ts::function::<anonymous>": 54,
-    "src/main/actions.ts::file::-": 1059,
-    "src/main/actions.ts::function::run": 75,
     "src/main/app/claude-account-watch.ts::function::createAccountWatch": 57,
     "src/main/app/file-window.ts::function::createFileWindow": 51,
     "src/main/app/harness-watchers.ts::function::createHarnessWatchers": 149,

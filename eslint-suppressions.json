@@ -1856,32 +1856,17 @@
     }
   },
   "src/main/harnesses/claude.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 6
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 5
-    },
     "complexity": {
-      "count": 5
-    },
-    "max-depth": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
+      "count": 3
     },
     "no-empty": {
       "count": 4
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
+      "count": 2
     },
     "sonarjs/hashing": {
       "count": 1

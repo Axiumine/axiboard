@@ -12692,9 +12692,6 @@
     }
   },
   "testing/renderer-classic.js": {
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-unsafe-regex": {
       "count": 1
     },

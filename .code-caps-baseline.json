@@ -593,7 +593,6 @@
     "testing/golden/r21/sessions-scenarios.js::file::-": 773,
     "testing/golden/r21/window-scenarios.js::file::-": 540,
     "testing/golden/r22a/app-page.js::file::-": 643,
-    "testing/golden/r22b/keyboard-scenarios.js::file::-": 523,
-    "testing/renderer-classic.js::file::-": 684
+    "testing/golden/r22b/keyboard-scenarios.js::file::-": 523
   }
 }

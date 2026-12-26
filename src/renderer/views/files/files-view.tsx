@@ -18,24 +18,27 @@
 // the tab draws, the selection or the file in the editor changes, or a group
 // folds; this controller keeps the state and the calls to the main process.
 import { mountIsland } from '../../app/mount';
+import { listChanges } from './files-changes';
+import { activeFile, applyFileAction, errorMessage, openInEditor, openInWindow, restoreEditor } from './files-editor';
+import type { EditorEnv, Location } from './files-editor';
+import { buildGroups } from './files-groups';
+import { FILES_ICONS, fileMenu, projectMenu, selectionMenu } from './files-menus';
+import type { FileMenuContext, MenuIcons } from './files-menus';
 import { FilesList } from './FilesList';
-import type { FilesListActions, FilesListHelpers, GroupModel, FilesListView, Pins, ProjectGroup, RowKind, RowModel } from './FilesList';
+import type { FilesListActions, FilesListHelpers, GroupModel, FilesListView, ProjectGroup, RowKind, RowModel } from './FilesList';
 import {
-  buildFilesSections, filesSectionsEmpty, knownOpened, loadFilesFilter, pinnedShownStep, saveFilesFilter,
-  selectionAfterClick,
+  buildFilesSections, filesSectionsEmpty, knownOpened, loadFilesFilter, saveFilesFilter, selectionAfterClick,
 } from './files-list';
-import type { AgentFiles, FileEntry, FilesFilter, FilesGroup, OpenedFiles } from './files-list';
+import type { AgentFiles, FileEntry, FilesFilter, OpenedFiles } from './files-list';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { page } from './page';
-import type { EditorTab, EditorTabsHandle, MenuItem, MenuPosition } from './page';
+import type { MenuPosition } from './page';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { countOpenFiles, followEditorFiles, openFilesSignature } from './open-files';
 import type { OpenEditorFile } from './open-files';
 import { draftsSignature, fileBaseName, lookAgain, unsavedFile, type Draft } from './not-answering';
-import type { FileReadAnswer } from '../../../common/ipc/types';
 import type { AddedFilesAnswer } from '../../../common/ipc/files-answers';
-import { present } from '../../../common/present';
 import type { FileActionChange } from '../viewer/file-actions';
 
 /** The bits of window.api this file calls whose answers it reads. */
@@ -54,9 +57,6 @@ let filesOpenSyncTimer: ReturnType<typeof setTimeout> | undefined;
 let filesFilter: FilesFilter | null = null;
 // The paths the search in the field found, or null without a search.
 let filesMatchIds: Set<string> | null = null;
-let currentMemoryFilePath: string | null = null;
-let filesOpenRequest = 0;
-let filesEditorTabs: EditorTabsHandle | null = null;
 // The files with unsaved changes: [{ filePath, updatedAt, exists }].
 let cachedDrafts: Draft[] = [];
 let draftsReloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -67,15 +67,6 @@ const PINNED_FILE_TYPE = 'application/x-axiboard-pinned-file';
 const PINNED_PROJECT_TYPE = 'application/x-axiboard-pinned-files-project';
 const FILES_TABS_KEY = 'editorTabs:files';
 
-const SVG_OPEN = '<svg width="SIZE" height="SIZE" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
-const filesIcon = (paths: string, size: number): string => `${SVG_OPEN.replaceAll('SIZE', String(size))}${paths}</svg>`;
-const FILES_ICONS = {
-  x: (s = 14): string => filesIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', s),
-  up: (s = 14): string => filesIcon('<path d="m18 15-6-6-6 6"/>', s),
-  down: (s = 14): string => filesIcon('<path d="m6 9 6 6 6-6"/>', s),
-  here: (s = 14): string => filesIcon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>', s),
-};
-
 const content = (): HTMLElement => page.el('memory-content');
 const filterSelect = (): HTMLSelectElement | null => byIdInPage<HTMLSelectElement>('files-filter-select');
 /** The memory tab of the sidebar. */
@@ -85,8 +76,6 @@ function isAgentFilePath(filePath: string): boolean {
   const data = cachedMemoryData;
   return [...(data.global?.files ?? []), ...(data.projects ?? []).flatMap(p => p.files)].some(f => f.filePath === filePath);
 }
-
-const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : '');
 
 // --- Loading and drawing ---
 
@@ -112,6 +101,9 @@ function applyOpenedFiles(state: OpenedFiles | null | undefined): void {
   countOpenFiles(state.opened.map(f => f.filePath));
   if (page.activeTab() === 'memory') renderFiles(filesMatchIds);
 }
+
+// Changes to the list (files-changes.ts).
+const { toggleFilePinned, moveFilePinned, toggleProjectPinned, moveProjectPinned, removeFileFromList } = listChanges(applyOpenedFiles, isPinnedFilePath);
 
 function setFilesFilter(value: string): void {
   saveFilesFilter(localStorage, value);
@@ -204,40 +196,15 @@ export function renderFiles(matchIds: Set<string> | null = null): void {
     paintFiles();
     return;
   }
-  const groups: GroupModel[] = [];
-  const openedPaths = new Set(cachedOpenedFiles.opened.map(f => f.filePath));
-  if (unsaved.length) {
-    groups.push({ key: '__unsaved__', label: 'Unsaved changes', className: 'files-unsaved-group', project: null, rows: unsaved.map(unsavedRow) });
-  }
-  // "Opened files" lists open files in its groups; the other filters under Opened only.
-  const openView = sections.filter === 'opened';
-  const openPaths = new Set(open.map(f => f.filePath));
-  const isOpen = (filePath: string): boolean => openPaths.has(filePath) || openedPaths.has(filePath);
-  let sortables = 0;
-  // The rows of one group: its pinned ones are ordered among themselves.
-  const groupRows = (files: FileEntry[], { listed = (filePath: string): boolean => openView && isOpen(filePath) }: { listed?: (filePath: string) => boolean } = {}): RowModel[] => {
-    const pins: Pins = { type: `${PINNED_FILE_TYPE}-${sortables++}`, paths: files.map(f => f.filePath).filter(isPinnedFilePath) };
-    return files.map(file => ({
-      file,
-      kind: {
-        agent: isAgentFilePath(file.filePath), opened: openedPaths.has(file.filePath),
-        pinned: isPinnedFilePath(file.filePath), listed: listed(file.filePath), pins,
-      },
-    }));
-  };
-  if (sections.pinned.length) {
-    groups.push({ key: '__pinned__', label: 'Pinned', className: 'files-pinned-group', project: null, rows: groupRows(sections.pinned) });
-  }
-  const shownPinned = sections.pinnedGroups.map(g => String(g.pinKey));
-  const projectGroup = (group: FilesGroup, pinned: boolean): GroupModel => ({
-    key: group.key, label: group.label, className: '', rows: groupRows(group.files),
-    project: group.pinKey ? { key: group.pinKey, pinned, shownPinned } : null,
+  const groups = buildGroups({
+    sections,
+    unsaved: unsaved.map(unsavedRow),
+    openedPaths: new Set(cachedOpenedFiles.opened.map(f => f.filePath)),
+    openPaths: new Set(open.map(f => f.filePath)),
+    isAgent: isAgentFilePath,
+    isPinned: isPinnedFilePath,
+    pinType: PINNED_FILE_TYPE,
   });
-  for (const group of sections.pinnedGroups) groups.push(projectGroup(group, true));
-  if (sections.opened.length) {
-    groups.push({ key: '__opened__', label: 'Opened', className: '', project: null, rows: groupRows(sections.opened, { listed: () => true }) });
-  }
-  for (const group of sections.groups) groups.push(projectGroup(group, false));
   setView({ empty: null, groups });
   pruneFilesSelection();
   paintFiles();
@@ -250,7 +217,7 @@ function paintFiles(): void {
     <FilesList
       view={filesView}
       selection={filesSelection}
-      active={currentMemoryFilePath}
+      active={activeFile()}
       collapsed={memoryCollapsedState}
       helpers={filesListHelpers}
       actions={filesListActions}
@@ -266,20 +233,19 @@ const filesListHelpers: FilesListHelpers = {
   formatDate: date => page.formatDate(date),
 };
 
-function showProjectGroupMenu({ key, pinned, shownPinned }: ProjectGroup, position: MenuPosition): void {
-  const items: MenuItem[] = [
-    { label: pinned ? 'Unpin project' : 'Pin project to the top', icon: page.starIconSvg(!pinned, 14), onClick: () => toggleProjectPinned(key, !pinned) },
-  ];
-  if (pinned) {
-    const all = cachedOpenedFiles.pinnedProjects;
-    const up = pinnedShownStep(all, shownPinned, key, -1);
-    const down = pinnedShownStep(all, shownPinned, key, 1);
-    items.push(
-      { label: 'Move up', icon: FILES_ICONS.up(14), disabled: up === null, onClick: () => moveProjectPinned(key, up) },
-      { label: 'Move down', icon: FILES_ICONS.down(14), disabled: down === null, onClick: () => moveProjectPinned(key, down) },
-    );
-  }
-  page.showContextMenu(items, position);
+const menuIcons: MenuIcons = {
+  star: on => page.starIconSvg(on, 14),
+  popOut: () => page.icons().popOut(14),
+  folderOpen: () => page.icons().folderOpen(14),
+};
+
+function showProjectGroupMenu(group: ProjectGroup, position: MenuPosition): void {
+  page.showContextMenu(projectMenu(group, {
+    icons: menuIcons,
+    pinnedProjects: cachedOpenedFiles.pinnedProjects,
+    togglePinned: toggleProjectPinned,
+    move: moveProjectPinned,
+  }), position);
 }
 
 /** A file with unsaved changes: opening it shows them, also when the file itself is gone. */
@@ -351,31 +317,25 @@ async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: {
   if (!opened) await toggleFilePinned(file.filePath, false);
 }
 
-function showFileMenu(file: FileEntry, { opened, pinned, missing, listed, pins }: RowKind & { missing: boolean }, position: MenuPosition): void {
-  const revealLabel = window.api.platform === 'darwin' ? 'Reveal in Finder'
-    : window.api.platform === 'win32' ? 'Show in Explorer' : 'Show in folder';
-  // One that did not answer is looked up again first: opened as it is, it could hang the app.
-  const gone = missing && !file.unreachable;
-  const opens = (open: (filePath: string) => unknown) => (): unknown => (file.unreachable ? whenReached(file.filePath, () => open(file.filePath)) : open(file.filePath));
-  const items: MenuItem[] = [
-    { label: 'Open here', icon: FILES_ICONS.here(14), disabled: gone, onClick: opens(openFileHere) },
-    { label: 'Open in new window', icon: page.icons().popOut(14), disabled: gone, onClick: opens(openFileInWindow) },
-    { sep: true },
-    { label: pinned ? 'Unpin' : 'Pin to the top', icon: page.starIconSvg(!pinned, 14), onClick: () => toggleFilePinned(file.filePath, !pinned) },
-  ];
-  if (pinned && pins) {
-    const all = cachedOpenedFiles.pinned.map(f => f.filePath);
-    const up = pinnedShownStep(all, pins.paths, file.filePath, -1);
-    const down = pinnedShownStep(all, pins.paths, file.filePath, 1);
-    items.push(
-      { label: 'Move up', icon: FILES_ICONS.up(14), disabled: up === null, onClick: () => moveFilePinned(file.filePath, up) },
-      { label: 'Move down', icon: FILES_ICONS.down(14), disabled: down === null, onClick: () => moveFilePinned(file.filePath, down) },
-    );
-  }
-  items.push({ sep: true }, { label: revealLabel, icon: page.icons().folderOpen(14), disabled: missing, onClick: () => window.api.revealFile(file.filePath) });
-  if (listed) items.push({ label: 'Close', icon: FILES_ICONS.x(14), onClick: () => closeListedFile(file.filePath) });
-  else if (opened) items.push({ label: 'Remove from list', icon: FILES_ICONS.x(14), danger: true, onClick: () => removeFileFromList(file.filePath) });
-  page.showContextMenu(items, position);
+/** What the items of a file's menu do. */
+function fileMenuContext(): FileMenuContext {
+  return {
+    icons: menuIcons,
+    platform: window.api.platform,
+    pinnedPaths: () => cachedOpenedFiles.pinned.map(f => f.filePath),
+    openHere: openFileHere,
+    openInWindow: openFileInWindow,
+    whenReached: (filePath, then) => { whenReached(filePath, then); },
+    togglePinned: toggleFilePinned,
+    movePinned: moveFilePinned,
+    reveal: filePath => window.api.revealFile(filePath),
+    close: closeListedFile,
+    removeFromList: removeFileFromList,
+  };
+}
+
+function showFileMenu(file: FileEntry, kind: RowKind & { missing: boolean }, position: MenuPosition): void {
+  page.showContextMenu(fileMenu(file, kind, fileMenuContext()), position);
 }
 
 // --- Several files at once ---
@@ -412,13 +372,7 @@ function pruneFilesSelection(): void {
 }
 
 function showSelectionMenu(position: MenuPosition): void {
-  const count = filesSelection.size;
-  page.showContextMenu([
-    { label: `Open ${count} files here`, icon: FILES_ICONS.here(14), onClick: () => openSelectedFiles('here') },
-    { label: `Open ${count} files in new windows`, icon: page.icons().popOut(14), onClick: () => openSelectedFiles('window') },
-    { sep: true },
-    { label: 'Clear selection', icon: FILES_ICONS.x(14), onClick: clearFilesSelection },
-  ], position);
+  page.showContextMenu(selectionMenu(filesSelection.size, { icons: menuIcons, open: openSelectedFiles, clear: clearFilesSelection }), position);
 }
 
 /** Every selected file still there, in the order of the rows, in tabs or in windows. */
@@ -439,176 +393,34 @@ async function openSeveral(paths: string[], target: string): Promise<void> {
   if (paths.length > 1) await openFileHere(paths[0]);
 }
 
-// --- Changes to the list ---
-
-async function toggleFilePinned(filePath: string, pinned: boolean): Promise<void> {
-  try { applyOpenedFiles(await window.api.setFilePinned(filePath, pinned)); }
-  catch (err) { alertOnTarget(errorMessage(err) || 'Could not change the pin.'); }
-}
-
-async function moveFilePinned(filePath: string, toIndex: number | null | undefined): Promise<void> {
-  if (toIndex === null || toIndex === undefined) return;
-  try { applyOpenedFiles(await window.api.movePinnedFile(filePath, toIndex)); }
-  catch (err) { alertOnTarget(errorMessage(err) || 'Could not move the file.'); }
-}
-
 function isPinnedFilePath(filePath: string): boolean {
   return cachedOpenedFiles.pinned.some(f => f.filePath === filePath);
 }
 
-async function toggleProjectPinned(key: string, pinned: boolean): Promise<void> {
-  try { applyOpenedFiles(await window.api.setFilesProjectPinned(key, pinned)); }
-  catch (err) { alertOnTarget(errorMessage(err) || 'Could not change the pin.'); }
-}
+// --- Opening a file (files-editor.ts) ---
 
-async function moveProjectPinned(key: string, toIndex: number | null | undefined): Promise<void> {
-  if (toIndex === null || toIndex === undefined) return;
-  try { applyOpenedFiles(await window.api.movePinnedFilesProject(key, toIndex)); }
-  catch (err) { alertOnTarget(errorMessage(err) || 'Could not move the project.'); }
-}
-
-/**
- * As if the file had never been opened in the app. The file itself stays where
- * it is. A pinned file is unpinned too, so it asks first, unless the caller
- * already did (`confirmed`).
- */
-async function removeFileFromList(filePath: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> {
-  if (!confirmed && isPinnedFilePath(filePath)
-    && !confirmOnTarget(`“${fileBaseName(filePath)}” is pinned. Are you sure you want to remove it from the list?\n\nIt is unpinned too. The file itself stays on disk.`)) return;
-  try { applyOpenedFiles(await window.api.removeOpenedFile(filePath)); }
-  catch (err) { alertOnTarget(errorMessage(err) || 'Could not remove the file from the list.'); }
-}
-
-// --- Opening a file ---
-
-/** Mark every row of the file; returns the one to scroll to: one in sight, else the first. */
-function markActiveFile(filePath: string): HTMLElement | null {
-  currentMemoryFilePath = filePath;
-  paintFiles();
-  const memoryContent = content();
-  const rows = [...memoryContent.querySelectorAll<HTMLElement>(`.memory-item[data-filepath="${CSS.escape(filePath)}"]`)];
-  const view = memoryContent.getBoundingClientRect();
-  return rows.find((row) => {
-    const rect = row.getBoundingClientRect();
-    return rect.height > 0 && rect.top >= view.top && rect.bottom <= view.bottom;
-  }) || rows[0] || null;
-}
+const editorEnv: EditorEnv = { page, storageKey: FILES_TABS_KEY, paint: paintFiles, isAgentFile: isAgentFilePath };
 
 /** The files open when the app last closed, back in the main area when nothing else is in it. */
 export function restoreFilesEditor(): void {
-  if (page.el('placeholder').style.display === 'none' || !localStorage.getItem(FILES_TABS_KEY)) return;
-  const tab = ensureFilesEditor().lastUsed();
-  if (tab) void openFileHere(tab.path);
-}
-
-function ensureFilesEditor(): EditorTabsHandle {
-  if (filesEditorTabs) return filesEditorTabs;
-  filesEditorTabs = page.newEditorTabs(page.el('memory-viewer'), {
-    storageKey: FILES_TABS_KEY,
-    createPanel: (element, tab, shared) => page.newViewerPanel(element, {
-      ...shared,
-      copyPath: true, copyContent: true, language: 'auto', storageKey: 'markdownPreviewMode', previewByDefault: true,
-      onSave: (filePath, text, options) => saveFilesViewFile(filePath, text, options),
-      onPopOut: () => popOutCurrentFile(tab.panel),
-      // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => openFileHere(filePath, at),
-    }),
-    onSelect: (tab) => openFileHere(tab.path),
-    projectName: (tab) => page.editorProjectName(tab.path),
-    onActivate: (tab) => {
-      currentMemoryFilePath = tab?.path || null;
-      paintFiles();
-    },
-    // The last file closed: nothing left to show here.
-    onEmpty: () => {
-      const viewer = page.el('memory-viewer');
-      if (viewer.style.display === 'none') return;
-      viewer.style.display = 'none';
-      page.el('placeholder').style.display = '';
-    },
-  });
-  return filesEditorTabs;
-}
-
-/** The main area's editor in sight. */
-function showFilesViewer(): void {
-  page.hideProjectChrome();
-  page.el('placeholder').style.display = 'none';
-  page.el('terminal-area').style.display = 'none';
-  page.el('plan-viewer').style.display = 'none';
-  page.el('stats-viewer').style.display = 'none';
-  page.el('settings-viewer').style.display = 'none';
-  page.el('process-viewer').style.display = 'none';
-  // The message history sits over this viewer when it stays shown (and takes its Cmd+F).
-  page.el('jsonl-viewer').style.display = 'none';
-  page.el('memory-viewer').style.display = 'flex';
+  restoreEditor(editorEnv);
 }
 
 /**
- * Show the file in the main area's editor, whatever its kind (text, image,
- * PDF…), in its own tab, at { line, column } when given. Resolves to the tab's
- * viewer, or null when the file cannot be shown.
+ * Show the file in the main area's editor, in its own tab, at { line, column }
+ * when given. Resolves to the tab's viewer, or null when the file cannot be shown.
  */
-export async function openFileHere(filePath: string, { line, column }: { line?: number; column?: number } = {}): Promise<unknown> {
-  const tabs = ensureFilesEditor();
-  const request = ++filesOpenRequest;
-  let tab = tabs.find(filePath);
-  // A file already open keeps its tab, with whatever is typed in it.
-  if (!tab?.loaded) {
-    let result: FileReadAnswer | null | undefined;
-    try { result = await window.api.readFileForPanel(filePath); } catch (err) { result = { ok: false, error: errorMessage(err) }; }
-    if (request !== filesOpenRequest) return null;
-    tab = tabs.find(filePath);
-    // Unsaved text of a file that is gone is still shown, to be saved again.
-    const draft = result?.ok ? null : window.api.getDraft?.(filePath);
-    if (!result?.ok && !draft) {
-      if (tab && !tab.loaded) tabs.remove(tab);
-      if (await page.openUnsupportedFile(result, filePath)) return null;
-      alertOnTarget(result?.error || 'Unable to open the file.');
-      return null;
-    }
-    tab = tabs.add(filePath);
-    const text = typeof result?.content === 'string' ? result.content : '';
-    if (!tab.loaded) tabs.fill(tab, draft ? draft.base : text, draft ? { missing: true } : present(result, 'file read'));
-  }
-
-  showFilesViewer();
-  tabs.activate(tab as EditorTab);
-  markActiveFile(filePath)?.scrollIntoView({ block: 'nearest' });
-  if (line) (tab as EditorTab).panel.goToLocation(line, column);
-  return (tab as EditorTab).panel;
+export function openFileHere(filePath: string, at?: Location): Promise<unknown> {
+  return openInEditor(editorEnv, filePath, at);
 }
 
-/** After a file action of an explorer: the tabs follow a rename or a move, and close what went to the Trash. */
-export async function applyFilesViewFileAction(change: FileActionChange): Promise<void> {
-  const tabs = ensureFilesEditor();
-  for (const tab of [...tabs.tabs]) {
-    const next = page.remapFileActionPath(tab.path, change);
-    if (next === tab.path) continue;
-    if (next) await tabs.relocate(tab, next);
-    else tabs.remove(tab, { discard: true });
-  }
+/** After a file action of an explorer: the tabs follow it. */
+export function applyFilesViewFileAction(change: FileActionChange): Promise<void> {
+  return applyFileAction(editorEnv, change);
 }
 
 export function openFileInWindow(filePath: string): Promise<void> {
-  return (window.api.openFileWindow(filePath) as Promise<unknown>).then((opened) => {
-    if (!opened) alertOnTarget(`Could not open ${fileBaseName(filePath)} in a window: it is no longer there.`);
-  }).catch((err: unknown) => alertOnTarget(errorMessage(err) || 'Could not open the window.'));
-}
-
-/** The editor's pop-out: what it shows, saved first, in a window of its own. */
-async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise<void> {
-  const filePath = panel?.filePath;
-  if (!panel || !filePath) return;
-  if (panel.isDirty()) await panel.flush();
-  await openFileInWindow(filePath);
-}
-
-/** The editor's Save: agent files as before (save-memory), any other file as the file panel does. */
-function saveFilesViewFile(filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string }): Promise<unknown> {
-  return !options?.create && isAgentFilePath(filePath) && /\.md$/i.test(filePath)
-    ? window.api.saveMemory(filePath, text)
-    : window.api.saveFileForPanel(filePath, text, options);
+  return openInWindow(filePath);
 }
 
 /**

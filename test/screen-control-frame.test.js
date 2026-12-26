@@ -25,7 +25,7 @@ function framed({ platform = 'darwin', under = () => FRAME, workArea = DISPLAY.w
     constructor(options) {
       super();
       this.options = options;
-      this.page = Object.assign(new EventEmitter(), { send: (...args) => { this.sent.push(args); }, setWindowOpenHandler: (handler) => { this.opens = handler; } });
+      this.page = Object.assign(new EventEmitter(), { send: (...args) => { this.sent = [...this.sent, args]; }, setWindowOpenHandler: (handler) => { this.opens = handler; } });
       this.webContents = this.page;
       world.made.push(this);
       world.app.emit('browser-window-created', {}, this);
@@ -33,9 +33,9 @@ function framed({ platform = 'darwin', under = () => FRAME, workArea = DISPLAY.w
     static getAllWindows() { return [...world.made.filter(win => !win.isGone), ...world.others]; }
     isFocusable() { return false; }
     loadFile(file) { this.file = file; return load(); }
-    setAlwaysOnTop(...args) { this.calls.push(['top', ...args]); }
-    setVisibleOnAllWorkspaces(...args) { this.calls.push(['everywhere', ...args]); }
-    setContentProtection(isOn) { this.calls.push(['hidden from pictures', isOn]); }
+    setAlwaysOnTop(...args) { this.calls = [...this.calls, ['top', ...args]]; }
+    setVisibleOnAllWorkspaces(...args) { this.calls = [...this.calls, ['everywhere', ...args]]; }
+    setContentProtection(isOn) { this.calls = [...this.calls, ['hidden from pictures', isOn]]; }
     setBounds(bounds) { this.bounds = bounds; }
     showInactive() { this.isShown = true; }
     isVisible() { return this.isShown; }

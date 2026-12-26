@@ -93,6 +93,12 @@ export async function* ask(endpoint: Endpoint, asked: Asked): AsyncGenerator<Rec
 
 /** An answer of one line. */
 export async function askOnce(endpoint: Endpoint, asked: Asked): Promise<Record<string, unknown>> {
-  for await (const fields of ask(endpoint, asked)) return fields;
-  return problem('failed', 'Ollama answered nothing');
+  const lines = ask(endpoint, asked);
+  try {
+    const first = await lines.next();
+    return first.done ? problem('failed', 'Ollama answered nothing') : first.value;
+  } finally {
+    // The rest of the answer is not read: this lets go of the connection.
+    await lines.return(undefined);
+  }
 }

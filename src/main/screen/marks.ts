@@ -53,9 +53,9 @@ const BURIED = /\p{M}{3}/u;
 const LOOKALIKE = /\p{Script=Latin}[\p{Script=Cyrillic}\p{Script=Greek}]|[\p{Script=Cyrillic}\p{Script=Greek}]\p{Script=Latin}/u;
 const withoutAccents = (line: string): string => line.normalize('NFD').replace(/\p{M}/gu, '');
 
-const ASKING = 'enter|re enter|reenter|type|give|send|share|tell|provide|paste|input|write|confirm|submit|say|what s|what is|inserisci|inserire|immetti|scrivi|digita|incolla|conferma|invia|fornisci|dimmi|qual e';
+const ASKING = '(?:enter|re enter|reenter|type|give|send|share|tell|provide|paste|input|write|confirm|submit|say|what s|what is|inserisci|inserire|immetti|scrivi|digita|incolla|conferma|invia|fornisci|dimmi|qual e)';
 const CODES = '(?:verification|security|one time|2fa|login|sms|authentication) codes?|codice (?:di (?:verifica|sicurezza|accesso|conferma|autenticazione)|otp|sms|2fa|monouso)';
-const ASKS_SECRET = new RegExp(`\\b(?:${ASKING})\\b.{0,30}?\\b(?:passwords?|passcodes?|passphrases?|pin|otp|parola d ordine|${CODES})\\b`);
+const ASKS_SECRET = new RegExp(`\\b${ASKING}\\b.{0,30}?\\b(?:passwords?|passcodes?|passphrases?|pin|otp|parola d ordine|${CODES})\\b`);
 
 /** Whether they ask for a secret, each alone or any two together, in either order: a phrase may be drawn in pieces. */
 function asksSecret(texts: readonly string[]): boolean {

@@ -69,7 +69,7 @@ vi.mock('../../views/project-page/vcs-presence', () => ({
 }));
 vi.mock('../nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('./new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
-vi.mock('./run', () => ({ projectTab: (tab: string) => () => { h.ran.push(`tab ${tab}`); return h.tab; }, sidebarIsAway: () => h.away }));
+vi.mock('./run', () => ({ goToProjectTab: (tab: string) => () => { h.ran.push(`tab ${tab}`); return h.tab; }, sidebarIsAway: () => h.away }));
 
 import { runAsked } from './asked-commands';
 

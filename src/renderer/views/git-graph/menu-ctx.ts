@@ -240,10 +240,10 @@ export function gitGraphBuildMenuCtx(project: GgProject, state: GgState, body: G
       gitGraphToggleChecked(project, state, body, keyOf(hash));
     },
     onCompare: (hash: string | undefined) => gitGraphCompareWithSelected(project, state, body, keyOf(hash)),
-    onMarkFileReviewed: (path: string, reviewed: boolean) => pageDeps.gitGraphSetFileReviewed(project, state, body, path, reviewed),
-    onViewDiff: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, repo, file.path),
-    onViewFileAtRevision: (file: GgMenuFile) => gitGraphViewFileAtRevision(project, state, body, repo, file),
-    onViewDiffWithWorkingFile: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, repo, file.path, { forceWorkingTree: true }),
+    onMarkFileReviewed: (path: string, reviewed: boolean) => pageDeps.gitGraphSetFileReviewed(project, state, body, { filePath: path, reviewed }),
+    onViewDiff: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path }),
+    onViewFileAtRevision: (file: GgMenuFile) => gitGraphViewFileAtRevision(project, state, body, { repo, file }),
+    onViewDiffWithWorkingFile: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path, forceWorkingTree: true }),
     // 'openPath' is the reveal-in-file-manager channel and only accepts a
     // directory; opening a file with its OS-default application goes through
     // 'openFileExternally' instead, the same channel every other "open this

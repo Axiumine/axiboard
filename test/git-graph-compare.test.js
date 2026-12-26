@@ -87,7 +87,7 @@ test('the table names each step and shows each file\'s status in it, escaped', (
     [{ path: 'src/<x>.js', status: 'added', insertions: 3, deletions: 0 }],
     [],
   ]);
-  const html = markup.gitGraphCompareTableHtml(spec, steps, matrix, 'src/<x>.js');
+  const html = markup.gitGraphCompareTableHtml(spec, { steps, matrix }, 'src/<x>.js');
   assert.match(html, /a1a1a1a → b2b2b2b/);
   assert.match(html, /b2b2b2b → c3c3c3c/);
   assert.match(html, /gg-cmp-row-selected/);
@@ -104,12 +104,12 @@ test('a file renamed in a step is read under its old path on the old side', asyn
     getGitGraphFileAtRevision: (...args) => { calls.push(['at', ...args]); return Promise.resolve({ ok: true, content: 'old\n' }); },
   } };
   const spec = { projectId: 'p', repoPath: '/repo' };
-  const renamed = await compare.gitGraphCompareFileDiff(spec, 'a1', 'b2', 'b.txt', 'a.txt');
+  const renamed = await compare.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: 'b2', path: 'b.txt', oldPath: 'a.txt' });
   assert.deepEqual(renamed, { ok: true, oldContent: 'old\n', newContent: 'new\n' });
   assert.deepEqual(calls, [['diff', 'p', '/repo', 'a1', 'b2', 'b.txt'], ['at', 'p', '/repo', 'a1', 'a.txt']]);
 
   calls.length = 0;
-  await compare.gitGraphCompareFileDiff(spec, 'a1', null, 'c.txt', null);
+  await compare.gitGraphCompareFileDiff(spec, { fromRev: 'a1', toRev: null, path: 'c.txt', oldPath: null });
   assert.deepEqual(calls, [['diff', 'p', '/repo', 'a1', null, 'c.txt']]);
 });
 
@@ -155,7 +155,7 @@ test('a comparison names each commit by its short hash and its title, the older 
   assert.ok(title.indexOf('First &lt;one&gt;') < title.indexOf('c3c3c3c'));
   assert.doesNotMatch(title, /<one>/);
   // The step's tooltip carries both titles.
-  const html = markup.gitGraphCompareTableHtml(spec, compare.gitGraphCompareSteps(spec.hashes), [], null);
+  const html = markup.gitGraphCompareTableHtml(spec, { steps: compare.gitGraphCompareSteps(spec.hashes), matrix: [] }, null);
   assert.match(html, /title="a1a1a1a First &lt;one&gt; → c3c3c3c Later"/);
 });
 
@@ -165,15 +165,15 @@ test('the table is a tree of folders by default, a flat list of paths on request
     const spec = { hashes: ['a1', 'b2'], labels: ['a1', 'b2'] };
     const steps = compare.gitGraphCompareSteps(spec.hashes);
 
-    const tree = markup.gitGraphCompareTableHtml(spec, steps, matrix, 'src/a/x.js', {});
+    const tree = markup.gitGraphCompareTableHtml(spec, { steps, matrix }, 'src/a/x.js', {});
     assert.match(tree, /class="gg-cmp-folder" data-folder-key="src"/);
     assert.match(tree, /data-folder-key="src\/a"/);
     assert.match(tree, /data-path="src\/a\/x\.js"><td class="gg-cmp-file mono gg-cmp-indent gg-cmp-indent-file"[^>]*>x\.js</);
 
-    const folded = markup.gitGraphCompareTableHtml(spec, steps, matrix, null, { fileView: 'tree', collapsed: new Set(['src']) });
+    const folded = markup.gitGraphCompareTableHtml(spec, { steps, matrix }, null, { fileView: 'tree', collapsed: new Set(['src']) });
     assert.doesNotMatch(folded, /x\.js/, 'a folded folder hides its files');
 
-    const list = markup.gitGraphCompareTableHtml(spec, steps, matrix, null, { fileView: 'list' });
+    const list = markup.gitGraphCompareTableHtml(spec, { steps, matrix }, null, { fileView: 'list' });
     assert.doesNotMatch(list, /gg-cmp-folder/);
     assert.match(list, /<span class="gg-cmp-dir">src\/a\/<\/span>x\.js/);
 

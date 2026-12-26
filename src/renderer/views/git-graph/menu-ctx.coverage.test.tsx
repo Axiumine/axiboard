@@ -197,13 +197,13 @@ test('the files the menu opens go through the tab: the diff, the file at a revis
   const ctx = gitGraphBuildMenuCtx(project, state, body, REPO);
   const file = { path: 'a.ts', absolutePath: '/work/shop/a.ts' };
   invoke(ctx, 'onMarkFileReviewed', 'a.ts', true);
-  expect(pageDeps.gitGraphSetFileReviewed).toHaveBeenCalledWith(project, state, body, 'a.ts', true);
+  expect(pageDeps.gitGraphSetFileReviewed).toHaveBeenCalledWith(project, state, body, { filePath: 'a.ts', reviewed: true });
   invoke(ctx, 'onViewDiff', file);
-  expect(mocks.openFileDiff).toHaveBeenCalledWith(project, state, body, REPO, 'a.ts');
+  expect(mocks.openFileDiff).toHaveBeenCalledWith(project, state, body, { repo: REPO, filePath: 'a.ts' });
   invoke(ctx, 'onViewFileAtRevision', file);
-  expect(mocks.viewFileAtRevision).toHaveBeenCalledWith(project, state, body, REPO, file);
+  expect(mocks.viewFileAtRevision).toHaveBeenCalledWith(project, state, body, { repo: REPO, file });
   invoke(ctx, 'onViewDiffWithWorkingFile', file);
-  expect(mocks.openFileDiff).toHaveBeenLastCalledWith(project, state, body, REPO, 'a.ts', { forceWorkingTree: true });
+  expect(mocks.openFileDiff).toHaveBeenLastCalledWith(project, state, body, { repo: REPO, filePath: 'a.ts', forceWorkingTree: true });
   invoke(ctx, 'onOpenFile', file);
   expect(api.openFileExternally).toHaveBeenCalledWith('/work/shop/a.ts', '/work/shop');
   invoke(ctx, 'onOpenFile', { path: 'b.ts' });

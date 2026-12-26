@@ -13,78 +13,23 @@
 // ctx contract (fields used depend on which menu; unused fields are ignored),
 // see MenuCtx below. The dialogs (gitGraphShow*Dialog), knGitMenuItems and
 // showContextMenu are the page's, looked up when an item is built or clicked.
-import type { MenuItem } from '../../../ui/menu-model';
 import type { GitGraphActionAnswer as ActionResult } from '../../../../common/ipc/types';
-import { isList } from '../../../../common/unknown-values';
 import { pageDeps } from '../page-deps';
 import { pageApi } from '../shared/page-api';
-import { encoded, isKeySet, isMenuIcon } from './menu-values';
+import { encoded, isMenuIcon } from './menu-values';
+import {
+  gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
+  type TargetAttrs,
+} from './menu-rules';
+import type { GgMenuItem, GgCommit, GgFile, GgTag, IssueLinking, PullRequestProvider, MenuCtx } from './menu-types';
 
-/** An item of a Git Graph menu: showContextMenu's, with the id the menu visibility preferences name it by and the state of a toggle. */
-export interface GgMenuItem extends MenuItem {
-  id?: string;
-  checked?: boolean;
-}
-
-export interface GgRemote { name: string; url?: string }
-export interface GgHead { hash?: string | null; branch?: string | null }
-export interface GgCommit { hash?: string; shortHash?: string; subject?: string; parents?: string[]; children?: { hash?: string; parents?: string[] }[] }
-export interface GgFile {
-  path: string; relativePath?: string; absolutePath?: string; status?: string; existsOnDisk?: boolean;
-  isWorkingTreeSide?: boolean; isHistoricalSingleCommit?: boolean; revisionHash?: string; revisionShortHash?: string;
-}
-export interface GgTag { name: string; hash?: string; annotated?: boolean }
-export type SelectedBranchKeys = 'all' | Set<string> | string[] | null | undefined;
-export interface IssueLinking { regex?: string; url?: string }
-export interface PullRequestProvider {
-  kind?: string; name?: string; templateUrl?: string; sourceRemote?: string; destRemote?: string; destBranch?: string;
-}
-
-/** What the History view gives a menu builder (the fields each menu reads). */
-export interface MenuCtx {
-  projectId?: string;
-  folderPath?: string;
-  refresh?: () => void;
-  onActionError?: (message: string) => void;
-  head?: GgHead;
-  remotes?: GgRemote[];
-  localBranches?: { name: string; hash?: string }[];
-  selectedBranchKeys?: SelectedBranchKeys;
-  onSelectBranch?: (key: string | undefined) => void;
-  onUnselectBranch?: (key: string | undefined) => void;
-  issueLinking?: IssueLinking | null;
-  pullRequestProvider?: PullRequestProvider | null;
-  defaultBranch?: string;
-  defaultRemoteName?: string;
-  dialogDefaults?: Record<string, unknown> | null;
-  contextMenuActionsVisibility?: Record<string, Record<string, unknown> | undefined>;
-  onColumnVisibilityChange?: (column: string, visible: boolean) => void;
-  onCommitsOrderChange?: (order: string) => void;
-  /** The Uncommitted Changes in a window of their own (its id and name kept from when it opened the Changes view). */
-  onOpenSourceControlView?: () => void;
-  codeReview?: { key?: string; reviewedPaths?: Set<string> } | null;
-  onMarkFileReviewed?: (path: string | undefined, reviewed: boolean) => void;
-  onViewDiff?: (file: Partial<GgFile>) => void;
-  onViewFileAtRevision?: (file: Partial<GgFile>) => void;
-  onViewDiffWithWorkingFile?: (file: Partial<GgFile>) => void;
-  onOpenFile?: (file: Partial<GgFile>) => void;
-  compareBase?: { hash: string; label: string } | null;
-  isChecked?: (hash: string | undefined) => boolean;
-  onSelectForCompare?: (hash: string | undefined) => void;
-  onCompare?: (hash: string | undefined) => void;
-  hasUntrackedFiles?: boolean;
-  tags?: string[];
-  commit?: GgCommit;
-  localBranch?: { name: string; hash?: string };
-  remoteBranch?: { remote: string; name: string; hash?: string };
-  remoteBranchesByLocalName?: Record<string, { remote: string }[]>;
-  tag?: GgTag;
-  stash?: { hash?: string; index?: number; ref?: string; branch?: string; message?: string };
-  file?: GgFile;
-  columnHeader?: { columnVisibility?: Record<string, boolean>; commitsOrder?: string };
-  link?: { url?: string };
-  [key: string]: unknown;
-}
+export {
+  gitGraphIsBranchSelected, gitGraphIsHeadCommit, gitGraphIsCurrentBranchTip, gitGraphCommitDropVisible, gitGraphClosestAttr, gitGraphReadTargetAttrs,
+};
+export type { TargetAttrs };
+export type {
+  GgMenuItem, GgRemote, GgHead, GgCommit, GgFile, GgTag, SelectedBranchKeys, IssueLinking, PullRequestProvider, MenuCtx,
+} from './menu-types';
 
 type Api = ReturnType<typeof pageApi>;
 type DialogName = Extract<keyof typeof pageDeps, `gitGraphShow${string}Dialog`>;
@@ -142,33 +87,6 @@ export async function gitGraphRunCreateArchive(
   if (!result || result.cancelled) return result || null;
   if (result.error) { if (typeof ctx.onActionError === 'function') ctx.onActionError(result.error); return null; }
   return result;
-}
-
-export function gitGraphIsBranchSelected(selectedBranchKeys: unknown, key: string | undefined): boolean {
-  if (selectedBranchKeys === 'all') return true;
-  if (!selectedBranchKeys) return false;
-  if (isKeySet(selectedBranchKeys)) return selectedBranchKeys.has(key);
-  if (isList(selectedBranchKeys)) return selectedBranchKeys.includes(key);
-  return false;
-}
-
-export function gitGraphIsHeadCommit(ctx: MenuCtx): boolean {
-  return !!(ctx.head && ctx.commit && ctx.head.hash && ctx.head.hash === ctx.commit.hash);
-}
-
-export function gitGraphIsCurrentBranchTip(ctx: MenuCtx): boolean {
-  return !!(ctx.head && ctx.head.branch && ctx.commit && ctx.head.hash === ctx.commit.hash);
-}
-
-/** Drop… needs exactly one non-merge child, and a parent of its own to rebase onto (a root commit has none). */
-export function gitGraphCommitDropVisible(commit: GgCommit | null | undefined): boolean {
-  if (!commit) return false;
-  const parents = commit.parents || [];
-  if (parents.length === 0) return false; // root commit — nothing to rebase onto
-  if (parents.length >= 2) return false; // merge commit
-  const children = commit.children || [];
-  if (children.length !== 1) return false;
-  return (children[0].parents || []).length < 2;
 }
 
 /**
@@ -529,36 +447,6 @@ export function gitGraphMenuIcon(name: string, size?: number): string {
 // a click on the region carrying data-gg-kind="remote-branch", or on a
 // data-gg-kind="branch" region whose own data-gg-ref-type is "remote", both
 // route to the remote-branch menu; every other "branch" region routes local. ---
-
-export function gitGraphClosestAttr(el: Element | null | undefined, attr: string): string | null {
-  let node: Element | null | undefined = el;
-  while (node && typeof node.getAttribute === 'function') {
-    const value = node.getAttribute(attr);
-    if (value != null) return value;
-    node = node.parentElement;
-  }
-  return null;
-}
-
-export interface TargetAttrs {
-  kind: string | null;
-  hash: string | null;
-  refName: string | null;
-  remote: string | null;
-  refType: string | null;
-  filePath: string | null;
-}
-
-export function gitGraphReadTargetAttrs(el: Element | null | undefined): TargetAttrs {
-  return {
-    kind: gitGraphClosestAttr(el, 'data-gg-kind'),
-    hash: gitGraphClosestAttr(el, 'data-gg-hash'),
-    refName: gitGraphClosestAttr(el, 'data-gg-ref-name'),
-    remote: gitGraphClosestAttr(el, 'data-gg-remote'),
-    refType: gitGraphClosestAttr(el, 'data-gg-ref-type'),
-    filePath: gitGraphClosestAttr(el, 'data-gg-file-path'),
-  };
-}
 
 /** Pure: returns the item array for whichever target `el` identifies, or null for an unknown kind. */
 export function gitGraphBuildMenuItems(el: Element | null | undefined, ctx: MenuCtx): GgMenuItem[] | null {

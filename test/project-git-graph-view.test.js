@@ -1559,7 +1559,7 @@ test('a file clicked in the record opens under the commit text, not over the win
   global.document = realDocument();
   const overlay = () => global.document.getElementById('gg-diff-host');
   try {
-    const file = view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js');
+    const file = view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js' });
     assert.equal(state.openFile, file);
     assert.deepEqual([file.fromRev, file.toRev, file.kind], ['c2^', 'c2', 'diff']);
     assert.equal(state.lastViewedFilePath, 'src/a.js');
@@ -1587,18 +1587,18 @@ test('a renamed file is read under its old path on the old side; the menu opens 
   const body = fakeScrollBody();
   const calls = [];
   global.window = fileApi(calls);
-  view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/new.js');
+  view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/new.js' });
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(calls.some(c => c[0] === 'getGitGraphFileAtRevision' && c[3] === 'c2^' && c[4] === 'src/old.js'));
   assert.equal(state.openFile.oldPath, 'src/old.js');
 
   calls.length = 0;
-  const atRev = view.gitGraphViewFileAtRevision(project, state, body, { path: '/repo' }, { path: 'src/a.js' });
+  const atRev = view.gitGraphViewFileAtRevision(project, state, body, { repo: { path: '/repo' }, file: { path: 'src/a.js' } });
   assert.deepEqual([atRev.kind, atRev.toRev], ['revision', 'c2']);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls[0], ['getGitGraphFileAtRevision', 'proj-file-2', '/repo', 'c2', 'src/a.js']);
 
-  const working = view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js', { forceWorkingTree: true });
+  const working = view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js', forceWorkingTree: true });
   assert.deepEqual([working.kind, working.toRev], ['working', null]);
   await new Promise(resolve => setImmediate(resolve));
 });
@@ -1619,7 +1619,7 @@ test('the window button opens the file in a window of its own, with its commit f
   const calls = [];
   global.window = fileApi(calls);
   assert.equal(view.gitGraphOpenFileWindow(project, state), null, 'nothing open, nothing to show');
-  view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js');
+  view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js' });
   const spec = view.gitGraphOpenFileWindow(project, state);
   assert.deepEqual(calls.find(c => c[0] === 'openGitFileWindow'), ['openGitFileWindow', 'proj-file-4', '/repo', {
     repo: '/repo', path: 'src/a.js', oldPath: null, status: 'modified', kind: 'diff',
@@ -1634,17 +1634,17 @@ test('the open file closes with its ×, with its record, and when another record
   const project = { id: 'proj-file-5' };
   const body = fakeScrollBody();
   global.window = fileApi([]);
-  view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js');
+  view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js' });
   view.gitGraphCloseOpenFile(project, state, body);
   assert.equal(state.openFile, null);
   assert.doesNotMatch(gitGraphDetailsBodyHtml(state), /gg-details-diff/);
 
-  view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js');
+  view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js' });
   view.gitGraphCloseDetails(project, state, body);
   assert.equal(state.openFile, null);
 
   state.detailsData = fileRecordState('proj-file-5b').detailsData;
-  view.gitGraphOpenFileDiff(project, state, body, { path: '/repo' }, 'src/a.js');
+  view.gitGraphOpenFileDiff(project, state, body, { repo: { path: '/repo' }, filePath: 'src/a.js' });
   global.window.api.getGitGraphCommitDetail = () => new Promise(() => {});
   view.gitGraphOpenDetails(project, state, body, state.rows[2]);
   assert.equal(state.openFile, null);
@@ -2152,7 +2152,7 @@ test('a commit opens its record in its own repository, with the plain hash; file
 
   // A comparison names its repository and sends plain hashes.
   calls.length = 0;
-  view.gitGraphOpenComparison(project, state, body, 'r1:b1', 'r1:b2');
+  view.gitGraphOpenComparison(project, state, body, { fromHash: 'r1:b1', toHash: 'r1:b2' });
   await flush();
   assert.deepEqual(calls[0], ['compare', 'proj-details-multi', GG_WEB, 'b1', 'b2']);
   assert.equal(state.detailsData.repoPath, GG_WEB);

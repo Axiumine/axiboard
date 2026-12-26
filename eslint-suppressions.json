@@ -6388,12 +6388,6 @@
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
     }
   },
   "src/renderer/views/git-graph/control-bar.tsx": {
@@ -6410,19 +6404,10 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
-      "count": 5
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 2
+      "count": 4
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
@@ -6434,7 +6419,7 @@
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 8
+      "count": 7
     }
   },
   "src/renderer/views/git-graph/data.ts": {
@@ -6477,31 +6462,19 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-boolean-literal-compare": {
-      "count": 2
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "max-lines": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 3
     },
     "security/detect-non-literal-regexp": {
       "count": 2
     },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 13
+      "count": 12
     }
   },
   "src/renderer/views/git-graph/dialogs/dialogs.golden.test.tsx": {
@@ -6553,9 +6526,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
@@ -6581,9 +6551,6 @@
     },
     "complexity": {
       "count": 4
-    },
-    "max-params": {
-      "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -6625,20 +6592,8 @@
     "@typescript-eslint/unbound-method": {
       "count": 1
     },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 2
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
     }
   },
   "src/renderer/views/git-graph/golden-scenarios.ts": {
@@ -6709,16 +6664,10 @@
     "complexity": {
       "count": 4
     },
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
     "security/detect-unsafe-regex": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
       "count": 1
     },
     "sonarjs/no-unenclosed-multiline-block": {
@@ -6841,15 +6790,6 @@
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "max-params": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -6873,9 +6813,6 @@
     "@typescript-eslint/require-await": {
       "count": 2
     },
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/cognitive-complexity": {
       "count": 1
     },
@@ -6898,15 +6835,6 @@
     },
     "complexity": {
       "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 2

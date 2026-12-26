@@ -7726,35 +7726,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/project-env/EnvTab.tsx": {
-    "@typescript-eslint/no-meaningless-void-operator": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-unsanitized/property": {
-      "count": 2
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 2
-    },
-    "sonarjs/void-use": {
-      "count": 1
-    }
-  },
   "src/renderer/views/project-env/LspServers.tsx": {
     "@typescript-eslint/no-misused-promises": {
       "count": 1
@@ -7800,9 +7771,6 @@
     }
   },
   "src/renderer/views/project-env/repo-web-link.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-unsanitized/method": {
       "count": 1
     }
@@ -8047,29 +8015,6 @@
   "src/renderer/views/project-flows/flows-env.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 1
-    }
-  },
-  "src/renderer/views/project-flows/flows.ts": {
-    "@typescript-eslint/no-dynamic-delete": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
     }
   },
   "src/renderer/views/project-flows/project-flows.golden.test.tsx": {

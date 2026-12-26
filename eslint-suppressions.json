@@ -5448,9 +5448,6 @@
   "src/renderer/views/actions/manage/controller.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "max-params": {
-      "count": 1
     }
   },
   "src/renderer/views/actions/manage/icons.tsx": {
@@ -5465,9 +5462,6 @@
   },
   "src/renderer/views/actions/run/ConfirmDialog.tsx": {
     "@typescript-eslint/unbound-method": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
@@ -5524,35 +5518,8 @@
     }
   },
   "src/renderer/views/actions/run/RunView.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 4
-    },
-    "complexity": {
-      "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 2
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 3
     }
   },
   "src/renderer/views/actions/run/icons.tsx": {
@@ -5569,9 +5536,6 @@
     }
   },
   "src/renderer/views/actions/run/run-scenarios.ts": {
-    "max-params": {
-      "count": 2
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
@@ -5592,19 +5556,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 6
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
+      "count": 5
     },
     "sonarjs/cognitive-complexity": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 5
+      "count": 4
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
@@ -5613,18 +5571,15 @@
       "count": 2
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 16
+      "count": 12
     }
   },
   "src/renderer/views/actions/tab/controller.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 1
     }
   },
   "src/renderer/views/actions/tab/dialogs.tsx": {
@@ -5645,12 +5600,6 @@
     },
     "complexity": {
       "count": 5
-    },
-    "max-depth": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 3
@@ -5681,9 +5630,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     }
@@ -5691,9 +5637,6 @@
   "src/renderer/views/actions/wired-scenarios.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/renderer/views/actions/wired.tsx": {

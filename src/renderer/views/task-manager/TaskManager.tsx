@@ -36,48 +36,54 @@ function showOwner(controller: TaskManagerController, root: HTMLElement, key: st
   else showOwnerRow(root, key);
 }
 
-/** The body of the Task Manager, drawn from the controller. */
-export function TaskManagerBody({ controller }: { controller: TaskManagerController }): React.ReactElement {
-  const snap: Snapshot = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
-  const wrap = React.useRef<HTMLDivElement>(null);
+/** The click on a button of a row. */
+function runAction(controller: TaskManagerController, action: HTMLElement) {
+  const owner = controller.findOwner(action.dataset.key);
+  if (!owner) return;
+  switch (action.dataset.action) {
+    case 'toggle': controller.toggle(owner); break;
+    case 'open': controller.openOwner(owner); break;
+    case 'stop': void controller.stopOwner(owner); break;
+    case 'force': void controller.forceStopOwner(owner); break;
+    case 'kill': void controller.killProcess(owner, Number(action.dataset.pid)); break;
+  }
+}
 
-  // The legacy view's two click listeners on the body, in their order.
-  const onClick = (event: React.MouseEvent) => {
-    const root = wrap.current;
-    const target = present(elementOf(event.target), 'element clicked');
-    const action = target.closest<HTMLElement>('[data-action]');
-    if (action && root?.contains(action)) {
-      const owner = controller.findOwner(action.dataset.key);
-      if (owner) {
-        switch (action.dataset.action) {
-          case 'toggle': controller.toggle(owner); break;
-          case 'open': controller.openOwner(owner); break;
-          case 'stop': void controller.stopOwner(owner); break;
-          case 'force': void controller.forceStopOwner(owner); break;
-          case 'kill': void controller.killProcess(owner, Number(action.dataset.pid)); break;
-        }
-      }
-    }
-    if (target.closest?.('[data-disk-action="measure"]')) { void controller.measureDisks(); return; }
-    const expand = target.closest?.<HTMLElement>('[data-expand]');
-    if (expand && root?.contains(expand)) { controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
-    const el = target.closest?.<HTMLElement>('[data-owner]');
-    if (el && root?.contains(el)) showOwner(controller, root, present(el.dataset.owner, 'data-owner'));
-  };
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape' && controller.layout.back()) { event.stopPropagation(); return; }
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const target = elementOf(event.target);
-    const expand = target?.closest<HTMLElement>('[data-expand]');
-    if (expand) { event.preventDefault(); controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
-    const el = target?.closest<HTMLElement>('[data-owner]');
-    if (!el || !wrap.current) return;
-    event.preventDefault();
-    showOwner(controller, wrap.current, present(el.dataset.owner, 'data-owner'));
-  };
-  const handlers = {
-    onClick,
-    onKeyDown,
+/** The closest element of the selector at or over the target, inside the body. */
+function inside(root: HTMLElement | null, target: Element, selector: string): HTMLElement | null {
+  const el = target.closest<HTMLElement>(selector);
+  return el && root?.contains(el) ? el : null;
+}
+
+/** The legacy view's two click listeners on the body, in their order. */
+function clickIn(controller: TaskManagerController, root: HTMLElement | null, event: React.MouseEvent) {
+  const target = present(elementOf(event.target), 'element clicked');
+  const action = inside(root, target, '[data-action]');
+  if (action) runAction(controller, action);
+  if (target.closest('[data-disk-action="measure"]')) { void controller.measureDisks(); return; }
+  const expand = inside(root, target, '[data-expand]');
+  if (expand) { controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
+  const el = inside(root, target, '[data-owner]');
+  if (el && root) showOwner(controller, root, present(el.dataset.owner, 'data-owner'));
+}
+
+function keyDownIn(controller: TaskManagerController, wrap: React.RefObject<HTMLDivElement | null>, event: React.KeyboardEvent) {
+  if (event.key === 'Escape' && controller.layout.back()) { event.stopPropagation(); return; }
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const target = elementOf(event.target);
+  const expand = target?.closest<HTMLElement>('[data-expand]');
+  if (expand) { event.preventDefault(); controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
+  const el = target?.closest<HTMLElement>('[data-owner]');
+  if (!el || !wrap.current) return;
+  event.preventDefault();
+  showOwner(controller, wrap.current, present(el.dataset.owner, 'data-owner'));
+}
+
+/** What the body listens to: its clicks and keys, and the pointing at a slice of a ring. */
+function bodyHandlers(controller: TaskManagerController, wrap: React.RefObject<HTMLDivElement | null>) {
+  return {
+    onClick: (event: React.MouseEvent) => clickIn(controller, wrap.current, event),
+    onKeyDown: (event: React.KeyboardEvent) => keyDownIn(controller, wrap, event),
     onMouseOver: (event: React.MouseEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
     onMouseOut: (event: React.MouseEvent) => {
       if (!sliceAt(event.target)) return;
@@ -87,6 +93,13 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
     onFocus: (event: React.FocusEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
     onBlur: (event: React.FocusEvent) => { if (sliceAt(event.target) && !sliceAt(event.relatedTarget)) controller.pointAt(null); },
   };
+}
+
+/** The body of the Task Manager, drawn from the controller. */
+export function TaskManagerBody({ controller }: { controller: TaskManagerController }): React.ReactElement {
+  const snap: Snapshot = React.useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const wrap = React.useRef<HTMLDivElement>(null);
+  const handlers = bodyHandlers(controller, wrap);
 
   const { data, error } = snap;
   if (!snap.drawn) return <></>;

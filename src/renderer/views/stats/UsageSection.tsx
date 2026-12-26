@@ -47,6 +47,24 @@ export function rateLimitText(usage: Usage): string {
   return usage.message || 'Could not fetch usage data.';
 }
 
+/** One limit as a bar; nothing for a limit with no value. */
+function usageCard(item: Item, key: number): React.ReactElement | null {
+  if (item.pct === undefined || item.pct === null) return null;
+  const pct = item.pct;
+  return (
+    <div className="usage-card" key={key}>
+      <div className="usage-card-header">
+        <span className="usage-card-label">{item.label}</span>
+        <span className="usage-card-pct">{pct + '%'}</span>
+      </div>
+      <div className="usage-track">
+        <div className={'usage-fill' + (pct >= 80 ? ' usage-fill-high' : '')} style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }}></div>
+      </div>
+      {item.reset ? <div className="usage-card-reset">{'Resets ' + item.reset}</div> : null}
+    </div>
+  );
+}
+
 export function UsageSection({ panel, onFresh }: { panel: Panel; onFresh: (panel: Panel, fresh: Usage) => void }): React.ReactElement {
   const { usage, runtime, title } = panel;
   const [busy, setBusy] = React.useState(false);
@@ -81,22 +99,7 @@ export function UsageSection({ panel, onFresh }: { panel: Panel; onFresh: (panel
     <div className={`usage-container usage-container-${runtime}`}>
       {titleRow}
       <div className="usage-grid">
-        {usageItems(usage).map((item, i) => {
-          if (item.pct === undefined || item.pct === null) return null;
-          const pct = item.pct;
-          return (
-            <div className="usage-card" key={i}>
-              <div className="usage-card-header">
-                <span className="usage-card-label">{item.label}</span>
-                <span className="usage-card-pct">{pct + '%'}</span>
-              </div>
-              <div className="usage-track">
-                <div className={'usage-fill' + (pct >= 80 ? ' usage-fill-high' : '')} style={{ width: Math.min(Math.max(pct, 1), 100) + '%' }}></div>
-              </div>
-              {item.reset ? <div className="usage-card-reset">{'Resets ' + item.reset}</div> : null}
-            </div>
-          );
-        })}
+        {usageItems(usage).map((item, i) => usageCard(item, i))}
       </div>
       {facts.length ? <div className="usage-card-reset usage-account-facts">{facts.join(' · ')}</div> : null}
     </div>

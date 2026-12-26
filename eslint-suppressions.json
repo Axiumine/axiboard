@@ -2138,43 +2138,6 @@
       "count": 2
     }
   },
-  "src/main/ide-bridge-client.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/main/ide-bridge-server.ts": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 1
-    },
-    "@typescript-eslint/no-confusing-void-expression": {
-      "count": 9
-    },
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 9
-    },
-    "security/detect-possible-timing-attacks": {
-      "count": 1
-    }
-  },
   "src/main/ide-bridge.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 1
@@ -2640,9 +2603,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/message-windows.ts": {

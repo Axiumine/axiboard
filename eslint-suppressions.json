@@ -10945,14 +10945,11 @@
     }
   },
   "test/chat-model.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "security/detect-non-literal-regexp": {
       "count": 1
     },
     "sonarjs/no-nested-conditional": {
-      "count": 7
+      "count": 4
     }
   },
   "test/check-node.test.js": {
@@ -11090,11 +11087,6 @@
       "count": 1
     }
   },
-  "test/editor-tabs.test.js": {
-    "max-lines": {
-      "count": 1
-    }
-  },
   "test/env-syntax.test.js": {
     "no-unsanitized/method": {
       "count": 1
@@ -11215,9 +11207,6 @@
     }
   },
   "test/grid-view-golden.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 1
     },
@@ -11536,20 +11525,11 @@
     }
   },
   "test/projects.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "max-params": {
       "count": 2
     },
-    "sonarjs/anchor-precedence": {
-      "count": 1
-    },
     "sonarjs/hashing": {
       "count": 1
-    },
-    "sonarjs/no-os-command-from-path": {
-      "count": 2
     }
   },
   "test/pull-request-detail-view.test.js": {
@@ -11901,23 +11881,11 @@
     }
   },
   "test/viewer-golden.test.js": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
     "no-loss-of-precision": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
     }
   },
   "test/viewer-panel.test.js": {
-    "max-lines": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }

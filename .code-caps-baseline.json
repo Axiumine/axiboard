@@ -74,8 +74,6 @@
     "src/main/file-management.ts::params::pasteProjectEntry": 5,
     "src/main/file-timeline.ts::params::getFileTimelineDiff": 5,
     "src/main/formatter.ts::function::createFormatter": 90,
-    "src/main/git.ts::file::-": 1108,
-    "src/main/git.ts::params::stageLines": 5,
     "src/main/harnesses/claude.ts::file::-": 520,
     "src/main/harnesses/claude.ts::function::buildLaunchArgs": 69,
     "src/main/harnesses/claude.ts::nesting::deriveProjectPath": 6,

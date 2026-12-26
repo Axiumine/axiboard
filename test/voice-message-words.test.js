@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { likeness } = require(srcPaths.file('src/main/voice/names'));
-const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
+const { messageToSession } = require(srcPaths.file('src/main/voice/message-words'));
 
 const SESSIONS = ['Menu', 'Login page', 'Login tests', 'Migrazione database', 'Traduzioni app', 'Fix for the cart', 'Read me first'];
 const looks = [];
@@ -24,7 +24,7 @@ const finder = {
     return found;
   },
 };
-const read = said => messageIn(said, finder);
+const read = said => messageToSession(said, finder);
 /** The sentences that are not read as they should. */
 async function others(cases) {
   const wrong = [];

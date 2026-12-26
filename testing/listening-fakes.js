@@ -11,14 +11,14 @@ const SCREENS = [
 /** @typedef {{ x: number, y: number, width: number, height: number }} Rectangle */
 
 function fakeElectron() {
-  /** @type {FakeWindow[]} */
+  /** @type {OpenedWindow[]} */
   const all = [];
-  /** @type {FakeWindow[]} */
+  /** @type {OpenedWindow[]} */
   const made = [];
   const app = new EventEmitter();
   let pointer = { x: 10, y: 10 };
 
-  class FakeWindow extends EventEmitter {
+  class OpenedWindow extends EventEmitter {
     /** @type {unknown[][]} */
     calls = [];
     /** @type {unknown[][]} */
@@ -37,8 +37,8 @@ function fakeElectron() {
     openWindow = () => ({ action: 'allow' });
     webContents = Object.assign(this.contents, {
       /** @param {unknown[]} args */
-      send: (...args) => { this.sent.push(args); },
-      isDestroyed: () => this.isGone,
+      send: (...args) => { this.sent = [...this.sent, args]; },
+      isDestroyed: () => this.isDestroyed(),
       getType: () => 'window',
       /** @param {() => { action: string }} handler */
       setWindowOpenHandler: (handler) => { this.openWindow = handler; },
@@ -57,14 +57,14 @@ function fakeElectron() {
     /** @param {string} file */
     async loadFile(file) { this.file = file; }
     /** @param {unknown[]} args */
-    setAlwaysOnTop(...args) { this.calls.push(['setAlwaysOnTop', ...args]); }
+    setAlwaysOnTop(...args) { this.calls = [...this.calls, ['setAlwaysOnTop', ...args]]; }
     /** @param {unknown[]} args */
-    setVisibleOnAllWorkspaces(...args) { this.calls.push(['setVisibleOnAllWorkspaces', ...args]); }
+    setVisibleOnAllWorkspaces(...args) { this.calls = [...this.calls, ['setVisibleOnAllWorkspaces', ...args]]; }
     /** @param {Rectangle} bounds */
-    setBounds(bounds) { this.calls.push(['setBounds', bounds]); this.bounds = bounds; }
+    setBounds(bounds) { this.calls = [...this.calls, ['setBounds', bounds]]; this.bounds = bounds; }
     getBounds() { return this.bounds; }
     /** On the Mac it shows the whole app again. */
-    showInactive() { this.calls.push(['showInactive']); this.isShown = true; this.isAppHidden = false; }
+    showInactive() { this.calls = [...this.calls, ['showInactive']]; this.isShown = true; this.isAppHidden = false; }
     isVisible() { return this.isShown && !this.isAppHidden; }
     getNativeWindowHandle() { return Buffer.from([7, 0, 0, 0, 0, 0, 0, 0]); }
     hide() { this.isShown = false; }
@@ -79,7 +79,7 @@ function fakeElectron() {
   }
 
   /** The window that listens is one of these; those of the rest of the app are not. */
-  class ListeningFake extends FakeWindow {
+  class ListeningFake extends OpenedWindow {
     /** @param {Record<string, unknown>} options */
     constructor(options) {
       super(options);
@@ -96,7 +96,7 @@ function fakeElectron() {
     windows: made,
     /** @param {{ x: number, y: number }} at */
     pointer: (at) => { pointer = at; },
-    openWindow: () => new FakeWindow({}),
+    openWindow: () => new OpenedWindow({}),
     deps: { app, BrowserWindow: ListeningFake, screen, appPaths: { page: (/** @type {string} */ name) => `/app/renderer/${name}`, preload: () => '/app/preload.js' }, log: { error: () => {} } },
   };
 }

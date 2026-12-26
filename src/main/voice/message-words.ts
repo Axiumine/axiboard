@@ -203,7 +203,7 @@ function toldBy(readings: readonly Reading[]): Told | null {
 }
 
 /** What is told to a session, or asked of it; null when the sentence tells nobody anything, or no session is called so. */
-export async function messageIn(sentence: string, finder: Pick<Finder, 'find'>): Promise<Told | null> {
+export async function messageToSession(sentence: string, finder: Pick<Finder, 'find'>): Promise<Told | null> {
   const told = toldIn(sentence);
   if (!told || wasCut(told.text) || past(wordsOf(told.tokens), ANYONE)) return null;
   const inFront = toFront(told);

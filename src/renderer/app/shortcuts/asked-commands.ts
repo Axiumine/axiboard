@@ -35,7 +35,7 @@ import { app, openSessions, sessionMap } from '../shell/state';
 import { sessionWindow } from '../shell/window-mode';
 import { DIALOGS } from './bindings';
 import { projectOf } from './new-here';
-import { projectTab, sidebarIsAway } from './run';
+import { goToProjectTab, sidebarIsAway } from './run';
 
 // ---- What is here to do it on ----
 
@@ -154,7 +154,7 @@ async function runCommand(id: CommandId): Promise<AppCommandDone> {
 }
 
 /** The Sessions tab with nothing to show in the way it was left (the Chat, of terminals alone) gives way to the Overview. */
-const showTab = (projectId: string, tab: ProjectTab): boolean => projectTab(tab)() && (tab !== 'session' || projectHelpers().projectTab(projectId) === tab);
+const showTab = (projectId: string, tab: ProjectTab): boolean => goToProjectTab(tab)() && (tab !== 'session' || projectHelpers().projectTab(projectId) === tab);
 
 function goToProject(projectId: string, tab: ProjectTab | undefined): boolean {
   // With another tab of the sidebar the page would come on screen, and the window not know that the user is in it.

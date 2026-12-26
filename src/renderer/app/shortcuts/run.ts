@@ -59,7 +59,7 @@ const click = (button: HTMLElement | null): boolean => {
 };
 
 /** A tab of the project where the user is. */
-export const projectTab = (tab: string): (() => boolean) => inProject((project) => {
+export const goToProjectTab = (tab: string): (() => boolean) => inProject((project) => {
   // A project's own window has a strip of its own.
   const button = (): HTMLElement | null => queryInPage(`.ws-tab[data-tab="${tab}"], .ws-window-tab-btn[data-window-tab="${tab}"]`);
   // No page of the project on screen: it opens on the tab, or, for its sessions, on the one it was left on.
@@ -75,7 +75,7 @@ const editOverview = forProject(async (project) => {
   if (projectWindow()) {
     if (await window.api.askTabWindow('overview', { op: 'edit-overview' }, [])) return;
     queryInPage<HTMLElement>('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
-  } else projectTab('overview')();
+  } else goToProjectTab('overview')();
   askEdit(project.id);
 });
 
@@ -130,12 +130,12 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'project-note': forProject(project => E.openProjectNote(project)),
   'edit-overview': editOverview,
 
-  'project-overview': projectTab('overview'),
-  'project-sessions': projectTab('session'),
-  'project-plan': projectTab('plan'),
-  'project-todos': projectTab('todos'),
-  'project-files': projectTab('files'),
-  'project-git': projectTab('git'),
+  'project-overview': goToProjectTab('overview'),
+  'project-sessions': goToProjectTab('session'),
+  'project-plan': goToProjectTab('plan'),
+  'project-todos': goToProjectTab('todos'),
+  'project-files': goToProjectTab('files'),
+  'project-git': goToProjectTab('git'),
 
   // Its window, above the others: from any of the app's.
   voice: () => {

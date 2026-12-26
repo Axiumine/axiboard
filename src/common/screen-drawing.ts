@@ -47,20 +47,20 @@ const LEAST = { width: 160, height: 60 };
 const EDGE = 6;
 const HEAD = 16;
 
-const around = ({ x, y }: Point, width: number, height = width): Area => ({ x: x - width, y: y - height, width: width * 2, height: height * 2 });
+const around = ({ x, y }: Point, { width, height }: Pick<Area, 'width' | 'height'>): Area => ({ x: x - width, y: y - height, width: width * 2, height: height * 2 });
 const grown = ({ x, y, width, height }: Area, by: number): Area => ({ x: x - by, y: y - by, width: width + by * 2, height: height + by * 2 });
 
 /** What the shape of a mark covers; null for a label, which is words alone. */
 function shapeArea(mark: Mark): Area | null {
   switch (mark.kind) {
-    case 'circle': return grown(around(mark.at, mark.radius.width, mark.radius.height), EDGE);
+    case 'circle': return grown(around(mark.at, mark.radius), EDGE);
     case 'box': return grown(mark.area, EDGE);
     case 'arrow': {
       const [x, y] = [Math.min(mark.from.x, mark.to.x), Math.min(mark.from.y, mark.to.y)];
       return grown({ x, y, width: Math.abs(mark.from.x - mark.to.x), height: Math.abs(mark.from.y - mark.to.y) }, HEAD);
     }
-    case 'pointer': return grown(around(mark.at, 11), EDGE);
-    case 'step': return grown(around(mark.at, 14), EDGE);
+    case 'pointer': return grown(around(mark.at, { width: 11, height: 11 }), EDGE);
+    case 'step': return grown(around(mark.at, { width: 14, height: 14 }), EDGE);
     case 'label': return null;
   }
 }

@@ -15,14 +15,14 @@ const assert = require('node:assert/strict');
  */
 /**
  * A window. `in`: the one it is a part of. `of`: the one it belongs to, though it is one by itself. `at`: where it is seen.
- * @typedef {{ kind?: string, title?: string, pid?: number, thread?: number, in?: number, of?: number, at?: { x: number, y: number, width: number, height: number }, style?: number, more?: number, isMinimised?: boolean }} FakeWindow
+ * @typedef {{ kind?: string, title?: string, pid?: number, thread?: number, in?: number, of?: number, at?: { x: number, y: number, width: number, height: number }, style?: number, more?: number, isMinimised?: boolean }} Win32Window
  */
 /**
  * A program: the path of its file, none when it may not be read, and how far it is trusted, none when that may not be.
  * @typedef {{ exe?: string, level?: number, isEnding?: boolean }} FakeProgram
  */
 /** @typedef {{ focus?: number, active?: number, menuOwner?: number }} FakeThread */
-/** @typedef {{ windows?: Record<number, FakeWindow>, programs?: Record<number, FakeProgram>, threads?: Record<number, FakeThread>, front?: number, hasInput?: boolean, layouts?: Record<number, number[]> }} FakeWindows */
+/** @typedef {{ windows?: Record<number, Win32Window>, programs?: Record<number, FakeProgram>, threads?: Record<number, FakeThread>, front?: number, hasInput?: boolean, layouts?: Record<number, number[]> }} FakeWindows */
 
 const [MOUSE, KEYBOARD, OTHER] = [0, 1, 2];
 const WM_INPUT = 0xff;
@@ -46,6 +46,8 @@ const EITHER = { 0x10: [0xa0, 0xa1], 0x11: [0xa2, 0xa3], 0x12: [0xa4, 0xa5] };
  */
 const put = (text, buffer) => { [...text].forEach((letter, at) => { buffer[at] = letter.charCodeAt(0); }); return text.length; };
 const MEDIUM = 0x2000;
+/** How a function is called, and a word that names no type of ours. @type {Set<unknown>} */
+const OF_C = new Set(['__stdcall', 'int']);
 
 /**
  * koffi over calls that are made up. As the real one it knows each named type once, and a BOOL of Windows is a whole number: read as a `bool` of C, only its first byte would count.
@@ -57,7 +59,7 @@ function koffiOver(calls) {
   /** @param {unknown[]} given */
   const type = (...given) => {
     // A type is named first, or in the words of C; how a function is called comes before its name.
-    const name = given.find(each => typeof each === 'string' && each !== '__stdcall' && each !== 'int');
+    const name = given.find(each => typeof each === 'string' && !OF_C.has(each));
     if (named.has(name)) throw new Error(`Duplicate type name '${name}'`);
     if (name) named.add(name);
     return 'type';
@@ -108,7 +110,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
   const isDeaf = () => (world.programs[of(world.front).pid ?? 0]?.level ?? 0) > MEDIUM;
   /**
    * @param {Point} at
-   * @param {FakeWindow} window
+   * @param {Win32Window} window
    */
   const isIn = ({ x, y }, { at }) => at !== undefined && x >= at.x && x < at.x + at.width && y >= at.y && y < at.y + at.height;
   /** @param {DataView} event */
@@ -116,7 +118,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     const flags = event.getUint32(IN.mouseFlags, true);
     const { left, top, width, height } = world.screen;
     const [x, y] = [event.getInt32(IN.dx, true), event.getInt32(IN.dy, true)];
-    if (flags & 0x1) {
+    if ((flags & 0x1) !== 0) {
       if ((flags & 0xc000) !== 0xc000) throw new Error('not over all the displays');
       world.pointer = { x: left + Math.floor(x * width / 65536), y: top + Math.floor(y * height / 65536) };
       world.log.push(`to ${world.pointer.x},${world.pointer.y}`);
@@ -125,17 +127,17 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
       world.log.push(`button ${vk} ${isDown ? 'down' : 'up'}`);
       world.down[isDown ? 'add' : 'delete'](vk);
     }
-    if (flags & 0x800) world.log.push(`wheel ${event.getInt32(IN.data, true)}`);
+    if ((flags & 0x800) !== 0) world.log.push(`wheel ${event.getInt32(IN.data, true)}`);
     happens('mouse', event.getUint32(IN.mouseMark, true));
   };
   /** @param {DataView} event */
   const key = (event) => {
     const [vk, scan, flags] = [event.getUint16(IN.key, true), event.getUint16(IN.scan, true), event.getUint32(IN.keyFlags, true)];
     const isUp = Boolean(flags & 0x2);
-    if (flags & 0x4) {
+    if ((flags & 0x4) !== 0) {
       world.typed += isUp ? '' : String.fromCharCode(scan);
     } else {
-      world.log.push(`${nameOf(vk)}${flags & 0x1 ? ' (extended)' : ''} ${isUp ? 'up' : 'down'}`);
+      world.log.push(`${nameOf(vk)}${(flags & 0x1) === 0 ? '' : ' (extended)'} ${isUp ? 'up' : 'down'}`);
       world.down[isUp ? 'delete' : 'add'](vk);
     }
     happens('keyboard', event.getUint32(IN.keyMark, true));

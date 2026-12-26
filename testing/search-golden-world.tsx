@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+/// <reference types="node" />
 // The world of the Files tab's Search goldens (src/renderer/views/project-files/search.golden*.test.tsx):
 // stand-ins on window for what the rest of the page gives the view, which record what it asks; the
 // view mounted in its page; and the steps the cases share. The test files hold the vi.mock calls.

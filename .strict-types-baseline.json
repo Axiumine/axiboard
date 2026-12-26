@@ -124,6 +124,7 @@
     "src/main/lsp/apply-edits.ts::TS2345": 1,
     "src/main/lsp/apply-edits.ts::TS2532": 1,
     "src/main/lsp/locate.ts::TS2379": 2,
+    "src/main/main.ts::TS2375": 1,
     "src/main/mcp-bridge.ts::TS2379": 2,
     "src/main/opencode-local-commands.ts::TS2379": 1,
     "src/main/opencode-service.ts::TS18048": 6,

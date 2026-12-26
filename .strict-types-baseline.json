@@ -517,7 +517,6 @@
     "testing/golden/r16/dialogs.fixtures.ts::TS2345": 1,
     "testing/golden/r17/tile-view-scenarios.js::TS2532": 2,
     "testing/golden/r18a/dock-scenarios.js::TS2345": 1,
-    "testing/golden/r18a/dock-scenarios.js::TS2532": 3,
     "testing/golden/r18a/overview-page.js::TS2532": 3,
     "testing/golden/r18a/panel-page.js::TS2345": 1,
     "testing/golden/r19/session-window-page.js::TS2532": 3,

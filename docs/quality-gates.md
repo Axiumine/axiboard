@@ -15,7 +15,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-commit | secrets in the staged files | secretlint | zero findings |
 | pre-commit | lint of the staged files | ESLint (`eslint.config.mjs`) | zero findings outside `eslint-suppressions.json` |
 | pre-commit | licence header of the staged files | `scripts/hooks.ts` | every first-party file |
-| pre-commit | file, function, class, params, nesting caps | `scripts/check-code-caps.ts` | ratchet, `.code-caps-baseline.json` |
+| pre-commit | file, function, class, params, nesting caps | `scripts/check-code-caps.ts` | every staged file within the caps, no exceptions |
 | pre-commit | shell scripts and workflows, when staged and installed | shellcheck, actionlint | zero findings |
 | commit-msg | message format | `.githooks/commit-msg` | as before |
 | pre-commit, pre-push | a Node that `engines.node` accepts, found without a version manager: the PATH, then nvm, fnm, Volta, asdf, mise, nodenv, n and Homebrew | `.githooks/use-node`, `scripts/check-node.mjs` | the first one that fits goes first on the PATH; none found changes nothing |
@@ -78,7 +78,6 @@ The code was not written against these gates, so most of them start from a basel
 
 | Baseline | Update |
 |---|---|
-| `.code-caps-baseline.json` | `npm run code-caps -- --update-baseline` |
 | `.strict-types-baseline.json` | `npm run typecheck:strict -- --update-baseline` |
 | `.knip-baseline.json` | `npm run knip -- --update-baseline` |
 | `eslint-suppressions.json` | `npm run lint:prune` (ESLint fails until a fixed finding is pruned) |

@@ -41,7 +41,7 @@ runs:
     - name: Import rules (dependency-cruiser)
       shell: bash
       run: npm run deps
-    - name: Code caps, ratcheted (.code-caps-baseline.json)
+    - name: Code caps, with no exceptions
       shell: bash
       run: npm run code-caps
     - name: No secrets in the tree (secretlint)

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
+- Axiboard Mobile and Axiboard Remote say when a repository has no view of GitLab because the computer has no GitLab CLI (`glab`).
 
 ## [1.34.1] - 2026-12-26
 

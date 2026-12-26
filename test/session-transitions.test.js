@@ -1358,7 +1358,7 @@ test('an id is claimed in the same step that adds its session to the list, and t
   for (const [where, body, start, call] of [
     ['launch', inLaunch('async function startSession(', '\n/** One call of open-terminal'), 'startCli(launch, prepared, made)',
       'deps.claimKnownClaudeId(sessionId, session, { resumed: !launch.startFresh });'],
-    ['adoption', inAdopt('async function pickUp(', '\n/**'), 'await hcEngine.adopt(',
+    ['adoption', inAdopt('async function pickUp(', 'async function adoptHcSessions('), 'await hcEngine.adopt(',
       'claimKnownClaudeId(get, sessionId, session);'],
   ]) {
     const claim = body.indexOf(call);

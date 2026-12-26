@@ -89,21 +89,49 @@ export function cleanState(state?: unknown): ImproverState {
   };
 }
 
-/**
- * deps:
- *   openWindow({ token, title, sessionId }) → a BrowserWindow-like ({ on, isDestroyed })
- *   bringForward(win)                       shows an open window again
- *   mainWindow(sessionId)                   the window with the session's terminal, or null
- *   randomId()                              ids for tokens and requests
- */
-export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
-  const {
-    openWindow, bringForward = () => {}, mainWindow, randomId = () => crypto.randomBytes(12).toString('hex'),
-    timeoutMs = APPLY_TIMEOUT_MS,
-  } = deps;
+/** A request to the window that has a session's terminal, as that window gets it; null when there is nothing to put. */
+function applyRequest(request: unknown): { sessionId: string; body: Record<string, unknown> } | null {
+  const r = fieldsOf(request);
+  const how = typeof r.how === 'string' && HOW.has(r.how) ? r.how : null;
+  const sessionId = line(r.sessionId, 200);
+  const value = text(r.text, MAX_PROMPT * 2);
+  if (!how || !sessionId || (how !== LOOKS && !value.trim())) return null;
+  return {
+    sessionId,
+    body: {
+      how, sessionId, cli: isCli(r.cli) ? r.cli : 'claude',
+      readText: text(r.readText, MAX_PROMPT), readConfident: r.readConfident === true, text: value,
+    },
+  };
+}
+
+/** Waits for the answer to the request `id`, which `send` makes; it gives up after `timeoutMs`. */
+function awaitAnswer(pending: Map<string, PendingApply>, { id, timeoutMs }: { id: string; timeoutMs: number }, send: () => void): Promise<ApplyResult> {
+  return new Promise<ApplyResult>((resolve) => {
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      resolve({ ok: false, error: 'The main window did not answer.' });
+    }, timeoutMs);
+    pending.set(id, { resolve, timer });
+    send();
+  });
+}
+
+/** The main window's answer to a request. */
+function takeAnswer(pending: Map<string, PendingApply>, id: string, result: ApplyResult | null | undefined): boolean {
+  const p = pending.get(id);
+  if (!p) return false;
+  pending.delete(id);
+  clearTimeout(p.timer);
+  const ok = !!(result && result.ok);
+  p.resolve(ok ? { ok: true } : { ok: false, error: line(result && result.error, 300) || 'Not done.' });
+  return true;
+}
+
+/** The windows that are open, by session, and the state each one starts with, by token. */
+function createOpenWindows({ openWindow, bringForward, randomId }: { openWindow: PromptImproverWindowsDeps['openWindow']; bringForward: (win: ImproverWindow) => void; randomId: () => string }) {
   const states = new Map<string, ImproverState>();
   const windows = new Map<string, ImproverWindow>();
-  const pending = new Map<string, PendingApply>();
 
   /** Opens (or brings forward) the window of a session; `{ ok, existing? }` or `{ ok: false, error }`. */
   function open(state?: unknown): { ok: boolean; existing?: boolean; error?: string } {
@@ -133,42 +161,38 @@ export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
     return s;
   }
 
+  return { open, take, isOpen: (sessionId: string) => !!windows.get(sessionId) };
+}
+
+/**
+ * deps:
+ *   openWindow({ token, title, sessionId }) → a BrowserWindow-like ({ on, isDestroyed })
+ *   bringForward(win)                       shows an open window again
+ *   mainWindow(sessionId)                   the window with the session's terminal, or null
+ *   randomId()                              ids for tokens and requests
+ */
+export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
+  const {
+    openWindow, bringForward = () => {}, mainWindow, randomId = () => crypto.randomBytes(12).toString('hex'),
+    timeoutMs = APPLY_TIMEOUT_MS,
+  } = deps;
+  const { open, take, isOpen } = createOpenWindows({ openWindow, bringForward, randomId });
+  const pending = new Map<string, PendingApply>();
+
   /**
    * Insert or Replace from a window: asks the window that has the session's
    * terminal to do it. Resolves its answer, `{ ok, error? }`.
    */
   function apply(request?: unknown): Promise<ApplyResult> {
-    const r = fieldsOf(request);
-    const how = typeof r.how === 'string' && HOW.has(r.how) ? r.how : null;
-    const sessionId = line(r.sessionId, 200);
-    const value = text(r.text, MAX_PROMPT * 2);
-    if (!how || !sessionId || (how !== LOOKS && !value.trim())) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
-    const win = mainWindow(sessionId);
+    const asked = applyRequest(request);
+    if (!asked) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
+    const win = mainWindow(asked.sessionId);
     if (!win || win.isDestroyed()) return Promise.resolve({ ok: false, error: 'The main window is not open.' });
     const id = randomId();
-    return new Promise<ApplyResult>((resolve) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        resolve({ ok: false, error: 'The main window did not answer.' });
-      }, timeoutMs);
-      pending.set(id, { resolve, timer });
-      win.webContents.send('prompt-improver-apply-request', {
-        id, how, sessionId, cli: isCli(r.cli) ? r.cli : 'claude',
-        readText: text(r.readText, MAX_PROMPT), readConfident: r.readConfident === true, text: value,
-      });
-    });
+    return awaitAnswer(pending, { id, timeoutMs }, () => win.webContents.send('prompt-improver-apply-request', { id, ...asked.body }));
   }
 
-  /** The main window's answer to a request. */
-  function applied(id: string, result?: ApplyResult | null): boolean {
-    const p = pending.get(id);
-    if (!p) return false;
-    pending.delete(id);
-    clearTimeout(p.timer);
-    const ok = !!(result && result.ok);
-    p.resolve(ok ? { ok: true } : { ok: false, error: line(result && result.error, 300) || 'Not done.' });
-    return true;
-  }
+  const applied = (id: string, result?: ApplyResult | null): boolean => takeAnswer(pending, id, result);
 
-  return { open, take, apply, applied, isOpen: (sessionId: string) => !!windows.get(sessionId) };
+  return { open, take, apply, applied, isOpen };
 }

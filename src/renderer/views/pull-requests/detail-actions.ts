@@ -19,10 +19,14 @@ type PrReaction = NonNullable<PrMessage['reactions']>[number];
 /** The preload's calls, which a test's page may lack. */
 const bridge = (): Partial<Window['api']> | undefined => window.api;
 
+type IconSet = Record<string, ((size?: number) => string) | undefined>;
+
+/** PICONS as the page gives it: a test's page may have none. */
+const pageIcons = (): IconSet | undefined => host().page.PICONS();
+
 /** The page's icons (PICONS); none on a page without them. */
-export function icons(): Record<string, ((size?: number) => string) | undefined> {
-  const set: unknown = host().page.PICONS();
-  return (set as Record<string, ((size?: number) => string) | undefined> | undefined) ?? {};
+export function icons(): IconSet {
+  return pageIcons() ?? {};
 }
 
 const icon = (name: string, size: number): string => icons()[name]?.(size) ?? '';

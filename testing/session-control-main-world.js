@@ -32,7 +32,7 @@ async function startWholeApp(root, home) {
   const harnesses = load('harnesses'); const transcripts = load('transcript-reads').createTranscriptReads();
   const shells = load('shell-profiles');
 
-  const main = P.code('main.ts');
+  const main = require(path.join(root, 'testing', 'main-startup.js')).startupCode(P);
   const cut = (from, to) => {
     const start = main.indexOf(from);
     const end = main.indexOf(to, start);
@@ -71,7 +71,7 @@ async function startWholeApp(root, home) {
   const ipcMain = { handle() {}, on() {} };
   registry.install(ipcMain);
   const captured = {};
-  const context = vm.createContext({ ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
+  const context = vm.createContext({ ...require(path.join(root, 'testing', 'main-startup.js')).startupImports(P), ...require(P.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: load('public/settings-model'), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     require: name => (name.startsWith('.') ? require(P.fromMain(name)) : require(name)),
     path, fs, os: require('node:os'), process, console, log, ipcMain, activeSessions, userNotifications: { send: (...sent) => ({ sent }) }, agentSends: { targets: () => ['devices of Send'] },
@@ -125,18 +125,26 @@ async function startWholeApp(root, home) {
       },
     },
   });
+  context.state = context; // what changes while the app runs is read and written as main.ts's state
   vm.runInContext([
     cut("const { SETTING_DEFAULTS } = require(", '// --- Harness enablement ---'),
     cut('function disabledHarnessIds()', 'function harnessEnabled('),
     cut('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
     // stop-session and launch-session, in ipc/sessions.ts: main.js's cut registers them.
     registerCall("require('./ipc/sessions').register(ipcMain, {"),
-    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '/**\n * Start herdr-core unless'),
-    cut('// The sessions herdr-core kept running (app/hc-adopt.ts)', '// The startup files through which a terminal sources'),
-    // The launch's helpers, through the close of open-terminal's register call (app/open-terminal.ts).
-    cut("// The helpers open-terminal uses for a session's launch", "require('./app/open-terminal').register(ipcMain")
-      + cut("require('./app/open-terminal').register(ipcMain", '\n}));\n') + '\n}));\n',
-    cut('const sessionLauncher = createSessionLauncher({', 'const remoteAuth = createRemoteAuth('),
+    // The session's PTY, the IDE bridge, the engine and the sessions herdr-core kept (app/session-pty-boot.ts).
+    cut("// Follow a session's PTY (app/wire-session-pty.ts)", '\n  return {'),
+    cut('// ── The IDE bridge (mcp-bridge.ts, ide-bridge-server.ts) ──', '\n  return {'),
+    cut("// A session's PTY, in herdr-core or node-pty", '\n  return {'),
+    cut('// The sessions herdr-core kept running (app/hc-adopt.ts)', '\n  return {'),
+    // The launch's helpers, through the close of open-terminal's register call (app/launch-boot.ts).
+    cut("// The helpers open-terminal uses for a session's launch", '\n  return {'),
+    cut('registerOpenTerminal(ipcMain', '\n  }));\n') + '\n  }));\n',
+    // The launcher and Axiboard's tools for sessions (app/session-boot.ts).
+    cut('const sessionLauncher = createSessionLauncher({', '\n  return {'),
+    cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
+    cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),
+    cut('/** At the quit: the sessions', '\n  return {'),
   ].join('\n'), context);
 
   const read = name => vm.runInContext(name, context);

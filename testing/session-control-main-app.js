@@ -54,7 +54,7 @@ function within(promise, what) {
 }
 
 const DESKTOP = path.join(__dirname, '..');
-const main = srcPaths.code('main.ts');
+const main = require('./main-startup').startupCode(srcPaths);
 
 function cut(from, to) {
   const start = main.indexOf(from);
@@ -103,7 +103,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     },
   };
   const nothing = () => {};
-  const context = vm.createContext({ ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
+  const context = vm.createContext({ ...require('./main-startup').startupImports(srcPaths), ...require(srcPaths.file('src/common/unknown-values')), // The readers of untyped values main.ts imports.
     URL, SettingsModel: require(srcPaths.file('public/settings-model.js')), sidebarWindow: { close() {}, followMainWindow() {}, isSidebarWindow: () => false, openHandler: () => null, adopt() {} }, windowTheme: { apply() {}, track() {}, options: () => ({}) }, 
     // The app's start calls app/start-theme.ts.
     require: name => require(name.startsWith('./app/') ? srcPaths.fromMain(name) : name), process, path,
@@ -181,9 +181,13 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     startIdeBridge: nothing, reconcileMcpServers: async () => {},
     stopProjectsWatcher: nothing, hcEngine: null, launchHelpers: { settleLaunches: kept => { app.settled.push(kept); } }, // the launches of sessions with no process left go (session-launches.ts, settle)
   });
+  context.state = context; // what changes while the app runs is read and written as main.ts's state
   vm.runInContext([
-    cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth('),
-    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', "app.on('window-all-closed'"),
+    // Axiboard's tools for sessions (app/session-boot.ts), then the start and the quit (app/lifecycle-boot.ts).
+    cut('function sessionMcpDir() {', 'function bootSessionTools(').replace(/\nexport $/, '\n'),
+    cut("// --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---", '\n  return {'),
+    cut('/** At the quit: the sessions', '\n  return {'),
+    cut('function startTerminals() {', 'function importLegacySchedules() {'), cut('app.whenReady().then(() => runStartup(', '\n}\n'),
     cut("app.on('before-quit'", '// Close SQLite after all windows are closed'),
   ].join('\n'), context);
 

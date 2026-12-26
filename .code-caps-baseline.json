@@ -562,7 +562,6 @@
     "test/opencode-real.test.js::file::-": 645,
     "test/opencode-sessions.test.js::file::-": 551,
     "test/opencode-tools.test.js::file::-": 1034,
-    "test/project-git-graph-view.test.js::file::-": 2615,
     "test/project-git-view.test.js::file::-": 939,
     "test/project-pull-requests-view.test.js::file::-": 689,
     "test/projects.test.js::file::-": 2441,

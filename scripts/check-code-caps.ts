@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
- * Code caps, measured on the syntax tree (the TypeScript compiler API), ratcheted against a baseline. A port of
- * check_code_caps.py, with the same caps, keys and baseline file.
+ * Code caps, measured on the syntax tree (the TypeScript compiler API). A port of check_code_caps.py, with the same
+ * caps. There is no list of exceptions: a file that goes over a cap fails.
  *
  * Caps (a value ABOVE the cap is a violation):
  *
@@ -17,17 +17,13 @@
  * Test code (test/, testing/, e2e/, *.test.*) counts towards the file cap only: its functions are describe and test
  * callbacks, as long as their cases.
  *
- * Ratchet: violations already listed in .code-caps-baseline.json are tolerated as long as they do not GROW. A new
- * violation, or a grown one, fails the check (exit 1).
+ *   node scripts/check-code-caps.ts                    the whole repository (npm run check, CI)
+ *   node scripts/check-code-caps.ts --files FILE...    these files only: what a git hook is about to take
  *
- *   node scripts/check-code-caps.ts                    check the whole repository
- *   node scripts/check-code-caps.ts --init [--force]   write the baseline from today's violations
- *   node scripts/check-code-caps.ts --update-baseline  ratchet DOWN; never adds a violation
- *
- * Exit 0: no new or grown violation. 1: some. 2: the baseline is unreadable or an argument is wrong.
+ * Exit 0: nothing over a cap. 1: something is. 2: an argument is wrong, or a file could not be read.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
@@ -36,8 +32,6 @@ import { byCodePoint } from './gates/ratchet.ts';
 type Kind = 'file' | 'function' | 'class' | 'params' | 'nesting';
 
 const CAPS: Readonly<Record<Kind, number>> = { file: 500, function: 50, class: 300, params: 4, nesting: 4 };
-const BASELINE_NAME = '.code-caps-baseline.json';
-const BASELINE_VERSION = 1;
 const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 const EXCLUDED_DIRS = new Set([
   '.git',
@@ -67,13 +61,6 @@ interface Measure {
   readonly value: number;
 }
 
-interface Verdict {
-  readonly added: readonly Measure[];
-  readonly grown: readonly (readonly [Measure, number])[];
-  readonly improved: readonly (readonly [string, number, number])[];
-  readonly fixed: readonly string[];
-}
-
 interface Walk {
   readonly path: string;
   readonly source: ts.SourceFile;
@@ -92,8 +79,6 @@ function describe(item: Measure): string {
   const unit = item.kind === 'file' || item.kind === 'function' || item.kind === 'class' ? ' lines' : '';
   return `${item.path}:${String(item.line)}: ${what} = ${String(item.value)}${unit} (cap ${String(CAPS[item.kind])})`;
 }
-
-const failed = (verdict: Verdict): boolean => verdict.added.length > 0 || verdict.grown.length > 0;
 
 // --------------------------------------------------------------------------- syntax tree measures
 
@@ -258,69 +243,16 @@ function kept(root: string, relPath: string): boolean {
 }
 
 /**
- * Every source file of the repository outside the excluded folders, once each (git lists a file in conflict once
- * per stage), in a stable order.
+ * What these files are over, each file measured once (git lists a file in conflict once per stage), in a stable
+ * order. A file that is not there, or that is in an excluded folder, is left out.
  */
-function sourceFiles(root: string): string[] {
-  return [...new Set(gitFiles(root) ?? walkFiles(root))].filter((relPath) => kept(root, relPath)).sort(byCodePoint);
+function measureFiles(root: string, files: readonly string[]): Measure[] {
+  const measured = [...new Set(files)].filter((relPath) => kept(root, relPath)).sort(byCodePoint);
+  return measured.flatMap((relPath) => measureSource(readFileSync(join(root, relPath), 'utf8'), relPath));
 }
 
 function measureRepo(root: string): Measure[] {
-  return sourceFiles(root).flatMap((relPath) => measureSource(readFileSync(join(root, relPath), 'utf8'), relPath));
-}
-
-// --------------------------------------------------------------------------- baseline ratchet
-
-function isViolations(value: unknown): value is Record<string, number> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  return Object.values(value).every((count: unknown) => Number.isInteger(count));
-}
-
-/** `{key: value}` from the baseline file; `{}` if it is missing. Throws if it is not a baseline. */
-function loadBaseline(path: string): Record<string, number> {
-  if (!existsSync(path)) return {};
-  const data: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  const violations = typeof data === 'object' && data !== null ? (data as { violations?: unknown }).violations : undefined;
-  if (!isViolations(violations)) throw new Error(`${BASELINE_NAME} is not a valid code-caps baseline`);
-  return { ...violations };
-}
-
-function writeBaseline(path: string, violations: Readonly<Record<string, number>>): void {
-  const sorted = Object.fromEntries(Object.entries(violations).sort(([a], [b]) => byCodePoint(a, b)));
-  const payload = { version: BASELINE_VERSION, caps: CAPS, violations: sorted };
-  writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
-}
-
-/** Classify the current violations against the baseline. */
-function compare(current: readonly Measure[], baseline: Readonly<Record<string, number>>): Verdict {
-  const added: Measure[] = [];
-  const grown: (readonly [Measure, number])[] = [];
-  const improved: (readonly [string, number, number])[] = [];
-  const seen = new Set<string>();
-  const tolerated = new Map(Object.entries(baseline));
-  for (const item of current) {
-    const key = keyOf(item);
-    seen.add(key);
-    const allowed = tolerated.get(key);
-    if (allowed === undefined) added.push(item);
-    else if (item.value > allowed) grown.push([item, allowed]);
-    else if (item.value < allowed) improved.push([key, allowed, item.value]);
-  }
-  const fixed = Object.keys(baseline)
-    .filter((key) => !seen.has(key))
-    .sort(byCodePoint);
-  return { added, grown, improved, fixed };
-}
-
-/** The baseline lowered to the current values; fixed entries dropped; nothing is ever added. */
-function ratcheted(current: readonly Measure[], baseline: Readonly<Record<string, number>>): Record<string, number> {
-  const now = new Map(current.map((item) => [keyOf(item), item.value]));
-  return Object.fromEntries(
-    Object.entries(baseline).flatMap(([key, old]) => {
-      const value = now.get(key);
-      return value === undefined ? [] : [[key, Math.min(old, value)]];
-    }),
-  );
+  return measureFiles(root, gitFiles(root) ?? walkFiles(root));
 }
 
 // --------------------------------------------------------------------------- command line
@@ -337,76 +269,36 @@ const STDIO: Io = {
 
 interface Options {
   readonly root: string;
-  readonly init: boolean;
-  readonly force: boolean;
-  readonly update: boolean;
+  /** The files to measure, from the root; undefined measures the whole repository. */
+  readonly files: readonly string[] | undefined;
 }
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const FLAGS = new Set(['--init', '--force', '--update-baseline']);
 
 type Parsed = { readonly options: Options; readonly error?: never } | { readonly options?: never; readonly error: string };
 
-/** The options of `argv`, or the message of the first argument that is not one. */
+/** The options of `argv`, or the message of the first argument that is not one. All that follows --files is files. */
 function parseArgs(argv: readonly string[]): Parsed {
   let root = DEFAULT_ROOT;
   const rest = [...argv];
   for (let arg = rest.shift(); arg !== undefined; arg = rest.shift()) {
-    if (arg === '--root') {
-      const value = rest.shift();
-      if (value === undefined) return { error: '--root needs a folder' };
-      root = resolve(value);
-    } else if (!FLAGS.has(arg)) {
-      return { error: `unknown argument: ${arg}` };
-    }
+    if (arg === '--files') return { options: { root, files: rest } };
+    if (arg !== '--root') return { error: `unknown argument: ${arg}` };
+    const value = rest.shift();
+    if (value === undefined) return { error: '--root needs a folder' };
+    root = resolve(value);
   }
-  const has = (flag: string): boolean => argv.includes(flag);
-  return { options: { root, init: has('--init'), force: has('--force'), update: has('--update-baseline') } };
+  return { options: { root, files: undefined } };
 }
 
-function report(verdict: Verdict, io: Io): void {
-  for (const item of verdict.added) io.err(`NEW   ${describe(item)}`);
-  for (const [item, old] of verdict.grown) io.err(`GREW  ${describe(item)} (baseline ${String(old)})`);
-  for (const [key, old, now] of verdict.improved) {
-    io.out(`better: ${key} ${String(old)} -> ${String(now)} (run --update-baseline to lock it in)`);
+function report(found: readonly Measure[], io: Io): number {
+  if (found.length === 0) {
+    io.out('code caps ok');
+    return 0;
   }
-  for (const key of verdict.fixed) io.out(`fixed: ${key} (run --update-baseline to drop it)`);
-}
-
-function runInit(options: Options, current: readonly Measure[], io: Io): number {
-  const target = join(options.root, BASELINE_NAME);
-  if (existsSync(target) && !options.force) {
-    io.err(`${BASELINE_NAME} exists: use --force to overwrite`);
-    return 2;
-  }
-  writeBaseline(target, Object.fromEntries(current.map((item) => [keyOf(item), item.value])));
-  io.out(`wrote ${BASELINE_NAME} with ${String(current.length)} tolerated violation(s)`);
-  return 0;
-}
-
-function runUpdate(options: Options, current: readonly Measure[], io: Io): number {
-  const target = join(options.root, BASELINE_NAME);
-  const baseline = loadBaseline(target);
-  const verdict = compare(current, baseline);
-  if (failed(verdict)) {
-    report(verdict, io);
-    io.err('refusing to update: fix new/grown violations first');
-    return 1;
-  }
-  writeBaseline(target, ratcheted(current, baseline));
-  io.out(`${BASELINE_NAME} updated`);
-  return 0;
-}
-
-function runCheck(options: Options, current: readonly Measure[], io: Io): number {
-  const verdict = compare(current, loadBaseline(join(options.root, BASELINE_NAME)));
-  report(verdict, io);
-  if (failed(verdict)) {
-    io.err('code caps FAILED: new or grown violations (see above)');
-    return 1;
-  }
-  io.out(`code caps ok (${String(current.length)} tolerated violation(s) in the baseline)`);
-  return 0;
+  for (const item of found) io.err(describe(item));
+  io.err(`code caps FAILED: ${String(found.length)} over a cap (see above). There is no list of exceptions: make it fit.`);
+  return 1;
 }
 
 function main(argv: readonly string[], io: Io = STDIO): number {
@@ -416,18 +308,16 @@ function main(argv: readonly string[], io: Io = STDIO): number {
     return 2;
   }
   try {
-    const current = measureRepo(options.root);
-    if (options.init) return runInit(options, current, io);
-    if (options.update) return runUpdate(options, current, io);
-    return runCheck(options, current, io);
+    const { root, files } = options;
+    return report(files === undefined ? measureRepo(root) : measureFiles(root, files), io);
   } catch (error) {
     io.err(`code caps: ${error instanceof Error ? error.message : String(error)}`);
     return 2;
   }
 }
 
-export { CAPS, compare, countLines, loadBaseline, main, measureRepo, measureSource, ratcheted, writeBaseline };
-export type { Measure, Verdict };
+export { CAPS, countLines, main, measureFiles, measureRepo, measureSource };
+export type { Measure };
 
 const entry = process.argv.at(1);
 if (entry !== undefined && import.meta.url === pathToFileURL(resolve(entry)).href) {

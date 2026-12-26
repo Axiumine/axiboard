@@ -10382,12 +10382,6 @@
     "@typescript-eslint/no-invalid-void-type": {
       "count": 1
     },
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     }
@@ -10441,9 +10435,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 3
     }
@@ -10458,12 +10449,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
@@ -10496,9 +10481,6 @@
       "count": 2
     },
     "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     },
     "max-params": {
@@ -10675,9 +10657,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-template-literals": {
       "count": 5
     },
@@ -10726,9 +10705,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "max-lines": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 1
     },
@@ -10737,9 +10713,6 @@
     }
   },
   "src/renderer/views/worktrees/worktrees-list.ts": {
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
@@ -10751,12 +10724,6 @@
     },
     "complexity": {
       "count": 6
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
     },
     "sonarjs/no-nested-conditional": {
       "count": 3

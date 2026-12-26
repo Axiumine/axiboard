@@ -114,16 +114,16 @@ export type ViewerToolbarButton = ButtonKey;
 type ButtonKey = 'copyPathBtn' | 'diffToggleBtn' | 'fontSmallerBtn' | 'fontLargerBtn' | 'previewBtn' | 'copyContentBtn'
   | 'wrapBtn' | 'findBtn' | 'gotoLineBtn' | 'saveBtn' | 'openExternalBtn' | 'shareBtn' | 'revealBtn' | 'popOutBtn' | 'closeBtn';
 
-/** The toolbar's content: the info block, then the controls row. */
-export function ViewerToolbar({ flags, state = initialViewerToolbarState(), refs, isMac, manager, icons }: ViewerToolbarProps): React.ReactElement {
-  const painter = usePainter();
-  const set = <K extends keyof ViewerToolbarRefs>(key: K) => (node: ViewerToolbarRefs[K]): void => { refs[key] = node; };
-  // The attributes the viewer set on a button (setButton) over the ones it is drawn with.
-  const button = (key: ButtonKey, drawn: { title?: string; label?: string; style?: React.CSSProperties } = {}) => {
+const html = (markup: string) => ({ __html: markup });
+const refSetter = (refs: ViewerToolbarRefs) => <K extends keyof ViewerToolbarRefs>(key: K) => (node: ViewerToolbarRefs[K]): void => { refs[key] = node; };
+
+/** The attributes the viewer set on a button (setButton) over the ones it is drawn with. */
+const buttonProps = (state: ViewerToolbarState, refs: ViewerToolbarRefs) =>
+  (key: ButtonKey, drawn: { title?: string; label?: string; style?: React.CSSProperties } = {}) => {
     const changed = state.buttons[key] || {};
     const style = changed.hidden === undefined ? drawn.style : { ...drawn.style, display: changed.hidden ? 'none' : '' };
     return {
-      ref: set(key) as (node: HTMLButtonElement | null) => void,
+      ref: refSetter(refs)(key) as (node: HTMLButtonElement | null) => void,
       title: changed.title ?? drawn.title,
       'aria-label': changed.label ?? drawn.label,
       'aria-pressed': changed.pressed === undefined ? undefined : changed.pressed,
@@ -131,71 +131,118 @@ export function ViewerToolbar({ flags, state = initialViewerToolbarState(), refs
       style,
     };
   };
-  const html = (markup: string) => ({ __html: markup });
+
+type PartProps = Readonly<{
+  flags: ViewerToolbarFlags;
+  state: ViewerToolbarState;
+  button: ReturnType<typeof buttonProps>;
+  painter: ReturnType<typeof usePainter>;
+}>;
+
+/** The title, the dirty dot, the path and Copy path. */
+function ToolbarInfo({ flags, state, refs, button }: Readonly<{ flags: ViewerToolbarFlags; state: ViewerToolbarState; refs: ViewerToolbarRefs; button: ReturnType<typeof buttonProps> }>) {
+  const set = refSetter(refs);
+  return (
+    <div className="viewer-toolbar-info" ref={set('infoEl')}>
+      <span className="viewer-toolbar-title" ref={set('titleEl')}>{state.title}</span>
+      {/* A dot after the title while there are unsaved changes, as an editor tab has. */}
+      <span className="viewer-toolbar-dirty" title="Unsaved changes" aria-label="Unsaved changes" hidden={!state.dirty} ref={set('dirtyEl')}>●</span>
+      <span className="viewer-toolbar-path" ref={set('pathEl')}>{state.path}</span>
+      {flags.copyPath && (state.flash.copyPath
+        // Not an icon button: a check mark in place of the icon while it flashes.
+        ? <button className="viewer-toolbar-copy-path" {...button('copyPathBtn', { title: 'Copy file path' })}>✓</button>
+        : <button className="viewer-toolbar-copy-path" dangerouslySetInnerHTML={html(COPY_ICON)} {...button('copyPathBtn', { title: 'Copy file path' })} />
+      )}
+    </div>
+  );
+}
+
+/** What changes how the text is shown: the diff toggle, the text size, preview, copy and wrap. */
+function ViewButtons({ flags, state, button, painter }: PartProps) {
   const fontSmaller = 'Smaller text';
   const fontLarger = 'Larger text';
+  return (
+    <>
+      {flags.diffToggle && <button className="fp-toolbar-btn" {...button('diffToggleBtn', { style: { display: 'none' } })} />}
+      {/* Just before the preview toggle, so they sit beside what they change. */}
+      {flags.fontSize && (
+        <>
+          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FONT_SMALLER_ICON)} {...button('fontSmallerBtn', { title: fontSmaller, label: fontSmaller })} />
+          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FONT_LARGER_ICON)} {...button('fontLargerBtn', { title: fontLarger, label: fontLarger })} />
+        </>
+      )}
+      {flags.preview && (
+        <button
+          className={state.preview ? 'fp-toolbar-btn fp-icon-btn active' : 'fp-toolbar-btn fp-icon-btn'}
+          dangerouslySetInnerHTML={html(PREVIEW_ICON)}
+          {...button('previewBtn', { title: state.preview ? 'Back to editor' : 'Toggle markdown preview' })}
+        />
+      )}
+      {flags.copyContent && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(COPY_ICON)} {...button('copyContentBtn', { title: 'Copy raw content', style: state.flash.copyContent ? painter.style(FLASH_STYLE) : undefined })} />
+      )}
+      {flags.wrap && (
+        <button className={state.wrap ? 'fp-toolbar-btn fp-icon-btn active' : 'fp-toolbar-btn fp-icon-btn'} dangerouslySetInnerHTML={html(WRAP_ICON)} {...button('wrapBtn', { title: 'Toggle line wrapping' })} />
+      )}
+    </>
+  );
+}
+
+/** Find, go to line and save. */
+function EditButtons({ flags, state, button, painter, isMac }: PartProps & Readonly<{ isMac: boolean }>) {
+  return (
+    <>
+      {flags.find && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FIND_ICON)} {...button('findBtn', { title: `Find and replace (${isMac ? 'Cmd+F' : 'Ctrl+F'})`, label: 'Find and replace' })} />
+      )}
+      {flags.gotoLine && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(GOTO_LINE_ICON)} {...button('gotoLineBtn', { title: 'Go to line (Ctrl+G)', label: 'Go to line' })} />
+      )}
+      {flags.save && (
+        <button className="fp-toolbar-btn fp-save-btn fp-icon-btn" dangerouslySetInnerHTML={html(SAVE_ICON)} {...button('saveBtn', { title: 'Save changes', style: state.flash.save ? painter.style(FLASH_STYLE) : undefined })} />
+      )}
+    </>
+  );
+}
+
+/** What takes the file elsewhere (the default app, share, the file manager, a window), then Close. */
+function FileButtons({ flags, button, manager, icons }: Readonly<{ flags: ViewerToolbarFlags; button: ReturnType<typeof buttonProps>; manager: string; icons: ViewerToolbarProps['icons'] }>) {
   const openExternal = 'Open in default app';
   const reveal = 'Reveal in ' + manager;
   const popOut = 'Open in a window of its own';
   return (
     <>
-      <div className="viewer-toolbar-info" ref={set('infoEl')}>
-        <span className="viewer-toolbar-title" ref={set('titleEl')}>{state.title}</span>
-        {/* A dot after the title while there are unsaved changes, as an editor tab has. */}
-        <span className="viewer-toolbar-dirty" title="Unsaved changes" aria-label="Unsaved changes" hidden={!state.dirty} ref={set('dirtyEl')}>●</span>
-        <span className="viewer-toolbar-path" ref={set('pathEl')}>{state.path}</span>
-        {flags.copyPath && (state.flash.copyPath
-          // Not an icon button: a check mark in place of the icon while it flashes.
-          ? <button className="viewer-toolbar-copy-path" {...button('copyPathBtn', { title: 'Copy file path' })}>✓</button>
-          : <button className="viewer-toolbar-copy-path" dangerouslySetInnerHTML={html(COPY_ICON)} {...button('copyPathBtn', { title: 'Copy file path' })} />
-        )}
-      </div>
-      <div className="viewer-toolbar-controls" ref={set('controlsEl')}>
-        {flags.diffToggle && <button className="fp-toolbar-btn" {...button('diffToggleBtn', { style: { display: 'none' } })} />}
-        {/* Just before the preview toggle, so they sit beside what they change. */}
-        {flags.fontSize && (
-          <>
-            <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FONT_SMALLER_ICON)} {...button('fontSmallerBtn', { title: fontSmaller, label: fontSmaller })} />
-            <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FONT_LARGER_ICON)} {...button('fontLargerBtn', { title: fontLarger, label: fontLarger })} />
-          </>
-        )}
-        {flags.preview && (
-          <button
-            className={state.preview ? 'fp-toolbar-btn fp-icon-btn active' : 'fp-toolbar-btn fp-icon-btn'}
-            dangerouslySetInnerHTML={html(PREVIEW_ICON)}
-            {...button('previewBtn', { title: state.preview ? 'Back to editor' : 'Toggle markdown preview' })}
-          />
-        )}
-        {flags.copyContent && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(COPY_ICON)} {...button('copyContentBtn', { title: 'Copy raw content', style: state.flash.copyContent ? painter.style(FLASH_STYLE) : undefined })} />
-        )}
-        {flags.wrap && (
-          <button className={state.wrap ? 'fp-toolbar-btn fp-icon-btn active' : 'fp-toolbar-btn fp-icon-btn'} dangerouslySetInnerHTML={html(WRAP_ICON)} {...button('wrapBtn', { title: 'Toggle line wrapping' })} />
-        )}
-        {flags.find && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(FIND_ICON)} {...button('findBtn', { title: `Find and replace (${isMac ? 'Cmd+F' : 'Ctrl+F'})`, label: 'Find and replace' })} />
-        )}
-        {flags.gotoLine && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(GOTO_LINE_ICON)} {...button('gotoLineBtn', { title: 'Go to line (Ctrl+G)', label: 'Go to line' })} />
-        )}
-        {flags.save && (
-          <button className="fp-toolbar-btn fp-save-btn fp-icon-btn" dangerouslySetInnerHTML={html(SAVE_ICON)} {...button('saveBtn', { title: 'Save changes', style: state.flash.save ? painter.style(FLASH_STYLE) : undefined })} />
-        )}
-        {flags.openExternal && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.openExternal)} {...button('openExternalBtn', { title: openExternal, label: openExternal })} />
-        )}
-        {flags.share && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(SHARE_ICON)} {...button('shareBtn', { title: 'Share', label: 'Share' })} />
-        )}
-        {flags.reveal && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.reveal)} {...button('revealBtn', { title: reveal, label: reveal })} />
-        )}
-        {flags.popOut && (
-          <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.popOut)} {...button('popOutBtn', { title: popOut, label: popOut })} />
-        )}
-        {flags.close && (
-          <button className="fp-toolbar-btn fp-close-btn fp-icon-btn" dangerouslySetInnerHTML={html(CLOSE_ICON)} {...button('closeBtn', { title: 'Close panel' })} />
-        )}
+      {flags.openExternal && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.openExternal)} {...button('openExternalBtn', { title: openExternal, label: openExternal })} />
+      )}
+      {flags.share && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(SHARE_ICON)} {...button('shareBtn', { title: 'Share', label: 'Share' })} />
+      )}
+      {flags.reveal && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.reveal)} {...button('revealBtn', { title: reveal, label: reveal })} />
+      )}
+      {flags.popOut && (
+        <button className="fp-toolbar-btn fp-icon-btn" dangerouslySetInnerHTML={html(icons.popOut)} {...button('popOutBtn', { title: popOut, label: popOut })} />
+      )}
+      {flags.close && (
+        <button className="fp-toolbar-btn fp-close-btn fp-icon-btn" dangerouslySetInnerHTML={html(CLOSE_ICON)} {...button('closeBtn', { title: 'Close panel' })} />
+      )}
+    </>
+  );
+}
+
+/** The toolbar's content: the info block, then the controls row. */
+export function ViewerToolbar({ flags, state = initialViewerToolbarState(), refs, isMac, manager, icons }: ViewerToolbarProps): React.ReactElement {
+  const painter = usePainter();
+  const button = buttonProps(state, refs);
+  const parts = { flags, state, button, painter };
+  return (
+    <>
+      <ToolbarInfo flags={flags} state={state} refs={refs} button={button} />
+      <div className="viewer-toolbar-controls" ref={refSetter(refs)('controlsEl')}>
+        <ViewButtons {...parts} />
+        <EditButtons {...parts} isMac={isMac} />
+        <FileButtons flags={flags} button={button} manager={manager} icons={icons} />
       </div>
     </>
   );

@@ -10176,9 +10176,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 2
     },
@@ -10187,9 +10184,6 @@
     }
   },
   "src/renderer/views/viewer/JsonReaderTree.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 2
     },
@@ -10209,12 +10203,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     },
@@ -10223,31 +10211,16 @@
     }
   },
   "src/renderer/views/viewer/editor-tabs.tsx": {
-    "@typescript-eslint/no-redundant-type-constituents": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 5
+      "count": 2
     },
     "complexity": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "no-useless-assignment": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 3
     },
-    "sonarjs/super-linear-regex": {
+    "sonarjs/no-nested-conditional": {
       "count": 1
     }
   },
@@ -10277,9 +10250,6 @@
   },
   "src/renderer/views/viewer/markdown-images.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "max-params": {
       "count": 1
     },
     "security/detect-unsafe-regex": {
@@ -10334,14 +10304,11 @@
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-unsanitized/property": {
       "count": 2
     },
     "sonarjs/no-nested-conditional": {
-      "count": 2
+      "count": 1
     },
     "sonarjs/no-unused-vars": {
       "count": 1

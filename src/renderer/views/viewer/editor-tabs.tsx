@@ -47,7 +47,7 @@ export {
   editorTabSyntax, editorTabsAfterPin, editorTabsToClose, storedEditorTabs,
 } from './editor-tab-model';
 export type {
-  EditorSyntax, EditorTab, EditorTabData, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions,
+  EditorSyntax, EditorTab, EditorTabPanel, EditorTabPanelOptions, EditorTabsOptions,
 } from './editor-tab-model';
 
 /**

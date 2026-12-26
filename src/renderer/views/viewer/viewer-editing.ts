@@ -161,8 +161,8 @@ export abstract class ViewerEditing extends ViewerControls {
   /** The editor that marks the changed lines of the file shown, or null. */
   _marksView(): ViewerEditorView | null {
     const view = this.editorView;
-    if (!view || !this.filePath || !this._marksChanges()) return null;
-    return editorGlobal('cmSetChangeBase') && !this._isMedia() ? view : null;
+    if (!view || !this.filePath || !this._marksChanges() || !editorGlobal('cmSetChangeBase') || this._isMedia()) return null;
+    return view;
   }
 
   /** The change marks are measured from the last save; before one, from git's staged copy of the file, else from the text as opened. */

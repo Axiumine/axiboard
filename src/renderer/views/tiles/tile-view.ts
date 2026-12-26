@@ -74,7 +74,10 @@ import { mountTileTree, tileHasLeaf } from './tile-tree';
 import { renderTilePane } from './TilePane';
 import { own, shell } from './tile-own';
 import type { PaneHelpers, TilePage, TileShell } from './tile-own';
-import { TILE_ICONS, TILE_KEY_DIRECTIONS, tileCurrentId, tileOpen, tileSessions, tileState } from './tile-state';
+import {
+  TILE_DOTS_MS as DOTS_MS, TILE_ICONS as ICON_SET, TILE_KEY_DIRECTIONS as KEY_DIRECTIONS, isTileId as isPaneId, tileCurrentId, tileOpen,
+  tileSessions, tileState as state, tileSvg as svg,
+} from './tile-state';
 import type { TilePaneElement, TileState } from './tile-state';
 import { createTilePane } from './tile-pane-make';
 import {
@@ -82,19 +85,30 @@ import {
 } from './tile-pane-life';
 import { drawTileLayout, refreshTileView, saveTileRatio, tileLayoutFor, toggleTileZoom, unmountTileView } from './tile-layout-view';
 import {
-  moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, removeFromSplit, takeOutOfSplit, tileDropTargetAt, tileFocusAfter,
-  tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect,
+  moveTileFocus, onTileKeydown, removeFromSplit, takeOutOfSplit, tileFocusAfter, tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect,
 } from './tile-split';
 import { focusTilePane, onTileProcessExited, rekeyTile } from './tile-events';
 
+// This module's exports are declarations and `export ... from` lists: the tests' shims read them in the source
+// (testing/module-shims.js).
+export const TILE_DOTS_MS = DOTS_MS;
+export const TILE_ICONS = ICON_SET;
+export const TILE_KEY_DIRECTIONS = KEY_DIRECTIONS;
+export const isTileId = isPaneId;
+export const tileState: TileState = state;
+export const tileSvg = svg;
+export { tileCurrentId } from './tile-state';
+export type { TilePaneActions, TilePaneElement } from './tile-state';
+export { createTilePane } from './tile-pane-make';
 export {
-  createTilePane, disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane,
-  tilePaneStatus, drawTileLayout, refreshTileView, saveTileRatio, tileLayoutFor, toggleTileZoom, unmountTileView, moveTileFocus,
-  onTileKeydown, placeTileDrop, placeTileSplit, removeFromSplit, takeOutOfSplit, tileDropTargetAt, tileFocusAfter, tileKeysInLayout,
-  tileRectOf, tileSiblingIds, tileTargetRect, focusTilePane, onTileProcessExited, rekeyTile,
-};
-export { TILE_DOTS_MS, TILE_ICONS, TILE_KEY_DIRECTIONS, isTileId, tileCurrentId, tileState, tileSvg } from './tile-state';
-export type { TilePaneActions, TilePaneElement, TileState } from './tile-state';
+  disposeTilePane, fillTilePane, paintTilePane, paintTilePaneHeader, paintTilePanes, releaseTilePane, resumeTilePane, tilePaneStatus,
+} from './tile-pane-life';
+export { drawTileLayout, refreshTileView, saveTileRatio, tileLayoutFor, toggleTileZoom, unmountTileView } from './tile-layout-view';
+export {
+  moveTileFocus, onTileKeydown, placeTileDrop, placeTileSplit, removeFromSplit, takeOutOfSplit, tileDropTargetAt, tileFocusAfter,
+  tileKeysInLayout, tileRectOf, tileSiblingIds, tileTargetRect,
+} from './tile-split';
+export { focusTilePane, onTileProcessExited, rekeyTile } from './tile-events';
 
 const helpers = (): PaneHelpers => projectHelpers();
 

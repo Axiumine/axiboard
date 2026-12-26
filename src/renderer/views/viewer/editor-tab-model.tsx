@@ -52,7 +52,7 @@ export interface EditorTab<P extends EditorTabPanel = EditorTabPanel> {
   kept: boolean;
   panel: P | null;
   element: HTMLElement | null;
-  scroll?: number[][];
+  scroll?: [number, number][];
 }
 
 /** A file as remembered in localStorage. */
@@ -116,10 +116,10 @@ const rootsOf = (project: NonNullable<EditorTabsProjectTree['projects']>[number]
  * The project folder, or attached folder, that holds `filePath`, the deepest
  * folder deciding: { root, projectId, name }; null for none.
  */
-export function editorProjectRoot(filePath: string): { root: string; projectId?: string; name?: string } | null {
+export function editorProjectRoot(filePath: string): { root: string; projectId: string | undefined; name: string | undefined } | null {
   // The file window never lists tabs: its project tree is the state's empty one, as the missing global was.
   const tree: EditorTabsProjectTree | null | undefined = maybe(app.cachedProjectTreeAll);
-  let found: { root: string; projectId?: string; name?: string } | null = null;
+  let found: { root: string; projectId: string | undefined; name: string | undefined } | null = null;
   for (const project of tree?.projects || []) {
     for (const root of rootsOf(project)) {
       if (!root || root.length <= (found?.root.length || 0)) continue;

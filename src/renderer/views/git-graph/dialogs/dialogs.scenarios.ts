@@ -7,55 +7,14 @@
 // refresh callbacks and how the dialog's promise ended. The same scenarios ran
 // against the legacy file to make the goldens.
 /// <reference types="node" />
-import path from 'node:path';
 import { golden, invoke } from '../../../../../testing/git-graph/kit';
 import { fieldsIn, saidBy } from '../../../../common/unknown-values';
+import { REMOTES, call, show, CANCEL, primary, type Scenario, type Dialogs } from './dialogs.scenarios-kit';
+import { REPOSITORY_SCENARIOS } from './dialogs-repository.scenarios';
 
 export { golden };
-
-export const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r12b/__goldens__');
-
-/** What a test gets of the dialogs module: its functions and constants by their global names. */
-export type Dialogs = Record<string, unknown>;
-
-export interface Ctx {
-  /** Things the scenario's callbacks recorded. */
-  log: unknown[];
-  /** The params every dialog shares (projectId, folderPath, refresh), plus `more`. */
-  params(more?: Record<string, unknown>): Record<string, unknown>;
-}
-
-export type Responder = ((params: unknown, n: number) => unknown) | Record<string, unknown> | null;
-
-export type Step =
-  | { type: [selector: string, text: string] }
-  | { check: [selector: string, checked: boolean] }
-  | { select: [selector: string, value: string] }
-  | { click: string }
-  | { key: string; target?: string; init?: KeyboardEventInit }
-  | { confirm: boolean }
-  | { release: true }
-  | { flush: true };
-
-export interface Scenario {
-  open(d: Dialogs, ctx: Ctx): unknown;
-  /** window.api.runGitGraphAction results by action id; a function gets (params, call number of that action). */
-  responses?: Record<string, Responder>;
-  steps?: Step[];
-}
-
-const REMOTES = [{ name: 'origin' }, { name: 'backup' }];
-
-const call = (d: Dialogs, name: string, ...args: unknown[]): unknown => {
-  const fn = d[name];
-  if (typeof fn !== 'function') throw new Error(`no ${name}`);
-  return Reflect.apply(fn, undefined, args);
-};
-const show = (name: string, more: Record<string, unknown> = {}) => (d: Dialogs, ctx: Ctx) => call(d, name, ctx.params(more));
-
-const PRIMARY = '.gg-dialog-primary';
-const CANCEL = '.gg-dialog-cancel';
-const primary: Step = { click: PRIMARY };
+export { GOLDENS } from './dialogs.scenarios-kit';
+export type { Ctx, Dialogs, Scenario, Step } from './dialogs.scenarios-kit';
 
 export const SCENARIOS: Record<string, Scenario> = {
   // --- Add Tag ---
@@ -229,144 +188,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
   'cleanuntracked-escape-confirm': { open: show('gitGraphShowCleanUntrackedDialog'), steps: [primary, { key: 'Escape' }] },
 
-  // --- Branches ---
-  'renamebranch-submit': {
-    open: show('gitGraphShowRenameBranchDialog', { oldName: 'old-name', spaceSubstitution: 'hyphen' }),
-    steps: [{ type: ['#gg-renamebranch-name', 'new name'] }, primary],
-  },
-  'renamebranch-invalid': {
-    open: show('gitGraphShowRenameBranchDialog', { oldName: 'old-name' }),
-    steps: [{ type: ['#gg-renamebranch-name', 'bad name.lock'] }, primary, { type: ['#gg-renamebranch-name', ''] }, primary],
-  },
-  'deletebranch-plain': { open: show('gitGraphShowDeleteBranchDialog', { name: 'feature' }), steps: [primary] },
-  'deletebranch-remotes': {
-    open: show('gitGraphShowDeleteBranchDialog', { name: 'feature', remoteMatches: REMOTES }),
-    steps: [{ check: ['#gg-deletebranch-alsoremote', true] }, { check: ['.gg-deletebranch-remote[value="origin"]', true] }, primary],
-  },
-  'deletebranch-not-merged': {
-    open: show('gitGraphShowDeleteBranchDialog', { name: 'feature' }),
-    responses: { deleteBranch: (p, n) => (n === 1 ? { error: 'The branch is not fully merged' } : { ok: true, p }) },
-    steps: [primary, { confirm: true }],
-  },
-  'deletebranch-not-merged-declined': {
-    open: show('gitGraphShowDeleteBranchDialog', { name: 'feature' }),
-    responses: { deleteBranch: { error: 'The branch is not fully merged' } },
-    steps: [primary, { confirm: false }],
-  },
-  'deletebranch-forced-error': {
-    open: show('gitGraphShowDeleteBranchDialog', { name: 'feature' }),
-    responses: { deleteBranch: { error: 'The branch is not fully merged' } },
-    steps: [{ check: ['#gg-deletebranch-force', true] }, primary],
-  },
-  'pushbranch-default': { open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }), steps: [{ select: ['#gg-pushbranch-force', 'lease'] }, primary] },
-  'pushbranch-default-remote': {
-    open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: [{ name: 'a' }, { name: 'b' }], defaultRemote: 'b' }),
-    steps: [{ check: ['#gg-pushbranch-upstream', false] }, primary],
-  },
-  'pushbranch-none-selected': {
-    open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }),
-    steps: [{ check: ['.gg-pushbranch-remote[value="origin"]', false] }, primary],
-  },
-  'pushbranch-partial-failure': {
-    open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }),
-    responses: { pushBranch: (_p, n) => (n === 1 ? { ok: true } : { error: 'rejected' }) },
-    steps: [{ check: ['.gg-pushbranch-remote[value="backup"]', true] }, primary],
-  },
-  'pushbranch-no-remotes': { open: show('gitGraphShowPushBranchDialog', { name: 'feature' }), steps: [primary] },
-  'pushbranch-busy': {
-    open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: [{ name: 'origin' }] }),
-    responses: { pushBranch: () => new Promise(() => undefined) },
-    steps: [primary, { key: 'Escape' }, { click: CANCEL }, { key: 'Enter' }],
-  },
-  'pushbranch-busy-released': {
-    open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: [{ name: 'origin' }] }),
-    responses: { pushBranch: { error: 'late failure' } },
-    steps: [primary, { release: true }],
-  },
-  'checkoutremote-submit': {
-    open: show('gitGraphShowCheckoutRemoteBranchDialog', { remote: 'origin', shortName: 'feature' }),
-    steps: [{ type: ['#gg-checkoutremote-name', 'local-feature'] }, primary],
-  },
-  'checkoutremote-invalid': {
-    open: show('gitGraphShowCheckoutRemoteBranchDialog', { remote: 'origin', shortName: 'feature' }),
-    steps: [{ type: ['#gg-checkoutremote-name', 'a b'] }, primary],
-  },
-  'deleteremotebranch-submit': { open: show('gitGraphShowDeleteRemoteBranchDialog', { remote: 'origin', shortName: 'feat<x>' }), steps: [primary] },
-  'fetchlocal-submit': {
-    open: show('gitGraphShowFetchIntoLocalBranchDialog', { remote: 'origin', shortName: 'feature', localName: 'feature' }),
-    steps: [{ check: ['#gg-fetchlocal-force', true] }, primary],
-  },
-  'pull-squash': {
-    open: show('gitGraphShowPullBranchDialog', { remote: 'origin', shortName: 'feature', currentBranch: 'main' }),
-    steps: [{ check: ['#gg-pull-squash', true] }, { select: ['#gg-pull-squashformat', 'git-squash-msg'] }, { check: ['#gg-pull-noff', true] }, primary],
-  },
-
-  // --- Tags ---
-  'tagdetails-full': {
-    open: show('gitGraphShowTagDetailsDialog', { tag: { name: 'v1', tagger: 'Ada <Lovelace>', email: 'ada@example.com', date: '2024-01-02', objectHash: 'o1', commitHash: 'c1', message: 'Line <b>one</b>\nLine two' } }),
-    steps: [primary],
-  },
-  'tagdetails-empty': { open: show('gitGraphShowTagDetailsDialog'), steps: [{ key: 'Escape' }] },
-  'deletetag-plain': { open: show('gitGraphShowDeleteTagDialog', { name: 'v1' }), steps: [primary] },
-  'deletetag-remotes': {
-    open: show('gitGraphShowDeleteTagDialog', { name: 'v1', remoteMatches: REMOTES }),
-    steps: [{ check: ['#gg-deletetag-alsoremote', true] }, { check: ['.gg-deletetag-remote[value="backup"]', true] }, primary],
-  },
-  'pushtag-submit': { open: show('gitGraphShowPushTagDialog', { name: 'v1', remotes: REMOTES }), steps: [{ check: ['.gg-pushtag-remote[value="backup"]', true] }, primary] },
-  'pushtag-none': { open: show('gitGraphShowPushTagDialog', { name: 'v1', remotes: REMOTES }), steps: [{ check: ['.gg-pushtag-remote[value="origin"]', false] }, primary] },
-  'pushtag-error': {
-    open: show('gitGraphShowPushTagDialog', { name: 'v1', remotes: REMOTES, defaultRemote: 'backup' }),
-    responses: { pushTag: { error: 'denied' } },
-    steps: [primary],
-  },
-
-  // --- Stashes ---
-  'applystash-submit': { open: show('gitGraphShowApplyStashDialog', { stashRef: 'stash@{0}', stashLabel: 'wip "x"' }), steps: [{ check: ['#gg-applystash-index', true] }, primary] },
-  'stashbranch-submit': {
-    open: show('gitGraphShowStashCreateBranchDialog', { stashRef: 'stash@{1}' }),
-    steps: [primary, { type: ['#gg-stashbranch-name', 'from-stash'] }, primary],
-  },
-  'popstash-submit': { open: show('gitGraphShowPopStashDialog', { stashRef: 'stash@{0}' }), steps: [primary] },
-  'dropstash-submit': { open: show('gitGraphShowDropStashDialog', { stashRef: 'stash@{0}', stashLabel: 'a<b>' }), steps: [primary] },
-  'dropstash-no-label': { open: show('gitGraphShowDropStashDialog', { stashRef: 'stash@{0}' }), steps: [{ click: CANCEL }] },
-
-  // --- Remotes ---
-  'addremote-submit': {
-    open: (d, ctx) => call(d, 'gitGraphShowAddRemoteDialog', ctx.params()),
-    steps: [primary, { type: ['#gg-addremote-name', '-bad'] }, primary, { type: ['#gg-addremote-name', 'up stream'] }, primary, { type: ['#gg-addremote-name', 'upstream'] }, primary, { type: ['#gg-addremote-url', ' https://example.com/u/r.git '] }, primary],
-  },
-  'editremote-submit': {
-    open: (d, ctx) => call(d, 'gitGraphShowEditRemoteDialog', ctx.params(), { name: 'origin', url: 'https://example.com/a.git' }),
-    steps: [{ type: ['#gg-editremote-name', 'origin2'] }, { type: ['#gg-editremote-url', ''] }, primary, { type: ['#gg-editremote-url', 'https://example.com/b.git'] }, primary],
-  },
-  'editremote-no-remote': { open: (d, ctx) => call(d, 'gitGraphShowEditRemoteDialog', ctx.params()), steps: [{ key: 'Escape' }] },
-  'deleteremote-submit': { open: (d, ctx) => call(d, 'gitGraphShowDeleteRemoteDialog', ctx.params(), { name: 'orig<in>' }), steps: [primary] },
-  'fetchremote-submit': {
-    open: (d, ctx) => call(d, 'gitGraphShowFetchRemoteDialog', ctx.params({ defaults: { prune: true } }), { name: 'origin' }),
-    steps: [{ check: ['#gg-fetchremote-prunetags', true] }, primary],
-  },
-
-  // --- User details ---
-  'userdetails-open': {
-    open: (d, ctx) => call(d, 'gitGraphShowUserDetailsDialog', ctx.params(), { local: { name: 'Local', email: null }, global: { name: 'Global', email: 'g@example.com' } }),
-  },
-  'userdetails-unchanged': {
-    open: (d, ctx) => call(d, 'gitGraphShowUserDetailsDialog', ctx.params(), { local: { name: 'Local', email: 'l@example.com' }, global: { name: 'Global', email: 'g@example.com' } }),
-    steps: [primary],
-  },
-  'userdetails-local': {
-    open: (d, ctx) => call(d, 'gitGraphShowUserDetailsDialog', ctx.params(), { local: { name: 'Local', email: 'l@example.com' }, global: { name: 'Global', email: 'g@example.com' } }),
-    steps: [{ type: ['#gg-userdetails-local-name', ''] }, { type: ['#gg-userdetails-local-email', 'new@example.com'] }, primary],
-  },
-  'userdetails-both': {
-    open: (d, ctx) => call(d, 'gitGraphShowUserDetailsDialog', ctx.params(), null),
-    steps: [{ type: ['#gg-userdetails-local-name', 'L'] }, { type: ['#gg-userdetails-global-email', 'g@example.com'] }, primary],
-  },
-  'userdetails-local-error': {
-    open: (d, ctx) => call(d, 'gitGraphShowUserDetailsDialog', ctx.params(), null),
-    responses: { setUserDetails: (p, n) => (n === 1 ? { error: 'cannot write local' } : { ok: true }) },
-    steps: [{ type: ['#gg-userdetails-local-name', 'L'] }, { type: ['#gg-userdetails-global-name', 'G'] }, primary],
-  },
+  ...REPOSITORY_SCENARIOS,
 
   // --- Issue linking and Pull Request creation (pure configuration) ---
   'issuelinking-guess': {

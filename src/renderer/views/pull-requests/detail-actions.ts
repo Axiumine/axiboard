@@ -19,10 +19,13 @@ type PrReaction = NonNullable<PrMessage['reactions']>[number];
 /** The preload's calls, which a test's page may lack. */
 const bridge = (): Partial<Window['api']> | undefined => window.api;
 
-export function icon(name: string, size: number): string {
-  const set = host().page.PICONS() as Record<string, ((size?: number) => string) | undefined> | undefined;
-  return set?.[name]?.(size) ?? '';
+/** The page's icons (PICONS); none on a page without them. */
+export function icons(): Record<string, ((size?: number) => string) | undefined> {
+  const set: unknown = host().page.PICONS();
+  return (set as Record<string, ((size?: number) => string) | undefined> | undefined) ?? {};
 }
+
+const icon = (name: string, size: number): string => icons()[name]?.(size) ?? '';
 
 export function showMenu(items: MenuItem[], opts: { anchor: Element | null }): void {
   host().page.showContextMenu(items, opts);

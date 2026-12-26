@@ -38,6 +38,7 @@ import type { Icons } from './commits-checks-helpers';
 import { PrDepsProvider, PrdConversation, PrdLiveProvider, PrdTabs } from './conversation';
 import type { PrDeps } from './conversation';
 import { prdRerun, prdLoadCommitFiles, prdLoadLog, prdToggleViewed } from './detail-flows';
+import { icons } from './detail-actions';
 import { detailLive } from './detail-live';
 import { inLayoutEffect, prdAfterPaint, prdLoad, prdRefresh, prdRepaint, storeOf } from './detail-data';
 import { prdState, prdStopPoll, setIn, type DetailCtx, type DetailPr, type TabState } from './detail-model';
@@ -58,11 +59,6 @@ export { prdCloseEditor, prdEditorProps, prdFocusEditor, prdLoadMoreTimeline, pr
 export {
   prChangeBaseDialog, prdDeleteDialog, prdLoadCommitFiles, prdLoadLog, prdOpenSidePicker, prdRerun, prdReviewDialog, prdToggleViewed,
 } from './detail-flows';
-
-/** The page's icons (PICONS). */
-function icons(): Record<string, ((size?: number) => string) | undefined> {
-  return (pageDeps.PICONS() as Record<string, ((size?: number) => string) | undefined> | undefined) ?? {};
-}
 
 const repoData = (project: Project, state: TabState, repoPath: string): DetailCtx['data'] => prRepoState(project.id, state, repoPath);
 

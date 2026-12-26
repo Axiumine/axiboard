@@ -11,8 +11,8 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { elementOf } from '../../ui/event-target';
 
 /** A document of the tests' fake DOM may have no getSelection. */
-function selectionOf(doc: { getSelection?: () => Selection | null }): Selection | null {
-  return doc.getSelection?.() ?? null;
+function selectionOf(doc: { getSelection?: () => Selection | null }): Selection | null | undefined {
+  return doc.getSelection?.();
 }
 
 /** The changed lines of the diff that the text selected with the mouse touches, in `pane`. */

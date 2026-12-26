@@ -90,7 +90,7 @@ test('a right click on a changed line stages that line, and the hunk it is in', 
 
 test('the lines picked in the gutter come first, then Clear Selection drops them', async () => {
   const { store, cached, item, pane, changed, line } = setup();
-  const picked = new Set([changed[2], changed[0]]);
+  const picked = new Set([must(changed[2]), must(changed[0])]);
   const items = diffMenuItems({ store, repo, item, cached, picked }, pane, line(changed[1]));
   expect(labels(items)).toEqual(['Stage Selection (2 Lines)', 'Stage Hunk', '—', 'Clear Selection']);
   must(items[3].onClick)();

@@ -34,9 +34,17 @@ import type { ChildProcessWithoutNullStreams } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import { locateCli } from './locate-cli';
-import type { CliLocation } from './locate-cli';
 import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import { buildPtyEnv } from './pty-env';
+import { actionArgs, doneMessage, repoArg, validNumber } from './pull-requests-actions';
+import { cleanGhText, GH_MISSING, ghFailure, thrownFailure } from './pull-requests-errors';
+import { parseFileLines } from './pull-requests-files';
+import { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
+import type {
+  ActionParams, GhLocation, GhResult, GhRunOptions, GitApi, GqlConnection, GqlData, GraphqlResult,
+  InitContext, Logger, NormalizedPullRequest, ParsedRemote, PullRequestNode, RepositoryInfo, RepositoryNode, RepoTarget,
+  RunGh, TargetResult, TargetSummary,
+} from './pull-requests-types';
 
 // find-binary is still CommonJS: a typed require keeps its load order.
 interface FindBinaryApi {
@@ -44,211 +52,6 @@ interface FindBinaryApi {
   pathWithHomebrew(pathEnv?: string): string;
 }
 const { findBinary, pathWithHomebrew } = require('./find-binary') as FindBinaryApi;
-
-/** An error result, in words the view can show as they are. */
-export interface ErrorResult {
-  ok?: false;
-  error: string;
-  code: string;
-}
-
-/** Which gh ran: its path and where it came from (locateGh). */
-export type GhLocation = CliLocation;
-
-export interface GhRunOptions {
-  input?: string | null;
-  timeoutMs?: number;
-  binary?: boolean;
-  env?: Record<string, string>;
-}
-
-/** What a gh run gives back whatever the exit code; stdout is a Buffer with `binary`. */
-export interface GhResult<Out extends string | Buffer = string> {
-  stdout: Out;
-  stderr: string;
-  code: number | null;
-  gh?: GhLocation | null;
-}
-
-/** The runner of gh commands (defaultRunGh, or a test's fake gh through init()). */
-export interface RunGh {
-  (args: string[], opts?: GhRunOptions & { binary?: false }): Promise<GhResult>;
-  (args: string[], opts: GhRunOptions & { binary: true }): Promise<GhResult<Buffer>>;
-  (args: string[], opts?: GhRunOptions): Promise<GhResult<string | Buffer>>;
-}
-
-/** What ghFailure reads of a gh run (a GraphQL error is wrapped into one). */
-export interface GhFailureInput {
-  stdout?: string | Buffer;
-  stderr?: string;
-  code: number | null;
-  gh?: GhLocation | null;
-}
-
-export interface Logger {
-  info(...args: unknown[]): void;
-  error(...args: unknown[]): void;
-}
-
-export interface GitRemoteEntry {
-  name: string;
-  url: string | null;
-  pushUrl?: string | null;
-}
-
-/** What this module uses of ./git, which is not converted yet. */
-export interface GitApi {
-  remoteList(dir: string): Promise<GitRemoteEntry[]>;
-  configListIncludes(dir: string): Promise<{ key: string; value: string }[]> | { key: string; value: string }[];
-}
-
-export interface InitContext {
-  log?: Logger;
-  git?: GitApi | null;
-  runGh?: RunGh;
-  findBinary?: (name: string) => string | null;
-}
-
-export interface ParsedRemote {
-  host: string;
-  owner: string;
-  repo: string;
-}
-
-export interface RemoteSummary {
-  name: string;
-  host: string;
-  slug: string;
-}
-
-/** The repository a view talks to, with the GitHub remotes it could have used. */
-export interface RepoTarget extends ParsedRemote {
-  remote: string;
-  remotes: RemoteSummary[];
-}
-
-export interface TargetSummary {
-  remote: string;
-  remotes: RemoteSummary[];
-}
-
-/** { target } or { failure }: what targetFor gives back. */
-export type TargetResult =
-  | { target: RepoTarget; failure?: undefined }
-  | { failure: ErrorResult; target?: undefined };
-
-/** The GraphQL `data` of an answer; callers name the shape they asked for. */
-export type GqlData = { [key: string]: unknown };
-
-export type GraphqlResult<T = GqlData> = { ok: true; data: T } | ErrorResult;
-
-/** A GraphQL connection as GitHub answers it. */
-export interface GqlConnection<T> {
-  totalCount?: number;
-  pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } | null;
-  nodes?: (T | null)[] | null;
-}
-
-export interface PullRequestNode {
-  id?: string | null;
-  number: number;
-  title?: string | null;
-  url?: string | null;
-  state?: string;
-  isDraft?: boolean | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
-  closedAt?: string | null;
-  mergedAt?: string | null;
-  author?: { login?: string | null; avatarUrl?: string | null } | null;
-  headRefName?: string | null;
-  headRefOid?: string | null;
-  baseRefName?: string | null;
-  isCrossRepository?: boolean | null;
-  additions?: number | null;
-  deletions?: number | null;
-  changedFiles?: number | null;
-  mergeable?: string | null;
-  reviewDecision?: string | null;
-  viewerDidAuthor?: boolean | null;
-  viewerCanUpdate?: boolean | null;
-  viewerCanReopen?: boolean | null;
-  commits?: { nodes?: ({ commit?: { statusCheckRollup?: { state?: string | null } | null } | null } | null)[] | null } | null;
-}
-
-export interface NormalizedPullRequest {
-  id: string;
-  number: number;
-  title: string;
-  url: string;
-  state: string | undefined;
-  isDraft: boolean;
-  createdAt: string | null;
-  updatedAt: string | null;
-  closedAt: string | null;
-  mergedAt: string | null;
-  author: string;
-  authorAvatar: string | null;
-  head: string;
-  headOid: string;
-  base: string;
-  crossRepository: boolean;
-  additions: number;
-  deletions: number;
-  changedFiles: number;
-  mergeable: string;
-  reviewDecision: string | null;
-  checks: string | null;
-  viewerDidAuthor: boolean;
-  viewerCanUpdate: boolean;
-  viewerCanReopen: boolean;
-}
-
-/** The repository node of the list query. */
-export interface RepositoryNode {
-  nameWithOwner?: string | null;
-  url?: string | null;
-  viewerPermission?: string | null;
-  mergeCommitAllowed?: boolean | null;
-  squashMergeAllowed?: boolean | null;
-  rebaseMergeAllowed?: boolean | null;
-  viewerDefaultMergeMethod?: string | null;
-  deleteBranchOnMerge?: boolean | null;
-  pullRequests?: GqlConnection<PullRequestNode> | null;
-}
-
-export interface RepositoryInfo {
-  nameWithOwner: string;
-  url: string;
-  permission: string | null;
-  canWrite: boolean;
-  mergeMethods: string[];
-  defaultMethod: string | null;
-  deleteBranchOnMerge: boolean;
-}
-
-/** One changed file of a pull request, in History's shape. */
-export interface PullRequestFile {
-  path: string;
-  oldPath: string | null;
-  status: string;
-  insertions: number;
-  deletions: number;
-  patch: string | null;
-  tooLarge: boolean;
-}
-
-/** The parameters of an action; every field is checked by actionArgs. */
-export interface ActionParams {
-  remote?: string | null;
-  number?: unknown;
-  action?: unknown;
-  method?: unknown;
-  deleteBranch?: unknown;
-  headOid?: unknown;
-}
-
-export type ActionArgs = { args: string[]; error?: undefined } | { error: string; args?: undefined };
 
 export interface LocateGhOptions {
   override?: string | undefined;
@@ -267,14 +70,8 @@ const MIN_OPEN_PAGE_SIZE = 25;
 const MAX_OPEN = 1000; // open pull requests listed at most
 const MAX_OPEN_REQUESTS = 40; // 1000 in pages of 25, the smallest
 const MAX_PAGE_SIZE = 100;
-const MAX_PATCH_BYTES = 4 * 1024 * 1024; // all the patches of one pull request together
-const MAX_FILES = 3000; // what GitHub itself lists at most
-export const MERGE_METHODS: string[] = ['merge', 'squash', 'rebase'];
-export const ACTIONS: string[] = ['merge', 'draft', 'ready', 'close', 'reopen'];
 const PAGE_STATES = ['CLOSED', 'MERGED'];
-const WRITE_PERMISSIONS = new Set<string | null>(['ADMIN', 'MAINTAIN', 'WRITE']);
 
-const GH_MISSING = 'The GitHub CLI (gh) is needed to list pull requests. Install it with "brew install gh", then sign in with "gh auth login".';
 const NO_GITHUB_REMOTE = 'This repository has no GitHub remote.';
 
 let log: Pick<Logger, 'info'> = { info() {} }; // only info is called here: init takes the caller's whole logger
@@ -372,49 +169,6 @@ function defaultRunGh(args: string[], { input = null, timeoutMs = READ_TIMEOUT_M
   });
 }
 
-/** gh's own words, without colours, the ✓/X/! it puts in front, or the GraphQL wrapping of an API error. */
-export function cleanGhText(text?: unknown): string {
-  return String(text || '')
-    .replace(/\x1b\[[0-9;]*[A-Za-z]/g, '')
-    .split('\n')
-    .map(line => line
-      .replace(/^\s*(?:[✓✔✗✘!X]|gh:)\s+/u, '')
-      // "GraphQL: Head branch was modified. (mergePullRequest)"
-      .replace(/^GraphQL:\s*/, '')
-      .replace(/\s*\([a-z]+[A-Z][A-Za-z]*\)$/, '')
-      .trim())
-    .filter(Boolean)
-    .join('\n');
-}
-
-/** An error result for a gh run that failed, in words the view can show as they are. */
-export function ghFailure(result: GhFailureInput, target?: { host?: string } | null): ErrorResult {
-  const text = cleanGhText(`${result.stderr || ''}\n${result.code ? '' : result.stdout || ''}`);
-  if (result.code === 4 || /gh auth login|not logged in|authentication required|HTTP 401|Bad credentials/i.test(text)) {
-    const host = target && target.host && target.host !== 'github.com' ? ` --hostname ${target.host}` : '';
-    // The gh in the app is not on PATH: the command names it in full.
-    const error = result.gh && result.gh.source === 'bundled'
-      ? `Sign in to GitHub: in a terminal, run "${result.gh.path}" auth login${host}, then try again.`
-      : `Sign in to GitHub with "gh auth login${host}" in a terminal, then try again.`;
-    return { error, code: 'gh-auth' };
-  }
-  // --match-head-commit: the branch moved on since the list was read.
-  if (/Head branch was modified/i.test(text)) {
-    return { error: 'New commits reached the branch since the list was read. Look at them, then merge again.', code: 'gh-failed' };
-  }
-  if (/Could not resolve to a (Repository|PullRequest)|HTTP 404/i.test(text)) {
-    return { error: 'GitHub does not know this repository or pull request, or your account cannot see it.', code: 'not-found' };
-  }
-  return { error: text || `gh stopped with exit code ${result.code}`, code: 'gh-failed' };
-}
-
-/** A thrown error (gh missing, timed out, could not start) as a result. */
-export function thrownFailure(err: unknown): ErrorResult {
-  const { code, message } = fieldsOf(err);
-  if (code === 'gh-missing') return { error: GH_MISSING, code: 'gh-missing' };
-  return { error: message ? messageOf(err) : String(err), code: 'gh-failed' };
-}
-
 // --- Which repository ---
 
 /** { host, owner, repo } from an https://, ssh:// or scp-like (git@host:owner/repo) URL, or null. */
@@ -439,11 +193,6 @@ export function parseGitHubRemote(url: unknown): ParsedRemote | null {
 export function isGitHubHost(host: string | null | undefined): boolean {
   if (!host) return false;
   return host === 'github.com' || host.endsWith('.ghe.com') || /(^|[.-])github([.-]|$)/.test(host);
-}
-
-/** -R's value: OWNER/REPO on github.com, HOST/OWNER/REPO elsewhere. */
-export function repoArg(target: ParsedRemote): string {
-  return target.host === 'github.com' ? `${target.owner}/${target.repo}` : `${target.host}/${target.owner}/${target.repo}`;
 }
 
 /**
@@ -513,7 +262,11 @@ export const LIST_QUERY = `query($owner: String!, $repo: String!, $states: [Pull
  * starts at `repository` and fails without one; a mutation passes
  * `{ repository: false }`. `env` is for a login that is not gh's own (GH_TOKEN).
  */
-export async function graphql<T = GqlData>(target: { host: string }, query: string, variables: Record<string, unknown>, timeoutMs = READ_TIMEOUT_MS, { repository = true, env }: { repository?: boolean; env?: Record<string, string> } = {}): Promise<GraphqlResult<T>> {
+export async function graphql<T = GqlData>(
+  target: { host: string }, query: string, variables: Record<string, unknown>,
+  ...rest: [timeoutMs?: number, options?: { repository?: boolean; env?: Record<string, string> }]
+): Promise<GraphqlResult<T>> {
+  const [timeoutMs = READ_TIMEOUT_MS, { repository = true, env } = {}] = rest;
   let result: GhResult;
   try {
     result = await runGh(['api', 'graphql', '--hostname', target.host, '--input', '-'], {
@@ -532,61 +285,6 @@ export async function graphql<T = GqlData>(target: { host: string }, query: stri
   if (!json || !json.data) return { error: 'gh answered with something that is not GitHub data', code: 'gh-failed' };
   if (repository && !fieldsOf(json.data).repository) return ghFailure({ code: 1, stderr: 'Could not resolve to a Repository' }, target);
   return { ok: true, data: json.data };
-}
-
-export function normalizePullRequest(node: PullRequestNode): NormalizedPullRequest {
-  const commit = node.commits && node.commits.nodes && node.commits.nodes[0] && node.commits.nodes[0].commit;
-  return {
-    id: node.id || '',
-    number: node.number,
-    title: node.title || '',
-    url: node.url || '',
-    state: node.state, // OPEN | CLOSED | MERGED
-    isDraft: !!node.isDraft,
-    createdAt: node.createdAt || null,
-    // What the search has read of it is read again once this moves on (pull-request-search.js).
-    updatedAt: node.updatedAt || null,
-    closedAt: node.closedAt || null,
-    mergedAt: node.mergedAt || null,
-    author: (node.author && node.author.login) || 'ghost',
-    // The People filter's menu shows it.
-    authorAvatar: (node.author && node.author.avatarUrl) || null,
-    head: node.headRefName || '',
-    headOid: node.headRefOid || '',
-    base: node.baseRefName || '',
-    crossRepository: !!node.isCrossRepository,
-    additions: node.additions || 0,
-    deletions: node.deletions || 0,
-    changedFiles: node.changedFiles || 0,
-    mergeable: node.mergeable || 'UNKNOWN', // MERGEABLE | CONFLICTING | UNKNOWN
-    reviewDecision: node.reviewDecision || null, // APPROVED | CHANGES_REQUESTED | REVIEW_REQUIRED
-    checks: (commit && commit.statusCheckRollup && commit.statusCheckRollup.state) || null,
-    viewerDidAuthor: !!node.viewerDidAuthor,
-    // The pencil beside the title, Reopen in the "…" menu. The rest of what an
-    // open pull request needs (merge state, counts) comes with its
-    // conversation (pull-request-detail.js): computed by GitHub for each pull
-    // request, it would make a page of 100 too slow for GitHub's time limit.
-    viewerCanUpdate: !!node.viewerCanUpdate,
-    viewerCanReopen: !!node.viewerCanReopen,
-  };
-}
-
-export function repositoryInfo(repository: RepositoryNode): RepositoryInfo {
-  const mergeMethods: string[] = [];
-  if (repository.mergeCommitAllowed) mergeMethods.push('merge');
-  if (repository.squashMergeAllowed) mergeMethods.push('squash');
-  if (repository.rebaseMergeAllowed) mergeMethods.push('rebase');
-  const preferred = String(repository.viewerDefaultMergeMethod || '').toLowerCase();
-  const permission = repository.viewerPermission || null;
-  return {
-    nameWithOwner: repository.nameWithOwner || '',
-    url: repository.url || '',
-    permission,
-    canWrite: WRITE_PERMISSIONS.has(permission),
-    mergeMethods,
-    defaultMethod: mergeMethods.includes(preferred) ? preferred : (mergeMethods[0] || null),
-    deleteBranchOnMerge: !!repository.deleteBranchOnMerge,
-  };
 }
 
 export function targetSummary(target: TargetSummary): TargetSummary {
@@ -671,13 +369,6 @@ export async function listPage(dir: string, { remote = null, states = PAGE_STATE
 
 // --- Files ---
 
-const FILE_STATUS: Record<string, string> = { added: 'added', removed: 'deleted', modified: 'modified', renamed: 'renamed', copied: 'added', changed: 'modified', unchanged: 'modified' };
-
-export function validNumber(value: unknown): number | null {
-  const n = Number(value);
-  return Number.isInteger(n) && n > 0 && n < 1e9 ? n : null;
-}
-
 /** A pull request's changed files, each with its patch (null for binary files and very large diffs). */
 export async function files(dir: string, { remote = null, number }: { remote?: string | null; number?: unknown } = {}) {
   const n = validNumber(number);
@@ -696,71 +387,6 @@ export async function files(dir: string, { remote = null, number }: { remote?: s
   }
   if (result.code !== 0) return ghFailure(result, target);
   return { ok: true, number: n, ...parseFileLines(result.stdout) };
-}
-
-/**
- * The files of a REST answer, one JSON object per line ({filename,
- * previous_filename, status, additions, deletions, patch}), in History's shape.
- * The patches stop at MAX_PATCH_BYTES all together, the files at MAX_FILES.
- */
-export function parseFileLines(stdout: unknown): { files: PullRequestFile[]; truncated: boolean } {
-  const list: PullRequestFile[] = [];
-  let patchBytes = 0;
-  let truncated = false;
-  for (const line of String(stdout || '').split('\n')) {
-    if (!line.trim()) continue;
-    if (list.length >= MAX_FILES) { truncated = true; break; }
-    let entry: { filename?: unknown; previous_filename?: unknown; status?: unknown; additions?: number; deletions?: number; patch?: unknown } | null;
-    try { entry = JSON.parse(line); } catch { continue; }
-    if (!entry || typeof entry.filename !== 'string') continue;
-    let patch = typeof entry.patch === 'string' ? entry.patch : null;
-    let tooLarge = false;
-    if (patch !== null) {
-      patchBytes += Buffer.byteLength(patch);
-      if (patchBytes > MAX_PATCH_BYTES) { patch = null; tooLarge = true; }
-    }
-    list.push({
-      path: entry.filename,
-      oldPath: typeof entry.previous_filename === 'string' ? entry.previous_filename : null,
-      status: FILE_STATUS[String(entry.status)] || 'modified',
-      insertions: entry.additions || 0,
-      deletions: entry.deletions || 0,
-      patch,
-      tooLarge,
-    });
-  }
-  return { files: list, truncated };
-}
-
-// --- Actions ---
-
-/** gh's arguments for an action, or { error } when anything in it is not allowed. */
-export function actionArgs(target: ParsedRemote, { number, action, method, deleteBranch, headOid }: ActionParams = {}): ActionArgs {
-  const n = validNumber(number);
-  if (!n) return { error: 'Not a pull request number' };
-  if (!ACTIONS.some(known => known === action)) return { error: `Unknown pull request action: ${action}` };
-  const repo = ['-R', repoArg(target)];
-  if (action === 'draft') return { args: ['pr', 'ready', String(n), ...repo, '--undo'] };
-  if (action === 'ready') return { args: ['pr', 'ready', String(n), ...repo] };
-  if (action === 'close') return { args: ['pr', 'close', String(n), ...repo] };
-  if (action === 'reopen') return { args: ['pr', 'reopen', String(n), ...repo] };
-  if (!MERGE_METHODS.some(known => known === method)) return { error: `Unknown merge method: ${method}` };
-  if (headOid != null && !/^[0-9a-f]{40}$/.test(String(headOid))) return { error: 'Not a commit hash' };
-  const args: string[] = ['pr', 'merge', String(n), ...repo, `--${method}`];
-  if (deleteBranch === true) args.push('--delete-branch');
-  if (headOid) args.push('--match-head-commit', String(headOid));
-  return { args };
-}
-
-function doneMessage(action: unknown, n: number | null, ghText: string): string {
-  // Without a terminal gh says little; when it does say something worth
-  // reading (a merge queue, auto-merge) that is what the user sees.
-  if (/queue|auto-merge|automatically/i.test(ghText)) return ghText;
-  if (action === 'merge') return `Merged pull request #${n}.`;
-  if (action === 'draft') return `Pull request #${n} is a draft now.`;
-  if (action === 'ready') return `Pull request #${n} is ready for review.`;
-  if (action === 'reopen') return `Reopened pull request #${n}.`;
-  return `Closed pull request #${n}.`;
 }
 
 /** Merge, convert to draft, mark ready for review, close or reopen one pull request. */
@@ -808,3 +434,9 @@ export function release(key: string): void {
 export function info(...args: unknown[]): void {
   log.info(...args);
 }
+
+export { ACTIONS, actionArgs, MERGE_METHODS, repoArg, validNumber } from './pull-requests-actions';
+export { cleanGhText, ghFailure, thrownFailure } from './pull-requests-errors';
+export { parseFileLines } from './pull-requests-files';
+export { normalizePullRequest, repositoryInfo } from './pull-requests-normalize';
+export type * from './pull-requests-types';

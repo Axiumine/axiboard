@@ -32,7 +32,7 @@ const NOBODY = { error: 'Project not found' };
 test('every call on the plan of a project that is not there says so, a phone\'s too', async (t) => {
   start(t);
   const calls = [
-    () => projects.readProjectPlan(undefined), () => projects.setPlanItem('nobody', 'plan', 1, true), () => projects.editPlanItem('nobody', 'plan', 1, 'x'),
+    () => projects.readProjectPlan(undefined), () => projects.setPlanItem('nobody', { kind: 'plan', lineNo: 1 }, true), () => projects.editPlanItem('nobody', { kind: 'plan', lineNo: 1 }, 'x'),
     () => projects.appendPlanItem('nobody', 'plan', 'x'), () => projects.applyPlanOps('nobody', []), () => projects.changePlanLine('nobody', 'plan', 1, 'x', { done: true }),
     () => projects.exportPlanFiles('nobody'), () => projects.planBackupFolder('nobody'), () => projects.adoptPlan('nobody', 'a.md'),
     () => projects.retryPlanMigration('nobody'), () => projects.planTools().read('nobody'),
@@ -41,7 +41,7 @@ test('every call on the plan of a project that is not there says so, a phone\'s 
   assert.deepEqual(projects.readPlanFile('nobody', 'plan.md'), { ok: false, ...NOBODY });
   assert.deepEqual(projects.savePlanFile('nobody', 'plan.md'), { ok: false, ...NOBODY });
   assert.deepEqual(projects.planTools().applyOps('nobody', [], 's'), { ok: false, ...NOBODY });
-  assert.equal(projects.recordPlanLink('nobody', 'plan', 'x', 's', 'started'), false);
+  assert.equal(projects.recordPlanLink('nobody', { kind: 'plan', itemText: 'x', sessionId: 's', linkKind: 'started' }), false);
 });
 
 test('a line that is not there, a kind that is not known, a text that is empty or too long, and a change that is not a list are each refused', async (t) => {
@@ -51,14 +51,14 @@ test('a line that is not there, a kind that is not known, a text that is empty o
   assert.deepEqual(projects.applyPlanOps(project.id, 'all'), { error: 'The changes must be a list.' });
   assert.equal(typeof projects.applyPlanOps(project.id, [{ op: 'nonsense' }]).error, 'string');
   const line = projects.readProjectPlan(project.id).plan.phases[0].items[0].line;
-  assert.deepEqual(projects.setPlanItem(project.id, 'memory', 1, true), { error: 'Unknown file: memory' });
-  assert.deepEqual(projects.setPlanItem(project.id, 'plan', 99, true), { error: 'That line is not a checkbox' });
-  assert.equal(projects.setPlanItem(project.id, 'plan', line, true, 'one').text, 'one');
-  assert.match(projects.setPlanItem(project.id, 'plan', line, false, 'another').error, /changed meanwhile/);
-  assert.deepEqual(projects.editPlanItem(project.id, 'memory', line, 'x'), { error: 'Unknown file: memory' });
-  assert.deepEqual(projects.editPlanItem(project.id, 'plan', line, ''), { error: 'Nothing to save' });
-  assert.deepEqual(projects.editPlanItem(project.id, 'plan', line, null), { error: 'Nothing to save' });
-  assert.match(projects.editPlanItem(project.id, 'plan', line, 'x'.repeat(5000)).error, /at most/);
+  assert.deepEqual(projects.setPlanItem(project.id, { kind: 'memory', lineNo: 1 }, true), { error: 'Unknown file: memory' });
+  assert.deepEqual(projects.setPlanItem(project.id, { kind: 'plan', lineNo: 99 }, true), { error: 'That line is not a checkbox' });
+  assert.equal(projects.setPlanItem(project.id, { kind: 'plan', lineNo: line, expected: 'one' }, true).text, 'one');
+  assert.match(projects.setPlanItem(project.id, { kind: 'plan', lineNo: line, expected: 'another' }, false).error, /changed meanwhile/);
+  assert.deepEqual(projects.editPlanItem(project.id, { kind: 'memory', lineNo: line }, 'x'), { error: 'Unknown file: memory' });
+  assert.deepEqual(projects.editPlanItem(project.id, { kind: 'plan', lineNo: line }, ''), { error: 'Nothing to save' });
+  assert.deepEqual(projects.editPlanItem(project.id, { kind: 'plan', lineNo: line }, null), { error: 'Nothing to save' });
+  assert.match(projects.editPlanItem(project.id, { kind: 'plan', lineNo: line }, 'x'.repeat(5000)).error, /at most/);
   assert.deepEqual(projects.appendPlanItem(project.id, 'memory', 'x'), { error: 'Unknown file: memory' });
   assert.deepEqual(projects.appendPlanItem(project.id, 'todos', undefined), { error: 'Nothing to add' });
   assert.match(projects.appendPlanItem(project.id, 'todos', 'x'.repeat(5000)).error, /at most/);
@@ -86,14 +86,14 @@ test('a plan in the files of a phone: a path that is not a plan file of a projec
 test('a link to a session is kept for a todo, an issue, a GitLab merge request or issue, or a plan, and not without an item or a session', async (t) => {
   const { db } = start(t);
   const { project } = await projects.createProject({ name: 'Linked' });
-  assert.equal(projects.recordPlanLink(project.id, 'todos', 'a todo', 's1', 'started'), true);
-  assert.equal(projects.recordPlanLink(project.id, 'issues', 'acme/widgets#1', 's1', 'started'), true);
-  assert.equal(projects.recordPlanLink(project.id, 'gitlab-mrs', 'acme/widgets!1', 's1', 'started'), true);
-  assert.equal(projects.recordPlanLink(project.id, 'gitlab-issues', 'acme/widgets#1', 's1', 'started'), true);
-  assert.equal(projects.recordPlanLink(project.id, 'plan', 'a step', 's1', 'started'), true);
-  assert.equal(projects.recordPlanLink(project.id, 'plan', '', 's1', 'started'), false);
-  assert.equal(projects.recordPlanLink(project.id, 'plan', 'a step', null, 'started'), false);
-  assert.equal(projects.recordPlanLink(project.id, 'gitlab-nothing', 'x', 's1', 'started'), true, 'a list that is not known is filed with the plan');
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'todos', itemText: 'a todo', sessionId: 's1', linkKind: 'started' }), true);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'issues', itemText: 'acme/widgets#1', sessionId: 's1', linkKind: 'started' }), true);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'gitlab-mrs', itemText: 'acme/widgets!1', sessionId: 's1', linkKind: 'started' }), true);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'gitlab-issues', itemText: 'acme/widgets#1', sessionId: 's1', linkKind: 'started' }), true);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'a step', sessionId: 's1', linkKind: 'started' }), true);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: '', sessionId: 's1', linkKind: 'started' }), false);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'plan', itemText: 'a step', sessionId: null, linkKind: 'started' }), false);
+  assert.equal(projects.recordPlanLink(project.id, { kind: 'gitlab-nothing', itemText: 'x', sessionId: 's1', linkKind: 'started' }), true, 'a list that is not known is filed with the plan');
   assert.deepEqual(db.listPlanLinks(project.id).map((link) => link.file), ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues', 'plan', 'plan']);
 });
 

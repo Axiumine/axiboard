@@ -200,7 +200,7 @@ export interface OpenTerminalDeps {
     /** The Claude account chosen for the project, or null. */
     claudeAccountOf(projectId: string): string | null;
     recordLaunchAssignment(sessionId: string, sessionOptions: LaunchOptions): { projectId: string; trackId: string | null } | null;
-    recordPlanLink(projectId: string, file: string | undefined, itemText: string, sessionId: string, how: string): unknown;
+    recordPlanLink(projectId: string, link: { kind: string | undefined; itemText: string; sessionId: string; linkKind: string }): unknown;
     recordScheduleRun(scheduleId: string, sessionId: string): unknown;
   };
   DEFAULT_HARNESS: string;
@@ -736,7 +736,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
           session.trackId = assignment.trackId;
           // Started from a phase or a todo on the project page.
           const item = sessionOptions.planItem;
-          if (item?.itemText) projects.recordPlanLink(assignment.projectId, item.file, item.itemText, sessionId, 'started');
+          if (item?.itemText) projects.recordPlanLink(assignment.projectId, { kind: item.file, itemText: item.itemText, sessionId, linkKind: 'started' });
         }
       } catch (err) {
         log.error('[projects] could not record launch assignment', err);

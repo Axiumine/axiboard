@@ -113,7 +113,7 @@ test('a session started from a project is filed there, with the plan item it cam
   const f = fixture({ projects: { recordLaunchAssignment: () => ({ projectId: 'p9', trackId: 't1' }) } });
   await f.launch('s1', true, { projectId: 'p', planItem: { itemText: 'Write it', file: 'plan.md' } });
   assert.deepEqual([f.sessions.get('s1').projectId, f.sessions.get('s1').trackId], ['p9', 't1']);
-  assert.deepEqual(f.calls.link, [['p9', 'plan.md', 'Write it', 's1', 'started']]);
+  assert.deepEqual(f.calls.link, [['p9', { kind: 'plan.md', itemText: 'Write it', sessionId: 's1', linkKind: 'started' }]]);
   const noItem = fixture({ projects: { recordLaunchAssignment: () => ({ projectId: 'p9', trackId: null }) } });
   await noItem.launch('s1', true, { projectId: 'p', planItem: {} });
   assert.deepEqual(noItem.calls.link, []);

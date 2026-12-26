@@ -38,10 +38,8 @@ import { fromClient } from './manager-messages';
 import { start } from './manager-process';
 import { open } from './manager-open';
 
-export { IDLE_MS, MAX_SERVERS, CRASH_LIMIT, CRASH_WINDOW_MS } from './manager-context';
-export type { ProjectServersLike, LspManagerOptions, LspUnavailable } from './manager-context';
-export { settingsSection, completeInitialize, answerServerRequest } from './manager-protocol';
-export type { RpcParams, RpcMessage } from './manager-protocol';
+export * from './manager-context';
+export * from './manager-protocol';
 
 export interface LspSessionSummary {
   sessionId: string;
@@ -72,7 +70,7 @@ function owned(ctx: LspContext, ownerId: number, sessionId: string): Session | n
 /** The window's client is done with the session: stop its server. */
 function close(ctx: LspContext, ownerId: number, sessionId: string): Promise<void> {
   const s = owned(ctx, ownerId, sessionId);
-  return s ? stopSession(ctx, s, 'Closed') : Promise.resolve();
+  return s ? Promise.resolve(stopSession(ctx, s, 'Closed')) : Promise.resolve();
 }
 
 /** Start a session's server again (after it gave up, or on request): the client connects again. */
@@ -92,13 +90,13 @@ async function restart(ctx: LspContext, ownerId: number, sessionId: string): Pro
 
 /** A window closed: stop its servers. */
 function closeOwner(ctx: LspContext, ownerId: number): Promise<unknown[]> {
-  return Promise.all([...ctx.sessions.values()].filter(s => s.ownerId === ownerId).map(s => stopSession(ctx, s, 'Window closed')));
+  return Promise.all([...ctx.sessions.values()].filter(s => s.ownerId === ownerId).map(s => Promise.resolve(stopSession(ctx, s, 'Window closed'))));
 }
 
 /** The app quits: stop every server, waiting at most `timeoutMs`. */
 function stopAll(ctx: LspContext, timeoutMs = STOP_GRACE_MS * 2 + 500): Promise<unknown> {
   const { setTimer } = ctx;
-  const all = Promise.all([...ctx.sessions.values()].map(s => stopSession(ctx, s, 'Quit')));
+  const all = Promise.all([...ctx.sessions.values()].map(s => Promise.resolve(stopSession(ctx, s, 'Quit'))));
   return Promise.race([all, new Promise<void>(r => setTimer(r, timeoutMs))]);
 }
 

@@ -18,8 +18,8 @@ export function cancelIdle(ctx: LspContext, s: Session): void {
 }
 
 /** Stop a session's server: shutdown and exit, then SIGTERM and SIGKILL if it lingers. */
-export function stopSession(ctx: LspContext, s: Session, reason = ''): Promise<void> {
-  if (s.stopping) return s.stopped ?? Promise.resolve();
+export function stopSession(ctx: LspContext, s: Session, reason = ''): Promise<void> | undefined {
+  if (s.stopping) return s.stopped;
   const { setTimer } = ctx;
   s.stopping = true;
   s.stopReason = reason;

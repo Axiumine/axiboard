@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote tick, edit and add to a project's plan and todos by entry, so a change is no longer refused because another session moved its line.
 - Axiboard Mobile and Axiboard Remote say when a repository has no view of GitLab because the computer has no GitLab CLI (`glab`).
 
+### Security
+
+- Axiboard Remote is built with `tar` 8 (and `node-gyp` 13), which closes the security alerts on `tar` 7 in its packaging tools.
+
 ## [1.34.1] - 2026-12-26
 
 Everything listed under 1.34.0, with what the code checks of a release stopped put right. The app does the same.

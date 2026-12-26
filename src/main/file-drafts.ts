@@ -73,4 +73,6 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
 }
 
 export { createDraftStore };
-export type { Draft, DraftStore, DraftListEntry, DraftSetResult, FileActionResult };
+export type * from './file-drafts-files';
+export type * from './file-drafts-follow';
+export type { DraftStore, DraftListEntry, DraftSetResult };

@@ -20,11 +20,12 @@ import { serverById } from './servers';
 import { detectLanguages } from './detect';
 import type { Found } from './detect';
 import { createServerChoices, emptyChoice, savedFor } from './project-servers-choices';
-import type { LspConfig, ProjectServersDb } from './project-servers-choices';
+import type { ProjectServersDb } from './project-servers-choices';
 import { serverSummaries } from './project-servers-summary';
-import type { Locate, LocatedServer, ServerSummary } from './project-servers-summary';
+import type { Locate, ServerSummary } from './project-servers-summary';
 
-export type { LspConfig, ProjectServersDb, LocatedServer, ServerSummary };
+export type * from './project-servers-choices';
+export type * from './project-servers-summary';
 
 export interface ProjectServersOptions {
   db: ProjectServersDb;

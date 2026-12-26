@@ -50,6 +50,7 @@ export default {
     'src/renderer/views/commands/**/*.{ts,tsx}',
     'src/renderer/views/settings/**/*.{ts,tsx}',
     'src/renderer/views/actions/**/*.{ts,tsx}',
+    'src/renderer/views/project-files/**/*.{ts,tsx}',
     '!src/renderer/**/*.test.{ts,tsx}',
     '!src/renderer/**/*.scenarios.{ts,tsx}',
     '!src/renderer/**/*.generated.*',

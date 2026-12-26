@@ -1358,7 +1358,7 @@ test('an id is claimed in the same step that adds its session to the list, and t
   for (const [where, body, start, call] of [
     ['launch', inLaunch("ipcMain.handle('open-terminal'", '\n}\n'), 'ptyProcess = spawnSessionPty(',
       'claimKnownClaudeId(sessionId, session, { resumed: !startFresh });'],
-    ['adoption', inAdopt('async function pickUp(', '\n/**'), 'await hcEngine.adopt(',
+    ['adoption', inAdopt('async function pickUp(', 'async function adoptHcSessions('), 'await hcEngine.adopt(',
       'claimKnownClaudeId(get, sessionId, session);'],
   ]) {
     const claim = body.indexOf(call);

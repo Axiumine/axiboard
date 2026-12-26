@@ -18,9 +18,8 @@ export interface PromptDialogProps extends PromptOptions {
   onResult(value: string | null): void;
 }
 
-export function PromptDialog({ title, label, value = '', placeholder = '', confirm = 'Save', help = '', type = 'text', min = '', onResult }: PromptDialogProps): ReactElement {
-  const target = useOverlayTarget('dialog');
-  const input = useRef<HTMLInputElement | null>(null);
+/** `finish` answers once; `finishRef` is it for a listener that outlives a render. */
+function useFinishOnce(onResult: PromptDialogProps['onResult']) {
   const done = useRef(false);
   const resultRef = useRef(onResult);
   resultRef.current = onResult;
@@ -31,6 +30,13 @@ export function PromptDialog({ title, label, value = '', placeholder = '', confi
   };
   const finishRef = useRef(finish);
   finishRef.current = finish;
+  return { finish, finishRef };
+}
+
+export function PromptDialog({ title, label, value = '', placeholder = '', confirm = 'Save', help = '', type = 'text', min = '', onResult }: PromptDialogProps): ReactElement {
+  const target = useOverlayTarget('dialog');
+  const input = useRef<HTMLInputElement | null>(null);
+  const { finish, finishRef } = useFinishOnce(onResult);
 
   // Heard in the sidebar's window too, while it is detached.
   useGlobalEvent('document', 'keydown', (e: KeyboardEvent) => {

@@ -1680,41 +1680,17 @@
     }
   },
   "src/main/git-actions.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 6
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unnecessary-type-parameters": {
-      "count": 1
+      "count": 3
     },
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 2
     },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
     "@typescript-eslint/restrict-plus-operands": {
       "count": 3
-    },
-    "@typescript-eslint/restrict-template-expressions": {
-      "count": 7
-    },
-    "complexity": {
-      "count": 4
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-control-regex": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
     },
     "sonarjs/no-os-command-from-path": {
       "count": 3

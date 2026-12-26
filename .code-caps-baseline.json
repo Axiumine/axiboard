@@ -74,7 +74,6 @@
     "src/main/file-management.ts::params::pasteProjectEntry": 5,
     "src/main/file-timeline.ts::params::getFileTimelineDiff": 5,
     "src/main/formatter.ts::function::createFormatter": 90,
-    "src/main/git-actions.ts::file::-": 940,
     "src/main/git-graph-service.ts::file::-": 1320,
     "src/main/git-graph-service.ts::function::diffNameStatusAndStat": 58,
     "src/main/git.ts::file::-": 1108,

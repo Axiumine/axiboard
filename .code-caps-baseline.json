@@ -136,8 +136,6 @@
     "src/main/opencode-sessions.ts::function::createOpencodeSessions": 321,
     "src/main/opencode-tools.ts::file::-": 842,
     "src/main/opencode-tools.ts::function::createOpencodeTools": 602,
-    "src/main/process-monitor.ts::file::-": 608,
-    "src/main/process-monitor.ts::function::createProcessMonitor": 266,
     "src/main/projects.ts::file::-": 2932,
     "src/main/projects.ts::function::buildProjectTree": 68,
     "src/main/projects.ts::function::createProject": 71,

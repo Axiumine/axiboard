@@ -2826,37 +2826,22 @@
   },
   "src/main/process-monitor.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 11
+      "count": 3
     },
     "@typescript-eslint/no-redundant-type-constituents": {
       "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 4
+      "count": 1
     },
     "@typescript-eslint/prefer-promise-reject-errors": {
       "count": 1
     },
     "complexity": {
-      "count": 5
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 4
-    },
-    "security/detect-non-literal-regexp": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/super-linear-regex": {
-      "count": 3
+      "count": 1
     }
   },
   "src/main/project-files.ts": {

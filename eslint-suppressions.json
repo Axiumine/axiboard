@@ -2188,29 +2188,6 @@
       "count": 3
     }
   },
-  "src/main/ipc/app.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    },
-    "@typescript-eslint/unbound-method": {
-      "count": 28
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 9
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-empty": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/main/ipc/claude-accounts.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 7
@@ -2231,15 +2208,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 10
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 4
     }
   },
   "src/main/ipc/git.ts": {
@@ -2270,9 +2238,6 @@
   "src/main/ipc/knowledge.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 8
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/ipc/lsp.ts": {
@@ -2285,9 +2250,6 @@
   },
   "src/main/ipc/project-files.ts": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
-    "max-params": {
       "count": 2
     }
   },
@@ -2309,15 +2271,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 25
-    },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "src/main/ipc/prompt-improver.ts": {
@@ -2331,25 +2284,16 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 8
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/ipc/sessions.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 10
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/ipc/settings.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 9
-    },
-    "max-lines-per-function": {
-      "count": 1
     },
     "sonarjs/no-alphabetical-sort": {
       "count": 2
@@ -2369,11 +2313,6 @@
     },
     "@typescript-eslint/unbound-method": {
       "count": 6
-    }
-  },
-  "src/main/ipc/tasks.ts": {
-    "max-params": {
-      "count": 1
     }
   },
   "src/main/ipc/windows.ts": {

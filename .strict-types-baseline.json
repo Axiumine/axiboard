@@ -204,8 +204,6 @@
     "src/main/session-control.ts::TS2379": 4,
     "src/main/session-control.ts::TS2532": 1,
     "src/main/session-control.ts::TS2722": 1,
-    "src/main/session-transitions.ts::TS2322": 1,
-    "src/main/session-transitions.ts::TS2532": 1,
     "src/main/session-version.ts::TS2322": 3,
     "src/main/session-version.ts::TS2345": 1,
     "src/main/session-version.ts::TS2379": 4,

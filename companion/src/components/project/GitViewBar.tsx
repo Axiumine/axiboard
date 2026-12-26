@@ -32,9 +32,13 @@ export function GitViewBar({ views, active, onChange }: { views: readonly { key:
   );
 }
 
-/** Why the shown repository has no view of GitHub or GitLab, and how a server of one's own gets GitLab's. */
-export function NoForge({ hosts, reading, onRead }: { hosts: readonly string[]; reading: boolean; onRead: () => void }) {
-  const { text, command } = noForgeText(hosts);
+/**
+ * Why the shown repository has no view of GitHub or GitLab, and how a server of one's own gets GitLab's. `why` takes the
+ * place of the command where the computer cannot run it.
+ */
+export function NoForge({ hosts, why, reading, onRead }: { hosts: readonly string[]; why?: string | null; reading: boolean; onRead: () => void }) {
+  const said = noForgeText(hosts);
+  const { text, command } = why ? { text: `${hosts.join(', ')}: not a server known as GitHub or GitLab. ${why}`, command: null } : said;
   return (
     <View style={styles.note}>
       <Text style={[s.faint, styles.noteText]}>{text}{command ? <Text style={s.mono} selectable> {command}</Text> : null}</Text>

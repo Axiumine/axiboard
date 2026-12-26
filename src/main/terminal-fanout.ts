@@ -76,63 +76,123 @@ function mouseModes({ mouse }: FanoutSession): string {
   return [mouse?.tracking, mouse?.encoding].map(mode => (mode ? `\x1b[?${mode}h` : '')).join('');
 }
 
+type ClearTimer = (timer: Timer) => void;
+
+function idOf(session: FanoutSession, fallback: string): string {
+  return session.realSessionId || fallback;
+}
+
+/** The replay a terminal starts from: the window's reattach, and the mouse modes. */
+function replayOf(session: FanoutSession): string {
+  let text = '';
+  if (session.altScreen && !session.isPlainTerminal) text += '\x1b[?1049h';
+  text += (session.outputBuffer || []).join('');
+  // Hide the cursor until the live stream puts it back in place.
+  if (!session.isPlainTerminal) text += `${mouseModes(session)}\x1b[?25l`;
+  return text;
+}
+
+function trimRing(ring: Ring): void {
+  while (ring.bytes > RING_BYTES && ring.chunks.length > 1) {
+    for (const dropped of ring.chunks.splice(0, 1)) {
+      ring.bytes -= dropped.data.length;
+      ring.startSeq = dropped.start + dropped.data.length;
+    }
+  }
+}
+
+/** Stop sending a session's output to a client. */
+function detach(clearTimer: ClearTimer, session: FanoutSession, client: FanoutClient): boolean {
+  if (!session.remoteSubscribers) return false;
+  let found = false;
+  for (const sub of session.remoteSubscribers) {
+    if (sub.client !== client) continue;
+    if (sub.timer) clearTimer(sub.timer);
+    session.remoteSubscribers.delete(sub);
+    found = true;
+  }
+  client.attached?.delete(session);
+  return found;
+}
+
+function flush(clearTimer: ClearTimer, session: FanoutSession, sub: Subscriber): void {
+  sub.timer = null;
+  if (!sub.pending.length) return;
+  if (sub.client.bufferedAmount() > MAX_BUFFERED_BYTES) {
+    // The phone cannot keep up. Drop what is queued and let it reattach,
+    // which starts it from a fresh replay instead of a growing backlog.
+    sub.pending = [];
+    detach(clearTimer, session, sub.client); // the one it has
+    sub.client.send({ event: 'terminal-overflow', args: [idOf(session, sub.sessionId)] });
+    return;
+  }
+  const data = sub.pending.join('');
+  sub.pending = [];
+  sub.client.send({ event: 'terminal-data', args: [idOf(session, sub.sessionId), data, session.outputSeq] });
+}
+
+/** What the ring holds past a position. */
+function missedSince(ring: Ring, sinceSeq: number): string {
+  let missed = '';
+  for (const chunk of ring.chunks) {
+    const end = chunk.start + chunk.data.length;
+    if (end <= sinceSeq) continue;
+    missed += chunk.start >= sinceSeq ? chunk.data : chunk.data.slice(sinceSeq - chunk.start);
+  }
+  return missed;
+}
+
+/** Is a client's position one the ring can go on from? */
+function inRing(ring: Ring, sinceSeq: number | null, seq: number): sinceSeq is number {
+  return typeof sinceSeq === 'number' && Number.isInteger(sinceSeq) && sinceSeq >= ring.startSeq && sinceSeq <= seq;
+}
+
+/** What a client that attaches gets first: what it missed when the ring still has it, else the whole replay. */
+function sendStart(session: FanoutSession, id: string, client: FanoutClient, sinceSeq: number | null): void {
+  const seq = session.outputSeq || 0;
+  const ring = session.remoteRing as Ring; // attach() made it
+  if (inRing(ring, sinceSeq, seq)) {
+    const missed = missedSince(ring, sinceSeq);
+    if (missed) client.send({ event: 'terminal-data', args: [id, missed, seq] });
+    return;
+  }
+  client.send({ event: 'terminal-reset', args: [id, replayOf(session), seq, {
+    altScreen: !!session.altScreen,
+    plain: !!session.isPlainTerminal,
+    cols: session.pty?.cols ?? null,
+    rows: session.pty?.rows ?? null,
+  }] });
+}
+
+function subscribe(session: FanoutSession, sessionId: string, client: FanoutClient): void {
+  session.remoteSubscribers?.add({ client, sessionId, pending: [], timer: null });
+  if (!client.attached) client.attached = new Set();
+  client.attached.add(session);
+}
+
+interface Timers {
+  setTimer: (callback: () => void, ms: number) => Timer;
+  clearTimer: ClearTimer;
+}
+
+/** Call for every PTY chunk, right after it goes to the window. */
+function feedRing({ setTimer, clearTimer }: Timers, session: FanoutSession, data: string): void {
+  session.outputSeq = (session.outputSeq || 0) + data.length;
+  const { remoteRing: ring, remoteSubscribers: subscribers } = session; // attach() makes both
+  if (!ring || !subscribers) return;
+  ring.chunks.push({ start: session.outputSeq - data.length, data });
+  ring.bytes += data.length;
+  trimRing(ring);
+  for (const sub of subscribers) {
+    sub.pending.push(data);
+    if (!sub.timer) sub.timer = setTimer(() => flush(clearTimer, session, sub), BATCH_MS);
+  }
+}
+
 export function createTerminalFanout({
   setTimer = setTimeout as (callback: () => void, ms: number) => Timer,
   clearTimer = clearTimeout as (timer: Timer) => void,
 }: { setTimer?: (callback: () => void, ms: number) => Timer; clearTimer?: (timer: Timer) => void } = {}): TerminalFanout {
-  function idOf(session: FanoutSession, fallback: string): string {
-    return session.realSessionId || fallback;
-  }
-
-  /** The replay a terminal starts from: the window's reattach, and the mouse modes. */
-  function replayOf(session: FanoutSession): string {
-    let text = '';
-    if (session.altScreen && !session.isPlainTerminal) text += '\x1b[?1049h';
-    text += (session.outputBuffer || []).join('');
-    // Hide the cursor until the live stream puts it back in place.
-    if (!session.isPlainTerminal) text += `${mouseModes(session)}\x1b[?25l`;
-    return text;
-  }
-
-  function trimRing(ring: Ring): void {
-    while (ring.bytes > RING_BYTES && ring.chunks.length > 1) {
-      for (const dropped of ring.chunks.splice(0, 1)) {
-        ring.bytes -= dropped.data.length;
-        ring.startSeq = dropped.start + dropped.data.length;
-      }
-    }
-  }
-
-  function flush(session: FanoutSession, sub: Subscriber): void {
-    sub.timer = null;
-    if (!sub.pending.length) return;
-    if (sub.client.bufferedAmount() > MAX_BUFFERED_BYTES) {
-      // The phone cannot keep up. Drop what is queued and let it reattach,
-      // which starts it from a fresh replay instead of a growing backlog.
-      sub.pending = [];
-      detach(session, sub.client); // the one it has
-      sub.client.send({ event: 'terminal-overflow', args: [idOf(session, sub.sessionId)] });
-      return;
-    }
-    const data = sub.pending.join('');
-    sub.pending = [];
-    sub.client.send({ event: 'terminal-data', args: [idOf(session, sub.sessionId), data, session.outputSeq] });
-  }
-
-  /** Call for every PTY chunk, right after it goes to the window. */
-  function feed(session: FanoutSession, data: string): void {
-    session.outputSeq = (session.outputSeq || 0) + data.length;
-    const { remoteRing: ring, remoteSubscribers: subscribers } = session; // attach() makes both
-    if (!ring || !subscribers) return;
-    ring.chunks.push({ start: session.outputSeq - data.length, data });
-    ring.bytes += data.length;
-    trimRing(ring);
-    for (const sub of subscribers) {
-      sub.pending.push(data);
-      if (!sub.timer) sub.timer = setTimer(() => flush(session, sub), BATCH_MS);
-    }
-  }
-
   /**
    * Start sending a session's output to a client. With `sinceSeq` the client
    * gets what it missed since that position, if it is still in the ring;
@@ -142,44 +202,11 @@ export function createTerminalFanout({
   function attach(session: FanoutSession, sessionId: string, client: FanoutClient, sinceSeq: number | null = null): { seq: number } {
     if (!session.remoteRing) session.remoteRing = { chunks: [], bytes: 0, startSeq: session.outputSeq || 0 };
     if (!session.remoteSubscribers) session.remoteSubscribers = new Set();
-    detach(session, client);
+    detach(clearTimer, session, client);
     const seq = session.outputSeq || 0;
-    const ring = session.remoteRing;
-    const id = idOf(session, sessionId);
-    if (typeof sinceSeq === 'number' && Number.isInteger(sinceSeq) && sinceSeq >= ring.startSeq && sinceSeq <= seq) {
-      let missed = '';
-      for (const chunk of ring.chunks) {
-        const end = chunk.start + chunk.data.length;
-        if (end <= sinceSeq) continue;
-        missed += chunk.start >= sinceSeq ? chunk.data : chunk.data.slice(sinceSeq - chunk.start);
-      }
-      if (missed) client.send({ event: 'terminal-data', args: [id, missed, seq] });
-    } else {
-      client.send({ event: 'terminal-reset', args: [id, replayOf(session), seq, {
-        altScreen: !!session.altScreen,
-        plain: !!session.isPlainTerminal,
-        cols: session.pty?.cols ?? null,
-        rows: session.pty?.rows ?? null,
-      }] });
-    }
-    session.remoteSubscribers.add({ client, sessionId, pending: [], timer: null });
-    if (!client.attached) client.attached = new Set();
-    client.attached.add(session);
+    sendStart(session, idOf(session, sessionId), client, sinceSeq);
+    subscribe(session, sessionId, client);
     return { seq };
-  }
-
-  /** Stop sending a session's output to a client. */
-  function detach(session: FanoutSession, client: FanoutClient): boolean {
-    if (!session.remoteSubscribers) return false;
-    let found = false;
-    for (const sub of session.remoteSubscribers) {
-      if (sub.client !== client) continue;
-      if (sub.timer) clearTimer(sub.timer);
-      session.remoteSubscribers.delete(sub);
-      found = true;
-    }
-    client.attached?.delete(session);
-    return found;
   }
 
   /**
@@ -188,15 +215,24 @@ export function createTerminalFanout({
    */
   function resized(session: FanoutSession, cols: number, rows: number): void {
     for (const sub of session.remoteSubscribers || []) {
-      if (sub.timer) { clearTimer(sub.timer); flush(session, sub); }
+      if (sub.timer) {
+        clearTimer(sub.timer);
+        flush(clearTimer, session, sub);
+      }
       sub.client.send({ event: 'terminal-size', args: [idOf(session, sub.sessionId), cols, rows] });
     }
   }
 
   /** A client went away: stop everything it was attached to. */
   function detachClient(client: FanoutClient): void {
-    for (const session of [...(client.attached || [])]) detach(session, client);
+    for (const session of [...(client.attached || [])]) detach(clearTimer, session, client);
   }
 
-  return { feed, attach, detach, detachClient, resized };
+  return {
+    feed: (session, data) => feedRing({ setTimer, clearTimer }, session, data),
+    attach,
+    detach: (session, client) => detach(clearTimer, session, client),
+    detachClient,
+    resized,
+  };
 }

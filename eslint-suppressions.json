@@ -10260,35 +10260,17 @@
     "@typescript-eslint/no-invalid-void-type": {
       "count": 6
     },
-    "@typescript-eslint/no-misused-promises": {
-      "count": 5
-    },
     "@typescript-eslint/no-this-alias": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 14
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 4
     },
-    "no-empty": {
+    "complexity": {
       "count": 2
     },
     "sonarjs/cognitive-complexity": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/post-message": {
       "count": 1

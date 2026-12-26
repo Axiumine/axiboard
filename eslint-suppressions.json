@@ -3135,19 +3135,10 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 9
+      "count": 7
     },
     "complexity": {
-      "count": 14
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
+      "count": 9
     },
     "no-control-regex": {
       "count": 1
@@ -3156,10 +3147,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 4
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
+      "count": 3
     }
   },
   "src/main/pull-request-edits.ts": {

@@ -3559,9 +3559,6 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-assignment": {
       "count": 1
     }
@@ -3698,9 +3695,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
       "count": 1
     }
@@ -3715,35 +3709,6 @@
       "count": 1
     }
   },
-  "src/main/session-transitions.ts": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 2
-    },
-    "max-depth": {
-      "count": 8
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 2
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/no-duplicated-branches": {
-      "count": 2
-    },
-    "sonarjs/prefer-regexp-exec": {
-      "count": 1
-    }
-  },
   "src/main/session-version.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 4
@@ -3755,17 +3720,6 @@
       "count": 1
     },
     "sonarjs/prefer-regexp-exec": {
-      "count": 1
-    }
-  },
-  "src/main/session-windows.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/function-return-type": {
       "count": 1
     }
   },

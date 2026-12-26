@@ -36,9 +36,9 @@ const instantOf = (runAt: string | undefined): string | null => {
 
 /** The hour and minute of a time field, 09:00 when it holds none. */
 const dayTime = (time: string | undefined): { atHour: number; atMinute: number } => {
-  const parts = (time || '09:00').split(':').map(Number);
-  const hour = parts.at(0) ?? NaN;
-  const minute = parts.at(1) ?? NaN;
+  const parts = (time || '09:00').split(':');
+  const hour = Number(parts[0]);
+  const minute = Number(parts[1]);
   return { atHour: Number.isFinite(hour) ? hour : 9, atMinute: Number.isFinite(minute) ? minute : 0 };
 };
 

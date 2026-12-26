@@ -39,13 +39,14 @@ function showOwner(controller: TaskManagerController, root: HTMLElement, key: st
 /** The click on a button of a row. */
 function runAction(controller: TaskManagerController, action: HTMLElement) {
   const owner = controller.findOwner(action.dataset.key);
-  if (!owner) return;
-  switch (action.dataset.action) {
-    case 'toggle': controller.toggle(owner); break;
-    case 'open': controller.openOwner(owner); break;
-    case 'stop': void controller.stopOwner(owner); break;
-    case 'force': void controller.forceStopOwner(owner); break;
-    case 'kill': void controller.killProcess(owner, Number(action.dataset.pid)); break;
+  if (owner) {
+    switch (action.dataset.action) {
+      case 'toggle': controller.toggle(owner); break;
+      case 'open': controller.openOwner(owner); break;
+      case 'stop': void controller.stopOwner(owner); break;
+      case 'force': void controller.forceStopOwner(owner); break;
+      case 'kill': void controller.killProcess(owner, Number(action.dataset.pid)); break;
+    }
   }
 }
 

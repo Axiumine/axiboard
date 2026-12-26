@@ -206,25 +206,27 @@ function bindLooks(controls: PanelControls, showAccentField: (themeId: unknown) 
 /** The accent's swatches and picker: shown as picked, saved when chosen. */
 function bindAccent(body: HTMLElement, save: () => void): void {
   const accentGroup = body.querySelector<HTMLElement>('.sv-accent');
-  if (!accentGroup || !accentColor()) return;
-  const picker = present(accentGroup.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
-  const choose = (color: unknown) => {
-    showAccent(body, accent().apply(color));
-    save();
-  };
-  accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
-  picker.addEventListener('input', () => { accent().apply(picker.value); });
-  picker.addEventListener('change', () => choose(picker.value));
+  if (accentGroup && accentColor()) {
+    const picker = present(accentGroup.querySelector<HTMLInputElement>('#sv-accent-color'), 'accent picker');
+    const choose = (color: unknown) => {
+      showAccent(body, accent().apply(color));
+      save();
+    };
+    accentGroup.querySelectorAll<HTMLElement>('.sv-accent-swatch').forEach(b => { b.onclick = () => choose(b.dataset.accent); });
+    picker.addEventListener('input', () => { accent().apply(picker.value); });
+    picker.addEventListener('change', () => choose(picker.value));
+  }
 }
 
 function fillTemplates(body: HTMLElement): void {
   const openTemplates = body.querySelector<HTMLElement>('#sv-open-templates');
-  if (!openTemplates) return;
-  api().listTemplates().then(result => {
-    const dirEl = body.querySelector('#sv-templates-dir');
-    if (dirEl && result?.dir) dirEl.textContent = result.dir;
-    openTemplates.onclick = () => { if (result?.dir) api().openPath(result.dir); };
-  }).catch(() => {});
+  if (openTemplates) {
+    api().listTemplates().then(result => {
+      const dirEl = body.querySelector('#sv-templates-dir');
+      if (dirEl && result?.dir) dirEl.textContent = result.dir;
+      openTemplates.onclick = () => { if (result?.dir) api().openPath(result.dir); };
+    }).catch(() => {});
+  }
 }
 
 function engineText(status: TerminalEngineAnswer | null): string {

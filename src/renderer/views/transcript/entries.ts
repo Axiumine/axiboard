@@ -3,11 +3,11 @@
 // What the message viewer shows for a transcript's entries (jsonl-viewer.js):
 // the entries merged, their tool calls matched with their results, and each
 // entry turned into a plain description (EntryView) that Transcript.tsx renders.
-// No DOM here, but escapeHtml: the strings of `summary` and `html` are markup.
+// No DOM here: the strings of `summary` and `html` are markup (tool calls: tool-views.ts).
 import type { JsonlEntry, LocalCommand } from '../../../common/ipc/p3-answers';
 import { isObject } from '../../../common/unknown-values';
 import { formatDuration, renderJsonlText } from './text';
-import { makeCollapsible, makeInlineContent, renderLocalCommand, renderToolUse, shortPath, textOf, written } from './tool-views';
+import { makeCollapsible, makeInlineContent, renderLocalCommand, renderToolUse, textOf, written } from './tool-views';
 
 export type { JsonlEntry, LocalCommand };
 
@@ -356,4 +356,5 @@ export function describeEntries(rawEntries: JsonlEntry[], wanted?: string): Entr
   return views;
 }
 
-export { formatDuration, renderJsonlText, renderLocalCommand, renderToolUse, shortPath };
+export { formatDuration, renderJsonlText };
+export { renderLocalCommand, renderToolUse, shortPath } from './tool-views';

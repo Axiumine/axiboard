@@ -186,7 +186,7 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
   }
 }
 
-export { knShowConfigValues };
+export { knShowConfigValues } from './knowledge-config';
 
 const knowledgeStores = new WeakMap<object, KnowledgeStore>();
 

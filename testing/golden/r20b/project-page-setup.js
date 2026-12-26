@@ -119,8 +119,6 @@ function svgHash(golden, node) {
   return crypto.createHash('sha1').update(text).digest('hex').slice(0, 8);
 }
 
-/** @typedef {import('./types').SessionState} SessionState */
-/** @typedef {import('./types').ProjectPageOptions} ProjectPageOptions */
 
 /** The harnesses getHarnesses answers. */
 const HARNESSES = [

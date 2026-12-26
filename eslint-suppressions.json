@@ -1525,23 +1525,6 @@
       "count": 1
     }
   },
-  "src/main/db.ts": {
-    "complexity": {
-      "count": 2
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-params": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 9
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    }
-  },
   "src/main/desktop-notifications.ts": {
     "no-empty": {
       "count": 1

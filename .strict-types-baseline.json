@@ -84,7 +84,6 @@
     "src/main/commit-message.ts::TS2488": 1,
     "src/main/commit-message.ts::TS2532": 4,
     "src/main/commit-message.ts::TS2538": 1,
-    "src/main/db.ts::TS2345": 1,
     "src/main/file-name-search.ts::TS2322": 1,
     "src/main/file-name-search.ts::TS2345": 1,
     "src/main/file-name-search.ts::TS2532": 1,

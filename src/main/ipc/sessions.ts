@@ -66,7 +66,7 @@ export interface SessionsDeps {
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
   /** The Task Manager's way out of a process tree (process-monitor.ts). */
   processMonitor: { stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }> };
-  searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
+  searchByType(type: unknown, query: unknown, options: { limit: number; titleOnly: boolean }): unknown;
   sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
   /** For a paired device alone (remote-api.ts): the window opens its sessions with open-terminal. */
@@ -132,7 +132,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return dbModule.searchSessionIds(query, sessionIds);
   });
 
-  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, 50, !!titleOnly));
+  ipcMain.handle('search', (_event: unknown, type: unknown, query: unknown, titleOnly: unknown) => ctx.searchByType(type, query, { limit: 50, titleOnly: !!titleOnly }));
 
   ipcMain.handle('search-sessions', (_event: unknown, query: unknown, options: (MessageWindowOptions & { which?: unknown }) | null | undefined) => {
     if (typeof query !== 'string') return [];

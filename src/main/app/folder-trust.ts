@@ -26,11 +26,11 @@ function claudeConfigFiles({ claudeAccounts }: FolderTrustDeps): string[] {
   return claudeAccounts.each(id => claudeAccounts.configFile(id)).filter(({ id, path: file }) => id === 'default' || fs.existsSync(file)).map(entry => entry.path);
 }
 
-/** Record the trust in every account's config. Never throws. */
-async function recordFolderTrust(deps: FolderTrustDeps, folders: string[]): Promise<void> {
+/** Record the trust in every account's config, with `record` of claude-trust.ts. Never throws. */
+async function recordFolderTrust(deps: FolderTrustDeps, folders: string[], record = claudeTrust.recordTrust): Promise<void> {
   const { log } = deps;
   for (const file of claudeConfigFiles(deps)) {
-    const result = await claudeTrust.recordTrust(folders, { file });
+    const result = await record(folders, { file });
     if ('error' in result) log.warn(`[trust] could not record Claude Code's trust: ${result.error}`);
     else if (result.keys.length) log.info(`[trust] Claude Code now trusts ${result.keys.join(', ')}`);
   }
@@ -100,5 +100,15 @@ export function createFolderTrust(deps: FolderTrustDeps) {
     return run;
   }
 
-  return { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, claudeConfigFiles: () => claudeConfigFiles(deps) };
+  /**
+   * Before a session that another one or a schedule starts: the trust of the
+   * folders attached to its project is recorded again (claude-trust.ts,
+   * renewTrust), as attaching them was the user's yes. Never blocks the launch.
+   */
+  async function renewFolderTrust(projectId: string | null): Promise<void> {
+    if (!projectId) return;
+    await recordFolderTrust(deps, projectFolderPaths(projectId), claudeTrust.renewTrust);
+  }
+
+  return { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, renewFolderTrust, claudeConfigFiles: () => claudeConfigFiles(deps) };
 }

@@ -303,7 +303,7 @@ test('with "worktree", the session starts in a new worktree of its folder, on th
       // except that Claude's own "worktree" option is off: the agent's worktree is the one made here.
       initialPrompt: 'Task:\nDo the work', options: { ...sessionConfig.resolveOptions('claude', SETTINGS, {}), worktree: false },
     },
-    trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
+    trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' }, renewTrust: true },
   }]);
   assert.deepEqual(value, {
     sessionId: 'new-2', name: 'claude-1', projectId: 'p1', projectName: 'App', folder: PARSER_WORKTREE, cli: 'claude',

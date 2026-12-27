@@ -36,6 +36,11 @@ export function parseTitleState(title: unknown): 'busy' | 'idle' | null {
   return null;
 }
 
+/** A title Claude Code itself sets, which it does only once it has started: nothing it asks first has one. */
+export function isOwnTitle(title: unknown): boolean {
+  return parseTitleState(title) !== null || /^claude( code)?$/i.test(textOf(title).trim());
+}
+
 /**
  * The session's title in a terminal title: Claude puts its topic for the
  * session after the status mark ("✳ Fix the login form"). null while it is

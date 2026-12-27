@@ -10,6 +10,7 @@ import { wasIntentionalExit } from '../../common/session-exit';
 import { unfinishedEscape } from '../cli-state';
 import { readSignals, type SignalDeps, type SignalHarness, type SignalSession } from './session-signals';
 import { launchEngineOf, sessionLaunches } from './session-launches';
+import { watchStartup, type StartupWatch } from './startup-watch';
 import { attempt } from './steps';
 import { present } from '../../common/present';
 
@@ -41,6 +42,7 @@ interface WiredSession extends SignalSession {
   mcpServer?: unknown;
   stopRequested?: boolean;
   projectId?: string | null;
+  _startup?: StartupWatch;
 }
 
 interface Log {
@@ -271,6 +273,7 @@ function readChunk(get: WireSessionPtyDeps, { sessionId, session, harness }: Fol
   followPrompt(session, currentId, text, deps);
   // Its title, its progress, its notices and its status records.
   readSignals({ id: currentId, session, harness, deps }, text);
+  watchStartup(currentId, session, deps);
   noteMarks(session, currentId, text, log);
   keepForReplay(session, data, MAX_BUFFER_SIZE);
 
@@ -287,6 +290,8 @@ export function createWireSessionPty(get: WireSessionPtyDeps) {
   function wireSessionPty(sessionId: string, session: WiredSession, harness: SignalHarness | null): void {
     const ptyProcess = guardListeners(session.pty, () => get.data().log);
     ptyProcess.onData((data: string) => readChunk(get, { sessionId, session, harness }, data));
+    // A CLI that writes nothing at all has not started either.
+    if (session._startup) watchStartup(sessionId, session, get.data());
 
     ptyProcess.onExit((exit: ExitInfo) => {
       sessionEnded({ sessionId, session, exit, deps: get.exit(), log: get.data().log, isAnothers: id => hasOtherOwner(get, id, session) });

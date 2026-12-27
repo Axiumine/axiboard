@@ -67,7 +67,7 @@ function bootLaunchHelpers(host: LaunchHost) {
 
 function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunchHelpers>) {
   const { withoutWindowLaunch, withForkProject, recordLaunchLink, endFailedStart, reattachSession, launchedSessionError, launchedSessionSettings, guardAgain } = helpers;
-  const { getMeta, activeSessions, getCachedSession, log, activity, DEFAULT_HARNESS, getHarness, confirmFolderTrust, effectiveShellProfileId, PROJECTS_DIR, state } = host;
+  const { getMeta, activeSessions, getCachedSession, log, activity, DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR, state } = host;
   const { endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge, CLIS_WITH_TOOLS, startMcpServer } = host;
   const { ipcMain, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, claudeAccounts, accountWatch } = host;
   // A session's launch, from a window, a phone, a schedule or another session
@@ -76,7 +76,7 @@ function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunc
   registerOpenTerminal(ipcMain, () => ({
     withoutWindowLaunch, mainWindow: state.mainWindow, sessionsReady: state.sessionsReady, sessionControlReady: state.sessionControlReady, shouldBlockArchivedSession, getMeta, activeSessions,
     reattachSession, fs, getCachedSession, shouldStartFresh, log, withForkProject, projects: activity.scheduling, DEFAULT_HARNESS, getHarness,
-    BrowserWindow, confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
+    BrowserWindow, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
     encodeProjectPath, PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv,
     shellArgs, shellEnv, shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer,
     launchedSessionError, giveTools, launchedSessionSettings, guardAgain, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,

@@ -39,7 +39,7 @@ test('permission fields from the agent are ignored', async () => {
         mode: 'new', projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', runtime: cli,
         initialPrompt: 'Task:\nDo the work', options: sessionConfig.resolveOptions(cli, SETTINGS, {}),
       },
-      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` } },
+      trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: `${cli}-1` }, renewTrust: true },
     }]);
   }
 });

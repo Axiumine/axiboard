@@ -45,6 +45,8 @@ export interface TrustedLaunch {
   launch?: { launchedBy?: string; squadId?: string; squadName?: string };
   /** The session the new one continues, and so may read (remote-handoff.ts). */
   continueFrom?: string;
+  /** Another session asks for it: nobody answers Claude there, so the trust of the attached folders is recorded again. */
+  renewTrust?: boolean;
   /** Where the user asks for it from, when not from the window. A session that goes on keeps what is said of its start. */
   origin?: SessionOrigin;
   /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
@@ -94,10 +96,13 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
   delete options.launch;
   delete options.origin;
   delete options.continueFrom;
+  delete options.renewTrust;
   if (options.type === 'terminal') return;
-  if (trusted?.launch) options.launch = { ...trusted.launch };
-  if (trusted?.origin && isNew) options.origin = trusted.origin;
-  if (trusted?.continueFrom) options.continueFrom = trusted.continueFrom;
+  const { launch, origin, continueFrom, renewTrust } = trusted ?? {};
+  if (launch) options.launch = { ...launch };
+  if (origin && isNew) options.origin = origin;
+  if (continueFrom) options.continueFrom = continueFrom;
+  if (renewTrust) options.renewTrust = true;
 }
 
 /** The folder's defaults for every option any CLI reads, as the window resolves them. */

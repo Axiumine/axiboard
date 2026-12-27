@@ -78,6 +78,7 @@ class SessionLaunches {
     const rest = { ...options };
     delete rest.launch;
     delete rest.origin;
+    delete rest.renewTrust;
     const given = Object.keys(rest).length > 0;
     const before = this.#kept.get(sessionId);
     const engine = engineKept(before, started);

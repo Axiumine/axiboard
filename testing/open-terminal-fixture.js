@@ -34,7 +34,7 @@ const nothing = () => {};
 /** The launch handler with every dependency a stand-in; `over` replaces any of them. */
 function fixture(/** @type {Partial<Over>} */ over = {}) {
   /** @type {Calls} */
-  const calls = { spawn: null, launchInput: null, logs: { info: [], warn: [], error: [] }, trust: [], bypass: [], link: [], schedule: [] };
+  const calls = { spawn: null, launchInput: null, logs: { info: [], warn: [], error: [] }, trust: [], renewed: [], bypass: [], link: [], schedule: [] };
   /** @type {Map<string, unknown>} */
   const sessions = new Map();
   const accounts = {
@@ -62,6 +62,7 @@ function fixture(/** @type {Partial<Over>} */ over = {}) {
     },
     DEFAULT_HARNESS: 'claude', getHarness: () => harness, BrowserWindow: { fromWebContents: () => null },
     confirmFolderTrust: async (/** @type {unknown} */ win, /** @type {unknown} */ dirs) => { calls.trust.push([win, dirs]); },
+    renewFolderTrust: async (/** @type {unknown} */ projectId) => { calls.renewed.push(projectId); },
     effectiveShellProfileId: () => 'bash', encodeProjectPath: (/** @type {string} */ p) => p.replace(/[\\/]/g, '-'), readHead: () => '',
     PROJECTS_DIR: path.join(os.tmpdir(), 'axiboard-no-projects'), endTools: nothing, closeMcpServer: nothing,
     cleanPtyEnv: { PATH: '/usr/bin:/bin' }, shellEnv: { ensureAccountFile: () => '/wrap/account.sh', terminalEnvLaunch: (/** @type {string} */ shell, /** @type {string[]} */ files, /** @type {{ args: string[], env: Record<string, string | undefined> }} */ o) => ({ args: o.args, env: o.env, files }) },

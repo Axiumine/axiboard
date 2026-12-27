@@ -207,6 +207,7 @@ Axiboard watches every session in the background, whichever CLI runs it, and sho
 ![Status Notifications](build/screenshot-notifications.png)
 
 - **Waiting for input** — A session that needs your response is highlighted.
+- **A Claude Code session that does not start** — Claude Code asks some questions before it starts, such as whether you trust a folder, and says nothing of them. A new or resumed session that has not started and has been quiet for 30 seconds shows as waiting for you and notifies you; open it to answer. A slow post-create command that prints nothing can look the same: the mark goes when Claude Code starts.
 - **Permission approval** — A session blocked on a permission grant or approval gets a badge immediately. Axiboard reads each CLI's own wording, so Claude's permission prompts, Codex's approval requests and OpenCode's permission and question prompts all register.
 - **Activity indicators** — See which sessions are running, idle, or finished.
 - **System notifications** — When nobody is looking at a session that needs you or has finished (its window is not focused, shows another session, or you have been away for two minutes), the computer shows a notification, and so does each paired phone. A click opens the session; opening it, answering it or marking it as read takes the notification back. Turn the computer's off in Settings › Notifications › Desktop Notifications.
@@ -691,6 +692,8 @@ The checkbox **Start a fixer by itself** (off by default) does the same without 
 ## Sessions that start sessions
 
 Every Claude Code, Codex and OpenCode session that Axiboard starts gets **Axiboard's tools**: with them, the agent in the session can start other sessions in your projects, list them, read them, wait for them, stop the ones it started, and message them. A session started this way appears in its project's Sessions tab like any other, marked with the session that started it. The ideas come from [crew](https://github.com/mrfoxes/crew) (MIT), built into Axiboard rather than used as a dependency.
+
+Nobody watches a session that another one or a schedule starts, so before a Claude Code one starts, Axiboard records again Claude Code's trust in the folders attached to its project: attaching them was your yes. A folder that got a git repository of its own after you attached it (`git init`) is otherwise new to Claude Code, which would stop and ask. That repository's git settings and skills then load without a question. No other folder is trusted, not a repository above an attached folder either, and a session started from your phone gets Claude Code's own question.
 
 ### Who does the work
 

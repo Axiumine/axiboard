@@ -45,7 +45,7 @@ export interface StartArgs extends PlaceArgs {
 
 /** What starts a session (createSessionLauncher, in remote-launch.ts). */
 export interface Launcher {
-  launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId: string }>;
+  launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup; renewTrust?: boolean }): Promise<{ error?: string; sessionId: string }>;
 }
 
 /** What the starts need of the app and of session-control.ts, where each is described. */
@@ -201,7 +201,7 @@ export class SessionStarts {
   }
 
   /** Opens the session, a second time with `fallback` when its CLI refuses the model or the effort of the user's choice: `note` says so. */
-  private async open(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }, fallback: StartPlan['fallback']): Promise<{ sessionId: string; note?: string }> {
+  private async open(request: Record<string, unknown>, extra: Parameters<Launcher['launch']>[1], fallback: StartPlan['fallback']): Promise<{ sessionId: string; note?: string }> {
     const { launcher } = this.deps;
     const { error, sessionId } = await launcher.launch(request, extra);
     if (!error) return { sessionId };
@@ -221,7 +221,7 @@ export class SessionStarts {
     const projectId = project?.id ?? null;
     const launched = await this.open({
       mode: 'new', projectPath: place.path, projectId, trackId, runtime: cli, initialPrompt: startingPrompt(prompt, place.setup), options,
-    }, { launch: link, ...(place.setup && { setup: place.setup }) }, plan.fallback);
+    }, { launch: link, renewTrust: true, ...(place.setup && { setup: place.setup }) }, plan.fallback);
 
     // Either id may have changed during the launch.
     const sessionId = deps.live.noteStarted(launched.sessionId);

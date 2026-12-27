@@ -47,6 +47,7 @@ test('where the user started a session from is kept as who started it, and a win
   const { context, recorded } = load();
   const start = (id, options, extra = {}) => context.recordLaunchLink(id, { startFresh: true, isPlainTerminal: false, sessionOptions: options, ...extra });
   assert.deepEqual(context.withoutWindowLaunch({ sender: {} }, { model: 'opus', origin: 'phone' }), { model: 'opus' });
+  assert.deepEqual(context.withoutWindowLaunch({ sender: {} }, { model: 'opus', renewTrust: true }), { model: 'opus' });
   start('window', context.withoutWindowLaunch({ sender: {} }, { origin: 'phone' }));
   start('phone', context.withoutWindowLaunch(null, { origin: 'phone' }));
   start('voice', { origin: 'voice' });

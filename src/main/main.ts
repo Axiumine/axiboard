@@ -186,7 +186,7 @@ const {
 const { isOwner: isProcessOwner } = require('./remote-process-usage') as typeof import('./remote-process-usage');
 
 // --- IPC: projects and tracks (app/projects-ipc-wiring.ts), and Claude Code's trust in their folders (app/folder-trust.ts) ---
-const { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, claudeConfigFiles } = createFolderTrust({
+const { projectFolderPaths, trustFolders, trustingNewFolders, confirmFolderTrust, renewFolderTrust, claudeConfigFiles } = createFolderTrust({
   claudeAccounts, listProjectFolders: id => dbModule.listProjectFolders(id), log, dialog,
 });
 const { guarded, guardedEvent } = createGuarded(log);
@@ -462,7 +462,7 @@ const { wireSessionPty, startIdeBridge, isKeptRunning, claimKnownClaudeId, spawn
 // --- A session's launch (app/launch-boot.ts) ---
 const launch = bootLaunch({
   ipcMain, state, getMeta, projects, log, activeSessions, sessionWindows, getCachedSession, sessionMcpDir, effectiveSettings, activity, DEFAULT_HARNESS,
-  getHarness, confirmFolderTrust, effectiveShellProfileId, PROJECTS_DIR, endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir,
+  getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR, endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir,
   spawnSessionPty, knowledge, CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, startTerminalActivitySweep,
   wireSessionPty, claudeAccounts, accountWatch,
 });

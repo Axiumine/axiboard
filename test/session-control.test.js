@@ -29,7 +29,7 @@ test("start_session defaults to the caller's project and folder", async () => {
       mode: 'new', projectPath: '/Users/demo/app', projectId: 'p1', trackId: 't1', runtime: 'claude',
       initialPrompt: 'Task:\nDo the work', options: sessionConfig.resolveOptions('claude', SETTINGS, {}),
     },
-    trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' } },
+    trusted: { launch: { launchedBy: 'lead', squadId: 'squad-1', squadName: 'claude-1' }, renewTrust: true },
   }]);
   assert.deepEqual(value, {
     sessionId: 'new-2', name: 'claude-1', projectId: 'p1', projectName: 'App', folder: '/Users/demo/app', cli: 'claude',

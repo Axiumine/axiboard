@@ -143,6 +143,14 @@ test('a trusted caller sets the launch, a phone cannot', async () => {
   assert.equal(opened[1][3].launch.launchedBy, 'p1');
 });
 
+test('only the computer asks for the trust of the attached folders to be renewed', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', options: { renewTrust: true } });
+  assert.equal('renewTrust' in opened[0][3], false);
+  await launcher.launch({ mode: 'new', projectPath: '/p/app' }, { renewTrust: true });
+  assert.equal(opened[1][3].renewTrust, true);
+});
+
 test('the session a new one continues is said by the computer alone', async () => {
   const { launcher, opened } = setup();
   await launcher.launch({ mode: 'new', projectPath: '/p/app' }, { continueFrom: 'claude-1' });

@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const {
-  DEFAULT_PROJECT, configPath, trustKeysFor, isTrusted, untrustedFolders, recordTrust, copyIncludesDecision,
+  DEFAULT_PROJECT, configPath, trustKeysFor, isTrusted, untrustedFolders, recordTrust, renewTrust, copyIncludesDecision,
 } = require(srcPaths.file('claude-trust'));
 
 // Everything happens in a temporary folder with its own config file: the real
@@ -245,4 +245,40 @@ test('recordTrust waits for a held lock and takes over a stale one', async t => 
   assert.deepEqual(taken.keys, [other]);
   assert.equal(read().projects[other].hasTrustDialogAccepted, true);
   assert.equal(fs.existsSync(`${file}.lock`), false);
+});
+
+test('renewTrust trusts an attached folder that got a repository of its own, and nothing that was never attached', async t => {
+  const { dir, temp, file, write, read } = fixture(t);
+  const parent = repo(path.join(temp, 'market'));
+  const attached = dir('market', 'shop');
+  write({ projects: {} });
+  await recordTrust([attached], { file });
+  assert.deepEqual(Object.keys(read().projects), [parent], 'inside the parent repository, only the parent was recorded');
+  repo(attached);
+  assert.deepEqual(await untrustedFolders([attached], { file }), [attached]);
+
+  assert.deepEqual(await renewTrust([attached], { file }), { ok: true, keys: [attached] });
+  assert.deepEqual(await untrustedFolders([attached], { file }), []);
+  assert.deepEqual(await renewTrust([attached], { file }), { ok: true, keys: [] }, 'written once');
+});
+
+test('renewTrust writes no record for a repository above the attached folder, nor for the main checkout of a worktree', async t => {
+  const { dir, temp, file, write, read } = fixture(t);
+  const main = repo(path.join(temp, 'app'));
+  const inside = dir('app', 'packages', 'ui');
+  const tree = path.join(temp, 'app-feature');
+  git(main, 'worktree', 'add', '-q', tree);
+  write({ projects: {} });
+
+  assert.deepEqual(await renewTrust([inside, path.join(temp, 'gone')], { file }), { ok: true, keys: [] });
+  assert.deepEqual(read().projects, {});
+  assert.deepEqual(await renewTrust([tree], { file }), { ok: true, keys: [tree] });
+  // Attached too, the repository covers the folder inside it.
+  assert.deepEqual(await renewTrust([inside, main], { file }), { ok: true, keys: [main] });
+});
+
+test('renewTrust says why it could not write', async t => {
+  const { dir, temp } = fixture(t);
+  const result = await renewTrust([dir('plain')], { file: path.join(temp, 'no-config.json') });
+  assert.match(result.error, /does not exist/);
 });

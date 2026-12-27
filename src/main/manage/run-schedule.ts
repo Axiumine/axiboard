@@ -14,7 +14,7 @@ import type { Placed } from './schedule-rules';
 import type { createSquadLinks, LaunchLink } from './squad-link';
 
 export interface LinkedStartDeps {
-  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string }> };
+  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; renewTrust: boolean }): Promise<{ error?: string; sessionId: string }> };
   db: { getMeta(id: string): SessionMeta | null | undefined };
   live: { noteStarted(id: string): string };
   limits: Pick<LaunchLimits, 'refusalFor' | 'quotaRefusal'>;
@@ -56,7 +56,7 @@ export function createRunSchedule(deps: RunScheduleDeps) {
     const launched = await deps.launcher.launch({
       mode: 'new', projectPath: folder, projectId: project?.id ?? null, trackId: schedule.trackId, runtime: cli,
       initialPrompt: startingPrompt(schedule.prompt), scheduleId: schedule.id, options,
-    }, { launch: link });
+    }, { launch: link, renewTrust: true });
     if (launched.error) deps.refuse(launched.error);
     const sessionId = deps.live.noteStarted(launched.sessionId);
     deps.squadLinks.join(caller.id, { sessionId, link, callerWas, hadSquad });

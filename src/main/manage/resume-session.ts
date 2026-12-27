@@ -50,7 +50,7 @@ export interface ResumeCall {
 }
 
 interface ResumeSessionDeps<Settings> {
-  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string; alreadyRunning?: boolean }> };
+  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; renewTrust: boolean }): Promise<{ error?: string; sessionId: string; alreadyRunning?: boolean }> };
   db: { getMeta(id: string): SessionMeta | null | undefined; getCachedSessionInfo(id: string): CachedSession | null | undefined };
   projects: { listProjects(): Project[] };
   /** The id to read of a session the caller named, or the call ends (session-control-read.ts). */
@@ -166,7 +166,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     const { launcher, live, refuse } = this.deps;
     const launched = await launcher.launch({
       mode: forks ? 'fork' : 'resume', sessionId: id, initialPrompt: startingPrompt(prompt), options,
-    }, { launch: link });
+    }, { launch: link, renewTrust: true });
     if (launched.error) refuse(launched.error);
     if (launched.alreadyRunning) refuse(OPENED_MEANWHILE);
     // Either id may have changed during the launch.

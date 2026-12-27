@@ -131,6 +131,8 @@ export interface Harness {
   parseTitleState(title: unknown): TitleState | null;
   classifyNotification(message: unknown, title?: unknown): string | null;
   titleFromTerminal?(title: string): string | null;
+  /** Whether the CLI set this title itself, which says that it has started (startup-watch.ts). */
+  isOwnTitle?(title: string): boolean;
   /** The id a status record of the CLI's names the session by (session-signals.ts). */
   statusId?(id: string | null | undefined): unknown;
 

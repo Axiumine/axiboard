@@ -100,8 +100,9 @@ type GetDeps = () => LaunchHelpersDeps;
  * event. Drops a window's values from a copy, before anything reads the options.
  */
 function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
-  if (!event || !sessionOptions || !['launch', 'origin'].some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
-  return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => key !== 'launch' && key !== 'origin'));
+  const mainOnly = ['launch', 'origin', 'renewTrust'];
+  if (!event || !sessionOptions || !mainOnly.some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
+  return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => !mainOnly.includes(key)));
 }
 
 /**

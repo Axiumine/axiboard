@@ -74,6 +74,23 @@ test('a folder the user has not trusted is asked about once, from the window tha
   assert.equal(codex.calls.trust.length, 0, 'only Claude asks');
 });
 
+test('a session started by another one, or by a schedule that came due, has the trust of its project\'s folders renewed', async () => {
+  const window = { event: { sender: {} } };
+  const f = fixture();
+  await f.launch('s1', true, { projectId: 'p', unattended: true, renewTrust: true });
+  await f.launch('s2', true, { projectId: 'p', unattended: true, scheduleId: 'nightly' }, window);
+  assert.deepEqual(f.calls.renewed, ['p', 'p']);
+  // A phone's start and its "run now" of a schedule keep Claude's own question, and the user at the window is asked.
+  await f.launch('s3', true, { projectId: 'p', unattended: true });
+  await f.launch('s4', true, { projectId: 'p', unattended: true, scheduleId: 'nightly' });
+  await f.launch('s5', true, { projectId: 'p', scheduleId: 'nightly' }, window);
+  await f.launch('s6', true, { projectId: 'p', unattended: true }, window);
+  assert.equal(f.calls.renewed.length, 2);
+  const codex = fixture({ harness: { id: 'codex', label: 'Codex' } });
+  await codex.launch('s1', true, { runtime: 'codex', projectId: 'p', renewTrust: true });
+  assert.deepEqual(codex.calls.renewed, [], 'only Claude keys trust this way');
+});
+
 const wsl = { id: 'wsl', path: 'wsl.exe', args: ['-d', 'Ubuntu'] };
 const bash = { id: 'bash', path: '/bin/bash', args: [] };
 

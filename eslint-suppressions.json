@@ -3895,32 +3895,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/actions/manage/ManageView.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 2
-    },
-    "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 3
-    },
-    "react-hooks/exhaustive-deps": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 8
-    }
-  },
   "src/renderer/views/actions/manage/controller.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -3948,49 +3922,25 @@
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    },
-    "complexity": {
-      "count": 3
-    },
     "react-hooks/exhaustive-deps": {
       "count": 1
     },
     "security/detect-non-literal-regexp": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 2
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 5
     }
   },
   "src/renderer/views/actions/run/RunPage.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
       "count": 1
     },
     "sonarjs/no-redundant-optional": {
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 12
+      "count": 10
     }
   },
   "src/renderer/views/actions/run/RunView.tsx": {
@@ -4003,11 +3953,6 @@
       "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 1
-    }
-  },
-  "src/renderer/views/actions/run/run-driver.ts": {
-    "complexity": {
       "count": 1
     }
   },
@@ -4030,24 +3975,6 @@
   "src/renderer/views/actions/tab/ActionsTab.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "complexity": {
-      "count": 5
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 12
     }
   },
   "src/renderer/views/actions/tab/controller.ts": {
@@ -4059,32 +3986,8 @@
     }
   },
   "src/renderer/views/actions/tab/dialogs.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 13
-    },
-    "@typescript-eslint/no-unnecessary-template-expression": {
       "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 1
-    },
-    "@typescript-eslint/require-await": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 5
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 3
-    },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 5
     }
   },
   "src/renderer/views/actions/tab/icons.tsx": {

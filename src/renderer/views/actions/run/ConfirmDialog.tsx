@@ -20,7 +20,9 @@ export interface DialogProps {
   onCancel(): void;
 }
 
-export interface DialogHandle { submit(): void }
+export interface DialogHandle {
+  submit(): void;
+}
 
 /** A key that an input method owns: composing, or keyCode 229, which is the signal of a keydown whose isComposing is not set. */
 const imeOwnsKey = (e: KeyboardEvent): boolean => e.isComposing || (e as { keyCode?: number }).keyCode === 229;
@@ -38,7 +40,11 @@ function useDialogKeys({ dialogRef, busyRef, latest, submit, focusSelector }: Ke
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (busyRef.current) return;
-      if (e.key === 'Escape') { e.stopPropagation(); latest.current.onCancel(); return; }
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        latest.current.onCancel();
+        return;
+      }
       if (e.key === 'Enter') {
         if (imeOwnsKey(e)) return;
         if (elementOf(e.target)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
@@ -48,20 +54,20 @@ function useDialogKeys({ dialogRef, busyRef, latest, submit, focusSelector }: Ke
     };
     const stopKeys = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     const toFocus = dialogRef.current?.querySelector<HTMLElement & { select?: () => void }>(focusSelector);
-    if (toFocus) { toFocus.focus(); toFocus.select?.(); }
+    if (toFocus) {
+      toFocus.focus();
+      toFocus.select?.();
+    }
     return stopKeys;
   }, [focusSelector, submit, dialogRef, busyRef, latest]);
 }
 
-export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(function ConfirmDialog(props, ref) {
-  const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onCancel } = props;
-  const dialogRef = React.useRef<HTMLDivElement>(null);
+/** The action of the primary button (or Enter): busy while it runs, its message when it fails. */
+function useSubmit(dialogRef: React.RefObject<HTMLDivElement | null>, latest: React.RefObject<DialogProps>) {
   const [busy, setBusy] = React.useState(false);
   const [used, setUsed] = React.useState(false); // legacy sets aria-busy only once an action has run
   const [error, setError] = React.useState('');
   const busyRef = React.useRef(false);
-  const latest = React.useRef(props);
-  latest.current = props;
 
   const submit = React.useCallback(async () => {
     const dialog = dialogRef.current;
@@ -78,8 +84,48 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
       busyRef.current = false;
       setBusy(false);
     }
-  }, []);
-  React.useImperativeHandle(ref, () => ({ submit: () => { void submit(); } }), [submit]);
+  }, [dialogRef, latest]);
+  return { busy, used, error, busyRef, submit };
+}
+
+interface ActionsProps {
+  busy: boolean;
+  danger: boolean;
+  cancelLabel: string;
+  primaryLabel: string;
+  onCancelClick: () => void;
+  onPrimaryClick: () => void;
+}
+
+function DialogActions({ busy, danger, cancelLabel, primaryLabel, onCancelClick, onPrimaryClick }: Readonly<ActionsProps>): React.ReactElement {
+  return (
+    <div className="add-project-actions">
+      <button type="button" className="add-project-cancel-btn gg-dialog-cancel" disabled={busy} onClick={onCancelClick}>
+        {cancelLabel}
+      </button>
+      <button type="button" className={`add-project-add-btn gg-dialog-primary${danger ? ' gg-dialog-primary-danger' : ''}`} disabled={busy} onClick={onPrimaryClick}>
+        {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}
+        {primaryLabel}
+      </button>
+    </div>
+  );
+}
+
+export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(function ConfirmDialog(props, ref) {
+  const { title, children, primaryLabel, cancelLabel = 'Cancel', danger = false, focusSelector = '.gg-dialog-cancel', onCancel } = props;
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  const latest = React.useRef(props);
+  latest.current = props;
+  const { busy, used, error, busyRef, submit } = useSubmit(dialogRef, latest);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      submit: () => {
+        void submit();
+      },
+    }),
+    [submit],
+  );
 
   useDialogKeys({ dialogRef, busyRef, latest, submit, focusSelector });
 
@@ -89,13 +135,21 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
         <div className="add-project-dialog gg-dialog pr-dialog act-dialog" role="dialog" aria-modal="true" aria-busy={used ? (busy ? 'true' : 'false') : undefined} ref={dialogRef}>
           <h3>{title}</h3>
           <div className="gg-dialog-body">{children}</div>
-          <div className="gg-dialog-error" role="alert" hidden={!error}>{error}</div>
-          <div className="add-project-actions">
-            <button type="button" className="add-project-cancel-btn gg-dialog-cancel" disabled={busy} onClick={() => { if (!busyRef.current) onCancel(); }}>{cancelLabel}</button>
-            <button type="button" className={`add-project-add-btn gg-dialog-primary${danger ? ' gg-dialog-primary-danger' : ''}`} disabled={busy} onClick={() => { void submit(); }}>
-              {busy ? <span className="gg-dialog-spinner" aria-hidden="true" /> : null}{primaryLabel}
-            </button>
+          <div className="gg-dialog-error" role="alert" hidden={!error}>
+            {error}
           </div>
+          <DialogActions
+            busy={busy}
+            danger={danger}
+            cancelLabel={cancelLabel}
+            primaryLabel={primaryLabel}
+            onCancelClick={() => {
+              if (!busyRef.current) onCancel();
+            }}
+            onPrimaryClick={() => {
+              void submit();
+            }}
+          />
         </div>
       </div>
     </OverlayPortal>

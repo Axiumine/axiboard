@@ -13,7 +13,7 @@ export type Json = Record<string, unknown>;
 const at = (minutesAgo: number): number => NOW - minutesAgo * MIN;
 let counter = 0;
 /** A session row as the sidebar's tree has it. */
-export const session = (sessionId: string, minutesAgo: number, fields: Json = {}): Json => ({
+const session = (sessionId: string, minutesAgo: number, fields: Json = {}): Json => ({
   sessionId,
   type: 'claude',
   runtime: 'claude',

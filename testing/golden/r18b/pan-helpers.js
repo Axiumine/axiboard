@@ -91,4 +91,4 @@ function drag(p, moves, init = {}) {
 }
 const release = (/** @type {import('./types').OverviewPage} */ p, type = 'pointerup') => pointer(p, shieldOf(p), type);
 
-module.exports = { scrollable, prepare, state, pointer, shieldOf, handOn, drag, release };
+module.exports = { prepare, state, pointer, shieldOf, handOn, drag, release };

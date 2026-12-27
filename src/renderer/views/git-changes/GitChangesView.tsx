@@ -204,9 +204,13 @@ function editBody(store: GitTabStore, repo: GitRepo, item: Item, editing: EditSe
   );
 }
 
+/** The warning that stays above a diff after the file changed under the view. */
+const staleNote = (store: GitTabStore): React.ReactElement | null =>
+  store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
+
 /** A diff that is not there to show: still loading, or one Git could not give. */
 function unreadBody(store: GitTabStore, repo: GitRepo, item: Item, cached: DiffEntry | undefined): React.ReactElement {
-  const stale = store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
+  const stale = staleNote(store);
   if (cached) return <>{stale}<div className="git-diff-empty">{cached.error}</div></>;
   if (!isFolderEntry(item.change.path)) return <>{stale}<div className="git-diff-empty">Loading diff…</div></>;
   return <FolderPane head={<DiffHead store={store} repo={repo} item={item} cached={null} pickable={false} picked={new Set()} edit={null} />} />;
@@ -268,7 +272,7 @@ function DiffPane({ store, repo, item }: { store: GitTabStore; repo: GitRepo; it
   const parsed = present(cached.parsed, 'parsed diff');
   const pickable = gitStagesLines(store.project.id) && DiffModel.canPickLines(parsed) && !cached.truncated;
   const diff: PickedDiff = { store, repo, item, cached, picked: pickedOf(state, key, cached.diffId) };
-  const stale = store.staleNote ? <div className="git-diff-note is-warning">{store.staleNote}</div> : null;
+  const stale = staleNote(store);
   const content = diffContent(diff, pickable);
   return paneDiv(
     change.path,

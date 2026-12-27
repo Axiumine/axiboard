@@ -4488,16 +4488,13 @@
       "count": 1
     },
     "complexity": {
-      "count": 3
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
+      "count": 2
     },
     "sonarjs/no-nested-conditional": {
-      "count": 3
+      "count": 1
     },
     "sonarjs/prefer-read-only-props": {
-      "count": 9
+      "count": 6
     }
   },
   "src/renderer/views/git-changes/changes-html.tsx": {

@@ -31,7 +31,12 @@ function ConsentButton({ provider, request, ...rest }: Readonly<SectionProps & {
   const revoke = (): void => {
     if (confirmOnTarget(text.revokeQuestion)) void request.run(() => factoryApi().factoryAction(projectId, { op: 'provider-consent', provider, on: false }));
   };
-  if (settings.providerConsents?.[provider]) return <button type="button" className="fx-btn" disabled={request.busy} onClick={revoke}>{text.revoke}</button>;
+  if (settings.providerConsents?.[provider])
+    return (
+      <button type="button" className="fx-btn" disabled={request.busy} onClick={revoke}>
+        {text.revoke}
+      </button>
+    );
   return (
     <button type="button" className="fx-btn" disabled={!canAllow(provider, providers)} onClick={() => showProviderConsentDialog({ projectId, projectName, provider })}>
       {text.allow}
@@ -42,15 +47,29 @@ function ConsentButton({ provider, request, ...rest }: Readonly<SectionProps & {
 /** What the last request answered when it was refused, until the next request is on its way: an old refusal never sits beside a new wait. */
 function Refusal({ request }: Readonly<{ request: Pick<FactoryRequest, 'error' | 'busy'> }>): ReactElement | null {
   if (request.error === null || request.busy) return null;
-  return <div className="fx-error" role="alert">{request.error}</div>;
+  return (
+    <div className="fx-error" role="alert">
+      {request.error}
+    </div>
+  );
 }
 
-/** The OpenRouter key: typed once, kept encrypted by the app, and never shown again. */
-function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: string; saved: boolean; unreadable: boolean }>): ReactElement {
+interface KeyForm {
+  key: string;
+  setKey: (key: string) => void;
+  /** What this form did, until the state it caused arrives: true after Save, false after Forget. */
+  done: boolean | null;
+  /** The save that has no answer yet: the keychain of the computer may be asking the user for permission. */
+  saving: boolean;
+  error: string | null;
+  busy: boolean;
+  send: (value: string | null) => Promise<void>;
+}
+
+/** What is typed in the field of the key, and the request that saves or forgets it. */
+function useKeyForm(projectId: string, saved: boolean): KeyForm {
   const [key, setKey] = useState('');
-  // What this form did, until the state it caused arrives: true after Save, false after Forget.
   const [done, setDone] = useState<boolean | null>(null);
-  // The save that has no answer yet: the keychain of the computer may be asking the user for permission.
   const [saving, setSaving] = useState(false);
   const { error, busy, run } = useFactoryRequest();
   // The state the request caused has arrived: it speaks for the key again.
@@ -64,17 +83,48 @@ function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: s
       setDone(value !== null);
     }
   };
+  return { key, setKey, done, saving, error, busy, send };
+}
+
+/** The OpenRouter key: typed once, kept encrypted by the app, and never shown again. */
+function OpenRouterKey({ projectId, saved, unreadable }: Readonly<{ projectId: string; saved: boolean; unreadable: boolean }>): ReactElement {
+  const { key, setKey, done, saving, error, busy, send } = useKeyForm(projectId, saved);
   const has = done ?? saved;
   return (
     <Field label={KEY_TEXT.label} hint={KEY_TEXT.hint}>
-      <input
-        className="settings-input fx-key" type="password" aria-label={KEY_TEXT.label} autoComplete="off" placeholder={keyPlaceholder(has)}
-        readOnly={saving} value={key} onChange={event => setKey(event.target.value)}
-      />
-      <button type="button" className="fx-btn" disabled={busy || key.trim() === ''} onClick={() => { void send(key.trim()); }}>{saving ? KEY_TEXT.saving : KEY_TEXT.save}</button>
-      {has ? <button type="button" className="fx-btn" disabled={busy} onClick={() => { void send(null); }}>{KEY_TEXT.forget}</button> : null}
-      {has && !saving ? <span className="fx-saved" role="status">{savedText(done, unreadable)}</span> : null}
-      {saving ? <div className="fx-hint" role="status">{KEY_TEXT.waiting}</div> : null}
+      <input className="settings-input fx-key" type="password" aria-label={KEY_TEXT.label} autoComplete="off" placeholder={keyPlaceholder(has)} readOnly={saving} value={key} onChange={(event) => setKey(event.target.value)} />
+      <button
+        type="button"
+        className="fx-btn"
+        disabled={busy || key.trim() === ''}
+        onClick={() => {
+          void send(key.trim());
+        }}
+      >
+        {saving ? KEY_TEXT.saving : KEY_TEXT.save}
+      </button>
+      {has ? (
+        <button
+          type="button"
+          className="fx-btn"
+          disabled={busy}
+          onClick={() => {
+            void send(null);
+          }}
+        >
+          {KEY_TEXT.forget}
+        </button>
+      ) : null}
+      {has && !saving ? (
+        <span className="fx-saved" role="status">
+          {savedText(done, unreadable)}
+        </span>
+      ) : null}
+      {saving ? (
+        <div className="fx-hint" role="status">
+          {KEY_TEXT.waiting}
+        </div>
+      ) : null}
       <Refusal request={{ error, busy }} />
     </Field>
   );
@@ -95,7 +145,7 @@ function OfferSwitch({ projectId, settings, request }: Readonly<{ projectId: str
   return (
     <Field label={PROVIDER_FIELDS.offer} hint={OFFER_OPENCODE.hint}>
       <label className="fx-check-field">
-        <input type="checkbox" checked={settings.opencodeOffered === true} disabled={request.busy} onChange={event => change(event.target.checked)} />
+        <input type="checkbox" checked={settings.opencodeOffered === true} disabled={request.busy} onChange={(event) => change(event.target.checked)} />
         <span>{OFFER_OPENCODE.label}</span>
       </label>
     </Field>

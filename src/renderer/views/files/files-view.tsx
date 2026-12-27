@@ -19,6 +19,7 @@
 // folds; this controller keeps the state and the calls to the main process.
 import { mountIsland } from '../../app/mount';
 import { listChanges } from './files-changes';
+import { editorFiles, editorSources } from './editor-sources';
 import { activeFile, applyFileAction, errorMessage, openInEditor, openInWindow, restoreEditor } from './files-editor';
 import type { EditorEnv, Location } from './files-editor';
 import { buildGroups } from './files-groups';
@@ -26,9 +27,7 @@ import { FILES_ICONS, fileMenu, projectMenu, selectionMenu } from './files-menus
 import type { FileMenuContext, MenuIcons } from './files-menus';
 import { FilesList } from './FilesList';
 import type { FilesListActions, FilesListHelpers, GroupModel, FilesListView, ProjectGroup, RowKind, RowModel } from './FilesList';
-import {
-  buildFilesSections, filesSectionsEmpty, knownOpened, loadFilesFilter, saveFilesFilter, selectionAfterClick,
-} from './files-list';
+import { buildFilesSections, filesSectionsEmpty, knownOpened, loadFilesFilter, saveFilesFilter, selectionAfterClick } from './files-list';
 import type { AgentFiles, FileEntry, FilesFilter, OpenedFiles } from './files-list';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { page } from './page';
@@ -45,7 +44,10 @@ import type { FileActionChange } from '../viewer/file-actions';
 /** What the list shows, drawn again when the selection, the marked file or a fold changes. */
 let filesView: FilesListView | null = null;
 let shownGroups: GroupModel[] = [];
-const setView = (next: FilesListView): void => { filesView = next; shownGroups = next.groups; };
+const setView = (next: FilesListView): void => {
+  filesView = next;
+  shownGroups = next.groups;
+};
 let cachedMemoryData: AgentFiles = { global: { files: [] }, projects: [] };
 let cachedOpenedFiles = knownOpened({ opened: [], pinned: [] });
 // The rows selected to be opened together, and the last one clicked.
@@ -74,7 +76,7 @@ const memoryTab = (): HTMLElement | null => queryInPage<HTMLElement>('.sidebar-t
 
 function isAgentFilePath(filePath: string): boolean {
   const data = cachedMemoryData;
-  return [...(data.global?.files ?? []), ...(data.projects ?? []).flatMap(p => p.files)].some(f => f.filePath === filePath);
+  return [...(data.global?.files ?? []), ...(data.projects ?? []).flatMap((p) => p.files)].some((f) => f.filePath === filePath);
 }
 
 // --- Loading and drawing ---
@@ -83,14 +85,11 @@ function isAgentFilePath(filePath: string): boolean {
 export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean } = {}): Promise<void> {
   if (!keepSearch) filesMatchIds = null;
   // A draft's file that did not answer is looked up again too; the tab does not wait for it.
-  if (cachedDrafts.some(draft => draft.unreachable)) void loadDrafts();
-  const [memories, opened] = await Promise.all([
-    window.api.getMemories().catch(() => null),
-    window.api.getOpenedFiles().catch(() => null),
-  ]);
+  if (cachedDrafts.some((draft) => draft.unreachable)) void loadDrafts();
+  const [memories, opened] = await Promise.all([window.api.getMemories().catch(() => null), window.api.getOpenedFiles().catch(() => null)]);
   if (memories) cachedMemoryData = memories;
   if (opened) cachedOpenedFiles = knownOpened(opened);
-  countOpenFiles(cachedOpenedFiles.opened.map(f => f.filePath));
+  countOpenFiles(cachedOpenedFiles.opened.map((f) => f.filePath));
   renderFiles(filesMatchIds);
 }
 
@@ -98,7 +97,7 @@ export async function loadFiles({ keepSearch = false }: { keepSearch?: boolean }
 function applyOpenedFiles(state: OpenedFiles | null | undefined): void {
   if (!state || !Array.isArray(state.opened) || !Array.isArray(state.pinned)) return;
   cachedOpenedFiles = knownOpened(state);
-  countOpenFiles(state.opened.map(f => f.filePath));
+  countOpenFiles(state.opened.map((f) => f.filePath));
   if (page.activeTab() === 'memory') renderFiles(filesMatchIds);
 }
 
@@ -128,36 +127,14 @@ function filesEmptyText(matchIds: Set<string> | null): string {
 
 // --- The open files ---
 
-interface EditorSource {
-  key: string;
-  projectId: string | number | null;
+/** Where the editors remember what they have open (editor-sources.ts). */
+function openEditorSources(): ReturnType<typeof editorSources> {
+  return editorSources(page, FILES_TABS_KEY);
 }
 
-/** Where the editors remember what they have open: the projects', the sessions', this tab's. */
-function openEditorSources(): EditorSource[] {
-  const sources: EditorSource[] = [];
-  for (const project of page.projects()) {
-    for (const projectWindow of [false, true]) {
-      sources.push({ key: page.projectEditorStorageKey(project.id, projectWindow), projectId: project.id });
-    }
-  }
-  // The sessions loaded in this window: those of earlier days keep their tabs unseen.
-  for (const sessionId of new Set([...page.sessionIds(), ...page.filePanelIds()])) {
-    sources.push({ key: page.fileTabsKey(sessionId), projectId: null });
-  }
-  sources.push({ key: FILES_TABS_KEY, projectId: null });
-  return sources;
-}
-
-/** Every file with a tab somewhere, once, with the project whose Files tab holds it. */
+/** Every file with a tab somewhere, once. */
 function openEditorFiles(): OpenEditorFile[] {
-  const byPath = new Map<string, OpenEditorFile>();
-  for (const { key, projectId } of openEditorSources()) {
-    for (const { path, data } of page.storedEditorTabs(key)) {
-      if (!byPath.has(path)) byPath.set(path, { filePath: path, projectId: data?.projectId ?? projectId });
-    }
-  }
-  return [...byPath.values()];
+  return editorFiles(page, openEditorSources());
 }
 
 /** Draw the list again, once, when what is open is no longer what it shows. */
@@ -174,8 +151,14 @@ function syncFilesOpenList(): void {
  * ones. Off that list a pinned file is unpinned too, so it asks first.
  */
 async function closeListedFile(filePath: string, { confirmed = false }: { confirmed?: boolean } = {}): Promise<void> {
-  if (!(await page.closeFileInEditors(filePath, openEditorSources().map(source => source.key)))) return;
-  if (cachedOpenedFiles.opened.some(f => f.filePath === filePath)) await removeFileFromList(filePath, { confirmed });
+  if (
+    !(await page.closeFileInEditors(
+      filePath,
+      openEditorSources().map((source) => source.key),
+    ))
+  )
+    return;
+  if (cachedOpenedFiles.opened.some((f) => f.filePath === filePath)) await removeFileFromList(filePath, { confirmed });
   renderFiles(filesMatchIds);
 }
 
@@ -185,8 +168,13 @@ export function renderFiles(matchIds: Set<string> | null = null): void {
   const open = openEditorFiles();
   filesDrawnOpen = openFilesSignature(open);
   const sections = buildFilesSections({
-    agents: cachedMemoryData, opened: cachedOpenedFiles, filter: currentFilter(), matchIds,
-    open, projects: page.projects(), query: matchIds ? page.searchValue() : '',
+    agents: cachedMemoryData,
+    opened: cachedOpenedFiles,
+    filter: currentFilter(),
+    matchIds,
+    open,
+    projects: page.projects(),
+    query: matchIds ? page.searchValue() : '',
   });
   // A search shows what it found; otherwise the unsaved files come first.
   const unsaved = matchIds ? [] : cachedDrafts;
@@ -199,8 +187,8 @@ export function renderFiles(matchIds: Set<string> | null = null): void {
   const groups = buildGroups({
     sections,
     unsaved: unsaved.map(unsavedRow),
-    openedPaths: new Set(cachedOpenedFiles.opened.map(f => f.filePath)),
-    openPaths: new Set(open.map(f => f.filePath)),
+    openedPaths: new Set(cachedOpenedFiles.opened.map((f) => f.filePath)),
+    openPaths: new Set(open.map((f) => f.filePath)),
     isAgent: isAgentFilePath,
     isPinned: isPinnedFilePath,
     pinType: PINNED_FILE_TYPE,
@@ -213,39 +201,33 @@ export function renderFiles(matchIds: Set<string> | null = null): void {
 /** The list as it is now: the groups last drawn, the selection, the file in the editor, the folds. */
 function paintFiles(): void {
   if (!filesView) return;
-  mountIsland(content(), (
-    <FilesList
-      view={filesView}
-      selection={filesSelection}
-      active={activeFile()}
-      collapsed={memoryCollapsedState}
-      helpers={filesListHelpers}
-      actions={filesListActions}
-    />
-  ), { sync: true });
+  mountIsland(content(), <FilesList view={filesView} selection={filesSelection} active={activeFile()} collapsed={memoryCollapsedState} helpers={filesListHelpers} actions={filesListActions} />, { sync: true });
 }
 
 const filesListHelpers: FilesListHelpers = {
   starIconSvg: (on, size) => page.starIconSvg(on, size),
-  fileIconHtml: name => page.fileIconHtml(name),
-  scheduleIcon: size => page.icons().schedule(size),
-  closeIcon: size => FILES_ICONS.x(size),
-  formatDate: date => page.formatDate(date),
+  fileIconHtml: (name) => page.fileIconHtml(name),
+  scheduleIcon: (size) => page.icons().schedule(size),
+  closeIcon: (size) => FILES_ICONS.x(size),
+  formatDate: (date) => page.formatDate(date),
 };
 
 const menuIcons: MenuIcons = {
-  star: on => page.starIconSvg(on, 14),
+  star: (on) => page.starIconSvg(on, 14),
   popOut: () => page.icons().popOut(14),
   folderOpen: () => page.icons().folderOpen(14),
 };
 
 function showProjectGroupMenu(group: ProjectGroup, position: MenuPosition): void {
-  page.showContextMenu(projectMenu(group, {
-    icons: menuIcons,
-    pinnedProjects: cachedOpenedFiles.pinnedProjects,
-    togglePinned: toggleProjectPinned,
-    move: moveProjectPinned,
-  }), position);
+  page.showContextMenu(
+    projectMenu(group, {
+      icons: menuIcons,
+      pinnedProjects: cachedOpenedFiles.pinnedProjects,
+      togglePinned: toggleProjectPinned,
+      move: moveProjectPinned,
+    }),
+    position,
+  );
 }
 
 /** A file with unsaved changes: opening it shows them, also when the file itself is gone. */
@@ -256,18 +238,27 @@ function unsavedRow(draft: Draft): RowModel {
 
 /** A click on a row: select with Ctrl/Cmd or Shift, else open it (or offer to remove it when it is gone). */
 function clickFileRow({ file, kind }: RowModel, groupKey: string, e: ReactMouseEvent<HTMLElement>): void {
-  if (e.ctrlKey || e.metaKey || e.shiftKey) { selectFileRow(file.filePath, groupKey, e.shiftKey); return; }
+  if (e.ctrlKey || e.metaKey || e.shiftKey) {
+    selectFileRow(file.filePath, groupKey, e.shiftKey);
+    return;
+  }
   clearFilesSelection();
   filesSelectionAnchor = file.filePath;
-  if (file.unreachable) { whenReached(file.filePath, row => clickFileRow(row, groupKey, e), groupKey); return; }
-  if (file.exists === false) { void offerRemoveMissing(file, { opened: kind.opened, pinned: kind.pinned, listed: kind.listed }); return; }
+  if (file.unreachable) {
+    whenReached(file.filePath, (row) => clickFileRow(row, groupKey, e), groupKey);
+    return;
+  }
+  if (file.exists === false) {
+    void offerRemoveMissing(file, { opened: kind.opened, pinned: kind.pinned, listed: kind.listed });
+    return;
+  }
   void openFileHere(file.filePath);
 }
 
 /** A row that did not answer, looked up again: `then` with it, as it is now, once it answers. */
 function whenReached(filePath: string, then: (row: RowModel) => unknown, groupKey?: string): void {
   const reload = (): Promise<unknown> => Promise.all([loadFiles({ keepSearch: true }), loadDrafts()]);
-  void lookAgain(filePath, { reload, groups: () => shownGroups }, groupKey).then(row => row && then(row));
+  void lookAgain(filePath, { reload, groups: () => shownGroups }, groupKey).then((row) => row && then(row));
 }
 
 function contextFileRow({ file, kind }: RowModel, e: ReactMouseEvent<HTMLElement>): void {
@@ -280,18 +271,28 @@ function contextFileRow({ file, kind }: RowModel, e: ReactMouseEvent<HTMLElement
 const filesListActions: FilesListActions = {
   clickRow: clickFileRow,
   contextRow: contextFileRow,
-  toggleFilePinned: (filePath, pinned) => { void toggleFilePinned(filePath, pinned); },
-  closeListed: (filePath) => { void closeListedFile(filePath); },
-  removeFromList: (filePath) => { void removeFileFromList(filePath); },
-  toggleProjectPinned: (key, pinned) => { void toggleProjectPinned(key, pinned); },
+  toggleFilePinned: (filePath, pinned) => {
+    void toggleFilePinned(filePath, pinned);
+  },
+  closeListed: (filePath) => {
+    void closeListedFile(filePath);
+  },
+  removeFromList: (filePath) => {
+    void removeFileFromList(filePath);
+  },
+  toggleProjectPinned: (key, pinned) => {
+    void toggleProjectPinned(key, pinned);
+  },
   contextProject: showProjectGroupMenu,
   toggleGroup: (key) => {
     memoryCollapsedState.set(key, memoryCollapsedState.get(key) !== true);
     paintFiles();
   },
-  fileDrag: pins => ({ type: pins.type, ids: () => cachedOpenedFiles.pinned.map(f => f.filePath), move: moveFilePinned }),
+  fileDrag: (pins) => ({ type: pins.type, ids: () => cachedOpenedFiles.pinned.map((f) => f.filePath), move: moveFilePinned }),
   projectDrag: () => ({ type: PINNED_PROJECT_TYPE, ids: () => cachedOpenedFiles.pinnedProjects, move: moveProjectPinned }),
-  openSelected: () => { void openSelectedFiles('here'); },
+  openSelected: () => {
+    void openSelectedFiles('here');
+  },
   clearSelection: clearFilesSelection,
 };
 
@@ -308,9 +309,7 @@ async function loadDrafts(): Promise<void> {
 
 async function offerRemoveMissing(file: FileEntry, { opened, pinned, listed }: { opened: boolean; pinned: boolean; listed?: boolean }): Promise<void> {
   if (!opened && !pinned) return;
-  const what = !opened ? 'Unpin it?'
-    : pinned ? 'It is pinned. Are you sure you want to remove it from the list?'
-    : 'Remove it from the list?';
+  const what = !opened ? 'Unpin it?' : pinned ? 'It is pinned. Are you sure you want to remove it from the list?' : 'Remove it from the list?';
   if (!confirmOnTarget(`${file.filename} is no longer at\n${file.filePath}\n\n${what}`)) return;
   if (listed) await closeListedFile(file.filePath, { confirmed: true });
   else if (opened) await removeFileFromList(file.filePath, { confirmed: true });
@@ -322,13 +321,15 @@ function fileMenuContext(): FileMenuContext {
   return {
     icons: menuIcons,
     platform: window.api.platform,
-    pinnedPaths: () => cachedOpenedFiles.pinned.map(f => f.filePath),
+    pinnedPaths: () => cachedOpenedFiles.pinned.map((f) => f.filePath),
     openHere: openFileHere,
     openInWindow: openFileInWindow,
-    whenReached: (filePath, then) => { whenReached(filePath, then); },
+    whenReached: (filePath, then) => {
+      whenReached(filePath, then);
+    },
     togglePinned: toggleFilePinned,
     movePinned: moveFilePinned,
-    reveal: filePath => window.api.revealFile(filePath),
+    reveal: (filePath) => window.api.revealFile(filePath),
     close: closeListedFile,
     removeFromList: removeFileFromList,
   };
@@ -342,16 +343,19 @@ function showFileMenu(file: FileEntry, kind: RowKind & { missing: boolean }, pos
 
 /** The paths in the order their rows show, each once: of one group, or of the whole list. */
 function shownFilePaths(groupKey?: string): string[] {
-  const groups = shownGroups.filter(group => groupKey === undefined || group.key === groupKey);
-  return [...new Set(groups.flatMap(group => group.rows.map(row => row.file.filePath)))];
+  const groups = shownGroups.filter((group) => groupKey === undefined || group.key === groupKey);
+  return [...new Set(groups.flatMap((group) => group.rows.map((row) => row.file.filePath)))];
 }
 
 function selectFileRow(filePath: string, groupKey: string, range: boolean): void {
   // A file can show in its project and under Opened: a range stays in the group clicked when it can.
   const inGroup = range && filesSelectionAnchor !== null && shownFilePaths(groupKey).includes(filesSelectionAnchor);
   const next = selectionAfterClick({
-    selected: filesSelection, order: shownFilePaths(inGroup ? groupKey : undefined),
-    anchor: filesSelectionAnchor, clicked: filePath, range,
+    selected: filesSelection,
+    order: shownFilePaths(inGroup ? groupKey : undefined),
+    anchor: filesSelectionAnchor,
+    clicked: filePath,
+    range,
   });
   filesSelection = next.selected;
   filesSelectionAnchor = next.anchor;
@@ -368,7 +372,7 @@ function clearFilesSelection(): void {
 /** Keep only the selected files the list still shows. */
 function pruneFilesSelection(): void {
   const shown = new Set(shownFilePaths());
-  filesSelection = new Set([...filesSelection].filter(filePath => shown.has(filePath)));
+  filesSelection = new Set([...filesSelection].filter((filePath) => shown.has(filePath)));
 }
 
 function showSelectionMenu(position: MenuPosition): void {
@@ -377,8 +381,8 @@ function showSelectionMenu(position: MenuPosition): void {
 
 /** Every selected file still there, in the order of the rows, in tabs or in windows. */
 async function openSelectedFiles(target: 'here' | 'window'): Promise<void> {
-  const missing = new Set(shownGroups.flatMap(group => group.rows.filter(row => row.file.exists === false).map(row => row.file.filePath)));
-  const paths = shownFilePaths().filter(filePath => filesSelection.has(filePath) && !missing.has(filePath));
+  const missing = new Set(shownGroups.flatMap((group) => group.rows.filter((row) => row.file.exists === false).map((row) => row.file.filePath)));
+  const paths = shownFilePaths().filter((filePath) => filesSelection.has(filePath) && !missing.has(filePath));
   clearFilesSelection();
   await openSeveral(paths, target);
 }
@@ -394,14 +398,16 @@ async function openSeveral(paths: string[], target: string): Promise<void> {
 }
 
 function isPinnedFilePath(filePath: string): boolean {
-  return cachedOpenedFiles.pinned.some(f => f.filePath === filePath);
+  return cachedOpenedFiles.pinned.some((f) => f.filePath === filePath);
 }
 
 // --- Opening a file (files-editor.ts) ---
 
 const editorEnv: EditorEnv = {
   // Read when asked for: page.ts is in an import cycle with this module, which may load first.
-  get page() { return page; },
+  get page() {
+    return page;
+  },
   storageKey: FILES_TABS_KEY,
   paint: paintFiles,
   isAgentFile: isAgentFilePath,
@@ -436,11 +442,16 @@ export function openFileInWindow(filePath: string): Promise<void> {
 export async function openDroppedFiles(paths: string[], target: string): Promise<void> {
   if (!paths.length) return;
   let result: AddedFilesAnswer;
-  try { result = await window.api.addOpenedFiles(paths); } catch (err) { alertOnTarget(errorMessage(err) || 'Could not open the files.'); return; }
+  try {
+    result = await window.api.addOpenedFiles(paths);
+  } catch (err) {
+    alertOnTarget(errorMessage(err) || 'Could not open the files.');
+    return;
+  }
   if (!result) return;
   applyOpenedFiles(result);
   if (result.rejected?.length) {
-    const lines = result.rejected.map(r => `${fileBaseName(r.filePath)}: ${r.reason}`);
+    const lines = result.rejected.map((r) => `${fileBaseName(r.filePath)}: ${r.reason}`);
     alertOnTarget(`${lines.length === 1 ? 'This item' : 'These items'} could not be opened:\n\n${lines.join('\n')}`);
   }
   const files = result.added || [];

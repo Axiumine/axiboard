@@ -6858,9 +6858,6 @@
     }
   },
   "src/renderer/views/settings/SettingsForm.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },

@@ -20,24 +20,67 @@ interface ViewProps {
   draft: NewIssueDraft;
 }
 
+function ConfidentialBox({ ctl, draft }: Readonly<Omit<ViewProps, 'target'>>): ReactElement {
+  return (
+    <label className="iss-confidential-box">
+      <input
+        type="checkbox"
+        checked={draft.confidential}
+        onChange={(event) => {
+          draft.confidential = event.target.checked;
+          ctl.bump();
+        }}
+      />
+      {' This issue is confidential'}
+    </label>
+  );
+}
+
 function DraftSidebar({ ctl, draft }: Readonly<Omit<ViewProps, 'target'>>): ReactElement {
   const editLabels = (anchor: HTMLElement): void => {
-    pickItems<Label>({ ctl, side: 'labels', anchor, current: draft.labels, done: (chosen) => { draft.labels = chosen; ctl.bump(); } });
+    pickItems<Label>({
+      ctl,
+      side: 'labels',
+      anchor,
+      current: draft.labels,
+      done: (chosen) => {
+        draft.labels = chosen;
+        ctl.bump();
+      },
+    });
   };
   const editPeople = (anchor: HTMLElement): void => {
-    pickItems<Person>({ ctl, side: 'assignees', anchor, current: draft.assignees, done: (chosen) => { draft.assignees = chosen; ctl.bump(); } });
+    pickItems<Person>({
+      ctl,
+      side: 'assignees',
+      anchor,
+      current: draft.assignees,
+      done: (chosen) => {
+        draft.assignees = chosen;
+        ctl.bump();
+      },
+    });
   };
   return (
     <aside className="pr-sidebar" aria-label="Assignees, labels and milestone">
-      <Section title="Assignees" onEdit={editPeople}><People people={draft.assignees} /></Section>
-      <Section title="Labels" onEdit={editLabels}><Labels labels={draft.labels} /></Section>
-      <Section title="Milestone" onEdit={(anchor) => { void pickMilestone(ctl, anchor, draft.milestone, (milestone) => { draft.milestone = milestone; ctl.bump(); }); }}>
+      <Section title="Assignees" onEdit={editPeople}>
+        <People people={draft.assignees} />
+      </Section>
+      <Section title="Labels" onEdit={editLabels}>
+        <Labels labels={draft.labels} />
+      </Section>
+      <Section
+        title="Milestone"
+        onEdit={(anchor) => {
+          void pickMilestone(ctl, anchor, draft.milestone, (milestone) => {
+            draft.milestone = milestone;
+            ctl.bump();
+          });
+        }}
+      >
         <MilestoneLine milestone={draft.milestone} />
       </Section>
-      <label className="iss-confidential-box">
-        <input type="checkbox" checked={draft.confidential} onChange={(event) => { draft.confidential = event.target.checked; ctl.bump(); }} />
-        {' This issue is confidential'}
-      </label>
+      <ConfidentialBox ctl={ctl} draft={draft} />
     </aside>
   );
 }
@@ -46,16 +89,35 @@ function Form({ ctl, target, draft }: Readonly<ViewProps>): ReactElement {
   return (
     <div className="pr-conv">
       <div className="pr-conv-main">
-        <input type="text" className="pr-title-input iss-new-title" id="iss-new-title" placeholder="Title" aria-label="Title" maxLength={256} defaultValue={draft.title} onChange={(event) => { draft.title = event.target.value; }} />
+        <input
+          type="text"
+          className="pr-title-input iss-new-title"
+          id="iss-new-title"
+          placeholder="Title"
+          aria-label="Title"
+          maxLength={256}
+          defaultValue={draft.title}
+          onChange={(event) => {
+            draft.title = event.target.value;
+          }}
+        />
         <PrEditor
-          editorKey="new-issue" text={draft.body} placeholder="Describe the issue" cancel
+          editorKey="new-issue"
+          text={draft.body}
+          placeholder="Describe the issue"
+          cancel
           buttons={[{ act: 'submit', label: 'Create issue', primary: true }]}
           preview={previewer(target)}
-          onTextChange={(text) => { draft.body = text; }}
+          onTextChange={(text) => {
+            draft.body = text;
+          }}
           onCancel={() => ctl.go({ kind: 'list' })}
           onAction={async (_act, text, ui) => {
             draft.body = text;
-            if (!draft.title.trim()) { ui.setError('Give the issue a title.'); return; }
+            if (!draft.title.trim()) {
+              ui.setError('Give the issue a title.');
+              return;
+            }
             const answer = await createIssue(ctl);
             if (!answer.ok) ui.setError(answer.error || 'GitLab did not create the issue.');
           }}
@@ -75,7 +137,10 @@ export function NewIssue({ ctl, target }: Readonly<Omit<ViewProps, 'draft'>>): R
   return (
     <div className="git-tab-shell pr-shell iss-shell iss-page">
       <div className="iss-page-top">
-        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go({ kind: 'list' })}><Icon name="back" size={12} />Issues</button>
+        <button type="button" className="ws-btn ws-btn--sm" id="iss-back" onClick={() => ctl.go({ kind: 'list' })}>
+          <Icon name="back" size={12} />
+          Issues
+        </button>
         <b>New issue</b>
       </div>
       <NoticeLine notice={ctl.data.notice} onClose={() => ctl.notice(null)} />

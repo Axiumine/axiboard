@@ -28,7 +28,10 @@ function useRunStore(keep: Map<string, unknown> | undefined, scope: string): Sto
   if (keep) {
     // The tab's repository data keeps the store across visits, as the legacy view kept it there.
     let held = kept(keep, 'run-store');
-    if (!held || held.id !== scope) { held = { id: scope, store: newStore() }; keep.set('run-store', held); }
+    if (!held || held.id !== scope) {
+      held = { id: scope, store: newStore() };
+      keep.set('run-store', held);
+    }
     storeRef.current = held;
   } else if (!storeRef.current || storeRef.current.id !== scope) storeRef.current = { id: scope, store: newStore() };
   return storeRef.current.store;
@@ -38,7 +41,12 @@ function useRunStore(keep: Map<string, unknown> | undefined, scope: string): Sto
 function useRepaint(store: Store, latest: React.RefObject<{ props: RunViewProps }>): { version: number; bump: () => void; repaint: () => void } {
   const [version, bump] = React.useReducer((n: number) => n + 1, 0);
   const alive = React.useRef(true);
-  React.useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const repaint = React.useCallback(() => {
     store.current = null;
     store.now = new Date();
@@ -61,6 +69,12 @@ function useReadPage(page: RunViewProps['page'], refreshToken: number, scope: st
   }, [pageKey, refreshToken, scope]);
 }
 
+/** Run the act of the element clicked, with what the page has now. */
+function runAct(target: HTMLElement, ctx: ActContext): void {
+  const act = RUN_ACTS.get(target.dataset.act) ?? JOB_ACTS.get(target.dataset.act);
+  act?.(ctx, target);
+}
+
 export function RunView(props: Readonly<RunViewProps>): React.ReactElement {
   const { projectId, repoPath, remote, canWrite, repo, page, host, refreshToken = 0, keep } = props;
   const scope = `${projectId}|${repoPath}|${remote || ''}`;
@@ -79,19 +93,24 @@ export function RunView(props: Readonly<RunViewProps>): React.ReactElement {
   const run = runEntry?.data?.run || null;
 
   const onAct = (e: React.MouseEvent<HTMLElement>): void => {
-    const target = e.currentTarget;
-    const act = RUN_ACTS.get(target.dataset.act) ?? JOB_ACTS.get(target.dataset.act);
-    const ctx: ActContext = {
-      store, repoPath, page, host, repo, canWrite, run, entryData: runEntry?.data || null,
-      repaint, loadStepLog: readers.loadStepLog, ask, review, saveLog, saveArtifact,
-    };
-    act?.(ctx, target);
+    runAct(e.currentTarget, { store, repoPath, page, host, repo, canWrite, run, entryData: runEntry?.data || null, repaint, loadStepLog: readers.loadStepLog, ask, review, saveLog, saveArtifact });
   };
 
   const content = pageContent({
-    page, host, canWrite, store, runEntry, run, onAct, search,
-    reloadRun: () => { void readers.loadRun(page.runId, page.attempt, true); },
-    reloadJob: (jobId) => { void readers.loadJob(jobId, true); },
+    page,
+    host,
+    canWrite,
+    store,
+    runEntry,
+    run,
+    onAct,
+    search,
+    reloadRun: () => {
+      void readers.loadRun(page.runId, page.attempt, true);
+    },
+    reloadJob: (jobId) => {
+      void readers.loadJob(jobId, true);
+    },
   });
 
   return (

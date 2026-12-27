@@ -26,14 +26,16 @@ function useGrowingField(field: RefObject<HTMLTextAreaElement | null>, text: str
   }, [field, text]);
 }
 
-export function ComposerField({ sessionId, cli, running, text, onSubmit, onPaste }: Readonly<{
+type ComposerFieldProps = Readonly<{
   sessionId: string;
   cli: string;
   running: boolean;
   text: string;
   onSubmit: () => void;
   onPaste: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
-}>) {
+}>;
+
+export function ComposerField({ sessionId, cli, running, text, onSubmit, onPaste }: ComposerFieldProps) {
   const field = useRef<HTMLTextAreaElement>(null);
   useGrowingField(field, text);
   // An Insert that brought this chat on screen wants the focus here (chat-insert.ts).

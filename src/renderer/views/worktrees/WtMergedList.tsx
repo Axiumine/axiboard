@@ -8,7 +8,7 @@
 // go but is not ticked for you.
 import type { ReactElement } from 'react';
 import { wtRowPath } from './worktrees-list';
-import type { LiveSession, Worktree, WorktreeRepo } from './worktrees-list';
+import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { wtMergedHow } from './worktrees-changes';
 import type { WtMergedResult } from './worktrees-changes';
 
@@ -29,7 +29,7 @@ export function WtMergedList({ result, repo, live = new Map(), homeDir = '', wor
       <div className="wt-merged-list">
         {result.worktrees.map((item, i) => {
           const running = (live.get(item.path) || []).length;
-          const notes = [wtRowPath(item as Worktree, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
+          const notes = [wtRowPath(item, repo, homeDir), wtMergedHow(item, result.base), item.reason, item.fresh ? 'no commits of its own yet' : '', running ? `${running} running` : ''].filter(Boolean);
           const ticked = !!item.eligible && !running && !item.fresh;
           return (
             <label key={i} className={`wt-check${item.eligible ? '' : ' disabled'}`} title={item.path}>

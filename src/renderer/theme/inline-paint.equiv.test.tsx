@@ -160,7 +160,7 @@ scenario('projects-pane-sections', {
     onTestFinished(() => { setListEnv(before); });
     const shop = must(unchecked<PProject[]>(world.cachedProjectTreeAll.projects).find(p => p.id === 'p1'));
     const web = must(unchecked<PProject[]>(world.cachedProjectTreeAll.projects).find(p => p.id === 'p2'));
-    await render(container, <div><SessionPaneList project={shop} rev={1} /><SessionPaneList project={web} rev={2} /></div>);
+    await render(container, <div><SessionPaneList project={shop} /><SessionPaneList project={web} /></div>);
   },
 });
 

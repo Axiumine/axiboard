@@ -187,9 +187,8 @@ function paneRows(list: { sessions: PSession[]; splits?: SplitGroup[] }, rowOf: 
 
 /**
  * A project's sessions as one list, grouped by time, track or state (the drawer under its row).
- * `rev` tells one refresh from the next.
  */
-export function SessionPaneList({ project }: { project: PProject; rev: number }): ReactElement {
+export function SessionPaneList({ project }: { project: PProject }): ReactElement {
   const painter = usePainter();
   const mode = paneGroupMode(project);
   const expanded = E.projectsUi.expandedLists;

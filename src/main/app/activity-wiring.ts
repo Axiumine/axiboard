@@ -86,23 +86,36 @@ function atMostEvery(ms: number, call: () => void): () => void {
   let isWanted = false;
   const run = (): void => {
     isWanted = false;
-    timer = setTimeout(() => { timer = null; if (isWanted) run(); }, ms);
+    timer = setTimeout(() => {
+      timer = null;
+      if (isWanted) run();
+    }, ms);
     timer.unref();
     call();
   };
-  return () => { if (timer) isWanted = true; else run(); };
+  return () => {
+    if (timer) isWanted = true;
+    else run();
+  };
 }
 
 function readIfThere(file: string): string {
-  try { return fs.readFileSync(file, 'utf8'); } catch { return ''; }
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
 }
 
 /** The specs of the factory's jobs that were not turned down. */
 function specsOf(store: FactoryStore, files: ReturnType<typeof createJobFiles>, projectId: string): PrdSpec[] {
-  return store.listJobs(projectId).filter(job => job.stage !== 'rejected').flatMap((job) => {
-    const text = files.read(projectId, job.id, 'spec.md');
-    return text ? [{ title: job.item.title, stage: job.stage, text, ...(job.pr && { pullRequest: job.pr.url }) }] : [];
-  });
+  return store
+    .listJobs(projectId)
+    .filter((job) => job.stage !== 'rejected')
+    .flatMap((job) => {
+      const text = files.read(projectId, job.id, 'spec.md');
+      return text ? [{ title: job.item.title, stage: job.stage, text, ...(job.pr && { pullRequest: job.pr.url }) }] : [];
+    });
 }
 
 /** Who started a session, in words that go after "Started by". */
@@ -148,50 +161,67 @@ function followSessions(ipcMain: IpcMainLike, deps: ActivityWiringDeps, { servic
 }
 
 /** Counts in the indexing worker, between its other jobs. */
-const countIn = (indexer: ActivityWiringDeps['indexer']) => async (ask: CountAsk): Promise<ActivityCounts> => {
-  const result = await indexer.maintain({ kind: 'count-activity', ...ask });
-  if ('counted' in result) return result.counted;
-  throw new Error('error' in result ? result.error : 'The activity was not counted.');
+const countIn =
+  (indexer: ActivityWiringDeps['indexer']) =>
+  async (ask: CountAsk): Promise<ActivityCounts> => {
+    const result = await indexer.maintain({ kind: 'count-activity', ...ask });
+    if ('counted' in result) return result.counted;
+    throw new Error('error' in result ? result.error : 'The activity was not counted.');
+  };
+
+/** The open todos of a project, from its plan. */
+const todosIn = (projects: ActivityWiringDeps['projects']) => (projectId: string) => {
+  const plan = projects.planTools().read(projectId);
+  return 'error' in plan ? [] : plan.todos;
 };
+
+/** A project as the history names it, with the folders attached to it. */
+const projectIn =
+  (db: ActivityWiringDeps['db']) =>
+  (projectId: string): HistoryProject | null => {
+    const project = db.getProject(projectId);
+    return project && { id: project.id, name: project.name, folders: [project.root, ...db.listProjectFolders(projectId).map((folder) => folder.path)] };
+  };
 
 export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
   const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, settingsFor, launcher } = deps;
   const reading = new Reading();
   const service = new ActivityService({
-    database: db.database, db, progress: () => reading.progress(), count: countIn(indexer),
-    todosOf(projectId) {
-      const plan = projects.planTools().read(projectId);
-      return 'error' in plan ? [] : plan.todos;
-    },
+    database: db.database,
+    db,
+    progress: () => reading.progress(),
+    count: countIn(indexer),
+    todosOf: todosIn(projects),
   });
-  const projectOf = (projectId: string): HistoryProject | null => {
-    const project = db.getProject(projectId);
-    return project && { id: project.id, name: project.name, folders: [project.root, ...db.listProjectFolders(projectId).map(folder => folder.path)] };
-  };
+  const projectOf = projectIn(db);
 
-  const changed = (projectId: string): void => { emit(CHANGED, projectId); };
-  const readAgain = (): void => { void indexer.activity('all'); };
+  const changed = (projectId: string): void => {
+    emit(CHANGED, projectId);
+  };
+  const readAgain = (): void => {
+    void indexer.activity('all');
+  };
   const reviewing = { settingsFor, now: () => new Date(), newId: () => randomUUID().slice(0, 8) };
 
   registerActivity(ipcMain, wrappers, {
-    service, projectOf, changed, readAgain,
-    review: {
-      ...reviewing, launcher, isRunning, placeOf: projectId => projects.resolveScheduleContext({ projectId, trackId: null }),
-    },
+    service,
+    projectOf,
+    changed,
+    readAgain,
+    review: { ...reviewing, launcher, isRunning, placeOf: (projectId) => projects.resolveScheduleContext({ projectId, trackId: null }) },
     history: historySources(deps),
     async askWhere(event, name) {
       const win = windowOf(event.sender);
       if (!win) return null;
-      const { canceled, filePath } = await dialog.showSaveDialog(win, {
-        title: 'Download the history', defaultPath: path.join(downloads(), name), filters: [{ name: 'Markdown', extensions: ['md'] }],
-        properties: ['createDirectory', 'showOverwriteConfirmation'],
-      });
+      const { canceled, filePath } = await dialog.showSaveDialog(win, { title: 'Download the history', defaultPath: path.join(downloads(), name), filters: [{ name: 'Markdown', extensions: ['md'] }], properties: ['createDirectory', 'showOverwriteConfirmation'] });
       return canceled || !filePath ? null : filePath;
     },
   });
   followSessions(ipcMain, deps, { service, readAgain });
 
-  const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
+  const tell = atMostEvery(TELL_MS, () => {
+    emit(CHANGED, null);
+  });
   return {
     service,
     scheduling: withReviews(projects, { ...reviewing, service }, changed),

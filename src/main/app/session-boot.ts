@@ -24,15 +24,29 @@ export function bootLauncher(host: SessionHost) {
   // Start, resume or fork a session with an id minted here, through the same open-terminal handler the window uses.
   const sessionLauncher = createSessionLauncher({
     openTerminal: (...args: unknown[]) => present(getHandler('open-terminal'), 'handler of open-terminal').fn(null, ...args),
-    effectiveSettings, activeSessions, sessionConfig, getCachedSession,
+    effectiveSettings,
+    activeSessions,
+    sessionConfig,
+    getCachedSession,
     onLaunched: () => notifyRendererProjectsChanged('sessions'),
     resolveScheduleLaunch: (id) => activity.scheduling.resolveScheduleLaunch(id),
   });
 
   // What the agents did, and the review of it (app/activity-wiring.ts).
   const activity = createActivity(ipcMain, {
-    db: dbModule, projects, indexer: sessionIndexer, launcher: sessionLauncher, settingsFor: effectiveSettings, transcripts, wrappers: { guarded, guardedEvent }, emit, addSink,
-    dialog, windowOf: windowOfPage, downloads: () => app.getPath('downloads'), appVersion: app.getVersion(),
+    db: dbModule,
+    projects,
+    indexer: sessionIndexer,
+    launcher: sessionLauncher,
+    settingsFor: effectiveSettings,
+    transcripts,
+    wrappers: { guarded, guardedEvent },
+    emit,
+    addSink,
+    dialog,
+    windowOf: windowOfPage,
+    downloads: () => app.getPath('downloads'),
+    appVersion: app.getVersion(),
   });
   // The care of the database (app/maintenance-wiring.ts).
   const maintenance = createMaintenance(ipcMain, { powerMonitor, db: dbModule, projects, activity: activity.service, wrappers: { guarded }, emit, indexer: sessionIndexer, log, isUpdating: () => appUpdates.state.phase === 'installing' });
@@ -51,13 +65,28 @@ export function bootSessionTools(host: SessionHost, { sessionLauncher, activity 
   // --- Axiboard's tools for sessions (app/session-control-wiring.ts) ---
   // What a running session may do to others and see of the app. main.ts's state is read when something happens.
   const sessionTools = new SessionControlWiring({
-    make,
-    app, log, claudeAccounts, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
-    settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
-    sessionsReady: () => state.sessionsReady, keptSessionIds: () => state.keptSessionIds, isQuitting: () => state.appIsQuitting,
-    ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => state.mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(), ipcMain, isLooking, inOwnWindow: id => !!sessionWindows.windowFor(id), hasPendingDiff: id => listPendingDiffs().some(diff => diff.sessionId === id),
-    notify: (id, sent) => userNotifications.send(id, sent), devices: agentSends, createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
-    claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
+    ...{ make, app, log, claudeAccounts, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher },
+    ...{ emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache, settingsFor: effectiveSettings, mcpDir: sessionMcpDir },
+    isCliEnabled: (cli) => !disabledHarnessIds().has(cli),
+    sessionsReady: () => state.sessionsReady,
+    keptSessionIds: () => state.keptSessionIds,
+    isQuitting: () => state.appIsQuitting,
+    ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
+    activity: () => activity,
+    taskManager,
+    places,
+    mainWindow: () => state.mainWindow,
+    notices: () => sessionNotices.snapshot(),
+    alerts: () => sessionAlerts.snapshot(),
+    ipcMain,
+    isLooking,
+    inOwnWindow: (id) => !!sessionWindows.windowFor(id),
+    hasPendingDiff: (id) => listPendingDiffs().some((diff) => diff.sessionId === id),
+    notify: (id, sent) => userNotifications.send(id, sent),
+    devices: agentSends,
+    createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
+    claudeConfigFiles: () => claudeConfigFiles(),
+    copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
     async readMessages(sessionId, count, fold) {
       const row = getCachedSession(sessionId);
       if (!row) return []; // it has no transcript yet

@@ -70,16 +70,24 @@ export class StepControl implements ScreenWork {
     const why = this.#run ? BUSY : this.whyNot();
     if (why || !hands) return why;
     const over = new AbortController();
-    const run = new StepRun({ ...this.#deps, hands, pause: (paused) => { this.pause(paused); } }, { step, by: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes });
+    const run = new StepRun(
+      {
+        ...this.#deps,
+        hands,
+        pause: (paused) => {
+          this.pause(paused);
+        },
+      },
+      { step, by: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes },
+    );
     this.#run = run;
-    const ended = new Promise<string>((end, fail) => {
-      this.#finish = (why) => { end(why); over.abort(); };
-      ends.addEventListener('abort', () => { fail(new Refusal(CANCELLED)); }, { once: true });
-    });
+    const ended = this.#ending(ends, over);
     // It may have been paused meanwhile.
     this.#why = this.#deps.plans.mayGoOn(step) ? null : 'asked';
     running();
-    const watch = setInterval(() => { void this.#look(run, minutes); }, WATCH_MS);
+    const watch = setInterval(() => {
+      void this.#look(run, minutes);
+    }, WATCH_MS);
     watch.unref();
     try {
       return await Promise.race([ended, run.carryOut()]);
@@ -94,9 +102,26 @@ export class StepControl implements ScreenWork {
     }
   }
 
+  /** Why the step there is now is ended from here; fails when whoever asked for it ends it. */
+  #ending(ends: AbortSignal, over: AbortController): Promise<string> {
+    return new Promise<string>((end, fail) => {
+      this.#finish = (why) => {
+        end(why);
+        over.abort();
+      };
+      ends.addEventListener(
+        'abort',
+        () => {
+          fail(new Refusal(CANCELLED));
+        },
+        { once: true },
+      );
+    });
+  }
+
   /** How many pictures left the computer for a step, and to whom: '' for none. */
   whatLeft(key: string): string {
-    return [...this.#left.get(key) ?? []].map(([to, count]) => `${count} ${count === 1 ? 'picture' : 'pictures'} of the window went to ${to}.`).join(' ');
+    return [...(this.#left.get(key) ?? [])].map(([to, count]) => `${count} ${count === 1 ? 'picture' : 'pictures'} of the window went to ${to}.`).join(' ');
   }
 
   #count({ step: { key }, who: { provider }, pictures }: StepRun): void {
@@ -147,9 +172,25 @@ export class StepControl implements ScreenWork {
   now(): ControlNow | null {
     const run = this.#run;
     if (!run) return null;
-    const { step: { place, step }, app, doing, act, asks, leftMs, pictures, who } = run;
+    const {
+      step: { place, step },
+      app,
+      doing,
+      act,
+      asks,
+      leftMs,
+      pictures,
+      who,
+    } = run;
     return {
-      app, place, text: step.text, doing: this.#why ? 'paused' : doing, why: this.#why, act, asks: this.#why === 'sure' ? asks : null, leftMs,
+      app,
+      place,
+      text: step.text,
+      doing: this.#why ? 'paused' : doing,
+      why: this.#why,
+      act,
+      asks: this.#why === 'sure' ? asks : null,
+      leftMs,
       sent: who.provider === 'local' ? null : { to: providerLabel(who.provider), pictures },
     };
   }

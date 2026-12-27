@@ -47,11 +47,29 @@ const settingsAt = async (key: string): Promise<Settings> => {
 };
 const pageElement = (id: string): HTMLElement => present(document.getElementById(id), `#${id}`);
 
+/** What one open of the page is drawn and bound with. */
+type Page = Readonly<{ data: FormData; settingsKey: string; projectPath: string | undefined; shortName: string; superseded: () => boolean }>;
+
+/** The viewer titled for what it shows, in place of whatever the main area showed. */
+function showViewer(scope: string, shortName: string, projectPath: string | undefined): void {
+  const isProject = scope === 'project';
+  pageElement('settings-viewer-title').textContent = (isProject ? 'Folder Settings — ' : 'Global Settings — ') + shortName;
+  hideProjectChrome();
+  for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'process-viewer']) {
+    pageElement(id).style.display = 'none';
+  }
+  const viewer = pageElement('settings-viewer');
+  viewer.dataset.scope = scope;
+  viewer.dataset.projectPath = isProject ? present(projectPath, 'folder of the settings') : '';
+  viewer.style.display = 'flex';
+  noteScreen();
+}
+
 /** The page: opened, closed, and drawn into #settings-viewer-body by a root of its own. */
 export class SettingsController {
   private openToken = 0;
-  readonly changes = createChangeFollower<SettingsChange>(cb => api()?.onGlobalSettingsChanged?.(cb) ?? (() => {}));
-  readonly knowledgeChanges = createChangeFollower<{ reason?: string } | undefined>(cb => api()?.onKnowledgeChanged?.(cb) ?? (() => {}));
+  readonly changes = createChangeFollower<SettingsChange>((cb) => api()?.onGlobalSettingsChanged?.(cb) ?? (() => {}));
+  readonly knowledgeChanges = createChangeFollower<{ reason?: string } | undefined>((cb) => api()?.onKnowledgeChanged?.(cb) ?? (() => {}));
   readonly licenses = new LicensesStore();
   private root: ReturnType<typeof createRoot> | null = null;
   private cleanup: (() => void) | null = null;
@@ -93,27 +111,34 @@ export class SettingsController {
     const settingsKey = isProject ? 'project:' + projectPath : 'global';
     const current = await settingsAt(settingsKey);
     const globalSettings = isProject ? await settingsAt('global') : {};
-    const appDefaults = (await bridge().getEffectiveSettings(null).catch(() => null)) || {};
+    const appDefaults =
+      (await bridge()
+        .getEffectiveSettings(null)
+        .catch(() => null)) || {};
     if (superseded()) return;
 
     const shortName = isProject ? shortProjectPath(projectPath) : 'Global';
-    pageElement('settings-viewer-title').textContent = (isProject ? 'Folder Settings — ' : 'Global Settings — ') + shortName;
-    hideProjectChrome();
-    for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'process-viewer']) {
-      pageElement(id).style.display = 'none';
-    }
-    const viewer = pageElement('settings-viewer');
-    viewer.dataset.scope = scope;
-    viewer.dataset.projectPath = isProject ? present(projectPath, 'folder of the settings') : '';
-    viewer.style.display = 'flex';
-    noteScreen();
-
-    const harnesses = isProject ? [] : await bridge().getHarnesses().catch((): Harness[] => []);
+    showViewer(scope, shortName, projectPath);
+    const harnesses = isProject
+      ? []
+      : await bridge()
+          .getHarnesses()
+          .catch((): Harness[] => []);
     let shellProfiles: ShellProfile[] = [];
-    try { shellProfiles = await bridge().getShellProfiles(); } catch { /* none */ }
+    try {
+      shellProfiles = await bridge().getShellProfiles();
+    } catch {
+      /* none */
+    }
     if (superseded()) return;
 
     const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue<FormData['accent']>('AccentColor') || null };
+    this.draw(token, { data, settingsKey, projectPath, shortName, superseded });
+  };
+
+  /** Draws the page over the one before and gives it its behaviour. */
+  private draw(token: number, page: Page): void {
+    const { data } = page;
     const stores = { knowledge: new KnowledgeStore(), improver: new ImproverStore() };
     const fields = new FieldState();
     // Drawn now, all of it, as the legacy innerHTML: the behaviour then works on it.
@@ -126,11 +151,17 @@ export class SettingsController {
       root.render(<SettingsForm key={token} data={data} repositoryUrl={REPOSITORY_URL} stores={stores} fields={fields} />);
     });
     this.cleanup = bindPanel({
-      body: this.body, data, settingsKey, projectPath, shortName, stores, fields,
-      superseded, changes: this.changes, knowledgeChanges: this.knowledgeChanges,
-      close: this.closeSettingsViewer, openLicenses: this.licenses.open, repositoryUrl: REPOSITORY_URL,
+      ...page,
+      body: this.body,
+      stores,
+      fields,
+      changes: this.changes,
+      knowledgeChanges: this.knowledgeChanges,
+      close: this.closeSettingsViewer,
+      openLicenses: this.licenses.open,
+      repositoryUrl: REPOSITORY_URL,
     });
-  };
+  }
 
   dispose(): void {
     this.cleanup?.();

@@ -19,7 +19,10 @@ type Save = (changes: Partial<InstallerSettings>) => Promise<string | null>;
 function Field({ label, help, children }: Readonly<{ label: string; help: React.ReactNode; children: React.ReactNode }>): React.ReactElement {
   return (
     <div className="settings-field">
-      <div className="settings-field-info"><span className="settings-label">{label}</span><div className="settings-description">{help}</div></div>
+      <div className="settings-field-info">
+        <span className="settings-label">{label}</span>
+        <div className="settings-description">{help}</div>
+      </div>
       <div className="settings-field-control">{children}</div>
     </div>
   );
@@ -33,28 +36,100 @@ function TimeLimit({ minutes, disabled, save }: Readonly<{ minutes: number; disa
     if (written !== null && written !== String(minutes)) void save({ timeoutMin: Number(written) });
   };
   return (
-    <input type="number" className="settings-input settings-input-compact" aria-label="Time limit" min={MIN_TIMEOUT} max={MAX_TIMEOUT} disabled={disabled}
-      value={written ?? String(minutes)} onChange={(event) => { setWritten(event.target.value); }} onBlur={leave} />
+    <input
+      type="number"
+      className="settings-input settings-input-compact"
+      aria-label="Time limit"
+      min={MIN_TIMEOUT}
+      max={MAX_TIMEOUT}
+      disabled={disabled}
+      value={written ?? String(minutes)}
+      onChange={(event) => {
+        setWritten(event.target.value);
+      }}
+      onBlur={leave}
+    />
   );
 }
 
+/** For one project or for all of them. */
+function ScopeField({ scope, disabled, save }: Readonly<{ scope: InstallerSettings['scope']; disabled: boolean; save: Save }>): React.ReactElement {
+  return (
+    <Field label="Where to install" help="What the prompt asks the agent: some tools can be installed for one project or for all of them.">
+      <select
+        className="settings-select"
+        aria-label="Where to install"
+        disabled={disabled}
+        value={scope}
+        onChange={(event) => {
+          void save({
+            scope: present(
+              SCOPES.find(({ value }) => value === event.target.value),
+              'place to install',
+            ).value,
+          });
+        }}
+      >
+        {SCOPES.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+/** Which CLI installs in the background, of those there are. */
+function EngineField({ engine, engines, disabled, save }: Readonly<{ engine: InstallerSettings['engine']; engines: typeof ENGINES; disabled: boolean; save: Save }>): React.ReactElement {
+  return (
+    <Field label="CLI for installs in the background" help="Who installs, and for which CLI. It uses your own sign-in, and leaves no session behind.">
+      <select
+        className="settings-select"
+        aria-label="CLI for installs in the background"
+        disabled={disabled}
+        value={engine}
+        onChange={(event) => {
+          void save({
+            engine: present(
+              engines.find(({ value }) => value === event.target.value),
+              'CLI for installs',
+            ).value,
+          });
+        }}
+      >
+        {engines.map(({ value, label }) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+/** How an install runs: whether it asks, where to, by which CLI and for how long. */
 function HowFields({ settings, clis, disabled, save }: Readonly<{ settings: InstallerSettings; clis: readonly string[]; disabled: boolean; save: Save }>): React.ReactElement {
   const engines = ENGINES.filter(({ value }) => value === 'session' || clis.includes(value) || value === settings.engine);
   return (
     <>
       <Field label="Ask before running" help="Run and Run in background ask first. A run in the background gives the CLI every permission, as nobody is there to answer it.">
-        <label className="settings-toggle"><input type="checkbox" role="switch" aria-label="Ask before running" disabled={disabled} checked={settings.confirm} onChange={(event) => { void save({ confirm: event.target.checked }); }} /><span className="settings-toggle-slider"></span></label>
+        <label className="settings-toggle">
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label="Ask before running"
+            disabled={disabled}
+            checked={settings.confirm}
+            onChange={(event) => {
+              void save({ confirm: event.target.checked });
+            }}
+          />
+          <span className="settings-toggle-slider"></span>
+        </label>
       </Field>
-      <Field label="Where to install" help="What the prompt asks the agent: some tools can be installed for one project or for all of them.">
-        <select className="settings-select" aria-label="Where to install" disabled={disabled} value={settings.scope} onChange={(event) => { void save({ scope: present(SCOPES.find(({ value }) => value === event.target.value), 'place to install').value }); }}>
-          {SCOPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </Field>
-      <Field label="CLI for installs in the background" help="Who installs, and for which CLI. It uses your own sign-in, and leaves no session behind.">
-        <select className="settings-select" aria-label="CLI for installs in the background" disabled={disabled} value={settings.engine} onChange={(event) => { void save({ engine: present(engines.find(({ value }) => value === event.target.value), 'CLI for installs').value }); }}>
-          {engines.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </Field>
+      <ScopeField scope={settings.scope} disabled={disabled} save={save} />
+      <EngineField engine={settings.engine} engines={engines} disabled={disabled} save={save} />
       <Field label="Time limit" help={`Minutes before an install in the background is stopped (${MIN_TIMEOUT} to ${MAX_TIMEOUT}).`}>
         <TimeLimit minutes={settings.timeoutMin} disabled={disabled} save={save} />
       </Field>
@@ -67,12 +142,45 @@ function PromptField({ template, disabled, save }: Readonly<{ template: string |
   return (
     <Field label="Install prompt" help={`What the agent is asked, the same for every entry. ${template === null ? 'The default one.' : 'Yours.'}`}>
       <div className="pi-template-actions">
-        <button type="button" className="settings-check-updates-btn" disabled={disabled} onClick={() => { setOpen(true); }}>Edit install prompt…</button>
-        {template === null ? null : <button type="button" className="settings-check-updates-btn" onClick={() => { void save({ template: null }); }}>Reset to default</button>}
+        <button
+          type="button"
+          className="settings-check-updates-btn"
+          disabled={disabled}
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Edit install prompt…
+        </button>
+        {template === null ? null : (
+          <button
+            type="button"
+            className="settings-check-updates-btn"
+            onClick={() => {
+              void save({ template: null });
+            }}
+          >
+            Reset to default
+          </button>
+        )}
       </div>
       {isOpen ? (
-        <TemplateEditor title="Install prompt" text={template ?? DEFAULT_TEMPLATE} usual={DEFAULT_TEMPLATE} max={MAX_TEMPLATE} save={text => save({ template: text })} onClose={() => { setOpen(false); }}>
-          {PLACEHOLDERS.map(({ name, description }) => <div key={name}><code>{name}</code>{` ${description}`}</div>)}
+        <TemplateEditor
+          title="Install prompt"
+          text={template ?? DEFAULT_TEMPLATE}
+          usual={DEFAULT_TEMPLATE}
+          max={MAX_TEMPLATE}
+          save={(text) => save({ template: text })}
+          onClose={() => {
+            setOpen(false);
+          }}
+        >
+          {PLACEHOLDERS.map(({ name, description }) => (
+            <div key={name}>
+              <code>{name}</code>
+              {` ${description}`}
+            </div>
+          ))}
           <div>A run in the background adds, out of sight, that nobody can answer and how to say how it went.</div>
         </TemplateEditor>
       ) : null}
@@ -85,10 +193,9 @@ function importedText({ added, duplicates, invalid }: { added: number; duplicate
   return [`${added} added`, duplicates ? `${duplicates} already in the list` : '', invalid ? `${invalid} not valid` : ''].filter(Boolean).join(', ') + '.';
 }
 
-function ListFields({ list, fail }: Readonly<{ list: InstallersState | null; fail: (error: string | null) => void }>): React.ReactElement {
+/** Importing and exporting the user's installers, and what came of the last one. */
+function useListFiles(fail: (error: string | null) => void) {
   const [said, setSaid] = React.useState('');
-  const own = list?.installers.filter(({ origin }) => origin === 'own').length ?? 0;
-  const changed = list?.changedDefaults ?? 0;
   const importFile = async (): Promise<void> => {
     const result = await window.api.importInstallers();
     fail('error' in result ? result.error : null);
@@ -99,6 +206,13 @@ function ListFields({ list, fail }: Readonly<{ list: InstallersState | null; fai
     fail('error' in result ? result.error : null);
     setSaid('count' in result ? `${result.count} exported.` : '');
   };
+  return { said, importFile, exportFile };
+}
+
+function ListFields({ list, fail }: Readonly<{ list: InstallersState | null; fail: (error: string | null) => void }>): React.ReactElement {
+  const { said, importFile, exportFile } = useListFiles(fail);
+  const own = list?.installers.filter(({ origin }) => origin === 'own').length ?? 0;
+  const changed = list?.changedDefaults ?? 0;
   const restore = (): void => {
     if (confirmOnTarget("Restore the app's installers?\n\nWhat you changed in them is lost. Your own installers stay.")) void window.api.restoreDefaultInstallers();
   };
@@ -106,13 +220,35 @@ function ListFields({ list, fail }: Readonly<{ list: InstallersState | null; fai
     <>
       <Field label="Your installers" help={`Add them with + in Commands › Installers. You have ${own} of your own. The file has the format of the app's list, so an entry can go into a pull request as it is.`}>
         <div className="pi-template-actions">
-          <button type="button" className="settings-check-updates-btn" disabled={!list} onClick={() => { void importFile(); }}>Import…</button>
-          <button type="button" className="settings-check-updates-btn" disabled={own === 0} onClick={() => { void exportFile(); }}>Export…</button>
+          <button
+            type="button"
+            className="settings-check-updates-btn"
+            disabled={!list}
+            onClick={() => {
+              void importFile();
+            }}
+          >
+            Import…
+          </button>
+          <button
+            type="button"
+            className="settings-check-updates-btn"
+            disabled={own === 0}
+            onClick={() => {
+              void exportFile();
+            }}
+          >
+            Export…
+          </button>
         </div>
-        <div className="settings-description" role="status">{said}</div>
+        <div className="settings-description" role="status">
+          {said}
+        </div>
       </Field>
       <Field label="The app's installers" help={changed ? `You changed or deleted ${changed} of them.` : 'They are all there as the app brings them.'}>
-        <button type="button" className="settings-check-updates-btn" disabled={changed === 0} onClick={restore}>Restore defaults</button>
+        <button type="button" className="settings-check-updates-btn" disabled={changed === 0} onClick={restore}>
+          Restore defaults
+        </button>
       </Field>
     </>
   );
@@ -124,8 +260,18 @@ function useInstallers(fail: (error: string) => void): InstallersState | null {
   React.useEffect(() => {
     let isLive = true;
     const off = window.api.onInstallersChanged(setList);
-    window.api.getInstallers().then((now) => { if (isLive) setList(now); }, (err: unknown) => { fail(messageOf(err)); });
-    return () => { isLive = false; off(); };
+    window.api.getInstallers().then(
+      (now) => {
+        if (isLive) setList(now);
+      },
+      (err: unknown) => {
+        fail(messageOf(err));
+      },
+    );
+    return () => {
+      isLive = false;
+      off();
+    };
   }, [fail]);
   return list;
 }
@@ -146,7 +292,11 @@ export function InstallersSection(): React.ReactElement {
         <div className="settings-section-title">Installers</div>
         <HowFields settings={settings} clis={list?.clis ?? []} disabled={!list} save={save} />
         <PromptField template={settings.template} disabled={!list} save={save} />
-        {error ? <div className="settings-notice" role="alert">{error}</div> : null}
+        {error ? (
+          <div className="settings-notice" role="alert">
+            {error}
+          </div>
+        ) : null}
       </div>
       <div className="settings-section" id="sv-installers-list">
         <div className="settings-section-title">List</div>

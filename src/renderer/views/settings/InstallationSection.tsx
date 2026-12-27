@@ -37,12 +37,17 @@ function useInstallation(): { checked: Checked; check: () => Promise<void> } {
   const check = React.useCallback(async () => {
     const parts = await installationApi()?.getInstallationParts?.();
     if (!parts) return;
-    if ('error' in parts) { setChecked(before => ({ ...before, problem: parts.error })); return; }
-    setChecked(before => ({ ...before, parts, waiting: new Set(parts.map(({ id }) => id)), problem: '' }));
-    await Promise.all(parts.map(async ({ id }) => {
-      const answer = await window.api.checkInstallationPart(id);
-      setChecked(before => answered(before, id, answer));
-    }));
+    if ('error' in parts) {
+      setChecked((before) => ({ ...before, problem: parts.error }));
+      return;
+    }
+    setChecked((before) => ({ ...before, parts, waiting: new Set(parts.map(({ id }) => id)), problem: '' }));
+    await Promise.all(
+      parts.map(async ({ id }) => {
+        const answer = await window.api.checkInstallationPart(id);
+        setChecked((before) => answered(before, id, answer));
+      }),
+    );
   }, []);
   return { checked, check };
 }
@@ -67,8 +72,19 @@ function Command({ label, command }: Readonly<{ label: string; command: string }
   return (
     <div className="inst-command">
       <code>{command}</code>
-      <button type="button" className="settings-check-updates-btn" aria-label={`Copy the command for ${label}`} onClick={() => { void copy(); }}>{copied === command ? 'Copied' : 'Copy'}</button>
-      <span className="inst-told" role="status">{copied === command ? `Copied: the command for ${label}.` : ''}</span>
+      <button
+        type="button"
+        className="settings-check-updates-btn"
+        aria-label={`Copy the command for ${label}`}
+        onClick={() => {
+          void copy();
+        }}
+      >
+        {copied === command ? 'Copied' : 'Copy'}
+      </button>
+      <span className="inst-told" role="status">
+        {copied === command ? `Copied: the command for ${label}.` : ''}
+      </span>
     </div>
   );
 }
@@ -109,11 +125,34 @@ function summaryOf({ parts, rows, waiting, problem }: Checked): string {
   return installationSummary(answers, parts.length);
 }
 
+/** Shows the log, or checks the installation once more (not while it is being checked). */
+function HeadButtons({ isChecking, check, showLog }: Readonly<{ isChecking: boolean; check: () => void; showLog: () => Promise<void> }>): React.ReactElement {
+  return (
+    <div className="settings-field-control">
+      <button
+        type="button"
+        className="settings-check-updates-btn"
+        id="sv-show-log"
+        onClick={() => {
+          void showLog();
+        }}
+      >
+        Show the log
+      </button>
+      <button type="button" className="settings-check-updates-btn" id="sv-installation-check" aria-disabled={isChecking || undefined} onClick={isChecking ? undefined : check}>
+        Check again
+      </button>
+    </div>
+  );
+}
+
 export function InstallationSection(): React.ReactElement {
   const section = React.useRef<HTMLDivElement>(null);
   const { checked, check } = useInstallation();
   const [logProblem, setLogProblem] = React.useState('');
-  const start = React.useCallback(() => { void check(); }, [check]);
+  const start = React.useCallback(() => {
+    void check();
+  }, [check]);
   useFirstView(section, start);
   const isChecking = checked.waiting.size > 0;
   const showLog = async (): Promise<void> => {
@@ -126,16 +165,21 @@ export function InstallationSection(): React.ReactElement {
       <div className="settings-field inst-head">
         <div className="settings-field-info">
           <span className="settings-label">Check of the installation</span>
-          <div className="settings-description" id="sv-installation-summary" role="status">{summaryOf(checked)}</div>
+          <div className="settings-description" id="sv-installation-summary" role="status">
+            {summaryOf(checked)}
+          </div>
           <div className="settings-description">{INSTALLATION_HELP}</div>
-          {logProblem ? <div className="settings-field-note error" role="alert">{logProblem}</div> : null}
+          {logProblem ? (
+            <div className="settings-field-note error" role="alert">
+              {logProblem}
+            </div>
+          ) : null}
         </div>
-        <div className="settings-field-control">
-          <button type="button" className="settings-check-updates-btn" id="sv-show-log" onClick={() => { void showLog(); }}>Show the log</button>
-          <button type="button" className="settings-check-updates-btn" id="sv-installation-check" aria-disabled={isChecking || undefined} onClick={isChecking ? undefined : start}>Check again</button>
-        </div>
+        <HeadButtons isChecking={isChecking} check={start} showLog={showLog} />
       </div>
-      {(checked.parts ?? []).map(part => <PartRow key={part.id} part={part} row={checked.rows.get(part.id)} isWaiting={checked.waiting.has(part.id)} />)}
+      {(checked.parts ?? []).map((part) => (
+        <PartRow key={part.id} part={part} row={checked.rows.get(part.id)} isWaiting={checked.waiting.has(part.id)} />
+      ))}
     </div>
   );
 }

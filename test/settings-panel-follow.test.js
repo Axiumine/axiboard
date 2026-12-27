@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const read = f => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(__dirname, '../src/renderer/views/settings', f), 'utf8');
 const panel = read('SettingsPanel.tsx');
 const behaviour = read('behaviour.ts');
 
@@ -22,8 +22,15 @@ function loadFollower() {
 function fakeBus() {
   const listeners = new Set();
   return {
-    subscribe(cb) { listeners.add(cb); return () => { listeners.delete(cb); }; },
-    emit(event) { for (const cb of [...listeners]) cb(event); },
+    subscribe(cb) {
+      listeners.add(cb);
+      return () => {
+        listeners.delete(cb);
+      };
+    },
+    emit(event) {
+      for (const cb of [...listeners]) cb(event);
+    },
     size: () => listeners.size,
   };
 }
@@ -34,8 +41,14 @@ test('a new page replaces the listener of the one before, and follows every chan
   const follower = createChangeFollower(bus.subscribe);
   const first = [];
   const second = [];
-  follower.follow(e => first.push(e), () => true);
-  follower.follow(e => second.push(e), () => true);
+  follower.follow(
+    (e) => first.push(e),
+    () => true,
+  );
+  follower.follow(
+    (e) => second.push(e),
+    () => true,
+  );
   bus.emit(1);
   bus.emit(2);
   assert.deepEqual(first, []);
@@ -51,10 +64,13 @@ test('a listener whose page is gone removes only itself', () => {
   const follower = createChangeFollower(bus.subscribe);
   // Another listener on the same event (the main window's own, app.js).
   const others = [];
-  bus.subscribe(e => others.push(e));
+  bus.subscribe((e) => others.push(e));
   let live = true;
   const gone = [];
-  follower.follow(e => gone.push(e), () => live);
+  follower.follow(
+    (e) => gone.push(e),
+    () => live,
+  );
   live = false;
   bus.emit(1);
   assert.deepEqual(gone, []);
@@ -65,7 +81,10 @@ test('a listener whose page is gone removes only itself', () => {
 
   // The next page follows every change, not just the first.
   const next = [];
-  follower.follow(e => next.push(e), () => true);
+  follower.follow(
+    (e) => next.push(e),
+    () => true,
+  );
   bus.emit(2);
   bus.emit(3);
   assert.deepEqual(next, [2, 3]);
@@ -84,7 +103,7 @@ test('a page whose open was overtaken stops before it draws', () => {
 
 test('Node Knowledge follows knowledge-changed only while its page is on screen', () => {
   // A follower of its own, on the preload's onKnowledgeChanged.
-  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(cb => api\(\)\?\.onKnowledgeChanged\?\.\(cb\) \?\? \(\(\) => \{}\)\);/);
+  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(\(cb\) => api\(\)\?\.onKnowledgeChanged\?\.\(cb\) \?\? \(\(\) => \{}\)\);/);
   // Close and every new open drop the listener of the page before.
   const close = panel.slice(panel.indexOf('closeSettingsViewer = (): void => {'), panel.indexOf('openSettingsViewer = async ('));
   assert.match(close, /this\.knowledgeChanges\.stop\(\);/);

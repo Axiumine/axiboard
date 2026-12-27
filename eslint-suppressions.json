@@ -6831,9 +6831,6 @@
     }
   },
   "src/renderer/views/settings/SettingsForm.tsx": {
-    "@typescript-eslint/no-base-to-string": {
-      "count": 2
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -6846,9 +6843,6 @@
       "count": 1
     },
     "@typescript-eslint/restrict-plus-operands": {
-      "count": 1
-    },
-    "complexity": {
       "count": 1
     }
   },
@@ -6870,10 +6864,7 @@
       "count": 1
     },
     "@typescript-eslint/no-misused-promises": {
-      "count": 5
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
+      "count": 4
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -6887,11 +6878,8 @@
     "sonarjs/no-nested-template-literals": {
       "count": 2
     },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
-      "count": 8
+      "count": 4
     }
   },
   "src/renderer/views/sidebar/overlays-detached-ui.scenarios.tsx": {

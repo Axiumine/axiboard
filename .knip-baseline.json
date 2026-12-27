@@ -300,7 +300,6 @@
     "src/renderer/views/files/files-list.ts::exports::FILES_FILTER_KEY": 1,
     "src/renderer/views/files/files-list.ts::exports::validFilesFilter": 1,
     "src/renderer/views/files/files-list.ts::types::AgentGroup": 1,
-    "src/renderer/views/files/files-list.ts::types::FilesSections": 1,
     "src/renderer/views/files/files-list.ts::types::FilesSectionsInput": 1,
     "src/renderer/views/files/files-list.ts::types::OpenFile": 1,
     "src/renderer/views/git-changes/GitChangesView.tsx::exports::gitChangesRefreshAfterCommit": 1,

@@ -12,13 +12,13 @@ import type { ChatInsertKind } from '../chat/chat-insert';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
 import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { nodeOf } from '../../ui/event-target';
-import { listenOnBothWindows, activeElementInPage } from '../sidebar/owner-document';
+import { listenOnBothWindows } from '../sidebar/owner-document';
 import { ICONS } from '../../ui/icons';
-import { cleanDisplayName } from '../../ui/utils';
-import { flashButtonText } from '../viewer/viewer-toolbar';
 import { INSTALLERS_TAB, InstallersController } from './installers-controller';
+import { actOnPalette, openPaletteWindow } from './palette-act';
+import { catalogApi, readPalette, showNewerCatalog } from './palette-catalog';
 import { paletteKey } from './palette-keys';
-import { openSkillFile, readSkillUsage, unusedOnly } from './skill-usage';
+import { unusedOnly } from './skill-usage';
 import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 
 const ENTER_AFTER_MS = 80;
@@ -41,18 +41,6 @@ export interface PaletteHost {
   chatInsert?(sessionId: string, text: string, kind: ChatInsertKind): boolean | Promise<boolean>;
 }
 
-interface CatalogApi {
-  getCommandCatalogClis(): Promise<string[] | null>;
-  getCommandCatalog(sessionId: string, options: { cli?: string; runtime: string }): Promise<CommandCatalog | null>;
-  openFileWindow(filePath: string): Promise<unknown>;
-  sendInput(sessionId: string, text: string): void;
-  writeClipboard(text: string): Promise<unknown>;
-  openExternal(url: string): void;
-  openCommandsWindow(info: { sessionId: string; runtime: string | null; type: string | null; title: string; cli: string | null; folder?: string }): void;
-  onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
-}
-
-const api = (): CatalogApi => window.api;
 /** The shared catalog model (command-catalog-model.ts), as the phone uses it. */
 const model = (): typeof CatalogModel => CatalogModel;
 
@@ -98,13 +86,6 @@ function setCommandPalettePinned(pinned: boolean): void {
   } catch { /* as the legacy view */ }
 }
 
-/** The text of a command on the clipboard. The commands window (commands.html) has no file viewer, so no flash there. */
-async function copyInsertion(text: string, el: HTMLElement | null, inWindow: boolean): Promise<void> {
-  await api().writeClipboard(text.trimEnd());
-  const btn = el?.querySelector<HTMLElement>('[data-act="copy"]');
-  if (btn && !inWindow) flashButtonText(btn, 'Copied');
-}
-
 /** Under the button, its right edge on the button's, inside the window. */
 function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   const anchor = button && button.offsetParent ? button.getBoundingClientRect() : null;
@@ -115,18 +96,6 @@ function placeUnder(el: HTMLElement, button: HTMLElement | null): void {
   el.style.left = `${Math.max(8, Math.min(right - width, window.innerWidth - width - 8))}px`;
   const below = anchor ? anchor.bottom + 6 : 48;
   el.style.top = `${Math.max(8, Math.min(below, window.innerHeight - height - 8))}px`;
-}
-
-/** What a palette opens with: the session's catalog (null when it cannot be read) and the use of its skills, read together. */
-async function readPalette(sessionId: string, cli: string | undefined, runtime: string): Promise<[CommandCatalog | null, SkillUsageMap | null]> {
-  const usage = readSkillUsage(sessionId, runtime);
-  let catalog: CommandCatalog | null = null;
-  try {
-    catalog = await api().getCommandCatalog(sessionId, cli ? { cli, runtime } : { runtime });
-  } catch {
-    catalog = null;
-  }
-  return [catalog, await usage];
 }
 
 export class CommandPaletteController {
@@ -190,7 +159,7 @@ export class CommandPaletteController {
 
   async loadClis(): Promise<void> {
     try {
-      this.clis = (await api().getCommandCatalogClis()) || [];
+      this.clis = (await catalogApi().getCommandCatalogClis()) || [];
     } catch {
       this.clis = [];
     }
@@ -389,22 +358,9 @@ export class CommandPaletteController {
     this.focusTerminal(sessionId);
   }
 
-  /** The palette's session in a window of its own (main.js openCommandsWindow); the one in the page closes. */
+  /** The palette's session in a window of its own; the one in the page closes. */
   openInWindow(): void {
-    const p = this.palette;
-    if (!p) return;
-    const target = this.target();
-    const session: Session = target && target.sessionId === p.sessionId ? target.session : (this.host.sessionMap().get(p.sessionId) || {});
-    const title = cleanDisplayName(session.name || session.aiTitle || session.summary || '');
-    api().openCommandsWindow({
-      sessionId: p.sessionId,
-      runtime: session.runtime || null,
-      type: session.type || null,
-      title: title || '',
-      cli: p.catalog && p.catalog.target === 'terminal' ? p.catalog.cli : null,
-      ...(session.projectPath && { folder: session.projectPath }),
-    });
-    this.close();
+    openPaletteWindow(this);
   }
 
   key(event: KeyboardEvent): void {
@@ -416,78 +372,20 @@ export class CommandPaletteController {
     if (entry && entry.terminal) entry.terminal.focus();
   }
 
-  /** Insert, copy, run (asking first when the rules say so), confirm or cancel that question, open the docs. */
-  async act(requested: string): Promise<void> {
-    const p = this.palette;
-    if (!p || !p.catalog) return;
-    if (this.onInstallers()) { await this.installers.act(requested); return; }
-    const M = model();
-    const entry = this.entries()[p.selected];
-    if (!entry) return;
-    const state = this.state(p.sessionId);
-    const insertion = M.insertionFor(entry, { target: p.catalog.target });
-    let action: string | null = requested;
-    if (action === 'cancel') { p.confirm = null; this.render(true); return; }
-    if (action === 'open-file') { await openSkillFile(p.usage?.[entry.id]?.file); return; }
-    if (action === 'docs') { if (entry.docUrl) api().openExternal(entry.docUrl); return; }
-    if (action === 'primary') action = insertion ? insertion.mode : null;
-    if (!action) return;
-    if (action === 'confirm') {
-      if (!p.confirm || p.confirm.id !== entry.id) return;
-      action = p.confirm.action;
-      p.confirm = { ...p.confirm, done: true };
-    }
-    const confirmed = !!(p.confirm && p.confirm.done && p.confirm.id === entry.id);
-    if (action === 'copy') {
-      if (insertion) await copyInsertion(insertion.text, this.el, this.host.inWindow);
-      return;
-    }
-    if (!insertion || insertion.mode !== 'insert') return;
-    const target = this.target();
-    const sessionId = target ? target.sessionId : p.sessionId;
-    // In Chat mode Insert goes to the box on screen, so no question about the terminal.
-    let inChat = action === 'insert' && (this.host.chatInsert?.(sessionId, insertion.text, 'command') ?? false);
-    if (typeof inChat !== 'boolean') inChat = await inChat;
-    if (action === 'run') {
-      const run = M.canRun(entry, { target: p.catalog.target, state });
-      if (!run.ok) return;
-      const question = M.needsConfirm(entry);
-      if (question && !confirmed) { p.confirm = { id: entry.id, action: 'run', question }; this.render(true); return; }
-    } else if (!inChat && action === 'insert' && state === 'attention' && !confirmed) {
-      p.confirm = { id: entry.id, action: 'insert', question: M.stateNotice(entry, state) };
-      this.render(true);
-      return;
-    }
-    if (p.pinned || p.window) { p.confirm = null; this.render(); } else this.close();
-    if (inChat) return;
-    this.send(sessionId, insertion.text, { run: action === 'run' });
-    this.focusTerminal(sessionId);
+  /** What the palette's buttons and keys do with the selected entry (palette-act.ts). */
+  act(requested: string): Promise<void> {
+    return actOnPalette(this, requested);
   }
 
   /** Type a picked command into a session; with `run`, press Enter a moment later. */
   send(sessionId: string, text: string, { run = false } = {}): void {
-    api().sendInput(sessionId, text);
-    if (run) window.setTimeout(() => api().sendInput(sessionId, '\r'), ENTER_AFTER_MS);
+    catalogApi().sendInput(sessionId, text);
+    if (run) window.setTimeout(() => catalogApi().sendInput(sessionId, '\r'), ENTER_AFTER_MS);
   }
 
-  /** Newer docs were read: an open palette of that CLI shows them, keeping its place. */
-  async catalogUpdated(info: { cli?: string } | null): Promise<void> {
-    const p = this.palette;
-    if (!p || !p.catalog || (info && info.cli && info.cli !== p.catalog.cli)) return;
-    let catalog: CommandCatalog | null = null;
-    try {
-      catalog = await api().getCommandCatalog(p.sessionId, p.catalog.target === 'terminal' ? { cli: p.catalog.cli, runtime: 'terminal' } : { runtime: p.catalog.cli });
-    } catch {
-      return;
-    }
-    if (this.palette !== p || !catalog) return;
-    if (this.onInstallers()) { p.catalog = catalog; this.redraw(); return; }
-    const selectedId = (this.entries()[p.selected] || { id: undefined }).id;
-    p.catalog = catalog;
-    const at = this.entries().findIndex((e) => e.id === selectedId);
-    p.selected = at >= 0 ? at : 0;
-    const search = this.el?.querySelector('.cmdp-search');
-    this.render(!!search && activeElementInPage() === search);
+  /** Newer docs were read (palette-catalog.ts). */
+  catalogUpdated(info: { cli?: string } | null): Promise<void> {
+    return showNewerCatalog(this, info);
   }
 
   /** The Commands shortcut, from anywhere in the window. */

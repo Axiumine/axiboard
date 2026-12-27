@@ -10,126 +10,16 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
-export type StateBucket = 'success' | 'failure' | 'cancelled' | 'skipped' | 'neutral' | 'action' | 'running' | 'queued' | 'waiting';
+import { STATUSES, CONCLUSIONS, STATUS_FILTERS, STATE_WORDS, ACTIVE, BUCKET_WEIGHT, EVENTS, QUALIFIERS, GITHUB_PAGES } from './actions-tables';
+import { logLineKind, logLineText, logLines, missingStepLog, logTime } from './actions-logs';
+import { INPUT_TYPES, MAX_INPUTS, dispatchFields, validateDispatch } from './actions-dispatch';
+import { placeJobs, depthReader, addToColumn, graphEdges } from './actions-graph';
+import type { GraphDef } from './actions-graph';
+import type { RunStateInfo, RunLike, JobLike, ParsedQuery, YamlJob, GraphNode, Graph } from './actions-types';
 
-export type RunStateInfo = {
-  key: string;
-  bucket: StateBucket;
-  label: string;
-  a11y: string;
-  verb: string;
-};
-
-/** What the run list and the run summary need of a run (actions.js normalises the REST answer). */
-export type RunLike = {
-  number?: number;
-  title?: string;
-  workflow?: string;
-  event?: string;
-  status?: string | null;
-  conclusion?: string | null;
-  branch?: string;
-  sha?: string;
-  actor?: string;
-  triggeringActor?: string;
-  pullRequests?: { number: number }[];
-  createdAt?: string | null;
-  startedAt?: string | null;
-  updatedAt?: string | null;
-};
-
-export type JobLike = {
-  id: number;
-  name: string;
-  status?: string | null;
-  conclusion?: string | null;
-  startedAt?: string | null;
-  completedAt?: string | null;
-};
-
-export type ParsedQuery = {
-  workflow?: string;
-  event?: string;
-  is?: string;
-  branch?: string;
-  actor?: string;
-  created?: string;
-  text: string;
-};
-
-export type DispatchField = {
-  name: string;
-  type: 'string' | 'boolean' | 'choice' | 'number' | 'environment';
-  description: string;
-  required: boolean;
-  default: string;
-  options: string[];
-};
-
-export type YamlJob = { key: string; name?: string; needs?: string[]; matrix?: boolean; uses?: string | null };
-
-export type GraphNode = {
-  key: string;
-  name: string;
-  needs: string[];
-  group: boolean;
-  kind: 'job' | 'matrix' | 'reusable';
-  other?: boolean;
-  jobs: JobLike[];
-  state: RunStateInfo;
-  durationMs: number | null;
-  done: number;
-  column: number;
-};
-
-export type Graph = { columns: GraphNode[][]; edges: { from: string; to: string }[]; nodes: GraphNode[] };
-
-export type LogLine = { kind: string; text: string; group: number | null; time: string | null };
+export type { StateBucket, RunStateInfo, RunLike, JobLike, ParsedQuery, DispatchField, YamlJob, GraphNode, Graph, LogLine } from './actions-types';
 
 // --- States ---
-
-const STATUSES: readonly string[] = Object.freeze(['queued', 'in_progress', 'completed', 'waiting', 'requested', 'pending']);
-const CONCLUSIONS: readonly string[] = Object.freeze(['success', 'failure', 'cancelled', 'skipped', 'neutral', 'timed_out', 'action_required', 'stale', 'startup_failure']);
-
-// The Status menu and `is:`, in the order GitHub's menu lists them.
-const STATUS_FILTERS: readonly { value: string; label: string }[] = Object.freeze([
-  { value: 'success', label: 'Success' },
-  { value: 'failure', label: 'Failure' },
-  { value: 'cancelled', label: 'Cancelled' },
-  { value: 'skipped', label: 'Skipped' },
-  { value: 'in_progress', label: 'In progress' },
-  { value: 'queued', label: 'Queued' },
-  { value: 'waiting', label: 'Waiting' },
-  { value: 'action_required', label: 'Action required' },
-  { value: 'startup_failure', label: 'Startup failure' },
-  { value: 'timed_out', label: 'Timed out' },
-  { value: 'neutral', label: 'Neutral' },
-  { value: 'stale', label: 'Stale' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'requested', label: 'Requested' },
-  { value: 'pending', label: 'Pending' },
-]);
-
-// bucket: what icon and colour a state gets. label: the word GitHub shows.
-// a11y: what GitHub's run rows say to a screen reader. verb: a job's header.
-const STATE_WORDS: Readonly<Record<string, Omit<RunStateInfo, 'key'>>> = Object.freeze({
-  success: { bucket: 'success', label: 'Success', a11y: 'completed successfully', verb: 'succeeded' },
-  failure: { bucket: 'failure', label: 'Failure', a11y: 'failed', verb: 'failed' },
-  timed_out: { bucket: 'failure', label: 'Timed out', a11y: 'timed out', verb: 'timed out' },
-  startup_failure: { bucket: 'failure', label: 'Startup failure', a11y: 'failed at startup', verb: 'failed at startup' },
-  cancelled: { bucket: 'cancelled', label: 'Cancelled', a11y: 'cancelled', verb: 'was cancelled' },
-  skipped: { bucket: 'skipped', label: 'Skipped', a11y: 'skipped', verb: 'was skipped' },
-  neutral: { bucket: 'neutral', label: 'Neutral', a11y: 'completed with a neutral result', verb: 'completed' },
-  stale: { bucket: 'neutral', label: 'Stale', a11y: 'stale', verb: 'went stale' },
-  action_required: { bucket: 'action', label: 'Action required', a11y: 'requires action with the application', verb: 'needs an action' },
-  in_progress: { bucket: 'running', label: 'In progress', a11y: 'currently running', verb: 'is running' },
-  queued: { bucket: 'queued', label: 'Queued', a11y: 'queued', verb: 'is queued' },
-  requested: { bucket: 'queued', label: 'Requested', a11y: 'requested', verb: 'is requested' },
-  pending: { bucket: 'queued', label: 'Pending', a11y: 'pending', verb: 'is pending' },
-  waiting: { bucket: 'waiting', label: 'Waiting', a11y: 'waiting', verb: 'is waiting' },
-});
-
-const ACTIVE: readonly string[] = Object.freeze(['queued', 'in_progress', 'waiting', 'requested', 'pending']);
 
 /** { key, bucket, label, a11y, verb } of a run, a job or a step: the conclusion once it is completed, else the status. */
 function runState(status: string | null | undefined, conclusion: string | null | undefined): RunStateInfo {
@@ -148,10 +38,6 @@ function runState(status: string | null | undefined, conclusion: string | null |
 function isActive(status: string | null | undefined): boolean {
   return ACTIVE.includes(String(status || '').toLowerCase());
 }
-
-// Of several jobs together (a matrix, a node of the graph), the state that
-// speaks for all of them, as GitHub's graph shows a group.
-const BUCKET_WEIGHT: Record<string, number> = { failure: 7, action: 6, running: 5, waiting: 4, queued: 3, cancelled: 2, neutral: 1, success: 1, skipped: 0 };
 
 function groupState(items: { status?: string | null; conclusion?: string | null }[]): RunStateInfo {
   const list = (items || []).filter(Boolean);
@@ -237,17 +123,6 @@ function shortSha(sha: string | null | undefined): string {
 
 // --- What started a run ---
 
-// The events a workflow can run on (docs.github.com, "Events that trigger
-// workflows"), and `dynamic`: runs GitHub starts itself (Copilot, Dependabot,
-// code scanning).
-const EVENTS: readonly string[] = Object.freeze([
-  'branch_protection_rule', 'check_run', 'check_suite', 'create', 'delete', 'deployment', 'deployment_status',
-  'discussion', 'discussion_comment', 'dynamic', 'fork', 'gollum', 'image_version', 'issue_comment', 'issues', 'label',
-  'merge_group', 'milestone', 'page_build', 'public', 'pull_request', 'pull_request_review', 'pull_request_review_comment',
-  'pull_request_target', 'push', 'registry_package', 'release', 'repository_dispatch', 'schedule', 'status', 'watch',
-  'workflow_call', 'workflow_dispatch', 'workflow_run',
-]);
-
 /** "pull request" for pull_request: how the run summary says "Triggered via …". */
 function eventWords(event: string | null | undefined): string {
   return String(event || '').replace(/_/g, ' ');
@@ -289,7 +164,6 @@ function triggerText(run: RunLike | null | undefined): string {
 
 // --- The run search ---
 
-const QUALIFIERS: readonly string[] = Object.freeze(['workflow', 'event', 'is', 'branch', 'actor', 'created']);
 const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot])?$/;
 const DAY = '\\d{4}-\\d{2}-\\d{2}(?:T\\d{2}:\\d{2}(?::\\d{2})?(?:Z|[+-]\\d{2}:\\d{2})?)?';
 const CREATED = new RegExp(`^(?:(?:[<>]=?)?${DAY}|${DAY}\\.\\.(?:${DAY}|\\*)|\\*\\.\\.${DAY})$`);
@@ -428,100 +302,7 @@ function badgeMarkdown({ name, host = 'github.com', owner, repo, file, branch = 
   return `[![${String(name || file).replace(/[[\]]/g, '')}](${badgeUrl({ host, owner, repo, file, branch, event })})](${workflowUrl})`;
 }
 
-// --- "Run workflow" ---
-
-const INPUT_TYPES: readonly DispatchField['type'][] = Object.freeze(['string', 'boolean', 'choice', 'number', 'environment']);
-const MAX_INPUTS = 25;
-const MAX_INPUTS_SIZE = 65535;
-
-function plain(value: unknown): string {
-  if (value === undefined || value === null) return '';
-  if (typeof value === 'object') return '';
-  return String(value);
-}
-
-const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
-const isList = (value: unknown): value is unknown[] => Array.isArray(value);
-
-/**
- * The fields of the "Run workflow" form from a workflow's
- * `on.workflow_dispatch.inputs`: { name, type, description, required,
- * default, options }, in the file's order. An unknown type is a string.
- */
-function dispatchFields(inputs: unknown): DispatchField[] {
-  if (!isRecord(inputs) || isList(inputs)) return [];
-  return Object.keys(inputs).map((name) => {
-    const given = inputs[name];
-    const def = isRecord(given) ? given : {};
-    const type: DispatchField['type'] = INPUT_TYPES.find(known => known === def.type) ?? 'string';
-    const options: string[] = type === 'choice' && isList(def.options) ? def.options.map(plain) : [];
-    let fallback = plain(def.default);
-    if (type === 'boolean') fallback = String(def.default) === 'true' ? 'true' : 'false';
-    if (type === 'choice' && !fallback && options.length) fallback = options[0];
-    return {
-      name,
-      type,
-      description: plain(def.description),
-      required: def.required === true || def.required === 'true',
-      default: fallback,
-      options,
-    };
-  });
-}
-
-/**
- * The inputs to send for the form's values, every value a string as GitHub
- * takes them: { inputs } or { errors: { name: words }, error }.
- */
-function validateDispatch(fields: DispatchField[], values: Record<string, string | boolean | number>):
-  | { inputs: Record<string, string>; errors?: undefined; error?: undefined }
-  | { errors: Record<string, string>; error: string; inputs?: undefined } {
-  const list: DispatchField[] = Array.isArray(fields) ? fields : [];
-  const given: Record<string, string | boolean | number> = values && typeof values === 'object' ? values : {};
-  const errors: Record<string, string> = {};
-  for (const key of Object.keys(given)) {
-    if (!list.some(f => f.name === key)) errors[key] = 'The workflow has no such input';
-  }
-  const inputs: Record<string, string> = {};
-  for (const field of list) {
-    const raw = Object.hasOwn(given, field.name) ? given[field.name] : field.default;
-    const value = raw === undefined || raw === null ? '' : String(raw);
-    if (field.type === 'boolean') {
-      if (value !== 'true' && value !== 'false') { errors[field.name] = 'Either true or false'; continue; }
-    } else if (field.type === 'choice') {
-      if (value && !field.options.includes(value)) { errors[field.name] = 'Not one of the options'; continue; }
-    } else if (field.type === 'number') {
-      if (value && !Number.isFinite(Number(value))) { errors[field.name] = 'Not a number'; continue; }
-    }
-    if (field.required && !value.trim()) { errors[field.name] = 'Required'; continue; }
-    inputs[field.name] = value;
-  }
-  if (list.length > MAX_INPUTS) return { errors, error: `GitHub takes at most ${MAX_INPUTS} inputs; this workflow declares ${list.length}.` };
-  if (Object.keys(errors).length) return { errors, error: 'Some inputs need a look.' };
-  if (JSON.stringify(inputs).length > MAX_INPUTS_SIZE) return { errors, error: 'The inputs are longer than GitHub takes (65,535 characters together).' };
-  return { inputs };
-}
-
 // --- The job graph ---
-
-function escapeRegExp(text: unknown): string {
-  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** A job's `name:` with `${{ … }}` in it as a pattern for the names GitHub gives it once evaluated. */
-function namePattern(name: string): RegExp | null {
-  const parts = String(name).split(/\$\{\{[\s\S]*?}}/);
-  if (parts.length < 2) return null;
-  return new RegExp(`^${parts.map(escapeRegExp).join('.+?')}$`);
-}
-
-function baseOf(apiName: unknown): string {
-  const name = String(apiName || '');
-  const slash = name.indexOf(' / ');
-  const paren = name.indexOf(' (');
-  const cuts = [slash, paren].filter(i => i > 0);
-  return cuts.length ? name.slice(0, Math.min(...cuts)) : name;
-}
 
 /** From the first start to the last end of some jobs (to `now` while one runs), in milliseconds, or null. */
 function spanMs(jobs: JobLike[], now?: number): number | null {
@@ -556,12 +337,20 @@ function spanMs(jobs: JobLike[], now?: number): number | null {
  * it needs. Once the run has `finished`, a job of the file that never
  * started was skipped. Returns { columns: [[node]], edges: [{ from, to }], nodes }.
  */
-type GraphDef = { key: string; name: string; needs: string[]; matrix: boolean; reusable: boolean; pattern: RegExp | null; jobs: JobLike[] };
+function escapeRegExp(text: unknown): string {
+  return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
-function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, finished?: boolean): Graph {
-  const defs = (yamlJobs || []).filter(j => j && j.key);
-  const jobs = (apiJobs || []).filter(Boolean);
-  const nodes: GraphDef[] = defs.map(def => ({
+/** A job's `name:` with `${{ … }}` in it as a pattern for the names GitHub gives it once evaluated. */
+function namePattern(name: string): RegExp | null {
+  const parts = String(name).split(/\$\{\{[\s\S]*?}}/);
+  if (parts.length < 2) return null;
+  return new RegExp(`^${parts.map(escapeRegExp).join('.+?')}$`);
+}
+
+/** A node for each job of the file, with no job of the run in it yet. */
+function graphDefs(defs: YamlJob[]): GraphDef[] {
+  return defs.map(def => ({
     key: def.key,
     name: def.name || def.key,
     needs: (def.needs || []).filter(n => defs.some(d => d.key === n)),
@@ -570,80 +359,61 @@ function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, fini
     pattern: def.name ? namePattern(def.name) : null,
     jobs: [],
   }));
-  const byName = new Map(nodes.map(n => [n.name, n]));
-  const taken = new Set<JobLike>();
-  const place = (job: JobLike, node: GraphDef) => { node.jobs.push(job); taken.add(job); };
-  // Exact names first, then a matrix's or a reusable workflow's children, then patterns.
-  for (const job of jobs) {
-    const node = byName.get(job.name);
-    if (node && !node.pattern) place(job, node);
-  }
-  for (const job of jobs) {
-    if (taken.has(job)) continue;
-    const node = byName.get(baseOf(job.name));
-    if (node && !node.pattern) place(job, node);
-  }
-  for (const job of jobs) {
-    if (taken.has(job)) continue;
-    const node = nodes.find(n => n.pattern && (n.pattern.test(job.name) || n.pattern.test(baseOf(job.name))));
-    if (node) place(job, node);
-  }
+}
 
-  // Depth: the longest chain of needs before a job (a cycle counts as none).
-  const depth = new Map<string, number>();
-  const visiting = new Set<string>();
-  const depthOf = (node: GraphDef): number => {
-    const known = depth.get(node.key); if (known !== undefined) return known;
-    if (visiting.has(node.key)) return 0;
-    visiting.add(node.key);
-    let d = 0;
-    for (const need of node.needs) {
-      const other = nodes.find(n => n.key === need);
-      if (other) d = Math.max(d, depthOf(other) + 1);
-    }
-    visiting.delete(node.key);
-    depth.set(node.key, d);
-    return d;
+/** The node of a job of the workflow file, with the jobs of the run that belong to it. */
+function defNode(node: GraphDef, column: number, now?: number, finished?: boolean): GraphNode {
+  const state = node.jobs.length ? groupState(node.jobs) : runState(finished ? 'completed' : 'pending', finished ? 'skipped' : null);
+  const single = node.jobs.length <= 1 && !node.matrix && !node.reusable;
+  let name = node.name;
+  // A name with expressions shows as GitHub evaluated it for a lone job, as its key for a group.
+  if (node.pattern) {
+    const lone = single ? node.jobs.at(0) : undefined;
+    name = lone ? lone.name : node.key;
+  }
+  const loneKind = single ? 'job' : 'matrix';
+  return {
+    key: node.key,
+    name,
+    needs: node.needs,
+    group: !single,
+    kind: node.reusable ? 'reusable' : loneKind,
+    jobs: node.jobs,
+    state,
+    durationMs: spanMs(node.jobs, now),
+    done: node.jobs.filter(j => !isActive(j.status)).length,
+    column,
   };
+}
 
-  const out: GraphNode[] = [];
-  for (const node of nodes) {
-    const state = node.jobs.length ? groupState(node.jobs) : runState(finished ? 'completed' : 'pending', finished ? 'skipped' : null);
-    const single = node.jobs.length <= 1 && !node.matrix && !node.reusable;
-    let name = node.name;
-    // A name with expressions shows as GitHub evaluated it for a lone job, as its key for a group.
-    if (node.pattern) name = single && node.jobs.length ? node.jobs[0].name : node.key;
-    out.push({
-      key: node.key,
-      name,
-      needs: node.needs,
-      group: !single,
-      kind: node.reusable ? 'reusable' : (single ? 'job' : 'matrix'),
-      jobs: node.jobs,
-      state,
-      durationMs: spanMs(node.jobs, now),
-      done: node.jobs.filter(j => !isActive(j.status)).length,
-      column: depthOf(node),
-    });
-  }
+/** The node of a job of the run that the workflow file has no job for. */
+function otherNode(job: JobLike, place: { column: number; other: boolean }, now?: number): GraphNode {
+  return {
+    key: `job:${job.id}`, name: job.name, needs: [], group: false, kind: 'job', other: place.other,
+    jobs: [job], state: runState(job.status, job.conclusion),
+    durationMs: durationMs(job.startedAt, job.completedAt, now), done: isActive(job.status) ? 0 : 1, column: place.column,
+  };
+}
+
+function graphLayout(yamlJobs: YamlJob[], apiJobs: JobLike[], now?: number, finished?: boolean): Graph {
+  const defs = (yamlJobs || []).filter(j => j && j.key);
+  const jobs = (apiJobs || []).filter(Boolean);
+  const nodes = graphDefs(defs);
+  const taken = placeJobs(nodes, jobs);
+  const depthOf = depthReader(nodes);
+  const out: GraphNode[] = nodes.map(node => defNode(node, depthOf(node), now, finished));
   const others = jobs.filter(j => !taken.has(j));
   const columns: GraphNode[][] = [];
-  for (const node of out) (columns[node.column] = columns[node.column] || []).push(node);
+  for (const node of out) addToColumn(columns, node);
   if (others.length) {
     const column = defs.length ? columns.length : 0;
     for (const job of others) {
-      const node: GraphNode = {
-        key: `job:${job.id}`, name: job.name, needs: [], group: false, kind: 'job', other: defs.length > 0,
-        jobs: [job], state: runState(job.status, job.conclusion),
-        durationMs: durationMs(job.startedAt, job.completedAt, now), done: isActive(job.status) ? 0 : 1, column,
-      };
+      const node = otherNode(job, { column, other: defs.length > 0 }, now);
       out.push(node);
-      (columns[column] = columns[column] || []).push(node);
+      addToColumn(columns, node);
     }
   }
-  const edges: Graph['edges'] = [];
-  for (const node of out) for (const need of node.needs) edges.push({ from: need, to: node.key });
-  return { columns: columns.filter(Boolean), edges, nodes: out };
+  return { columns: columns.filter(Boolean), edges: graphEdges(out), nodes: out };
 }
 
 // --- Usage ---
@@ -657,70 +427,6 @@ function usageRows(jobs: JobLike[], now?: number): { rows: { id: number; name: s
   return { rows, total };
 }
 
-// --- Logs ---
-
-// GitHub's marks: `##[group]` in a job's log, `[group]` too in a step's.
-const LOG_MARK = /^(?:##)?\[(group|endgroup|error|warning|notice|command|debug|section)]/;
-
-/** group, endgroup, error, warning, notice, command, debug, section or plain. */
-function logLineKind(line: string): string {
-  const m = LOG_MARK.exec(String(line || ''));
-  return m ? m[1] : 'plain';
-}
-
-/** A log line without its ##[kind] mark. */
-function logLineText(line: string): string {
-  return String(line || '').replace(LOG_MARK, '');
-}
-
-const LOG_TIME = /^\uFEFF?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z) ?/;
-
-/**
- * The lines of a log as { kind, text, group, time }: what is between
- * ##[group] and ##[endgroup] belongs to the group's line (`group` is that
- * line's index), so a view can fold it; `time` is the timestamp GitHub puts
- * in front of each line, when the log has them.
- */
-function logLines(text: string): LogLine[] {
-  const lines = String(text || '').replace(/\n$/, '').split('\n');
-  const out: LogLine[] = [];
-  let open: number | null = null;
-  for (const raw of lines) {
-    const stamp = LOG_TIME.exec(raw);
-    const line = stamp ? raw.slice(stamp[0].length) : raw.replace(/^\uFEFF/, '');
-    const time = stamp ? stamp[1] : null;
-    const kind = logLineKind(line);
-    if (kind === 'endgroup') { open = null; continue; }
-    if (kind === 'group') {
-      out.push({ kind, text: logLineText(line), group: null, time });
-      open = out.length - 1;
-      continue;
-    }
-    out.push({ kind, text: logLineText(line), group: open, time });
-  }
-  return out;
-}
-
-/**
- * What a finished step without a log says (GitHub answers 404 for both):
- * while its job runs, the log is not ready yet; once the job is over, the
- * run's logs were deleted or have expired.
- */
-function missingStepLog(jobActive: boolean): string {
-  return jobActive
-    ? 'GitHub does not have this step\'s log yet. Try again in a moment.'
-    : 'GitHub has no log for this step: the run\'s logs were deleted, or they have expired.';
-}
-
-/** A log line's time as the clock on this computer reads it, "18:06:38" ('' without one). */
-function logTime(time: string | null | undefined): string {
-  // GitHub writes seven digits after the second: not every engine reads more than three.
-  const d = time ? new Date(String(time).replace(/(\.\d{3})\d+/, '$1')) : null;
-  if (!d || Number.isNaN(d.getTime())) return '';
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
-}
-
 // --- Addresses ---
 
 /** { runId, jobId, attempt } from a GitHub Actions address (a check's Details, a deployment's log), or null. */
@@ -729,17 +435,6 @@ function parseActionsUrl(url: string | null | undefined): { owner: string; repo:
   if (!m) return null;
   return { owner: m[1], repo: m[2], runId: Number(m[3]), attempt: m[4] ? Number(m[4]) : null, jobId: m[5] ? Number(m[5]) : null };
 }
-
-// The Management pages that stay on GitHub, opened in the app's web panel.
-const GITHUB_PAGES: Readonly<Record<string, { label: string; path: string }>> = Object.freeze({
-  runners: { label: 'Runners', path: 'settings/actions/runners' },
-  newRunner: { label: 'New self-hosted runner', path: 'settings/actions/runners/new' },
-  attestations: { label: 'Attestations', path: 'attestations' },
-  usageMetrics: { label: 'Usage metrics', path: 'actions/metrics/usage' },
-  performanceMetrics: { label: 'Performance metrics', path: 'actions/metrics/performance' },
-  caches: { label: 'Caches', path: 'actions/caches' },
-  deployments: { label: 'Deployments', path: 'deployments' },
-});
 
 function githubPage({ host = 'github.com', owner, repo }: { host?: string; owner: string; repo: string }, page: string): string | null {
   const spec = GITHUB_PAGES[page];

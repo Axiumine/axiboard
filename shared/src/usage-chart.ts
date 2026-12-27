@@ -347,7 +347,10 @@ function point(cx: number, cy: number, r: number, angle: number): [number, numbe
   return [round(cx + r * Math.sin(angle)), round(cy - r * Math.cos(angle))];
 }
 
-function sector(cx: number, cy: number, outer: number, inner: number, start: number, end: number): string {
+type Ring = { cx: number; cy: number; outer: number; inner: number };
+
+function sector(ring: Ring, start: number, end: number): string {
+  const { cx, cy, outer, inner } = ring;
   const large = end - start > Math.PI ? 1 : 0;
   const [x0, y0] = point(cx, cy, outer, start);
   const [x1, y1] = point(cx, cy, outer, end);
@@ -372,6 +375,7 @@ function donutPaths(
   const outer = size / 2;
   const inner = Math.max(0, outer - thickness);
   const c = size / 2;
+  const ring: Ring = { cx: c, cy: c, outer, inner };
   const visible = slices.filter(slice => slice.bytes > 0);
   const pad = visible.length > 1 ? gap / outer / 2 : 0;
   let sweeps = visible.map(slice => (slice.bytes / total) * Math.PI * 2);
@@ -389,9 +393,9 @@ function donutPaths(
     if (end - start <= 0.002) continue;
     if (end - start >= Math.PI * 2 - 0.0001) {
       const mid = start + Math.PI;
-      paths.push({ key: slice.key, d: sector(c, c, outer, inner, start, mid) + sector(c, c, outer, inner, mid, end - 0.0001) });
+      paths.push({ key: slice.key, d: sector(ring, start, mid) + sector(ring, mid, end - 0.0001) });
     } else {
-      paths.push({ key: slice.key, d: sector(c, c, outer, inner, start, end) });
+      paths.push({ key: slice.key, d: sector(ring, start, end) });
     }
   }
   return paths;

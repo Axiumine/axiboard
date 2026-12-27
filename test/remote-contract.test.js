@@ -95,7 +95,7 @@ function currentHandshake() {
   for (const mode of ['auth', 'pair']) {
     const hello = p.phoneHello(deviceKeys, { mode, name: 'Phone' });
     const challenge = p.desktopChallenge(hello.message, desktopKeys);
-    const proof = p.phoneAnswer(challenge.message, hello.state, deviceKeys, desktopKeys.publicKey, mode === 'pair' ? pairingCode : null);
+    const proof = p.phoneAnswer(challenge.message, hello.state, { device: deviceKeys, desktopPublicKey: desktopKeys.publicKey, pairingCode: mode === 'pair' ? pairingCode : null });
     const verified = p.desktopVerifyProof(proof.message, challenge.state, desktopKeys);
     const frame = verified.channel.seal({ id: 1, result: ['a', 1, null] });
     out[mode] = {

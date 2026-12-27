@@ -66,6 +66,8 @@ test('an entry without content, or with only what Claude Code adds for itself, s
   const after = t.add([{ type: 'user', uuid: 'u1' }, textEntry('user', 'u2', '<system-reminder>x</system-reminder>')]);
   assert.equal(after, before);
   assert.deepEqual(after, []);
+  // Nor the output of a command that is not there.
+  assert.deepEqual(t.add([textEntry('user', 'u3', '<local-command-stdout>done</local-command-stdout>')]), []);
 });
 
 test('an image whose media type is missing or not an image one is shown as JPEG', () => {

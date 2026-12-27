@@ -147,6 +147,9 @@ type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
 /** What a tool's result adds to its item. */
 type ToolResult = Pick<ToolItem, 'result' | 'lines' | 'error' | 'images'>;
 
+/** What the blocks of one entry share: the images are those that no text of it has taken yet. */
+type EntryRead = { entry: Record<string, unknown>; type: 'user' | 'assistant'; time: string | undefined; images: ChatImage[] | null };
+
 /** Adds its result to the tool's item at `index`. */
 function addResult(items: ChatItem[], index: number, done: ToolResult): void {
   for (const item of items.slice(index, index + 1)) items[index] = { ...item, ...done };
@@ -244,51 +247,73 @@ class Transcript {
     const baseId = textOf(entry.uuid || `${this.idPrefix}${this.items.length}`);
     const blocks = blocksOf(fieldsOf(entry.message).content).map(fieldsOf);
     // A message's images go with its text, shown above it in the bubble.
-    let images: ChatImage[] | null = null;
     const firstImage = blocks.findIndex((block) => imageOf(block));
-    if (firstImage >= 0) images = imagesOf(blocks);
+    const read: EntryRead = { entry, type, time, images: firstImage >= 0 ? imagesOf(blocks) : null };
     let changed = false;
     blocks.forEach((block, i) => {
-      const id = `${baseId}:${i}`;
-      if (block.type === 'text' && typeof block.text === 'string') {
-        const notice = taskNotice(entry, block.text);
-        if (notice) { changed = this.push({ kind: 'notice', id, ...notice, time }); return; }
-        if (type === 'user') {
-          const command = slashCommand(block.text);
-          if (command) { changed = this.push({ kind: 'command', id, text: command, time }); return; }
-          const output = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(block.text)?.[1];
-          if (output !== undefined) {
-            const last = this.items.at(-1);
-            // A new item, not a change to the old one, so the list sees it.
-            if (last?.kind === 'command' && last.output === undefined) { this.items[this.items.length - 1] = { ...last, output: stripAnsi(output).trim() }; changed = true; }
-            return;
-          }
-        }
-        const text = cleanText(block.text);
-        if (!text) return;
-        if (isCompactSummary(entry, text)) { changed = this.push({ kind: 'compact', id, text, time }); return; }
-        changed = this.push({ kind: type, id, text, ...(images ? { images } : {}), time });
-        images = null;
-      } else if (block.type === 'thinking' && this.options.thinking) {
-        const text = typeof block.thinking === 'string' ? block.thinking.trim() : '';
-        if (text) changed = this.push({ kind: 'thinking', id, text, time });
-      } else if (block.type === 'tool_use') {
-        this.toolIndex.set(block.id, this.items.length);
-        const name = textOf(block.name || 'Tool');
-        changed = this.push({ kind: 'tool', id: textOf(block.id || id), name, summary: toolSummary(name, block.input), input: block.input, time });
-      } else if (block.type === 'tool_result') {
-        const shots = imagesOf(block.content);
-        const { text, lines } = resultText(block.content);
-        const done: ToolResult = { result: text, lines, error: !!block.is_error, ...(shots.length ? { images: shots } : {}) };
-        const index = this.toolIndex.get(block.tool_use_id);
-        if (index === undefined) { this.waiting.set(block.tool_use_id, done); return; }
-        addResult(this.items, index, done);
-        changed = true;
-      }
+      if (this.addBlock(read, block, `${baseId}:${i}`)) changed = true;
     });
     // Images with no text to go with.
-    if (images) changed = this.push({ kind: type, id: `${baseId}:${firstImage}`, text: '', images, time });
+    if (read.images) changed = this.push({ kind: type, id: `${baseId}:${firstImage}`, text: '', images: read.images, time });
     return changed;
+  }
+
+  /** One block of an entry's message; true when the items changed. */
+  private addBlock(read: EntryRead, block: Record<string, unknown>, id: string): boolean {
+    if (block.type === 'text' && typeof block.text === 'string') return this.addText(read, block.text, id);
+    if (block.type === 'thinking' && this.options.thinking) return this.addThinking(block.thinking, id, read.time);
+    if (block.type === 'tool_use') return this.addToolUse(block, id, read.time);
+    if (block.type === 'tool_result') return this.addToolResult(block);
+    return false;
+  }
+
+  private addText(read: EntryRead, written: string, id: string): boolean {
+    const { entry, type, time } = read;
+    const notice = taskNotice(entry, written);
+    if (notice) return this.push({ kind: 'notice', id, ...notice, time });
+    if (type === 'user') {
+      const command = slashCommand(written);
+      if (command) return this.push({ kind: 'command', id, text: command, time });
+      const output = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(written)?.[1];
+      if (output !== undefined) return this.addCommandOutput(output);
+    }
+    const text = cleanText(written);
+    if (!text) return false;
+    if (isCompactSummary(entry, text)) return this.push({ kind: 'compact', id, text, time });
+    this.push({ kind: type, id, text, ...(read.images ? { images: read.images } : {}), time });
+    read.images = null;
+    return true;
+  }
+
+  /** Gives its output to the command just before. */
+  private addCommandOutput(output: string): boolean {
+    const last = this.items.at(-1);
+    if (last?.kind !== 'command' || last.output !== undefined) return false;
+    // A new item, not a change to the old one, so the list sees it.
+    this.items[this.items.length - 1] = { ...last, output: stripAnsi(output).trim() };
+    return true;
+  }
+
+  private addThinking(thinking: unknown, id: string, time: string | undefined): boolean {
+    const text = typeof thinking === 'string' ? thinking.trim() : '';
+    return text ? this.push({ kind: 'thinking', id, text, time }) : false;
+  }
+
+  private addToolUse(block: Record<string, unknown>, id: string, time: string | undefined): boolean {
+    this.toolIndex.set(block.id, this.items.length);
+    const name = textOf(block.name || 'Tool');
+    return this.push({ kind: 'tool', id: textOf(block.id || id), name, summary: toolSummary(name, block.input), input: block.input, time });
+  }
+
+  /** A tool's result goes to its call's item, or waits for the call. */
+  private addToolResult(block: Record<string, unknown>): boolean {
+    const shots = imagesOf(block.content);
+    const { text, lines } = resultText(block.content);
+    const done: ToolResult = { result: text, lines, error: !!block.is_error, ...(shots.length ? { images: shots } : {}) };
+    const index = this.toolIndex.get(block.tool_use_id);
+    if (index === undefined) { this.waiting.set(block.tool_use_id, done); return false; }
+    addResult(this.items, index, done);
+    return true;
   }
 }
 

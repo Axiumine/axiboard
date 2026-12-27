@@ -1,67 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Management pages drawn from a controller's snapshot: loading and error states, the caches table and its filters, the runners
-// and their menu, the deployments, and what each button asks of the tab around it. The golden test pins the markup against
-// the legacy pages; this one pins what the controls do.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+// and their menu, and what each button asks of the tab around it. The golden test pins the markup against the legacy pages;
+// this one pins what the controls do. The deployments: DeploymentsPage.coverage.test.tsx.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
-import { partly } from '../../../../../testing/stand-in';
-import type { WindowApi } from '../../../../common/ipc/types';
+import { makeHost, entry, controllerWith, calls, answers, manageLifecycle } from '../../../../../testing/manage-view-rig';
 import { pageDeps } from '../page-deps';
 import type { MenuEntry, MenuItem } from '../../../ui/menu-model';
 import { ManageController } from './controller';
-import { CachesPage, DeploymentsPage, ManageView, RunnersPage, deploymentState, renderManage } from './ManageView';
-import type { Cache, CachesAnswer, Deployment, DeploymentsAnswer, Entry, ManageHost, ManagePage, ManageSnapshot, Notice, Runner, RunnersAnswer } from './types';
+import { CachesPage, ManageView, RunnersPage, renderManage } from './ManageView';
+import type { Cache, CachesAnswer, Runner, RunnersAnswer } from './types';
 
-const realRelative = pageDeps.prRelative;
-const realMenu = pageDeps.showContextMenu;
-
-function makeHost(canWrite = true) {
-  const log: string[] = [];
-  const notices: (Notice | null)[] = [];
-  const host: ManageHost = {
-    projectId: 'p1', repoPath: '/repo', remote: () => null, canWrite: () => canWrite,
-    setNotice: (notice) => { notices.push(notice); }, setRate: () => {}, loaded: () => {},
-    setDialogOpen: (open) => { log.push(`dialog ${open}`); }, refreshSoon: () => { log.push('refresh'); },
-    openRun: (page) => { log.push(`run ${JSON.stringify(page)}`); }, retry: () => { log.push('retry'); },
-    openGitHubPage: (page) => { log.push(`github ${page}`); }, openLink: (act, target) => { log.push(`${act} ${JSON.stringify(target)}`); },
-  };
-  return { host, log, notices };
-}
-
-const entry = <T,>(patch: Partial<Entry<T>> = {}): Entry<T> => ({ data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0, ...patch });
-
-/** A controller whose snapshot is the given one (the page is drawn from the snapshot alone). */
-function controllerWith(canWrite: boolean, patch: Partial<ManageSnapshot> & { page?: ManagePage }) {
-  const fixture = makeHost(canWrite);
-  const controller = new ManageController(fixture.host, patch.page ?? 'caches');
-  // What the controller really holds (a dialog it shows), with the page's data the test gives.
-  const real = controller.getSnapshot;
-  vi.spyOn(controller, 'getSnapshot').mockImplementation(() => ({ ...real(), ...patch }));
-  return { ...fixture, controller, snap: controller.getSnapshot() };
-}
-
-let calls: { name: string; args: unknown[] }[];
-let answers: Record<string, (...args: unknown[]) => unknown>;
-
-beforeEach(() => {
-  calls = [];
-  answers = {};
-  window.api = new Proxy(partly<WindowApi>({}), {
-    get: (_target, name: string) => {
-      return name in answers ? (...args: unknown[]) => { calls.push({ name, args }); return Promise.resolve(need(answers[name], 'answer')(...args)); } : undefined;
-    },
-  });
-  pageDeps.prRelative = () => '2 days ago';
-});
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-  pageDeps.prRelative = realRelative;
-  pageDeps.showContextMenu = realMenu;
-  Reflect.deleteProperty(window, 'api');
-});
+manageLifecycle();
 
 const cacheOf = (id: number, patch: Partial<Cache> = {}): Cache => ({ id, key: `key-${id}`, ref: 'refs/heads/main', size: 2048, version: 'v1', createdAt: null, lastAccessedAt: null, ...patch });
 
@@ -101,7 +53,7 @@ describe('Caches', () => {
   const opts = (patch: Record<string, unknown> = {}) => ({ ref: '', key: '', sort: 'last_accessed_at', direction: 'desc' as const, page: 1, ...patch });
   const page = (caches: Cache[], extra: Partial<CachesAnswer> = {}) => entry<CachesAnswer>({ data: { ok: true, caches, ...extra } });
 
-  test('the table gives the key, the size, the branch and the last use, and Delete asks first with the cache\'s key', async () => {
+  test("the table gives the key, the size, the branch and the last use, and Delete asks first with the cache's key", async () => {
     const { controller, snap, log } = controllerWith(true, { caches: { opts: opts(), entry: page([cacheOf(7, { lastAccessedAt: '2026-01-01T00:00:00Z', createdAt: '2026-01-01' })], { usage: { count: 1, size: 2048 } }) } });
     render(<CachesPage controller={controller} snap={snap} />);
     expect(screen.getByText('key-7')).toHaveAttribute('title', expect.stringContaining('created 2026-01-01'));
@@ -113,8 +65,12 @@ describe('Caches', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent('key-7');
     answers.editActions = () => ({ ok: true });
     answers.getActionsCaches = () => ({ ok: true, caches: [] });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete cache' })); await Promise.resolve(); await Promise.resolve(); });
-    expect(calls.find(call => call.name === 'editActions')?.args[2]).toEqual({ kind: 'delete-cache', cacheId: 7 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete cache' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(calls.find((call) => call.name === 'editActions')?.args[2]).toEqual({ kind: 'delete-cache', cacheId: 7 });
   });
 
   test('without write access there is no Delete, and a cache with no last use has an empty title', () => {
@@ -160,7 +116,7 @@ describe('Caches', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
   });
 
-  test('the filters apply on Enter, on leaving the box and on the search box\'s clear, and write back what was trimmed', () => {
+  test("the filters apply on Enter, on leaving the box and on the search box's clear, and write back what was trimmed", () => {
     const { controller, snap } = controllerWith(true, { caches: { opts: opts(), entry: page([cacheOf(1)]) } });
     const apply = vi.spyOn(controller, 'applyCacheFilter').mockReturnValue(true);
     render(<CachesPage controller={controller} snap={snap} />);
@@ -184,7 +140,7 @@ describe('Caches', () => {
     expect(key.value).toBe('  x ');
   });
 
-  test('the sort, the direction and GitHub\'s own page are controls too', () => {
+  test("the sort, the direction and GitHub's own page are controls too", () => {
     const { controller, snap, log } = controllerWith(true, { caches: { opts: opts({ direction: 'asc' }), entry: page([cacheOf(1)]) } });
     const sort = vi.spyOn(controller, 'setCacheSort').mockImplementation(() => {});
     const direction = vi.spyOn(controller, 'toggleCacheDirection').mockImplementation(() => {});
@@ -193,7 +149,7 @@ describe('Caches', () => {
     expect(sort).toHaveBeenCalledWith('size_in_bytes');
     fireEvent.click(screen.getByRole('button', { name: 'Oldest/smallest first' }));
     expect(direction).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByTitle('Open GitHub\'s Caches page here'));
+    fireEvent.click(screen.getByTitle("Open GitHub's Caches page here"));
     expect(log).toEqual(['github caches']);
   });
 });
@@ -228,34 +184,49 @@ describe('Runners', () => {
   function openMenu(runnerPatch: Partial<Runner> = {}) {
     const fixture = controllerWith(true, { page: 'runners', runners: runnersEntry({ admin: true, runners: [runner(5, runnerPatch)] }) });
     const shown: { items: readonly MenuEntry[]; position: unknown }[] = [];
-    pageDeps.showContextMenu = (items, position) => { shown.push({ items, position }); return null; };
+    pageDeps.showContextMenu = (items, position) => {
+      shown.push({ items, position });
+      return null;
+    };
     render(<RunnersPage controller={fixture.controller} snap={fixture.snap} />);
     fireEvent.click(screen.getByRole('button', { name: 'Options of runner-5' }));
     const items = need(shown.at(0), 'menu').items.filter((entry): entry is MenuItem => typeof entry === 'object' && entry !== null);
-    const run = (label: string) => need(items.find(item => item.label === label), label).onClick?.();
+    const run = (label: string) =>
+      need(
+        items.find((item) => item.label === label),
+        label,
+      ).onClick?.();
     return { ...fixture, items, run, shown };
   }
 
   test('the options menu copies the labels, edits them and removes the runner', async () => {
     const written: unknown[] = [];
-    answers.writeClipboard = (text) => { written.push(text); };
+    answers.writeClipboard = (text) => {
+      written.push(text);
+    };
     answers.editActions = () => ({ ok: true });
     answers.getActionsRunners = () => ({ ok: true, admin: true, runners: [] });
     const { run, items, controller } = openMenu();
-    expect(items.map(item => item.label)).toEqual(['Copy label', 'Edit labels…', undefined, 'Remove runner']);
+    expect(items.map((item) => item.label)).toEqual(['Copy label', 'Edit labels…', undefined, 'Remove runner']);
     run('Copy label');
-    await act(async () => { await Promise.resolve(); });
+    await act(async () => {
+      await Promise.resolve();
+    });
     expect(written).toEqual(['self-hosted, gpu']);
     run('Edit labels…');
     render(<>{need(controller.getSnapshot().dialog, 'dialog').node}</>);
     const field = screen.getByRole<HTMLInputElement>('textbox');
     expect(field.value).toBe('gpu');
     fireEvent.change(field, { target: { value: ' a, ,b ' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save labels' })); await Promise.resolve(); await Promise.resolve(); });
-    expect(calls.find(call => call.name === 'editActions')?.args[2]).toEqual({ kind: 'runner-labels', runnerId: 5, labels: ['a', 'b'] });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save labels' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(calls.find((call) => call.name === 'editActions')?.args[2]).toEqual({ kind: 'runner-labels', runnerId: 5, labels: ['a', 'b'] });
   });
 
-  test('a runner whose labels are all GitHub\'s says none are custom, and Remove asks first', async () => {
+  test("a runner whose labels are all GitHub's says none are custom, and Remove asks first", async () => {
     answers.editActions = () => ({ ok: true });
     answers.getActionsRunners = () => ({ ok: true, admin: true, runners: [] });
     const { run, controller } = openMenu({ labels: [] });
@@ -266,8 +237,12 @@ describe('Runners', () => {
     run('Remove runner');
     render(<>{need(controller.getSnapshot().dialog, 'dialog').node}</>);
     expect(screen.getByRole('dialog')).toHaveTextContent('Remove runner-5?');
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove runner' })); await Promise.resolve(); await Promise.resolve(); });
-    expect(calls.find(call => call.name === 'editActions')?.args[2]).toEqual({ kind: 'runner-remove', runnerId: 5 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove runner' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(calls.find((call) => call.name === 'editActions')?.args[2]).toEqual({ kind: 'runner-remove', runnerId: 5 });
   });
 
   test('copying the labels with no clipboard in the api does nothing', () => {
@@ -279,122 +254,6 @@ describe('Runners', () => {
     const { run } = openMenu();
     Reflect.deleteProperty(window, 'api');
     expect(() => run('Copy label')).not.toThrow();
-  });
-});
-
-describe('Deployments', () => {
-  const dep = (id: number, patch: Partial<Deployment> = {}): Deployment => ({ id, environment: 'production', state: 'success', status: 'success', ref: 'main', sha: 'abcdef1234567890', creator: 'dev', createdAt: '2026-01-01T00:00:00Z', ...patch });
-  const answer = (patch: Partial<DeploymentsAnswer> = {}): DeploymentsAnswer => ({ ok: true, totalCount: 2, environments: [], deployments: [dep(1)], hasNextPage: false, endCursor: null, ...patch });
-  const snapWith = (data: DeploymentsAnswer, more: DeploymentsAnswer[] = [], environment: string | null = null) => ({ deployments: { environment, entry: entry({ data }), more } });
-
-  test('the head counts the deployments, and a page being read or failed says so', () => {
-    const loading = controllerWith(true, { page: 'deployments', deployments: { environment: null, entry: entry({ loading: true }), more: [] } });
-    render(<DeploymentsPage controller={loading.controller} snap={loading.snap} />);
-    expect(screen.getByText('Reading deployments…')).toBeInTheDocument();
-    cleanup();
-    const failed = controllerWith(true, { page: 'deployments', deployments: { environment: null, entry: entry({ error: 'no', errorCode: 'not-found' }), more: [] } });
-    render(<DeploymentsPage controller={failed.controller} snap={failed.snap} />);
-    expect(screen.getByText('Not found on GitHub')).toBeInTheDocument();
-    cleanup();
-    const empty = controllerWith(true, { page: 'deployments', deployments: { environment: null, entry: entry(), more: [] } });
-    const { container } = render(<DeploymentsPage controller={empty.controller} snap={empty.snap} />);
-    expect(container.querySelector('.act-env-chips')).toBeNull();
-  });
-
-  test('environments are chips that filter, the active ones have cards, and an empty history says so', () => {
-    const data = answer({
-      totalCount: 0, deployments: [],
-      environments: [
-        { name: 'production', active: { ref: 'v1', sha: 'abcdef1234567890', createdAt: '2026-01-01', creator: 'dev', environmentUrl: 'https://shop.example.com' } },
-        { name: 'staging', active: { ref: null, sha: '1234567890abcdef', createdAt: null, creator: null, environmentUrl: null } },
-        { name: 'preview', active: null },
-      ],
-    });
-    const { controller, snap, log } = controllerWith(true, { page: 'deployments', ...snapWith(data, [], 'production') });
-    const setEnvironment = vi.spyOn(controller, 'setEnvironment').mockImplementation(() => {});
-    render(<DeploymentsPage controller={controller} snap={snap} />);
-    expect(screen.getByText('0 deployments')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'production' })).toHaveClass('is-on');
-    expect(screen.getByRole('button', { name: 'All environments' })).not.toHaveClass('is-on');
-    fireEvent.click(screen.getByRole('button', { name: 'All environments' }));
-    fireEvent.click(screen.getByRole('button', { name: 'preview' }));
-    expect(setEnvironment.mock.calls).toEqual([[null], ['preview']]);
-    expect(screen.getAllByText(/ · /).map(node => node.textContent)).toEqual(['v1 · 2 days ago · dev', '1234567 · 2 days ago']);
-    fireEvent.click(screen.getByRole('button', { name: 'https://shop.example.com' }));
-    expect(log).toEqual(['link-view {"url":"https://shop.example.com","title":"production"}']);
-    expect(screen.getByText('No deployments.')).toBeInTheDocument();
-  });
-
-  test('a chip of an environment with no name asks for all of them, and a deployment with no id still has a row', () => {
-    const data = answer({ environments: [{ name: '' }], deployments: [{ environment: 'production', sha: 'abcdef1234567890' }] });
-    const { controller, snap } = controllerWith(true, { page: 'deployments', ...snapWith(data) });
-    const setEnvironment = vi.spyOn(controller, 'setEnvironment').mockImplementation(() => {});
-    const { container } = render(<DeploymentsPage controller={controller} snap={snap} />);
-    fireEvent.click(need(container.querySelectorAll<HTMLElement>('.act-chip').item(1), 'chip'));
-    expect(setEnvironment).toHaveBeenCalledWith(null);
-    expect(container.querySelectorAll('.act-deploys [role="row"]')).toHaveLength(1);
-  });
-
-  test('a deployment links to its run or job, to a log URL, to its commit and to its site', () => {
-    const weird = dep(4, { state: 'weird' });
-    Reflect.set(weird, 'status', undefined);
-    const data = answer({
-      totalCount: 1,
-      deployments: [
-        dep(1, { actions: { runId: 10, jobId: 20 }, environmentUrl: 'https://site.example.com' }),
-        dep(2, { actions: { runId: 11 }, ref: null }),
-        dep(3, { logUrl: 'https://ci.example.com/3', creator: null }),
-        weird,
-      ],
-    });
-    const { controller, snap, log } = controllerWith(true, { page: 'deployments', ...snapWith(data) });
-    render(<DeploymentsPage controller={controller} snap={snap} />);
-    expect(screen.getByText('1 deployment')).toBeInTheDocument();
-    const logs = screen.getAllByRole('button', { name: 'View logs' });
-    expect(logs).toHaveLength(3);
-    fireEvent.click(need(logs.at(0), 'job log'));
-    fireEvent.click(need(logs.at(1), 'run log'));
-    fireEvent.click(need(logs.at(2), 'url log'));
-    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-    fireEvent.click(need(screen.getAllByRole('button', { name: 'abcdef1' }).at(0), 'commit'));
-    expect(log).toEqual([
-      'run {"kind":"job","runId":10,"jobId":20,"attempt":null}',
-      'run {"kind":"run","runId":11,"attempt":null,"tab":"summary"}',
-      'link-view {"url":"https://ci.example.com/3","title":"production"}',
-      'link-browser {"url":"https://site.example.com"}',
-      'open-commit {"sha":"abcdef1234567890"}',
-    ]);
-  });
-
-  test('Load more asks for the next page, from the last page that was added', () => {
-    const first = controllerWith(true, { page: 'deployments', ...snapWith(answer({ hasNextPage: true })) });
-    const load = vi.spyOn(first.controller, 'loadMoreDeployments').mockResolvedValue();
-    render(<DeploymentsPage controller={first.controller} snap={first.snap} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-    expect(load).toHaveBeenCalledTimes(1);
-    cleanup();
-    const more = controllerWith(true, { page: 'deployments', ...snapWith(answer({ hasNextPage: true }), [answer({ hasNextPage: false, deployments: [dep(9)] })]) });
-    render(<DeploymentsPage controller={more.controller} snap={more.snap} />);
-    expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull();
-    expect(within(need(document.querySelector<HTMLElement>('.act-deploys'), 'table')).getAllByRole('row')).toHaveLength(2);
-  });
-
-  test('a deployment page that answered with no list or environments draws an empty history', () => {
-    const { controller, snap } = controllerWith(true, { page: 'deployments', ...snapWith({ ok: true }, [{ ok: true }]) });
-    render(<DeploymentsPage controller={controller} snap={snap} />);
-    expect(screen.getByText('No deployments.')).toBeInTheDocument();
-  });
-});
-
-describe('deploymentState', () => {
-  test.each([
-    [{ state: 'active' }, { bucket: 'success', label: 'Active' }],
-    [{ state: 'inactive', status: 'in_progress' }, { bucket: 'running', label: 'In progress' }],
-    [{ state: 'queued' }, { bucket: 'queued', label: 'Queued' }],
-    [{ state: 'strange' }, { bucket: 'neutral', label: 'Strange' }],
-    [{}, { bucket: 'neutral', label: '' }],
-  ])('%j is %j', (input, expected) => {
-    expect(deploymentState(input)).toMatchObject(expected);
   });
 });
 
@@ -420,7 +279,9 @@ describe('ManageView', () => {
 });
 
 describe('renderManage, the harness of the golden tests', () => {
-  interface Runs { run(fn: () => void): Promise<unknown> }
+  interface Runs {
+    run(fn: () => void): Promise<unknown>;
+  }
   type Harness = Awaited<ReturnType<typeof renderManage<Runs>>>;
 
   /** A stand-in for the golden harness: it reports `errors` from loading the legacy page, and draws what it is given. */
@@ -429,7 +290,15 @@ describe('renderManage, the harness of the golden tests', () => {
       loadLegacy: () => Promise.resolve({ errors }),
       renderReact: (element: React.ReactElement) => {
         render(element);
-        const view: Runs = { run: async (fn: () => void) => { await act(async () => { fn(); await Promise.resolve(); await Promise.resolve(); }); } };
+        const view: Runs = {
+          run: async (fn: () => void) => {
+            await act(async () => {
+              fn();
+              await Promise.resolve();
+              await Promise.resolve();
+            });
+          },
+        };
         return Promise.resolve(view);
       },
     };
@@ -442,7 +311,10 @@ describe('renderManage, the harness of the golden tests', () => {
 
   test('the pages read through the api, and what the tab is asked to do goes nowhere', async () => {
     answers.getActionsDeployments = () => ({
-      ok: true, totalCount: 1, rate: { remaining: 4 }, hasNextPage: false,
+      ok: true,
+      totalCount: 1,
+      rate: { remaining: 4 },
+      hasNextPage: false,
       environments: [{ name: 'production', active: { ref: 'v1', sha: 'abcdef1234567890', createdAt: null, creator: null, environmentUrl: 'https://shop.example.com' } }],
       deployments: [{ id: 1, environment: 'production', state: 'success', sha: 'abcdef1234567890', actions: { runId: 3, jobId: 4 }, environmentUrl: 'https://shop.example.com', logUrl: null }],
     });
@@ -451,7 +323,7 @@ describe('renderManage, the harness of the golden tests', () => {
     answers.editActions = () => ({ ok: true });
     const view = await harness();
     await view.go('deployments');
-    fireEvent.click(screen.getByTitle('Open GitHub\'s Deployments page here'));
+    fireEvent.click(screen.getByTitle("Open GitHub's Deployments page here"));
     fireEvent.click(screen.getByRole('button', { name: 'View logs' }));
     fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     fireEvent.click(screen.getByRole('button', { name: 'abcdef1' }));
@@ -459,7 +331,11 @@ describe('renderManage, the harness of the golden tests', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await view.go('caches');
     fireEvent.click(screen.getByRole('button', { name: 'Delete cache key-7' }));
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Delete cache' })); await Promise.resolve(); await Promise.resolve(); });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete cache' }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
     expect(view.notice()).toEqual({ kind: 'ok', text: 'Done.' });
   });
 });

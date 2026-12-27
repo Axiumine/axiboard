@@ -140,8 +140,7 @@ function PiModels({ models, save }: Readonly<{ models: ImproverSettingsAnswer['m
 type PiRef = (el: (HTMLInputElement & HTMLSelectElement) | null) => void;
 
 /** Who rewrites the prompt, and what goes with it. */
-function PiChoices({ settings: s, clis, onPi }: Readonly<{ settings: ImproverSettingsAnswer; clis: readonly string[]; onPi: PiRef }>) {
-  const engines = PI_CLI_OPTIONS.filter((o) => o.value === 'session' || clis.includes(o.value) || o.value === s.engine);
+function PiChoices({ settings: s, engines, onPi }: Readonly<{ settings: ImproverSettingsAnswer; engines: typeof PI_CLI_OPTIONS; onPi: PiRef }>) {
   return (
     <>
       <PiField label="CLI that rewrites" help="Who rewrites the prompt. The commands and skills offered are always those of the session the prompt is for.">
@@ -219,6 +218,8 @@ function ImproverContent({ store, info }: Readonly<{ store: ImproverStore; info:
       <span className="settings-toggle-slider"></span>
     </label>
   );
+  // Read before the rest: the CLIs offered are the ones installed, and the chosen one.
+  const engines = PI_CLI_OPTIONS.filter((o) => o.value === 'session' || clis.includes(o.value) || o.value === s.engine);
   const custom = !!s.template;
   return (
     <>
@@ -232,7 +233,7 @@ function ImproverContent({ store, info }: Readonly<{ store: ImproverStore; info:
       <PiField label="Ask first on the phone" help="The phone asks before improving. On the desktop the Improve window is the question.">
         {toggle('confirm', s.confirm)}
       </PiField>
-      <PiChoices settings={s} clis={clis} onPi={onPi} />
+      <PiChoices settings={s} engines={engines} onPi={onPi} />
       <PiModels models={s.models} save={redrawUnlessSaved} />
       <PiField label="Time limit" help="Seconds before a run is stopped (20 to 600).">
         <input type="number" className="settings-input settings-input-compact" data-pi="timeoutSec" min="20" max="600" defaultValue={String(s.timeoutSec)} ref={onPi} />

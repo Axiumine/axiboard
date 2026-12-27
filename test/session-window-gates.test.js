@@ -78,7 +78,7 @@ test('the session window is gated like a project window', () => {
   // (The restore is restoreWorkspace in init.ts: its steps in order, each on its own.)
   const start = app.indexOf('async function restoreWorkspace(): Promise<void> {');
   const boot = app.slice(start, app.indexOf('\n}\n', start));
-  const branch = boot.indexOf("  if (sessionWindow()) { await stepAsync('session window', startSessionWindow); return; }\n");
+  const branch = boot.search(/ {2}if \(sessionWindow\(\)\) \{\s*await stepAsync\('session window', startSessionWindow\);\s*return;/);
   assert.ok(start !== -1 && branch > boot.search(/if \(projectWindow\(\)\) \{\s*step\('project window', showProjectWindow\);\s*return;/), boot);
   assert.ok(branch < boot.indexOf('rememberedTab()'), boot);
   assert.ok(branch < boot.indexOf("await stepAsync('task view', restoreActiveTaskView);"), boot);

@@ -419,6 +419,13 @@ function FilterMenu({ store, title, filterKey, currentValue, onChoose, onType }:
   );
 }
 
+/** Who started or restarted one of the runs read so far, in order. */
+function actorsOf(data: RepoData): string[] {
+  const seen = new Set<string>();
+  for (const entry of data.runs.values()) for (const run of entry.data?.runs || []) for (const who of [run.actor, run.triggeringActor]) if (who) seen.add(who);
+  return [...seen].sort((a, b) => a.localeCompare(b));
+}
+
 /** The menus that set one qualifier of the search: Workflow, Event, Status, Branch, Actor. */
 export async function actOpenFilterMenu(controller: ActionsTabController, button: HTMLElement, key: string): Promise<void> {
   const current = controller.current();
@@ -438,9 +445,7 @@ export async function actOpenFilterMenu(controller: ActionsTabController, button
   else if (key === 'event') options = AM.EVENTS.map(e => ({ value: e, label: e }));
   else if (key === 'is') options = AM.STATUS_FILTERS.map(s => ({ value: s.value, label: s.label }));
   else if (key === 'actor') {
-    const seen = new Set<string>();
-    for (const entry of data.runs.values()) for (const run of entry.data?.runs || []) for (const who of [run.actor, run.triggeringActor]) if (who) seen.add(who);
-    options = [...seen].sort((a, b) => a.localeCompare(b)).map(a => ({ value: a, label: a }));
+    options = actorsOf(data).map(a => ({ value: a, label: a }));
   }
   const store = new FilterMenuStore(options);
   const title = ({ workflow: 'Filter by workflow', event: 'Filter by event', is: 'Filter by status', branch: 'Filter by branch', actor: 'Filter by actor' } as Record<string, string>)[key];

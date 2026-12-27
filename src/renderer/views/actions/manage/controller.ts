@@ -27,6 +27,9 @@ function newEntry<T>(): Entry<T> {
   return { data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0 };
 }
 
+/** Where a reading is kept: how to take the entry and how to put it back. */
+interface Slot<T> { get: () => Entry<T>; put: (entry: Entry<T>) => void }
+
 export class ManageController {
   private seq = 0;
   private dialogSeq = 0;
@@ -92,7 +95,7 @@ export class ManageController {
 
   /** actLoadInto: ask, keep the answer unless a newer ask began, tell the tab. */
   private async loadInto<T extends { ok: true; rate?: RateInfo }>(
-    get: () => Entry<T>, put: (entry: Entry<T>) => void, method: string, opts: Record<string, unknown>, quiet: boolean,
+    { get, put }: Slot<T>, method: string, opts: Record<string, unknown>, quiet: boolean,
   ): Promise<Answer | null> {
     const request = ++this.seq;
     put({ ...get(), request, loading: true });
@@ -113,8 +116,7 @@ export class ManageController {
   loadCaches(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
     const o = this.snap.caches.opts;
     return this.loadInto<CachesAnswer>(
-      () => this.snap.caches.entry,
-      entry => this.set({ caches: { ...this.snap.caches, entry } }),
+      { get: () => this.snap.caches.entry, put: entry => this.set({ caches: { ...this.snap.caches, entry } }) },
       'getActionsCaches',
       { ref: o.ref ? `refs/heads/${o.ref}` : null, key: o.key || null, sort: o.sort, direction: o.direction, page: o.page },
       !!opts.quiet,
@@ -122,13 +124,12 @@ export class ManageController {
   }
 
   loadRunners(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
-    return this.loadInto<RunnersAnswer>(() => this.snap.runners, runners => this.set({ runners }), 'getActionsRunners', {}, !!opts.quiet);
+    return this.loadInto<RunnersAnswer>({ get: () => this.snap.runners, put: runners => this.set({ runners }) }, 'getActionsRunners', {}, !!opts.quiet);
   }
 
   loadPending(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
     return this.loadInto<PendingAnswer>(
-      () => this.snap.pending.entry,
-      entry => this.set({ pending: { ...this.snap.pending, entry } }),
+      { get: () => this.snap.pending.entry, put: entry => this.set({ pending: { ...this.snap.pending, entry } }) },
       'getActionsPending',
       {},
       !!opts.quiet,
@@ -154,8 +155,7 @@ export class ManageController {
     const age = this.snap.deployments.entry.data ? {} : { maxAge: FIRST_AGE_MS };
     this.set({ deployments: { ...this.snap.deployments, more: [] } });
     return this.loadInto<DeploymentsAnswer>(
-      () => this.snap.deployments.entry,
-      entry => this.set({ deployments: { ...this.snap.deployments, entry } }),
+      { get: () => this.snap.deployments.entry, put: entry => this.set({ deployments: { ...this.snap.deployments, entry } }) },
       'getActionsDeployments',
       { environment: this.snap.deployments.environment || null, ...age },
       !!opts.quiet,

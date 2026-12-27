@@ -13,27 +13,27 @@ type SquadRole = 'lead' | 'dev' | 'reviewer';
 interface SquadMember { name: string; role: SquadRole; cli: string }
 interface SquadSession { name: string; role: SquadRole; runtime: string; initialPrompt: string }
 
+// The design's texts. {goal}, {roster} and {name} are filled in once each.
+const SQUAD_ROLES: Record<SquadRole, string> = {
+  lead: [
+    'You lead a squad of coding-agent sessions in Axiboard. Goal: {goal}',
+    'Squad: {roster}.',
+    'Split the goal into tasks and give each developer one task with send_message (subject "Task: ..."), naming the files it may edit. Answer every message in the same turn. Ask the reviewer to review each finished task (subject "Review: ..."). When the goal is met, send "owner" a message whose subject starts with "Done:".',
+  ].join('\n'),
+  dev: [
+    'You are {name}, a developer in a squad of coding-agent sessions in Axiboard. Goal of the squad: {goal}',
+    'Squad: {roster}. Your lead is "lead".',
+    'Read the repository\'s instructions, then end your turn. When a message line arrives, run read_messages and do what it asks. Claim the files you edit with claim_files before editing them. When a task is done, send the lead a message whose subject starts with "Done:", saying what changed and how you checked it, then end your turn.',
+  ].join('\n'),
+  reviewer: [
+    'You are {name}, the reviewer in a squad of coding-agent sessions in Axiboard. Goal of the squad: {goal}',
+    'Squad: {roster}. Your lead is "lead".',
+    'Read the repository\'s instructions, then end your turn. When a message line arrives, run read_messages. Review what each "Review:" message names, and answer its sender with send_message (subject starting with "Review:"): each finding with file and line, or "no findings". You do not edit files.',
+  ].join('\n'),
+};
+
 (function (root: Record<string, unknown>) {
   const SQUAD_CLIS = ['claude', 'codex', 'opencode'];
-
-  // The design's texts. {goal}, {roster} and {name} are filled in once each.
-  const SQUAD_ROLES: Record<SquadRole, string> = {
-    lead: [
-      'You lead a squad of coding-agent sessions in Axiboard. Goal: {goal}',
-      'Squad: {roster}.',
-      'Split the goal into tasks and give each developer one task with send_message (subject "Task: ..."), naming the files it may edit. Answer every message in the same turn. Ask the reviewer to review each finished task (subject "Review: ..."). When the goal is met, send "owner" a message whose subject starts with "Done:".',
-    ].join('\n'),
-    dev: [
-      'You are {name}, a developer in a squad of coding-agent sessions in Axiboard. Goal of the squad: {goal}',
-      'Squad: {roster}. Your lead is "lead".',
-      'Read the repository\'s instructions, then end your turn. When a message line arrives, run read_messages and do what it asks. Claim the files you edit with claim_files before editing them. When a task is done, send the lead a message whose subject starts with "Done:", saying what changed and how you checked it, then end your turn.',
-    ].join('\n'),
-    reviewer: [
-      'You are {name}, the reviewer in a squad of coding-agent sessions in Axiboard. Goal of the squad: {goal}',
-      'Squad: {roster}. Your lead is "lead".',
-      'Read the repository\'s instructions, then end your turn. When a message line arrives, run read_messages. Review what each "Review:" message names, and answer its sender with send_message (subject starting with "Review:"): each finding with file and line, or "no findings". You do not edit files.',
-    ].join('\n'),
-  };
 
   const member = (name: string, role: SquadRole, cli: string): SquadMember => ({ name, role, cli });
   // Each member's name in the squad, its role, and its CLI unless another is chosen. The lead is first.

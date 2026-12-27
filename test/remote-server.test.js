@@ -47,7 +47,7 @@ function connectPhone(port, { device, desktopPublicKey, mode = 'auth', code = nu
     });
     ws.on('message', (data, isBinary) => {
       if (!isBinary) {
-        const answer = protocol.phoneAnswer(JSON.parse(data.toString()), pending, device, desktopPublicKey, code);
+        const answer = protocol.phoneAnswer(JSON.parse(data.toString()), pending, { device, desktopPublicKey, pairingCode: code });
         phone.channel = answer.channel;
         ws.send(JSON.stringify(answer.message));
         return;

@@ -31,61 +31,21 @@ vi.mock('../files/file-panel', () => ({ openFileInPanel: (...args: unknown[]) =>
 
 import { ChatPanel } from './ChatPanel';
 import { chatEventHub } from './chat-test-events';
-import { instance, must } from '../../../../testing/must';
-import { partly } from '../../../../testing/stand-in';
+import { GEN_UI, call, fakeApi, ids, message, result, text } from './chat-panel.scenarios';
+import type { Api } from './chat-panel.scenarios';
 
-type Api = Record<string, ReturnType<typeof vi.fn>>;
 let api: Api;
 
 const hub = chatEventHub();
 const { on, emit } = hub;
 
-let n = 0;
-const message = (type: 'user' | 'assistant', content: unknown[], time = '2026-12-07T10:00:00Z') => (
-  { type, uuid: `u${++n}`, timestamp: time, message: { content } }
-);
-const text = (value: string) => ({ type: 'text', text: value });
-const call = (id: string, name: string, input: unknown) => ({ type: 'tool_use', id, name, input });
-const result = (id: string, content: string, is_error = false) => ({ type: 'tool_result', tool_use_id: id, content, is_error });
-
-const GEN_UI = 'root = Card([CardHeader("Plan")])';
-const TRANSCRIPT = [
-  message('user', [text('Fix the bug in src/app.ts')]),
-  message('assistant', [{ type: 'thinking', thinking: 'Let me look.' }, text('I will check `src/app.ts` first.\n\n```js\nconst a = 1;\n```')]),
-  message('assistant', [call('t1', 'Read', { file_path: '/work/src/app.ts' })]),
-  message('user', [result('t1', 'line one\nline two')]),
-  message('assistant', [call('t2', 'Edit', { file_path: '/work/src/app.ts', old_string: 'a = 1', new_string: 'a = 2' })]),
-  message('user', [result('t2', 'ok')]),
-  message('assistant', [call('t3', 'Bash', { command: 'npm test' })]),
-  message('user', [result('t3', 'all green')]),
-  message('user', [text('<command-name>/compact</command-name><command-args></command-args>')]),
-  message('user', [text('This session is being continued from a previous conversation that ran out of context.\nSummary:\nWe fixed things.')]),
-  message('assistant', [call('p1', 'ExitPlanMode', { plan: '# Ship it\n\nStep one', planFilePath: '/Users/someone/.claude/plans/ship.md' })]),
-  message('user', [result('p1', 'User has approved your plan')]),
-  message('assistant', [call('g1', 'mcp__axiboard__show_ui', { title: 'Release plan', ui: GEN_UI })]),
-  message('user', [result('g1', 'Shown to the user in Axiboard: axiboard-ui://aB3dE6gH9j (Release plan)')]),
-];
-
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => {
-  n = 0;
+  ids.last = 0;
   hub.reset();
   session = { cli: 'Claude', isShell: false, running: true, cwd: '/work', activity: 'idle' };
-  api = {
-    readSessionTail: vi.fn(() => Promise.resolve({ entries: TRANSCRIPT, cursor: 100 })),
-    readSessionEntries: vi.fn(() => Promise.resolve({ entries: [], cursor: 100 })),
-    readSessionBefore: vi.fn(() => Promise.resolve({ entries: [], earlier: 0 })),
-    onProjectsChanged: on('projects'),
-    onCliBusyState: on('busy'),
-    onTerminalNotification: on('notice'),
-    onProcessExited: on('exit'),
-    onSessionDetected: on('detected'),
-    sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
-    writeClipboard: vi.fn(() => Promise.resolve()),
-    openExternal: vi.fn(() => Promise.resolve()),
-    resolveTerminalFiles: vi.fn(() => Promise.resolve([{ filePath: '/work/src/app.ts', line: 12 }])),
-  };
+  api = fakeApi(on);
   Object.assign(window, { api: api });
   openGenUiDialog.mockClear();
   openFileInPanel.mockClear();
@@ -267,7 +227,7 @@ describe('transcript following', () => {
   test('another session starts over and reads its own', async () => {
     const view = mount();
     await screen.findByText('Fix the bug in src/app.ts');
-    n += 100;
+    ids.last += 100;
     api.readSessionTail.mockResolvedValueOnce({ entries: [message('user', [text('Other conversation')])], cursor: 3 });
     view.rerender(<ChatPanel sessionId="s2" onOpenTerminal={() => {}} />);
     expect(await screen.findByText('Other conversation')).toBeInTheDocument();
@@ -432,124 +392,5 @@ describe('links in a message', () => {
     await screen.findByText(/x/);
     expect(document.querySelector('[onerror]')).toBeNull();
     expect(document.querySelector('a[href^="javascript"]')).toBeNull();
-  });
-});
-
-describe('find (Ctrl+F)', () => {
-  // The highlight registry and Highlight, which jsdom has not: what is marked is read back from them.
-  class FakeHighlight {
-    ranges: Range[];
-    constructor(...ranges: Range[]) { this.ranges = ranges; }
-    add(range: Range) { this.ranges.push(range); }
-  }
-  const highlights = new Map<string, FakeHighlight>();
-  const marked = (name: string) => (highlights.get(name)?.ranges || []).map((r) => r.toString());
-  const savedCss: unknown = Reflect.get(window, 'CSS');
-
-  beforeEach(() => {
-    highlights.clear();
-    Object.defineProperty(window, 'CSS', { value: { highlights }, configurable: true, writable: true });
-    Reflect.set(window, 'Highlight', FakeHighlight);
-    // jsdom lays nothing out: the chat counts as on screen.
-    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue(partly<DOMRectList>({ length: 1 }));
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-    Object.defineProperty(window, 'CSS', { value: savedCss, configurable: true, writable: true });
-    Reflect.deleteProperty(window, 'Highlight');
-  });
-
-  const bar = () => must(document.querySelector<HTMLElement>('.chat-find-bar'));
-  const field = () => instance(within(bar()).getByRole('textbox', { name: 'Find in conversation' }), HTMLInputElement);
-  const count = () => must(bar().querySelector('.terminal-search-count')).textContent;
-  const openFind = (target: Element = document.body) => fireEvent.keyDown(target, { key: 'f', ctrlKey: true });
-  const search = (value: string) => fireEvent.change(field(), { target: { value } });
-  const option = (name: string) => within(bar()).getByRole('button', { name });
-
-  test('Ctrl+F opens the bar, from the composer too; Escape closes it and takes the marks away', async () => {
-    mount();
-    await screen.findByText('Fix the bug in src/app.ts');
-    expect(bar().style.display).toBe('none');
-    openFind(screen.getByRole('textbox', { name: /message/i }));
-    expect(bar().style.display).toBe('flex');
-    expect(document.activeElement).toBe(field());
-    search('bug');
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    expect(marked('chat-find-active')).toEqual(['bug']);
-    fireEvent.keyDown(field(), { key: 'Escape' });
-    expect(bar().style.display).toBe('none');
-    expect(highlights.size).toBe(0);
-  });
-
-  test('Match Case, Match Whole Word and Use Regular Expression, each its own button', async () => {
-    mount();
-    await screen.findByText('Fix the bug in src/app.ts');
-    openFind();
-    // "Fix the bug" and the summary's "We fixed things"
-    search('fix');
-    await waitFor(() => expect(count()).toBe('1 of 2'));
-    fireEvent.click(option('Match Case'));
-    expect(option('Match Case')).toHaveAttribute('aria-pressed', 'true');
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    expect(marked('chat-find')).toEqual(['fix']);
-    fireEvent.click(option('Match Case'));
-    fireEvent.click(option('Match Whole Word'));
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    expect(marked('chat-find')).toEqual(['Fix']);
-    fireEvent.click(option('Match Whole Word'));
-    fireEvent.click(option('Use Regular Expression'));
-    search('fix(ed)? th');
-    await waitFor(() => expect(marked('chat-find')).toEqual(['Fix th', 'fixed th']));
-    expect(count()).toBe('1 of 2');
-    search('fix(');
-    await waitFor(() => expect(count()).toBe('Invalid'));
-    expect(bar()).toHaveClass('is-invalid');
-    expect(must(bar().querySelector('.terminal-search-count')).getAttribute('title')).toMatch(/Unterminated group/);
-  });
-
-  test('a match in a folded tool inside a folded group is counted, and going to it opens both', async () => {
-    mount();
-    await screen.findByText('Fix the bug in src/app.ts');
-    const group = screen.getByRole('button', { name: /Read 1 file, edited 1 file, ran 1 command/i });
-    expect(screen.queryByText('all green')).toBeNull();
-    openFind();
-    search('green');
-    // Typing does not open blocks: the match is counted, none is current yet.
-    await waitFor(() => expect(count()).toBe('1 found'));
-    expect(group).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.keyDown(field(), { key: 'Enter' });
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    expect(group).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^Bash npm test/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('all green')).toBeInTheDocument();
-    await waitFor(() => expect(marked('chat-find-active')).toEqual(['green']));
-    // The thinking, folded too
-    search('look');
-    await waitFor(() => expect(count()).toBe('1 found'));
-    fireEvent.click(within(bar()).getByRole('button', { name: 'Next Match' }));
-    await waitFor(() => expect(screen.getByText('Let me look.')).toBeInTheDocument());
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    // A block the search opened closes with a click (the match stays the current one, folded),
-    // and opens again when the search goes back to it.
-    fireEvent.click(screen.getByRole('button', { name: 'Thinking' }));
-    expect(screen.queryByText('Let me look.')).toBeNull();
-    await waitFor(() => expect(marked('chat-find-active')).toEqual([]));
-    expect(count()).toBe('1 of 1');
-    fireEvent.keyDown(field(), { key: 'Enter' });
-    await waitFor(() => expect(screen.getByText('Let me look.')).toBeInTheDocument());
-    await waitFor(() => expect(marked('chat-find-active')).toEqual(['look']));
-  });
-
-  test('a new message while the bar is open is searched, the current match stays', async () => {
-    mount();
-    await screen.findByText('Fix the bug in src/app.ts');
-    openFind();
-    search('bug');
-    await waitFor(() => expect(count()).toBe('1 of 1'));
-    api.readSessionEntries.mockResolvedValueOnce({ entries: [message('assistant', [text('Another bug found')])], cursor: 150 });
-    emit('projects', 'sessions');
-    await screen.findByText('Another bug found');
-    await waitFor(() => expect(count()).toBe('1 of 2'));
-    expect(marked('chat-find')).toEqual(['bug', 'bug']);
   });
 });

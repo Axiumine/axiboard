@@ -15,7 +15,7 @@ const phone = nacl.box.keyPair();
 function handshake({ mode = 'auth', code = null, desktopKeyOnPhone = desktop.publicKey } = {}) {
   const hello = protocol.phoneHello(phone, { mode, name: 'Test phone' });
   const challenge = protocol.desktopChallenge(JSON.parse(JSON.stringify(hello.message)), desktop);
-  const answer = protocol.phoneAnswer(JSON.parse(JSON.stringify(challenge.message)), hello.state, phone, desktopKeyOnPhone, code);
+  const answer = protocol.phoneAnswer(JSON.parse(JSON.stringify(challenge.message)), hello.state, { device: phone, desktopPublicKey: desktopKeyOnPhone, pairingCode: code });
   const verified = protocol.desktopVerifyProof(JSON.parse(JSON.stringify(answer.message)), challenge.state, desktop);
   return { phoneChannel: answer.channel, desktopChannel: verified.channel, verified, challengeState: challenge.state };
 }
@@ -53,7 +53,7 @@ test('a phone refuses a desktop whose key is not the one from the QR', () => {
 test('the desktop refuses a proof from another key or for another challenge', () => {
   const hello = protocol.phoneHello(phone);
   const challenge = protocol.desktopChallenge(hello.message, desktop);
-  const answer = protocol.phoneAnswer(challenge.message, hello.state, phone, desktop.publicKey);
+  const answer = protocol.phoneAnswer(challenge.message, hello.state, { device: phone, desktopPublicKey: desktop.publicKey });
 
   // The same proof against a new challenge (a replay of an old handshake).
   const fresh = protocol.desktopChallenge(hello.message, desktop);
@@ -69,9 +69,9 @@ test('a swapped ephemeral key is caught on both sides', () => {
   const hello = protocol.phoneHello(phone);
   const challenge = protocol.desktopChallenge(hello.message, desktop);
   const tamperedChallenge = { ...challenge.message, eph: toBase64(nacl.box.keyPair().publicKey) };
-  assert.throws(() => protocol.phoneAnswer(tamperedChallenge, hello.state, phone, desktop.publicKey), /Ephemeral key mismatch/);
+  assert.throws(() => protocol.phoneAnswer(tamperedChallenge, hello.state, { device: phone, desktopPublicKey: desktop.publicKey }), /Ephemeral key mismatch/);
 
-  const answer = protocol.phoneAnswer(challenge.message, hello.state, phone, desktop.publicKey);
+  const answer = protocol.phoneAnswer(challenge.message, hello.state, { device: phone, desktopPublicKey: desktop.publicKey });
   const tamperedState = { ...challenge.state, phoneEph: nacl.box.keyPair().publicKey };
   assert.throws(() => protocol.desktopVerifyProof(answer.message, tamperedState, desktop), /Ephemeral key mismatch/);
 });

@@ -53,7 +53,7 @@ function connectPhone(port, auth) {
     });
     ws.on('message', (data, isBinary) => {
       if (!isBinary) {
-        const answer = protocol.phoneAnswer(JSON.parse(data.toString()), pending, device, auth.identity().publicKey, null);
+        const answer = protocol.phoneAnswer(JSON.parse(data.toString()), pending, { device, desktopPublicKey: auth.identity().publicKey, pairingCode: null });
         phone.channel = answer.channel;
         ws.send(JSON.stringify(answer.message));
       } else if (phone.channel.open(data).event === 'remote-access-hello') {
@@ -172,7 +172,7 @@ test('a device revoked while it proves itself is turned away as unknown', async 
   ws.once('open', () => ws.send(JSON.stringify(hello.message)));
   ws.once('message', (data) => {
     auth.revokeDevice(auth.listDevices()[0].id);
-    const answer = protocol.phoneAnswer(JSON.parse(data.toString()), hello.state, device, auth.identity().publicKey, null);
+    const answer = protocol.phoneAnswer(JSON.parse(data.toString()), hello.state, { device, desktopPublicKey: auth.identity().publicKey, pairingCode: null });
     ws.send(JSON.stringify(answer.message));
   });
   assert.equal(await closing, CLOSE.UNKNOWN_DEVICE);

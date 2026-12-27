@@ -110,6 +110,25 @@ test('a session with untrusted attached folders asks once, in the window that st
   fs.rmSync(claudeConfig(), { force: true });
 });
 
+test('before a session that another one starts, the trust of its project\'s folders is recorded again', async () => {
+  const ctx = await fresh();
+  const renew = ctx.first('register', 'app/open-terminal').args[1]().renewFolderTrust;
+  const folder = tmpDir('renew');
+  db().upsertProjectFolder({ projectId: 'p-renew', path: folder });
+  seedConfig();
+  await renew('p-renew');
+  assert.equal(readTrust()[fs.realpathSync(folder)]?.hasTrustDialogAccepted, true);
+  // No project, one with no folders, or a database that fails: nothing is written.
+  seedConfig();
+  await renew(null);
+  await renew('p-none');
+  ctx.stubs['db.listProjectFolders'] = () => { throw new Error('closed'); };
+  await renew('p-renew');
+  delete ctx.stubs['db.listProjectFolders'];
+  assert.deepEqual(readTrust(), {});
+  fs.rmSync(claudeConfig(), { force: true });
+});
+
 test('a failing handler answers with its message, and the log keeps it', async () => {
   const ctx = await fresh();
   const { guarded } = ctx.first('register', 'ipc/projects').args[1];

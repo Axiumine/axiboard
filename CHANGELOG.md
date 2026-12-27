@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The packages that build Axiboard, Axiboard Mobile and Axiboard Remote take newer `semver`, `qs`, `glob`, `minimatch` and `ts-deepmerge`, which closes their security alerts.
 - Axiboard Remote is built with `tar` 8 (and `node-gyp` 13), which closes the security alerts on `tar` 7 in its packaging tools.
 
 ## [1.34.1] - 2026-12-26

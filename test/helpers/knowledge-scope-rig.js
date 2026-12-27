@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The folders, the fake CBM and the module that test/knowledge-scope*.test.js set up.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

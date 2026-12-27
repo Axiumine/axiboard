@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph tab: layout, find, Escape, a stale cache, arrow keys, double clicks and context menus.
 const srcPaths = require('../testing/paths');
-const { fakeElement } = require('../testing/git-graph/view-rig');
+const { fakeElement } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

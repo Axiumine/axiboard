@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fake page that test/git-graph-dialogs*.test.js opens the dialogs of the Git Graph on.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 
 // --- The module under test ---
 //
@@ -199,7 +199,7 @@ function makeFakeDocument() {
 }
 
 // What the Git Graph asks of the page goes through page-deps.ts: the stubs a test puts on `global` are heard.
-require('./page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps);
+require('../../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps);
 
 function setup(overrides = {}) {
   global.document = makeFakeDocument();
@@ -265,6 +265,6 @@ function openDialogNode() {
 const GG_XSS_PAYLOAD = '<img src=x onerror=alert(1)>"\'&';
 
 // The commit dialog asks the page through git-changes/page-deps.ts: the stubs setup() puts on the window are heard.
-require('./page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-changes/page-deps.ts')).pageDeps, () => global.window);
+require('../../testing/page-deps').bindPageDeps(require(srcPaths.file('src/renderer/views/git-changes/page-deps.ts')).pageDeps, () => global.window);
 
 module.exports = { collectText, setup, flushAsync, openDialogNode, GG_XSS_PAYLOAD };

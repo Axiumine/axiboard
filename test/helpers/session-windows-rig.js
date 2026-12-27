@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fake windows and the app around session-windows.ts for its tests (test/session-windows*.test.js).
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 
 const { createSessionWindows } = require(srcPaths.file('session-windows'));
 const { createSessionNotices } = require(srcPaths.file('session-notices'));

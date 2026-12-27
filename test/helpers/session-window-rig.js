@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The page and the terminals that test/session-window*.test.js runs the session window code against.
-const { legacyScript } = require('./renderer-classic');
+const { legacyScript } = require('../../testing/renderer-classic');
 const vm = require('node:vm');
 
 // Since R19 the placeholder is a React root on its div and popOutButton's label another (host.ts, PopOutPlaceholder.tsx), which a

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // lastMessages: the last messages of a Claude, Codex and OpenCode conversation.
 const srcPaths = require('../testing/paths');
-require('../testing/session-control-app');
+require('./helpers/session-control-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const claude = require(srcPaths.file('harnesses/claude'));

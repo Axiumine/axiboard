@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The search panel of the Session Overview against a fake page, for test/session-overview-panel*.test.js.
-const srcPaths = require('./paths');
-const { legacyScript } = require('./renderer-classic');
+const srcPaths = require('../../testing/paths');
+const { legacyScript } = require('../../testing/renderer-classic');
 const fs = require('node:fs');
 
 // The Sessions tab as the Session Overview's control panel

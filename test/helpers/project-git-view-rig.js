@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git tab loaded in a vm, for test/project-git-view*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const vm = require('node:vm');
-const golden = require('./golden');
-const { installGitWorkspace } = require('./git-workspace-vm');
-const { bindPageDeps } = require('./page-deps');
+const golden = require('../../testing/golden');
+const { installGitWorkspace } = require('../../testing/git-workspace-vm');
+const { bindPageDeps } = require('../../testing/page-deps');
 
 
 const skip = golden.missingDeps() || false;

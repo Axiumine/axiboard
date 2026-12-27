@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The app around the core of the tools, faked, that test/session-control*.test.js runs it against.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -12,7 +12,7 @@ const realProjects = require(srcPaths.file('projects'));
 const { createSessionControl } = require(srcPaths.file('session-control'));
 const { createSquadStore } = require(srcPaths.file('squad-store'));
 const { createPlanStore } = require(srcPaths.file('src/main/plan-store'));
-const { makeMemoryPlanDb } = require('./memory-plan-db');
+const { makeMemoryPlanDb } = require('../../testing/memory-plan-db');
 
 // The squads' files, a folder for each app, all removed at the end.
 const SQUADS = fs.mkdtempSync(path.join(os.tmpdir(), 'squad-control-'));
@@ -222,7 +222,7 @@ function createApp({ settings = {}, folders = {}, projectRows = PROJECTS, genUi 
     settingsFor: folder => ({ ...SETTINGS, ...settings, ...folders[folder] }),
     isCliEnabled: cli => !app.clisOff.has(cli),
     newId: () => `squad-${++ids}`,
-    app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {}, ask: () => ({}), screen: { isLooking: () => false }, devices: { targets: () => [{ id: 'p1', name: 'Phone', online: true, ready: true }], send: async () => ({ sent: 1 }) }, schedules: () => [], changes: require('./manage-app').lazyChanges(), activity: require('./activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: id => rows.get(id) ?? null, getCachedSessionInfo: id => cached.get(id) ?? null }) }, log: { error: (...args) => app.errors.push(args) },
+    app: { unread: () => [], runningTasks: () => [], findText: () => [], markAgentPrompt: () => {}, ask: () => ({}), screen: { isLooking: () => false }, devices: { targets: () => [{ id: 'p1', name: 'Phone', online: true, ready: true }], send: async () => ({ sent: 1 }) }, schedules: () => [], changes: require('../../testing/manage-app').lazyChanges(), activity: require('../../testing/activity-stubs').lazyActivity({ listProjects: projectDb.listProjects, getAllMeta: () => rows, getMeta: id => rows.get(id) ?? null, getCachedSessionInfo: id => cached.get(id) ?? null }) }, log: { error: (...args) => app.errors.push(args) },
     setTimer: (fn) => { const timer = {}; timers.set(timer, fn); return timer; },
     clearTimer: (timer) => { timers.delete(timer); },
     squads: createSquadStore({ dir: app.squadsDir, now: () => MESSAGE_AT }),

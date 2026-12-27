@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The throwaway repositories that test/git-actions*.test.js run git in.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rollout files of Codex that test/harness-codex*.test.js reads.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

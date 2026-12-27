@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The live sessions and the timers the tests of session-control-live.ts run against (test/session-control-live*.test.js).
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 
 const { createLiveSessions } = require(srcPaths.file('session-control-live'));
 

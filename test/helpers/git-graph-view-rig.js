@@ -12,8 +12,8 @@
 // files being present. git-graph-settings.js is different: it's this same
 // tab's own secondary-UI code, just split into its own file for size, so it
 // loads here unguarded exactly like git-graph-render.js does.
-const srcPaths = require('../paths');
-const { installRepoTabs } = require('../repo-tabs-vm');
+const srcPaths = require('../../testing/paths');
+const { installRepoTabs } = require('../../testing/repo-tabs-vm');
 const path = require('node:path');
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -110,7 +110,7 @@ Object.assign(global, compareModule);
 // This page has no layout module: without a computeGitGraphLayout stub the tab's fallback layout stands in.
 function bindGitGraphDeps() {
   const pageDeps = require(srcPaths.file('src/renderer/views/git-graph/page-deps.ts')).pageDeps;
-  const { bindPageDeps, pageLacking } = require('../page-deps');
+  const { bindPageDeps, pageLacking } = require('../../testing/page-deps');
   bindPageDeps(pageDeps, pageLacking(() => globalThis, { computeGitGraphLayout: render.gitGraphFallbackLayout }));
 }
 bindGitGraphDeps();

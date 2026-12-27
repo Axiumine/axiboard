@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fake OpenCode, the folders and the launch script that test/opencode-launch*.test.js runs.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');

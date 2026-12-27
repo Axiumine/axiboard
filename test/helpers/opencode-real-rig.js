@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The real OpenCode in a temporary folder of its own, with a fake model and a fake code graph server, and the
 // app's side, for test/opencode-real.test.js (which says how to run it).
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { execFileSync, spawn, spawnSync } = require('node:child_process');

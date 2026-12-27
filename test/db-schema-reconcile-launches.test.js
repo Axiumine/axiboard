@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // db.ts: who launched a session, its squad and its rekeys, and the rows of get-projects.
 const srcPaths = require('../testing/paths');
-const { runInElectronNode, inspectDb } = require('../testing/db-schema-reconcile-rig');
+const { runInElectronNode, inspectDb } = require('./helpers/db-schema-reconcile-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

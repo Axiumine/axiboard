@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fake timers, sockets, service and control core of test/opencode-mcp-host*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { EventEmitter } = require('node:events');
 
 const { createOpencodeMcpHost } = require(srcPaths.file('opencode-mcp-host'));

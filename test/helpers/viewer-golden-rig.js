@@ -4,13 +4,13 @@
 'use strict';
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const golden = require('./golden');
-const { viewerScript } = require('./viewer-classic');
-const { terminalScript } = require('./terminal-classic');
+const golden = require('../../testing/golden');
+const { viewerScript } = require('../../testing/viewer-classic');
+const { terminalScript } = require('../../testing/terminal-classic');
 
 const { loadLegacy, expectGolden } = golden;
 const skip = golden.missingDeps(['jsdom']) || false;
-const DIR = path.join(__dirname, '..', 'testing', 'golden', 'r4', '__goldens__');
+const DIR = path.join(__dirname, '..', '..', 'testing', 'golden', 'r4', '__goldens__');
 const check = (name, value) => expectGolden(name, value, { dir: DIR });
 
 /** The index page pieces: the tags of index.html the viewer needs. */

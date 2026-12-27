@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
-const { quiet, holdReconnects, HASH } = require('../testing/hc-engine-rig');
+const { quiet, holdReconnects, HASH } = require('./helpers/hc-engine-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { PassThrough } = require('node:stream');

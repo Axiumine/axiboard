@@ -73,12 +73,12 @@ function setup({ panel = false, project = false, stored = new Map(), drafts = ne
     readProjectFile: async (root, rel) => (`${root}/${rel}` in files
       ? { ok: true, content: files[`${root}/${rel}`], filePath: `${root}/${rel}` } : { ok: false, error: 'gone' }),
   }, { get: (target, name) => target[name] || (() => {}) });
-  vm.runInContext(require('./viewer-classic').viewerScript({ names: ["editorTabLabels", "editorRelativePath", "editorProjectRoot", "editorProjectName", "editorTabsToClose", "editorPinnedFirst", "editorTabsAfterPin", "editorFileName", "storedEditorTabs", "announceEditorTabs", "closeFileInEditors", "editorTabSyntax", "editorTabsInstances", "bindEditorTabsDrafts", "EDITOR_TAB_VALID_ICON", "EDITOR_TAB_INVALID_ICON"], windowNames: ["EditorTabs", "editorTabLabels", "editorTabsToClose", "editorTabsAfterPin", "editorRelativePath", "editorProjectRoot", "storedEditorTabs", "closeFileInEditors"] }), context);
+  vm.runInContext(require('../../testing/viewer-classic').viewerScript({ names: ["editorTabLabels", "editorRelativePath", "editorProjectRoot", "editorProjectName", "editorTabsToClose", "editorPinnedFirst", "editorTabsAfterPin", "editorFileName", "storedEditorTabs", "announceEditorTabs", "closeFileInEditors", "editorTabSyntax", "editorTabsInstances", "bindEditorTabsDrafts", "EDITOR_TAB_VALID_ICON", "EDITOR_TAB_INVALID_ICON"], windowNames: ["EditorTabs", "editorTabLabels", "editorTabsToClose", "editorTabsAfterPin", "editorRelativePath", "editorProjectRoot", "storedEditorTabs", "closeFileInEditors"] }), context);
   if (panel) {
     // The explorers' path helpers (remapFileActionPath…).
-    vm.runInContext(require('./viewer-classic').viewerScript({ names: ['projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile', 'fileEntryMenuItems', 'bindFileEntryMenu'] }), context);
+    vm.runInContext(require('../../testing/viewer-classic').viewerScript({ names: ['projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile', 'fileEntryMenuItems', 'bindFileEntryMenu'] }), context);
     context.openUnsupportedFile = async () => false;
-    vm.runInContext(require('./file-panel-classic').filePanelScript({ names: ['initFilePanel', 'switchPanel', 'openFileInPanel', 'openDiffTab', 'openFileTab', 'handleClose', 'applyBrowserFileAction'], install: ['installFilePanel'] }), context);
+    vm.runInContext(require('../../testing/file-panel-classic').filePanelScript({ names: ['initFilePanel', 'switchPanel', 'openFileInPanel', 'openDiffTab', 'openFileTab', 'handleClose', 'applyBrowserFileAction'], install: ['installFilePanel'] }), context);
     context.initFilePanel();
   }
   const run = code => vm.runInContext(code, context);
@@ -98,9 +98,9 @@ function setup({ panel = false, project = false, stored = new Map(), drafts = ne
       },
       pathBasename: p => String(p).split('/').filter(Boolean).pop(),
     });
-    vm.runInContext(require('./viewer-classic').viewerScript({ names: ['projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile', 'fileEntryMenuItems', 'bindFileEntryMenu'] }), context);
+    vm.runInContext(require('../../testing/viewer-classic').viewerScript({ names: ['projectEntryPath', 'remapFileActionPath', 'remapFileActionRelative', 'openUnsupportedFile', 'fileEntryMenuItems', 'bindFileEntryMenu'] }), context);
     // The Files tab is TypeScript now (views/project-files/files-tab.ts): its exports as the globals the classic script declared.
-    vm.runInContext(require('./project-files-classic').projectFilesScript({
+    vm.runInContext(require('../../testing/project-files-classic').projectFilesScript({
       names: ['projectEditors', 'openFileInProjectEditor', 'ensureProjectEditor', 'showProjectEditorTab', 'applyProjectFileAction', 'filesState', 'leaveFilesViewForWindow', 'takeFilesViewFromMain', 'currentFilesRoot', 'projectTreeReveal'],
     }), context);
   }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-cache.ts: the Codex folders, the worker, and the CLIs that are switched off and on.
 const srcPaths = require('../testing/paths');
-const { EMPTY, writeSession, makeFakeDb, writeRollout } = require('../testing/reconcile-cache-rig');
+const { EMPTY, writeSession, makeFakeDb, writeRollout } = require('./helpers/reconcile-cache-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

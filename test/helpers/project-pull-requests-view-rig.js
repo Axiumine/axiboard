@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Pull Requests tab loaded in a vm, for test/project-pull-requests-view*.test.js.
-const { installGitWorkspace } = require('./git-workspace-vm');
+const { installGitWorkspace } = require('../../testing/git-workspace-vm');
 const vm = require('node:vm');
 
-const { loadPullRequests } = require('./pull-requests-vm');
+const { loadPullRequests } = require('../../testing/pull-requests-vm');
 
 function loadContext(api = {}, extra = {}) {
   const icon = name => () => `<svg data-icon="${name}"></svg>`;

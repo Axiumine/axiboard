@@ -3,7 +3,7 @@
 // worktrees.js: finding a project's repositories, the path boundary, and the
 // Worktrees tab's actions, against real throwaway repositories.
 const srcPaths = require('../testing/paths');
-const { skip, gitIn, makeRepo, commitIn, setup, byName } = require('../testing/worktrees-rig');
+const { skip, gitIn, makeRepo, commitIn, setup, byName } = require('./helpers/worktrees-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

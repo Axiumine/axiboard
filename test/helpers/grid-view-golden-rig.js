@@ -5,13 +5,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const golden = require('./golden');
-const srcPaths = require('./paths');
+const golden = require('../../testing/golden');
+const srcPaths = require('../../testing/paths');
 
 process.env.TZ = 'UTC';
 
 const skip = golden.missingDeps();
-const GOLDENS = path.join(__dirname, '..', 'testing', 'golden', 'r17', '__goldens__');
+const GOLDENS = path.join(__dirname, '..', '..', 'testing', 'golden', 'r17', '__goldens__');
 const LEGACY_FILE = path.join(srcPaths.ROOT, 'src/renderer/legacy/grid-view.js');
 const MODULE_FILE = path.join(srcPaths.ROOT, 'src/renderer/views/grid/grid-view.ts');
 const MODES = [fs.existsSync(LEGACY_FILE) && 'legacy', fs.existsSync(MODULE_FILE) && 'ts'].filter(Boolean);
@@ -91,7 +91,7 @@ ${withLegacy ? '<script src="grid-view.js"></script>' : ''}
 </body></html>`;
 
 function installTs(env) {
-  const { legacyScript } = require('./renderer-classic');
+  const { legacyScript } = require('../../testing/renderer-classic');
   env.window.eval(legacyScript('grid-view.js'));
 }
 

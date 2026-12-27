@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // OpenCode: the tools come from the app, after a start through its launch script (opencode-tools.ts).
 const srcPaths = require('../testing/paths');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 const { test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

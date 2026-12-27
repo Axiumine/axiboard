@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The HTTP server of the tools and the raw requests that test/session-control-mcp*.test.js send it.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { after, test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');

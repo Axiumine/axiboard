@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sessions, transcripts and real database that test/session-transitions*.test.js run the change of id against.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -220,7 +220,7 @@ function startApp(root, db = null) {
   return app;
 }
 
-const DESKTOP = path.join(__dirname, '..');
+const DESKTOP = path.join(__dirname, '..', '..');
 
 /** S makes a new transcript, N, inside its own CLI: what is in each file. */
 const CHANGES_OF_ID = {

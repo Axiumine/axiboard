@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The viewer panel on a fake page, for test/viewer-panel*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { JSDOM } = require('jsdom');
@@ -38,8 +38,8 @@ function setup(options = {}) {
   const context = dom.getInternalVMContext();
   vm.runInContext(fs.readFileSync(srcPaths.file('public/markdown-links.js'), 'utf8'), context);
   // terminal-zoom (src/renderer/terminal, TypeScript), as the classic script it was (file-window.html's islands bundle).
-  vm.runInContext(require('./terminal-classic').terminalScript({ names: ['clampTerminalFontSize', 'terminalFontSize', 'terminalInitialRows', 'isTerminalZoomWheel', 'createTerminalZoomSteps', 'setTerminalFontSize', 'createZoomWheelListener', 'createTerminalZoomAddon'] }), context);
-  vm.runInContext(require('./viewer-classic').viewerScript({ windowNames: ['ViewerPanel', 'createViewerToolbar'], install: ['installViewerPanelEvents'] }), context);
+  vm.runInContext(require('../../testing/terminal-classic').terminalScript({ names: ['clampTerminalFontSize', 'terminalFontSize', 'terminalInitialRows', 'isTerminalZoomWheel', 'createTerminalZoomSteps', 'setTerminalFontSize', 'createZoomWheelListener', 'createTerminalZoomAddon'] }), context);
+  vm.runInContext(require('../../testing/viewer-classic').viewerScript({ windowNames: ['ViewerPanel', 'createViewerToolbar'], install: ['installViewerPanelEvents'] }), context);
   const writes = [];
   const panel = new window.ViewerPanel(document.createElement('div'), {
     language: 'auto', copyPath: true, copyContent: true,

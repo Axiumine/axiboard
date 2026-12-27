@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The server of the tools and the code main.js connects it with, for test/session-control-main*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const { after, test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -53,7 +53,7 @@ function within(promise, what) {
   return Promise.race([promise, late]).finally(() => clearTimeout(timer));
 }
 
-const DESKTOP = path.join(__dirname, '..');
+const DESKTOP = path.join(__dirname, '..', '..');
 const main = srcPaths.code('main.ts');
 
 function cut(from, to) {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Session Overview model loaded in a vm, and the sessions its tests give it (test/session-overview-model*.test.js).
-const srcPaths = require('./paths');
-const { legacyScript } = require('./renderer-classic');
+const srcPaths = require('../../testing/paths');
+const { legacyScript } = require('../../testing/renderer-classic');
 const fs = require('node:fs');
 const vm = require('node:vm');
 

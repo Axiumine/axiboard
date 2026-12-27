@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The repositories and the project that test/worktrees*.test.js run worktrees.ts on.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const os = require('os');

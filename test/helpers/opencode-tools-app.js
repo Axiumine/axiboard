@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The app around opencode-tools.ts, faked, for test/opencode-tools*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

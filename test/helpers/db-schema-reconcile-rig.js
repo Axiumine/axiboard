@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // db.ts run under Electron over a data folder of its own, for test/db-schema-reconcile*.test.js.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const path = require('path');
@@ -10,7 +10,7 @@ const path = require('path');
 // Under plain node, require('electron') returns the path to the binary.
 const electronBin = require('electron');
 
-const APP_DIR = path.join(__dirname, '..');
+const APP_DIR = path.join(__dirname, '..', '..');
 
 function runInElectronNode(code, dataDir) {
   return spawnSync(electronBin, ['-e', code], {

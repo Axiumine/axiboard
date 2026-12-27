@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The repository and the service that test/git-graph-service*.test.js share.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 const test = require('node:test');
 const fs = require('fs');
 const os = require('os');

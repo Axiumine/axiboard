@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The core of the tools as main.js connects it, over the real database.
-const { test } = require('../testing/session-control-main-app');
-const { spawnWholeApp } = require('../testing/session-control-main-world');
+const { test } = require('./helpers/session-control-main-app');
+const { spawnWholeApp } = require('./helpers/session-control-main-world');
 const assert = require('node:assert/strict');
 
 /** Run `body` with the whole app under Electron, and check that it ran to the end. */

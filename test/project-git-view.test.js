@@ -6,7 +6,7 @@ const srcPaths = require('../testing/paths');
 require('../testing/page-names/app/page-vendors-window.ts');
 const {
   skip, loadContext, change, plain, porcelain, repoOf, openTab, onlyApi, rowsOf, rowByKey, click, apiCalls,
-} = require('../testing/project-git-view-rig');
+} = require('./helpers/project-git-view-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const MODEL = srcPaths.file('src/renderer/views/git-changes/changes-model.ts');

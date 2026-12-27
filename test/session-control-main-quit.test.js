@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // How main.js stops the server of the tools on a quit, and what it connects it with.
 const srcPaths = require('../testing/paths');
-const { LIMIT, test, main, cut, PORT, soon, createStore, loadApp } = require('../testing/session-control-main-app');
+const { LIMIT, test, main, cut, PORT, soon, createStore, loadApp } = require('./helpers/session-control-main-app');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { createMcpHttpServer } = require(srcPaths.file('session-control-mcp'));

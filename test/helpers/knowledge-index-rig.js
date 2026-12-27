@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fake database, projects and CBM client that test/knowledge*.test.js give knowledge.ts.
-const srcPaths = require('./paths');
+const srcPaths = require('../../testing/paths');
 
 const knowledge = require(srcPaths.file('knowledge'));
 

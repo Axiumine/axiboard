@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {
   SCRIPT, ensureWrapper, createLaunchFolder, removeLaunchFolder, canUseScript, launchCommand, NOT_STARTED, onPosix, tempDir, fakeOpencode, setUp, runScript,
-} = require('../testing/opencode-launch-rig');
+} = require('./helpers/opencode-launch-rig');
 
 const SHELLS = ['/bin/sh', '/bin/dash'].filter(shell => fs.existsSync(shell));
 

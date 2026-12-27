@@ -4729,9 +4729,6 @@
     },
     "complexity": {
       "count": 3
-    },
-    "sonarjs/no-alphabetical-sort": {
-      "count": 2
     }
   },
   "src/renderer/views/git-graph/details.tsx": {

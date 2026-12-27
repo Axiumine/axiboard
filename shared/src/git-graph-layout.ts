@@ -111,6 +111,120 @@ function lowestOf(lanes: number[]): number {
   return best;
 }
 
+/** A copy of the lanes that shares no list of edges with them (the edges themselves stay the rows' own). */
+function copyLanes(lanes: Map<number, LaneInfo>): Map<number, LaneInfo> {
+  return new Map(Array.from(lanes, ([lane, info]) =>
+    [lane, { kind: info.kind, color: info.color, pendingEdges: info.pendingEdges.slice() }]));
+}
+
+/** The lanes of a layout under way, from where `prior` left off, and what hands them out. */
+function createLanes(paletteSize: number, prior: LayoutState | null) {
+  // lane -> { kind: 'first-parent'|'branch-out', color, pendingEdges: Edge[] }
+  const activeLanes = prior ? copyLanes(prior.activeLanes) : new Map<number, LaneInfo>();
+  const awaited = makeAwaitedIndex();
+  if (prior) awaited.restore(prior.awaited);
+  // Free-lane pool stays a small unsorted array: concurrent lane counts are
+  // "rarely more than a few dozen even in busy repos", so a
+  // linear min-scan on allocate is simpler than a heap and negligible next
+  // to the O(N) main pass.
+  const freeLanes: number[] = prior ? prior.freeLanes.slice() : [];
+  let nextNewLane = prior ? prior.nextNewLane : 0;
+  let colorCounter = prior ? prior.colorCounter : 0;
+
+  return {
+    activeLanes,
+    awaited,
+    allocateLane(): number {
+      if (freeLanes.length) {
+        const lowest = lowestOf(freeLanes);
+        freeLanes.splice(freeLanes.indexOf(lowest), 1);
+        return lowest;
+      }
+      const lane = nextNewLane;
+      nextNewLane += 1;
+      return lane;
+    },
+    freeLane(lane: number) {
+      activeLanes.delete(lane);
+      freeLanes.push(lane);
+    },
+    nextColorIndex(): number {
+      const value = colorCounter % paletteSize;
+      colorCounter += 1;
+      return value;
+    },
+    state(): LayoutState {
+      return { activeLanes: copyLanes(activeLanes), awaited: awaited.snapshot(), freeLanes: freeLanes.slice(), nextNewLane, colorCounter };
+    },
+  };
+}
+
+type Lanes = ReturnType<typeof createLanes>;
+type Place = { lane: number; colorIndex: number };
+
+/** The lane and colour of a commit: those of a lane that awaits it, or a new tip's. */
+function placeCommit(lanes: Lanes, hash: string): Place {
+  const awaiting = lanes.awaited.lanesFor(hash);
+  if (awaiting.length === 0) {
+    // A brand-new tip (a branch head, or simply the top of the loaded
+    // window) — starts life tagged 'first-parent': it has no
+    // merge-derived origin yet, so a later convergence should not treat
+    // it as the "lesser" side.
+    const lane = lanes.allocateLane();
+    return { lane, colorIndex: lanes.nextColorIndex() };
+  }
+  const lane = chooseConvergenceWinner(awaiting, lanes.activeLanes);
+  const colorIndex = laneOf(lanes.activeLanes, lane).color;
+  for (const loser of awaiting) {
+    if (loser === lane) continue;
+    const info = laneOf(lanes.activeLanes, loser);
+    for (const edge of info.pendingEdges) {
+      edge.toLane = lane;
+      edge.style = 'merge-in';
+    }
+    lanes.freeLane(loser);
+  }
+  lanes.awaited.clear(hash);
+  return { lane, colorIndex };
+}
+
+/** The edge to a parent after the first: into a lane that awaits it already, else down a new one. */
+function branchEdge(lanes: Lanes, parentHash: string): LayoutEdge {
+  const already = lanes.awaited.lanesFor(parentHash);
+  if (already.length) {
+    // Some other lane already awaits this parent (the common
+    // trunk-based-workflow case) — draw straight into it, no new
+    // column, `activeLanes` otherwise unchanged. This edge is
+    // still recorded in that lane's `pendingEdges` so a later
+    // convergence that demotes the lane also corrects this edge.
+    const reuseLane = lowestOf(already);
+    const edge: LayoutEdge = { parentHash, toLane: reuseLane, viaLane: reuseLane, style: 'branch-out' };
+    laneOf(lanes.activeLanes, reuseLane).pendingEdges.push(edge);
+    return edge;
+  }
+  const newLane = lanes.allocateLane();
+  const edge: LayoutEdge = { parentHash, toLane: newLane, viaLane: newLane, style: 'branch-out' };
+  lanes.activeLanes.set(newLane, { kind: 'branch-out', color: lanes.nextColorIndex(), pendingEdges: [edge] });
+  lanes.awaited.add(parentHash, newLane);
+  return edge;
+}
+
+/** A commit's edges toward its parents, the lanes moved on to await them. */
+function parentEdges(lanes: Lanes, parents: string[], { lane, colorIndex }: Place, firstParentOnly: boolean): LayoutEdge[] {
+  if (parents.length === 0) {
+    // Root commit reached within the loaded window, or a shallow-clone
+    // boundary commit — the two are structurally identical
+    // here, deliberately: this lane simply has nowhere further to go.
+    lanes.freeLane(lane);
+    return [];
+  }
+  const firstEdge: LayoutEdge = { parentHash: parents[0], toLane: lane, viaLane: lane, style: 'same-lane' };
+  lanes.activeLanes.set(lane, { kind: 'first-parent', color: colorIndex, pendingEdges: [firstEdge] });
+  lanes.awaited.add(parents[0], lane);
+  const others = firstParentOnly ? [] : parents.slice(1);
+  return [firstEdge, ...others.map(parentHash => branchEdge(lanes, parentHash))];
+}
+
 /**
  * (commits, order, options?) -> laneAssignments
  *
@@ -149,48 +263,7 @@ function computeGitGraphLayout(
   const opts: LayoutOptions = options || {};
   const firstParentOnly = !!opts.firstParentOnly;
   const paletteSize = Number(opts.paletteSize) > 0 ? Number(opts.paletteSize) : DEFAULT_PALETTE_SIZE;
-  const prior = opts.priorState || null;
-
-  const activeLanes = new Map<number, LaneInfo>(); // lane -> { kind: 'first-parent'|'branch-out', color, pendingEdges: Edge[] }
-  const awaited = makeAwaitedIndex();
-  // Free-lane pool stays a small unsorted array: concurrent lane counts are
-  // "rarely more than a few dozen even in busy repos", so a
-  // linear min-scan on allocate is simpler than a heap and negligible next
-  // to the O(N) main pass.
-  let freeLanes: number[] = [];
-  let nextNewLane = 0;
-  let colorCounter = 0;
-
-  if (prior) {
-    for (const [lane, info] of prior.activeLanes) {
-      activeLanes.set(lane, { kind: info.kind, color: info.color, pendingEdges: info.pendingEdges.slice() });
-    }
-    awaited.restore(prior.awaited);
-    freeLanes = prior.freeLanes.slice();
-    nextNewLane = prior.nextNewLane;
-    colorCounter = prior.colorCounter;
-  }
-
-  function allocateLane(): number {
-    if (freeLanes.length) {
-      const lowest = lowestOf(freeLanes);
-      freeLanes.splice(freeLanes.indexOf(lowest), 1);
-      return lowest;
-    }
-    const lane = nextNewLane;
-    nextNewLane += 1;
-    return lane;
-  }
-  function freeLane(lane: number) {
-    activeLanes.delete(lane);
-    freeLanes.push(lane);
-  }
-  function nextColorIndex(): number {
-    const value = colorCounter % paletteSize;
-    colorCounter += 1;
-    return value;
-  }
-
+  const lanes = createLanes(paletteSize, opts.priorState || null);
   const list: LayoutCommit[] = Array.isArray(commits) ? commits : [];
   const rows: LayoutRow[] = [];
 
@@ -198,80 +271,12 @@ function computeGitGraphLayout(
     const commit: Partial<LayoutCommit> = list[i] || {};
     const hash = toHash(commit.hash);
     const parents = Array.isArray(commit.parents) ? commit.parents.map(toHash) : [];
-    const awaiting = awaited.lanesFor(hash);
-    let lane: number, colorIndex: number;
-
-    if (awaiting.length === 0) {
-      // A brand-new tip (a branch head, or simply the top of the loaded
-      // window) — starts life tagged 'first-parent': it has no
-      // merge-derived origin yet, so a later convergence should not treat
-      // it as the "lesser" side.
-      lane = allocateLane();
-      colorIndex = nextColorIndex();
-    } else {
-      lane = chooseConvergenceWinner(awaiting, activeLanes);
-      colorIndex = laneOf(activeLanes, lane).color;
-      for (const loser of awaiting) {
-        if (loser === lane) continue;
-        const info = laneOf(activeLanes, loser);
-        for (const edge of info.pendingEdges) {
-          edge.toLane = lane;
-          edge.style = 'merge-in';
-        }
-        freeLane(loser);
-      }
-      awaited.clear(hash);
-    }
-
-    const edges: LayoutEdge[] = [];
-    if (parents.length === 0) {
-      // Root commit reached within the loaded window, or a shallow-clone
-      // boundary commit — the two are structurally identical
-      // here, deliberately: this lane simply has nowhere further to go.
-      freeLane(lane);
-    } else {
-      const firstEdge: LayoutEdge = { parentHash: parents[0], toLane: lane, viaLane: lane, style: 'same-lane' };
-      edges.push(firstEdge);
-      activeLanes.set(lane, { kind: 'first-parent', color: colorIndex, pendingEdges: [firstEdge] });
-      awaited.add(parents[0], lane);
-
-      if (!firstParentOnly) {
-        for (let p = 1; p < parents.length; p++) {
-          const parentHash = parents[p];
-          const already = awaited.lanesFor(parentHash);
-          if (already.length) {
-            // Some other lane already awaits this parent (the common
-            // trunk-based-workflow case) — draw straight into it, no new
-            // column, `activeLanes` otherwise unchanged. This edge is
-            // still recorded in that lane's `pendingEdges` so a later
-            // convergence that demotes the lane also corrects this edge.
-            const reuseLane = lowestOf(already);
-            const edge: LayoutEdge = { parentHash, toLane: reuseLane, viaLane: reuseLane, style: 'branch-out' };
-            edges.push(edge);
-            laneOf(activeLanes, reuseLane).pendingEdges.push(edge);
-          } else {
-            const newLane = allocateLane();
-            const edge: LayoutEdge = { parentHash, toLane: newLane, viaLane: newLane, style: 'branch-out' };
-            edges.push(edge);
-            activeLanes.set(newLane, { kind: 'branch-out', color: nextColorIndex(), pendingEdges: [edge] });
-            awaited.add(parentHash, newLane);
-          }
-        }
-      }
-    }
-
-    rows.push({ hash, lane, colorIndex, edges, row: i });
+    const place = placeCommit(lanes, hash);
+    const edges = parentEdges(lanes, parents, place, firstParentOnly);
+    rows.push({ hash, lane: place.lane, colorIndex: place.colorIndex, edges, row: i });
   }
 
-  const state: LayoutState = {
-    activeLanes: new Map(Array.from(activeLanes, ([lane, info]) =>
-      [lane, { kind: info.kind, color: info.color, pendingEdges: info.pendingEdges.slice() }])),
-    awaited: awaited.snapshot(),
-    freeLanes: freeLanes.slice(),
-    nextNewLane,
-    colorCounter,
-  };
-  Object.defineProperty(rows, 'state', { value: state, enumerable: false, configurable: true });
+  Object.defineProperty(rows, 'state', { value: lanes.state(), enumerable: false, configurable: true });
   return rows;
 }
 

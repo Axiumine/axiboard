@@ -14,7 +14,7 @@
 // The Lens has its own green: it takes the app's accent colour instead (the script of
 // lens-recolor.ts, run in its page), and its title reads LENS.
 import { useLayoutEffect, useRef } from 'react';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { ThemeWindow } from '../../theme/types';
 import { present } from '../../../common/present';
@@ -196,13 +196,75 @@ async function knLoadLens(project: KnProject, folder: string, d: KnLensData): Pr
 
 const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
 
+function LensRetry({ onRetry }: Readonly<{ onRetry: () => void }>) {
+  return <button type="button" className="ws-btn" data-kn-act="retry" onClick={onRetry}><KnIcon name="refresh" size={12} /><span>Try again</span></button>;
+}
+
+interface LensMissingProps {
+  d: KnLensData;
+  onRetry: () => void;
+  onEnable: (e: MouseEvent<HTMLButtonElement>) => void;
+}
+
+/** What stands instead of the Lens: it is being looked for, was not reached, is off, or does not answer. */
+function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
+  const info = d.info;
+  if (!d.info && !d.loading && !d.error) return <div className="kn-page"><div className="kn-loading">Looking for the Lens…</div></div>;
+  if (d.error || !info) {
+    return (
+      <div className="kn-page">
+        <KnNotice title="The Lens could not be reached" text={String(d.error || '')} actions={<LensRetry onRetry={onRetry} />} />
+      </div>
+    );
+  }
+  if (!info.enabled) {
+    return (
+      <div className="kn-page">
+        <KnNotice
+          title="The Lens is off"
+          text={`The Lens is codebase-memory-mcp's own view of the graph: a 3D map of the whole codebase (Galaxy), the architecture, the decision record, coverage and the daemon. ${LENS_WARNING}`}
+          actions={<button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={onEnable}>Turn the Lens on</button>}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="kn-page">
+      <KnNotice
+        title={`The Lens is not answering on port ${info.port}`}
+        text={'codebase-memory-mcp\'s daemon serves it, and reads this setting when it starts. The daemon is shared with your agents\' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge.'}
+        actions={<LensRetry onRetry={onRetry} />}
+      />
+    </div>
+  );
+}
+
+/** The bar over the Lens and the slot it is laid on. The Lens has its own bar of workspaces (Explore, Galaxy, Architecture…). */
+function LensFrame({ info, slot }: Readonly<{ info: KnLensInfo; slot: RefObject<HTMLDivElement | null> }>) {
+  return (
+    <div className="kn-lens">
+      <div className="kn-lens-bar">
+        <span className="ws-help">{info.project ? <>Lens on <span className="kn-mono">{info.project}</span>{`, served by codebase-memory-mcp on port ${info.port}`}</> : 'This folder is not indexed yet: the Lens opens on its own project list.'}</span>
+        <span className="kn-spacer" />
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reload" title="Reload the Lens" onClick={() => { try { knLens.webview?.reload?.(); } catch { /* not attached yet */ } }}><KnIcon name="refresh" size={11} /></button>
+        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="browser" title={LENS_WARNING} onClick={() => { void window.api.openExternal(info.url); }}><KnIcon name="globe" size={11} /><span>Open in the browser</span></button>
+      </div>
+      <div className="kn-lens-slot" data-kn-lens-slot="" ref={slot} />
+    </div>
+  );
+}
+
+/** The Lens to lay on the page: what is known of it, when it is on and answers. */
+function liveLens(d: KnLensData) {
+  const info = d.info;
+  return !d.error && info && info.enabled && info.reachable ? info : null;
+}
+
 /** The Lens view: the registered component of 'lens' (legacy renderKnowledgeLens). */
 export function KnowledgeLens({ project, folder, state, hostRef, redraw }: KnowledgeViewProps) {
   const d = knLensState(state, folder);
   const slot = useRef<HTMLDivElement | null>(null);
-  const info: KnLensInfo | null = d.info;
-  const loading = !d.info && !d.loading && !d.error;
-  const live = !loading && !d.error && !!info && !!info.enabled && !!info.reachable;
+  const live = liveLens(d);
 
   // The first look: ask for the Lens, then draw again (legacy: only if the view is still there).
   useLayoutEffect(() => {
@@ -211,7 +273,7 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
   });
   // The webview goes over the slot the view drew.
   useLayoutEffect(() => {
-    if (live && slot.current && info) knLensShow(slot.current, info.url);
+    if (live && slot.current) knLensShow(slot.current, live.url);
   });
 
   const retry = () => { d.info = null; d.error = null; redraw(); };
@@ -226,48 +288,8 @@ export function KnowledgeLens({ project, folder, state, hostRef, redraw }: Knowl
     redraw();
   };
 
-  if (loading) return <div className="kn-page"><div className="kn-loading">Looking for the Lens…</div></div>;
-  if (d.error || !info) {
-    return (
-      <div className="kn-page">
-        <KnNotice title="The Lens could not be reached" text={String(d.error || '')} actions={<button type="button" className="ws-btn" data-kn-act="retry" onClick={retry}><KnIcon name="refresh" size={12} /><span>Try again</span></button>} />
-      </div>
-    );
-  }
-  if (!info.enabled) {
-    return (
-      <div className="kn-page">
-        <KnNotice
-          title="The Lens is off"
-          text={`The Lens is codebase-memory-mcp's own view of the graph: a 3D map of the whole codebase (Galaxy), the architecture, the decision record, coverage and the daemon. ${LENS_WARNING}`}
-          actions={<button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={enable}>Turn the Lens on</button>}
-        />
-      </div>
-    );
-  }
-  if (!info.reachable) {
-    return (
-      <div className="kn-page">
-        <KnNotice
-          title={`The Lens is not answering on port ${info.port}`}
-          text={'codebase-memory-mcp\'s daemon serves it, and reads this setting when it starts. The daemon is shared with your agents\' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge.'}
-          actions={<button type="button" className="ws-btn" data-kn-act="retry" onClick={retry}><KnIcon name="refresh" size={12} /><span>Try again</span></button>}
-        />
-      </div>
-    );
-  }
-  // The Lens has its own bar of workspaces (Explore, Galaxy, Architecture…).
-  return (
-    <div className="kn-lens">
-      <div className="kn-lens-bar">
-        <span className="ws-help">{info.project ? <>Lens on <span className="kn-mono">{info.project}</span>{`, served by codebase-memory-mcp on port ${info.port}`}</> : 'This folder is not indexed yet: the Lens opens on its own project list.'}</span>
-        <span className="kn-spacer" />
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="reload" title="Reload the Lens" onClick={() => { try { knLens.webview?.reload?.(); } catch { /* not attached yet */ } }}><KnIcon name="refresh" size={11} /></button>
-        <button type="button" className="ws-ghost ws-ghost--sm" data-kn-act="browser" title={LENS_WARNING} onClick={() => { void window.api.openExternal(info.url); }}><KnIcon name="globe" size={11} /><span>Open in the browser</span></button>
-      </div>
-      <div className="kn-lens-slot" data-kn-lens-slot="" ref={slot} />
-    </div>
-  );
+  if (live) return <LensFrame info={live} slot={slot} />;
+  return <LensMissing d={d} onRetry={retry} onEnable={enable} />;
 }
 
 /** Open the Lens view on a folder, at one of its workspaces (from elsewhere in the tab). */

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-transitions.ts: the app claims a Claude session's id as soon as it knows it, with the real database.
 const srcPaths = require('../testing/paths');
-const { appFork, branchOf, forkOfBranched, startApp, DESKTOP, CHANGES_OF_ID } = require('../testing/session-transitions-rig');
+const { appFork, branchOf, forkOfBranched, startApp, DESKTOP, CHANGES_OF_ID } = require('./helpers/session-transitions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

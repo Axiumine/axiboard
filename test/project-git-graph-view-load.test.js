@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph tab: loading the graph, avatars, signatures, inline Markdown and comparing commits.
 const srcPaths = require('../testing/paths');
-const { fakeElement } = require('../testing/git-graph/view-rig');
+const { fakeElement } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realBody } = require('../testing/git-graph/dom');
 const { test } = require('node:test');

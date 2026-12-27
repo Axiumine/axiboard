@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Git Graph tab: a file open in the record of a commit, under its text.
 const srcPaths = require('../testing/paths');
-const { fakeScrollBody, inlineDetailsState } = require('../testing/git-graph/view-rig');
+const { fakeScrollBody, inlineDetailsState } = require('./helpers/git-graph-view-rig');
 Object.assign(global, require('../testing/git-graph/markup.tsx'));
 const { realDocument } = require('../testing/git-graph/dom');
 const { test } = require('node:test');

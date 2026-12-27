@@ -4,7 +4,7 @@
 // it creates a new one in one request, and puts or takes away its instructions.
 // The service is a fake that records each request.
 const srcPaths = require('../testing/paths');
-const { fakeService, FOLDER, modelInfo, sessionInfo, fakeOpencode, fakeTimers } = require('../testing/opencode-sessions-rig');
+const { fakeService, FOLDER, modelInfo, sessionInfo, fakeOpencode, fakeTimers } = require('./helpers/opencode-sessions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

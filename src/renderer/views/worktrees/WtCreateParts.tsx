@@ -47,6 +47,34 @@ export function WtEnvList({ files, defaults }: { files: readonly string[]; defau
   );
 }
 
+/** The fields of each mode: what to check out. Only the chosen mode's are shown. */
+function RefFields({ words }: Readonly<{ words: ReturnType<typeof wtCreateWords> }>): ReactElement {
+  return (
+    <>
+    <div className="wt-c-fields" data-for="new">
+      <label className="new-project-label">{words.name}</label>
+      <input type="text" className="ws-input wt-field" id="wt-c-branch" placeholder="feature/my-change" spellCheck={false} autoComplete="off" />
+      <label className="new-project-label">Start from</label>
+      <select className="ws-select wt-field" id="wt-c-start" />
+    </div>
+    <div className="wt-c-fields" data-for="existing" hidden>
+      <label className="new-project-label">{words.pick}</label>
+      <select className="ws-select wt-field" id="wt-c-existing" />
+    </div>
+    <div className="wt-c-fields" data-for="remote" hidden>
+      <label className="new-project-label">Remote branch</label>
+      <select className="ws-select wt-field" id="wt-c-remote" />
+      <label className="new-project-label">Local branch</label>
+      <input type="text" className="ws-input wt-field" id="wt-c-local" spellCheck={false} autoComplete="off" />
+    </div>
+    <div className="wt-c-fields" data-for="detached" hidden>
+      <label className="new-project-label">At</label>
+      <select className="ws-select wt-field" id="wt-c-detach" />
+    </div>
+    </>
+  );
+}
+
 /** The body of the New worktree dialog (createDialogHtml is its markup twin): the repository, the mode, the fields of each mode, the folder, the options. */
 export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', hg = false }: {
   repos: readonly WorktreeRepo[];
@@ -71,26 +99,7 @@ export function CreateDialogBody({ repos, current, settings = {}, homeDir = '', 
           <label key={value} className="wt-mode"><input type="radio" name="wt-c-mode" value={value} defaultChecked={value === 'new'} /><span>{label}</span></label>
         ))}
       </div>
-      <div className="wt-c-fields" data-for="new">
-        <label className="new-project-label">{words.name}</label>
-        <input type="text" className="ws-input wt-field" id="wt-c-branch" placeholder="feature/my-change" spellCheck={false} autoComplete="off" />
-        <label className="new-project-label">Start from</label>
-        <select className="ws-select wt-field" id="wt-c-start" />
-      </div>
-      <div className="wt-c-fields" data-for="existing" hidden>
-        <label className="new-project-label">{words.pick}</label>
-        <select className="ws-select wt-field" id="wt-c-existing" />
-      </div>
-      <div className="wt-c-fields" data-for="remote" hidden>
-        <label className="new-project-label">Remote branch</label>
-        <select className="ws-select wt-field" id="wt-c-remote" />
-        <label className="new-project-label">Local branch</label>
-        <input type="text" className="ws-input wt-field" id="wt-c-local" spellCheck={false} autoComplete="off" />
-      </div>
-      <div className="wt-c-fields" data-for="detached" hidden>
-        <label className="new-project-label">At</label>
-        <select className="ws-select wt-field" id="wt-c-detach" />
-      </div>
+      <RefFields words={words} />
       <label className="new-project-label">Folder</label>
       <div className="wt-path-row">
         <input type="text" className="ws-input wt-field mono" id="wt-c-path" spellCheck={false} autoComplete="off" />

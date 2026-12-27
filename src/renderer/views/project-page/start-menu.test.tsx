@@ -66,7 +66,7 @@ describe('showStartItemMenu', () => {
 
   test('offers the CLIs for the project, then each open track with its own CLIs', () => {
     own.startItemRows.mockImplementation((_project: unknown, track: { name: string } | null) => rowsOf(track ? `in ${track.name}` : 'plain'));
-    showStartItemMenu(project, 'plan', 'Build', 'prompt', anchor);
+    showStartItemMenu(project, { kind: 'plan', itemText: 'Build', prompt: 'prompt' }, anchor);
     const [items, position] = must(call.showContextMenu.mock.calls[0]);
     expect(position).toEqual({ anchor });
     expect(own.startItemRows).toHaveBeenCalledWith(project, null, 'prompt', planItem);
@@ -77,8 +77,8 @@ describe('showStartItemMenu', () => {
 
   test('a project with no open track, or no tracks at all, has no track section', () => {
     own.startItemRows.mockReturnValue([]);
-    showStartItemMenu(partly<ShellProject>({ id: 'p2', tracks: [partly<ShellTrack>({ id: 't2', name: 'Beta', status: 'done' })] }), 'todos', 'Call', 'p', anchor);
-    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', anchor);
+    showStartItemMenu(partly<ShellProject>({ id: 'p2', tracks: [partly<ShellTrack>({ id: 't2', name: 'Beta', status: 'done' })] }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, anchor);
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, anchor);
     for (const [items] of call.showContextMenu.mock.calls) {
       expect(items).toEqual([{ head: 'Start a session on this' }]);
     }
@@ -103,7 +103,7 @@ describe('Build with the factory', () => {
   test('is the first row when the item of the row has a mark, and enqueues the item', async () => {
     own.startItemRows.mockReturnValue([]);
     factory.actOnFactory.mockClear();
-    showStartItemMenu(project, 'plan', 'Build', 'prompt', rowWith('plan:i1'));
+    showStartItemMenu(project, { kind: 'plan', itemText: 'Build', prompt: 'prompt' }, rowWith('plan:i1'));
     const items = itemsOf();
     expect(items.map(item => item.head ?? item.label ?? (item.sep ? '-' : ''))).toEqual(['Build with the factory', '-', 'Start a session on this', '-', 'In a track', 'Alpha', 'Gamma']);
     await items[0]?.onClick?.();
@@ -115,7 +115,7 @@ describe('Build with the factory', () => {
     factory.actOnFactory.mockClear();
     const start = rowWith();
     start.setAttribute('data-factory-key', 'issue:7');
-    showStartItemMenu(project, 'issues', 'owner/repo#7', 'prompt', start);
+    showStartItemMenu(project, { kind: 'issues', itemText: 'owner/repo#7', prompt: 'prompt' }, start);
     const items = itemsOf();
     expect(items[0]?.label).toBe('Build with the factory');
     await items[0]?.onClick?.();
@@ -128,15 +128,15 @@ describe('Build with the factory', () => {
       call.showContextMenu.mockClear();
       const start = rowWith('issue:7');
       start.setAttribute('data-factory-key', 'issue:7');
-      showStartItemMenu(project, kind, 'group/project#7', 'prompt', start);
+      showStartItemMenu(project, { kind: kind, itemText: 'group/project#7', prompt: 'prompt' }, start);
       expect(itemsOf().map(item => item.label ?? item.head)).not.toContain('Build with the factory');
     }
   });
 
   test('is not there when the row has no mark (the factory is off, a job works on the item), or the anchor has no parent', () => {
     own.startItemRows.mockReturnValue([]);
-    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', rowWith());
-    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), 'todos', 'Call', 'p', document.createElement('button'));
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, rowWith());
+    showStartItemMenu(partly<ShellProject>({ id: 'p3' }), { kind: 'todos', itemText: 'Call', prompt: 'p' }, document.createElement('button'));
     for (const [items] of call.showContextMenu.mock.calls) {
       expect(items).toEqual([{ head: 'Start a session on this' }]);
     }

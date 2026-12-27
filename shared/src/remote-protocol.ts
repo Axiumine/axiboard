@@ -47,15 +47,12 @@ type DesktopState = {
   name: string;
 };
 
+/** What the phone answers a challenge with: its own keys, the desktop's key from the QR code, and the code when pairing. */
+type AnswerKeys = { device: KeyPair; desktopPublicKey: Uint8Array; pairingCode?: Uint8Array | null };
+
 type RemoteProtocol = {
   phoneHello(device: KeyPair, options?: { mode?: 'auth' | 'pair'; name?: string }): { message: HelloMessage; state: PhoneState };
-  phoneAnswer(
-    challenge: ChallengeMessage,
-    state: PhoneState,
-    device: KeyPair,
-    desktopPublicKey: Uint8Array,
-    pairingCode?: Uint8Array | null,
-  ): { message: ProofMessage; channel: Channel };
+  phoneAnswer(challenge: ChallengeMessage, state: PhoneState, keys: AnswerKeys): { message: ProofMessage; channel: Channel };
   desktopChallenge(hello: HelloMessage, identity: KeyPair): { message: ChallengeMessage; state: DesktopState };
   desktopVerifyProof(proof: ProofMessage, state: DesktopState, identity: KeyPair): { channel: Channel; devicePublicKey: Uint8Array; pairingCode: Uint8Array | null };
   createChannel(sharedKey: Uint8Array, sendDirection: number): Channel;
@@ -203,146 +200,152 @@ function messageText(value: unknown): string {
   return text;
 }
 
-function createRemoteProtocol(nacl: NaclLike): RemoteProtocol {
-  /** A nonce for a frame: direction byte, zeros, then the counter (big-endian). */
-  function frameNonce(direction: number, counter: number): Uint8Array {
-    const nonce = new Uint8Array(NONCE_BYTES);
-    nonce[0] = direction;
-    // Counters stay well below 2^53; split into two 32-bit halves.
-    const high = Math.floor(counter / 0x100000000);
-    const low = counter >>> 0;
-    nonce[16] = (high >>> 24) & 255; nonce[17] = (high >>> 16) & 255; nonce[18] = (high >>> 8) & 255; nonce[19] = high & 255;
-    nonce[20] = (low >>> 24) & 255; nonce[21] = (low >>> 16) & 255; nonce[22] = (low >>> 8) & 255; nonce[23] = low & 255;
-    return nonce;
-  }
-
-  function nonceCounter(nonce: Uint8Array): number {
-    let high = 0, low = 0;
-    for (let i = 16; i < 20; i++) high = high * 256 + nonce[i];
-    for (let i = 20; i < 24; i++) low = low * 256 + nonce[i];
-    return high * 0x100000000 + low;
-  }
-
-  /**
-   * The encrypted channel after the handshake. `sendDirection` is the
-   * direction this end writes; the other end's frames must carry the other one.
-   */
-  function createChannel(sharedKey: Uint8Array, sendDirection: number): Channel {
-    const receiveDirection = sendDirection === DIRECTION_TO_PHONE ? DIRECTION_TO_DESKTOP : DIRECTION_TO_PHONE;
-    let sent = 0;
-    let lastReceived = 0;
-    return {
-      /** Encrypt a JSON-able value into one binary frame. */
-      seal(value: unknown): Uint8Array {
-        sent += 1;
-        const nonce = frameNonce(sendDirection, sent);
-        const box = nacl.box.after(encodeUtf8(messageText(value)), nonce, sharedKey);
-        return concat(nonce, box);
-      },
-      /** Decrypt one binary frame; throws on tampering, replay or a wrong direction. */
-      open(frame: Uint8Array | ArrayBuffer) {
-        const bytes = frame instanceof Uint8Array ? frame : new Uint8Array(frame);
-        if (bytes.length <= NONCE_BYTES) throw new Error('Frame too short');
-        const nonce = bytes.subarray(0, NONCE_BYTES);
-        if (nonce[0] !== receiveDirection) throw new Error('Frame from the wrong direction');
-        const counter = nonceCounter(nonce);
-        if (counter <= lastReceived) throw new Error('Replayed frame');
-        const plain = nacl.box.open.after(bytes.subarray(NONCE_BYTES), nonce, sharedKey);
-        if (!plain) throw new Error('Frame failed to decrypt');
-        lastReceived = counter;
-        return JSON.parse(decodeUtf8(plain));
-      },
-    };
-  }
-
-  // --- Desktop side ---
-
-  /**
-   * Answer a phone's hello. Returns the challenge message to send and the
-   * state needed to check the proof.
-   */
-  function desktopChallenge(hello: HelloMessage, identity: KeyPair): { message: ChallengeMessage; state: DesktopState } {
-    if (!hello || hello.t !== 'hello') throw new Error('Expected hello');
-    if (hello.v !== PROTOCOL_VERSION) throw new Error(`Unsupported protocol version ${hello.v}`);
-    if (hello.mode !== 'auth' && hello.mode !== 'pair') throw new Error('Unknown mode');
-    const devicePublicKey = keyFromBase64(hello.device);
-    const phoneEph = keyFromBase64(hello.eph);
-    const ephemeral = nacl.box.keyPair();
-    const challenge = nacl.randomBytes(KEY_BYTES);
-    const nonce = nacl.randomBytes(NONCE_BYTES);
-    const box = nacl.box(concat(challenge, ephemeral.publicKey), nonce, devicePublicKey, identity.secretKey);
-    return {
-      message: { t: 'challenge', v: PROTOCOL_VERSION, eph: toBase64(ephemeral.publicKey), nonce: toBase64(nonce), box: toBase64(box) },
-      state: { mode: hello.mode, devicePublicKey, phoneEph, ephemeral, challenge, name: typeof hello.name === 'string' ? hello.name : '' },
-    };
-  }
-
-  /**
-   * Check a phone's proof. Returns { channel, devicePublicKey, pairingCode }
-   * (the code only when pairing, for the caller to check), or throws.
-   */
-  function desktopVerifyProof(proof: ProofMessage, state: DesktopState, identity: KeyPair): { channel: Channel; devicePublicKey: Uint8Array; pairingCode: Uint8Array | null } {
-    if (!proof || proof.t !== 'proof') throw new Error('Expected proof');
-    const plain = nacl.box.open(fromBase64(proof.box), fromBase64(proof.nonce), state.devicePublicKey, identity.secretKey);
-    if (!plain) throw new Error('Proof failed to decrypt');
-    const expected = state.mode === 'pair' ? 3 * KEY_BYTES : 2 * KEY_BYTES;
-    if (plain.length !== expected) throw new Error('Proof has the wrong length');
-    if (!equalBytes(plain.subarray(0, KEY_BYTES), state.challenge)) throw new Error('Wrong challenge');
-    if (!equalBytes(plain.subarray(KEY_BYTES, 2 * KEY_BYTES), state.phoneEph)) throw new Error('Ephemeral key mismatch');
-    const sharedKey = nacl.box.before(state.phoneEph, state.ephemeral.secretKey);
-    return {
-      channel: createChannel(sharedKey, DIRECTION_TO_PHONE),
-      devicePublicKey: state.devicePublicKey,
-      pairingCode: state.mode === 'pair' ? plain.subarray(2 * KEY_BYTES) : null,
-    };
-  }
-
-  // --- Phone side ---
-
-  /** Start a connection: the hello to send and the state for the challenge. */
-  function phoneHello(device: KeyPair, { mode = 'auth', name = '' }: { mode?: 'auth' | 'pair'; name?: string } = {}): { message: HelloMessage; state: PhoneState } {
-    const ephemeral = nacl.box.keyPair();
-    const hello: HelloMessage = { t: 'hello', v: PROTOCOL_VERSION, mode, device: toBase64(device.publicKey), eph: toBase64(ephemeral.publicKey) };
-    if (mode === 'pair') hello.name = name;
-    return { message: hello, state: { mode, ephemeral } };
-  }
-
-  /**
-   * Check the desktop's challenge against the key from the QR code and build
-   * the proof. Returns { message, channel }, or throws.
-   */
-  function phoneAnswer(
-    challengeMessage: ChallengeMessage,
-    state: PhoneState,
-    device: KeyPair,
-    desktopPublicKey: Uint8Array,
-    pairingCode: Uint8Array | null = null,
-  ): { message: ProofMessage; channel: Channel } {
-    if (!challengeMessage || challengeMessage.t !== 'challenge') throw new Error('Expected challenge');
-    if (challengeMessage.v !== PROTOCOL_VERSION) throw new Error(`Unsupported protocol version ${challengeMessage.v}`);
-    const plain = nacl.box.open(fromBase64(challengeMessage.box), fromBase64(challengeMessage.nonce), desktopPublicKey, device.secretKey);
-    if (!plain || plain.length !== 2 * KEY_BYTES) throw new Error('Challenge is not from this desktop');
-    const challenge = plain.subarray(0, KEY_BYTES);
-    const desktopEph = plain.subarray(KEY_BYTES);
-    if (!equalBytes(desktopEph, keyFromBase64(challengeMessage.eph))) throw new Error('Ephemeral key mismatch');
-    const parts: Uint8Array[] = [challenge, state.ephemeral.publicKey];
-    if (state.mode === 'pair') {
-      if (!pairingCode || pairingCode.length !== KEY_BYTES) throw new Error('Pairing needs the code from the QR');
-      parts.push(pairingCode);
-    }
-    const nonce = nacl.randomBytes(NONCE_BYTES);
-    const box = nacl.box(concat(...parts), nonce, desktopPublicKey, device.secretKey);
-    const sharedKey = nacl.box.before(desktopEph, state.ephemeral.secretKey);
-    return {
-      message: { t: 'proof', nonce: toBase64(nonce), box: toBase64(box) },
-      channel: createChannel(sharedKey, DIRECTION_TO_DESKTOP),
-    };
-  }
-
-  return { desktopChallenge, desktopVerifyProof, phoneHello, phoneAnswer, createChannel };
+/** A nonce for a frame: direction byte, zeros, then the counter (big-endian). */
+function frameNonce(direction: number, counter: number): Uint8Array {
+  const nonce = new Uint8Array(NONCE_BYTES);
+  nonce[0] = direction;
+  // Counters stay well below 2^53; split into two 32-bit halves.
+  const high = Math.floor(counter / 0x100000000);
+  const low = counter >>> 0;
+  nonce[16] = (high >>> 24) & 255; nonce[17] = (high >>> 16) & 255; nonce[18] = (high >>> 8) & 255; nonce[19] = high & 255;
+  nonce[20] = (low >>> 24) & 255; nonce[21] = (low >>> 16) & 255; nonce[22] = (low >>> 8) & 255; nonce[23] = low & 255;
+  return nonce;
 }
 
-export type { KeyPair, Channel, HelloMessage, ChallengeMessage, ProofMessage, PhoneState, DesktopState, RemoteProtocol, NaclLike };
+function nonceCounter(nonce: Uint8Array): number {
+  let high = 0, low = 0;
+  for (let i = 16; i < 20; i++) high = high * 256 + nonce[i];
+  for (let i = 20; i < 24; i++) low = low * 256 + nonce[i];
+  return high * 0x100000000 + low;
+}
+
+/**
+ * The encrypted channel after the handshake. `sendDirection` is the
+ * direction this end writes; the other end's frames must carry the other one.
+ */
+function createChannel(nacl: NaclLike, sharedKey: Uint8Array, sendDirection: number): Channel {
+  const receiveDirection = sendDirection === DIRECTION_TO_PHONE ? DIRECTION_TO_DESKTOP : DIRECTION_TO_PHONE;
+  let sent = 0;
+  let lastReceived = 0;
+  return {
+    /** Encrypt a JSON-able value into one binary frame. */
+    seal(value: unknown): Uint8Array {
+      sent += 1;
+      const nonce = frameNonce(sendDirection, sent);
+      const box = nacl.box.after(encodeUtf8(messageText(value)), nonce, sharedKey);
+      return concat(nonce, box);
+    },
+    /** Decrypt one binary frame; throws on tampering, replay or a wrong direction. */
+    open(frame: Uint8Array | ArrayBuffer) {
+      const bytes = frame instanceof Uint8Array ? frame : new Uint8Array(frame);
+      if (bytes.length <= NONCE_BYTES) throw new Error('Frame too short');
+      const nonce = bytes.subarray(0, NONCE_BYTES);
+      if (nonce[0] !== receiveDirection) throw new Error('Frame from the wrong direction');
+      const counter = nonceCounter(nonce);
+      if (counter <= lastReceived) throw new Error('Replayed frame');
+      const plain = nacl.box.open.after(bytes.subarray(NONCE_BYTES), nonce, sharedKey);
+      if (!plain) throw new Error('Frame failed to decrypt');
+      lastReceived = counter;
+      return JSON.parse(decodeUtf8(plain));
+    },
+  };
+}
+
+// --- Desktop side ---
+
+/**
+ * Answer a phone's hello. Returns the challenge message to send and the
+ * state needed to check the proof.
+ */
+function desktopChallenge(nacl: NaclLike, hello: HelloMessage, identity: KeyPair): { message: ChallengeMessage; state: DesktopState } {
+  if (!hello || hello.t !== 'hello') throw new Error('Expected hello');
+  if (hello.v !== PROTOCOL_VERSION) throw new Error(`Unsupported protocol version ${hello.v}`);
+  if (hello.mode !== 'auth' && hello.mode !== 'pair') throw new Error('Unknown mode');
+  const devicePublicKey = keyFromBase64(hello.device);
+  const phoneEph = keyFromBase64(hello.eph);
+  const ephemeral = nacl.box.keyPair();
+  const challenge = nacl.randomBytes(KEY_BYTES);
+  const nonce = nacl.randomBytes(NONCE_BYTES);
+  const box = nacl.box(concat(challenge, ephemeral.publicKey), nonce, devicePublicKey, identity.secretKey);
+  return {
+    message: { t: 'challenge', v: PROTOCOL_VERSION, eph: toBase64(ephemeral.publicKey), nonce: toBase64(nonce), box: toBase64(box) },
+    state: { mode: hello.mode, devicePublicKey, phoneEph, ephemeral, challenge, name: typeof hello.name === 'string' ? hello.name : '' },
+  };
+}
+
+/**
+ * Check a phone's proof. Returns { channel, devicePublicKey, pairingCode }
+ * (the code only when pairing, for the caller to check), or throws.
+ */
+function desktopVerifyProof(nacl: NaclLike, proof: ProofMessage, state: DesktopState, identity: KeyPair): { channel: Channel; devicePublicKey: Uint8Array; pairingCode: Uint8Array | null } {
+  if (!proof || proof.t !== 'proof') throw new Error('Expected proof');
+  const plain = nacl.box.open(fromBase64(proof.box), fromBase64(proof.nonce), state.devicePublicKey, identity.secretKey);
+  if (!plain) throw new Error('Proof failed to decrypt');
+  const expected = state.mode === 'pair' ? 3 * KEY_BYTES : 2 * KEY_BYTES;
+  if (plain.length !== expected) throw new Error('Proof has the wrong length');
+  if (!equalBytes(plain.subarray(0, KEY_BYTES), state.challenge)) throw new Error('Wrong challenge');
+  if (!equalBytes(plain.subarray(KEY_BYTES, 2 * KEY_BYTES), state.phoneEph)) throw new Error('Ephemeral key mismatch');
+  const sharedKey = nacl.box.before(state.phoneEph, state.ephemeral.secretKey);
+  return {
+    channel: createChannel(nacl, sharedKey, DIRECTION_TO_PHONE),
+    devicePublicKey: state.devicePublicKey,
+    pairingCode: state.mode === 'pair' ? plain.subarray(2 * KEY_BYTES) : null,
+  };
+}
+
+// --- Phone side ---
+
+/** Start a connection: the hello to send and the state for the challenge. */
+function phoneHello(nacl: NaclLike, device: KeyPair, { mode = 'auth', name = '' }: { mode?: 'auth' | 'pair'; name?: string } = {}): { message: HelloMessage; state: PhoneState } {
+  const ephemeral = nacl.box.keyPair();
+  const hello: HelloMessage = { t: 'hello', v: PROTOCOL_VERSION, mode, device: toBase64(device.publicKey), eph: toBase64(ephemeral.publicKey) };
+  if (mode === 'pair') hello.name = name;
+  return { message: hello, state: { mode, ephemeral } };
+}
+
+/**
+ * Check the desktop's challenge against the key from the QR code and build
+ * the proof. Returns { message, channel }, or throws.
+ */
+function phoneAnswer(
+  nacl: NaclLike,
+  challengeMessage: ChallengeMessage,
+  state: PhoneState,
+  keys: AnswerKeys,
+): { message: ProofMessage; channel: Channel } {
+  const { device, desktopPublicKey, pairingCode = null } = keys;
+  if (!challengeMessage || challengeMessage.t !== 'challenge') throw new Error('Expected challenge');
+  if (challengeMessage.v !== PROTOCOL_VERSION) throw new Error(`Unsupported protocol version ${challengeMessage.v}`);
+  const plain = nacl.box.open(fromBase64(challengeMessage.box), fromBase64(challengeMessage.nonce), desktopPublicKey, device.secretKey);
+  if (!plain || plain.length !== 2 * KEY_BYTES) throw new Error('Challenge is not from this desktop');
+  const challenge = plain.subarray(0, KEY_BYTES);
+  const desktopEph = plain.subarray(KEY_BYTES);
+  if (!equalBytes(desktopEph, keyFromBase64(challengeMessage.eph))) throw new Error('Ephemeral key mismatch');
+  const parts: Uint8Array[] = [challenge, state.ephemeral.publicKey];
+  if (state.mode === 'pair') {
+    if (!pairingCode || pairingCode.length !== KEY_BYTES) throw new Error('Pairing needs the code from the QR');
+    parts.push(pairingCode);
+  }
+  const nonce = nacl.randomBytes(NONCE_BYTES);
+  const box = nacl.box(concat(...parts), nonce, desktopPublicKey, device.secretKey);
+  const sharedKey = nacl.box.before(desktopEph, state.ephemeral.secretKey);
+  return {
+    message: { t: 'proof', nonce: toBase64(nonce), box: toBase64(box) },
+    channel: createChannel(nacl, sharedKey, DIRECTION_TO_DESKTOP),
+  };
+}
+
+function createRemoteProtocol(nacl: NaclLike): RemoteProtocol {
+  return {
+    desktopChallenge: (hello, identity) => desktopChallenge(nacl, hello, identity),
+    desktopVerifyProof: (proof, state, identity) => desktopVerifyProof(nacl, proof, state, identity),
+    phoneHello: (device, options = {}) => phoneHello(nacl, device, options),
+    phoneAnswer: (challengeMessage, state, keys) => phoneAnswer(nacl, challengeMessage, state, keys),
+    createChannel: (sharedKey, sendDirection) => createChannel(nacl, sharedKey, sendDirection),
+  };
+}
+
+export type { AnswerKeys, KeyPair, Channel, HelloMessage, ChallengeMessage, ProofMessage, PhoneState, DesktopState, RemoteProtocol, NaclLike };
 
 export {
   PROTOCOL_VERSION,

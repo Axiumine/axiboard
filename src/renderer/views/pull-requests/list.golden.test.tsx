@@ -40,6 +40,9 @@ import {
 import { must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { fieldsOf } from '../../../common/unknown-values';
+import {
+  pr, REPO, URL4, PRS, FILTERS, TOGGLES, WORDS, ISOS, WHENS, EDITS, BLOCKS, BADGES, EDITS_TITLE, TAGS,
+} from './list.golden.scenarios';
 
 const require = createRequire(import.meta.url);
 // git-graph-render.js's functions (render.ts since R12a), run against the page's globals.
@@ -94,29 +97,8 @@ const html = (name: string, legacy: () => unknown, react: () => ReactElement | n
   cases.push({ name, kind: 'html', legacy, react: () => renderToStaticMarkup(react() ?? <></>) });
 const json = (name: string, legacy: () => unknown, react: () => unknown) => cases.push({ name, kind: 'json', legacy, react });
 
-const HEAD = 'c'.repeat(40);
-function pr(number: number, extra: Record<string, unknown> = {}): PullRequest {
-  return {
-    number, title: `Change ${number}`, url: '', state: 'OPEN', isDraft: false,
-    createdAt: `2026-03-${String(number).padStart(2, '0')}T09:00:00Z`, closedAt: null, mergedAt: null,
-    author: 'dev-one', head: `feature-${number}`, headOid: HEAD, base: 'main', crossRepository: false,
-    additions: 4, deletions: 2, changedFiles: 3, mergeable: 'MERGEABLE', reviewDecision: null, checks: null,
-    viewerDidAuthor: false, ...extra,
-  };
-}
-const REPO: PrRepo = { nameWithOwner: 'acme/widgets', url: '', permission: 'WRITE', canWrite: true, mergeMethods: ['merge', 'squash'], defaultMethod: 'squash', deleteBranchOnMerge: true };
-const URL4 = 'https://github.com/acme/widgets/pull/4';
-
 // -- Pure helpers --
 
-const PRS: Record<string, PullRequest> = {
-  open: pr(1), draft: pr(1, { isDraft: true }), closed: pr(1, { state: 'CLOSED' }), merged: pr(1, { state: 'MERGED' }),
-  'draft closed': pr(1, { state: 'CLOSED', isDraft: true }), 'no state': { number: 1 }, 'lower case': pr(1, { state: 'merged' }),
-};
-const FILTERS: (readonly string[] | null | undefined)[] = [
-  ['open', 'draft'], ['open'], ['draft'], ['closed'], ['merged'], ['closed', 'merged'], ['merged', 'open', 'closed'],
-  ['open', 'draft', 'closed', 'merged'], [], null, undefined, ['nonsense'], ['draft', 'open'], ['open', 'draft', 'open'],
-];
 const filterName = (f: readonly string[] | null | undefined) => (f == null ? String(f) : `[${f.join(',')}]`);
 
 for (const [name, p] of Object.entries(PRS)) {
@@ -134,13 +116,8 @@ json('empty text people and search', () => call('prEmptyText', ['open', 'draft']
 json('empty text two people', () => call('prEmptyText', ['merged'], { people: ['ana', 'bob'], search: '   ' }), () => prEmptyText(['merged'], { people: ['ana', 'bob'], search: '   ' }));
 json('empty text null options', () => call('prEmptyText', ['open'], { people: null, search: null }), () => prEmptyText(['open'], { people: null, search: null }));
 
-const TOGGLES: [string[], string][] = [
-  [['open', 'draft'], 'merged'], [['open', 'draft'], 'closed'], [['open', 'draft', 'closed', 'merged'], 'open'], [['merged'], 'merged'],
-  [['merged'], 'nonsense'], [['open', 'draft'], 'open'], [['draft'], 'open'], [['merged', 'closed'], 'draft'], [['closed'], 'open'],
-];
 for (const [f, key] of TOGGLES) json(`toggle ${filterName(f)} ${key}`, () => call('prToggleFilter', f, key), () => prToggleFilter(f, key));
 
-const WORDS = [[], ['a'], ['a', 'b'], ['a', 'b', 'c'], ['one', 'two', 'three', 'four']];
 for (const w of WORDS) json(`word list ${w.length}`, () => call('prWordList', w), () => prWordList(w));
 for (const n of [0, 1, 2, 11]) json(`plural ${n}`, () => call('prPlural', n, 'file'), () => plural(n, 'file'));
 
@@ -158,30 +135,11 @@ for (const [name, [open, page, f]] of Object.entries(LISTS)) {
   json(`merge lists ${name}`, () => (unchecked<PullRequest[]>(call('prMergeLists', open, page, f))).map(p => [p.number, p.title ?? null]), () => prMergeLists(open, page, f).map(p => [p.number, p.title ?? null]));
 }
 
-const ISOS: (string | null | undefined)[] = [
-  '2026-03-31T23:59:30Z', '2026-03-31T23:00:00Z', '2026-03-31T12:00:00Z', '2026-03-20T00:00:00Z', '2025-12-01T00:00:00Z', '2020-01-01T00:00:00Z',
-  '2026-04-02T00:00:00Z', '', null, undefined, 'garbage', '2026-03-31T23:59:00Z',
-];
 ISOS.forEach((iso, i) => json(`relative ${i}`, () => call('prRelative', iso, NOW), () => prRelative(iso, NOW)));
-const WHENS: Record<string, PullRequest> = {
-  open: pr(4), draft: pr(4, { isDraft: true }), closed: pr(4, { state: 'CLOSED', closedAt: '2026-03-30T00:00:00Z' }),
-  'closed no date': pr(4, { state: 'CLOSED' }), merged: pr(4, { state: 'MERGED', mergedAt: '2026-03-29T00:00:00Z', closedAt: '2026-03-28T00:00:00Z' }),
-  'merged closed only': pr(4, { state: 'MERGED', closedAt: '2026-03-28T00:00:00Z' }), 'merged no dates': pr(4, { state: 'MERGED' }),
-  'bad created': pr(4, { createdAt: 'nope' }),
-};
 for (const [name, p] of Object.entries(WHENS)) json(`when ${name}`, () => call('prWhenText', p, NOW), () => prWhenText(p, NOW));
 
-const EDITS: Record<string, [PullRequest, PrRepo | null]> = {
-  'repo writer': [pr(1), REPO], 'author only': [pr(1, { viewerDidAuthor: true }), { ...REPO, canWrite: false }], 'neither': [pr(1), { ...REPO, canWrite: false }], 'no repo': [pr(1), null],
-  'no repo author': [pr(1, { viewerDidAuthor: true }), null],
-};
 for (const [name, [p, repo]] of Object.entries(EDITS)) json(`can edit ${name}`, () => call('prCanEdit', p, repo), () => prCanEdit(p, repo));
 
-const BLOCKS: Record<string, [PullRequest, PrRepo | null]> = {
-  free: [pr(1), REPO], draft: [pr(1, { isDraft: true }), REPO], closed: [pr(1, { state: 'CLOSED' }), REPO], merged: [pr(1, { state: 'MERGED' }), REPO],
-  'no write': [pr(1), { ...REPO, canWrite: false }], 'no repo': [pr(1), null], 'no methods': [pr(1), { ...REPO, mergeMethods: [] }], 'methods missing': [pr(1), { canWrite: true }],
-  conflicts: [pr(1, { mergeable: 'CONFLICTING', base: 'release/1.0' }), REPO], 'conflicts draft': [pr(1, { mergeable: 'CONFLICTING', isDraft: true }), REPO], unknown: [pr(1, { mergeable: 'UNKNOWN' }), REPO],
-};
 for (const [name, [p, repo]] of Object.entries(BLOCKS)) json(`merge block ${name}`, () => call('prMergeBlock', p, repo), () => prMergeBlock(p, repo));
 
 /** What a menu is: its items as plain values, and what each click calls. */
@@ -231,16 +189,6 @@ json('state icon default size', () => Tab.PR_ICONS.open(), () => PR_ICONS.open()
 
 // -- Badges, link tools, title edit, repo tag --
 
-const BADGES: Record<string, PullRequest> = {
-  none: pr(1), draft: pr(1, { isDraft: true }),
-  all: pr(1, { mergeable: 'CONFLICTING', reviewDecision: 'APPROVED', checks: 'SUCCESS' }),
-  'conflict approved fail': pr(1, { mergeable: 'CONFLICTING', reviewDecision: 'APPROVED', checks: 'FAILURE' }),
-  changes: pr(1, { reviewDecision: 'CHANGES_REQUESTED', checks: 'ERROR' }),
-  pending: pr(1, { checks: 'PENDING' }), expected: pr(1, { checks: 'EXPECTED', isDraft: true }),
-  'review required': pr(1, { reviewDecision: 'REVIEW_REQUIRED', checks: 'NEUTRAL' }),
-  'merged hides': pr(1, { state: 'MERGED', checks: 'FAILURE', mergeable: 'CONFLICTING', reviewDecision: 'APPROVED' }),
-  'closed hides': pr(1, { state: 'CLOSED', checks: 'SUCCESS' }),
-};
 for (const [name, p] of Object.entries(BADGES)) html(`badges ${name}`, () => call('prBadgesHtml', p), () => <PrBadges pr={p} />);
 
 const LINKS: Record<string, PullRequest> = {
@@ -249,17 +197,8 @@ const LINKS: Record<string, PullRequest> = {
 };
 for (const [name, p] of Object.entries(LINKS)) html(`link tools ${name}`, () => call('prLinkToolsHtml', p), () => <PrLinkTools pr={p} icons={ICONS} />);
 
-const EDITS_TITLE: Record<string, TitleEdit> = {
-  plain: { text: 'New title', busy: false, error: '' }, busy: { text: 'New title', busy: true, error: '' }, error: { text: 'x', busy: false, error: 'HTTP 422 <bad> & "worse"' },
-  'busy and error': { text: 'x', busy: true, error: 'late' }, quotes: { text: 'He said "hi" & \'bye\' <b>', busy: false, error: '' },
-  empty: { text: '', busy: false, error: '' }, 'no flags': { text: 'only text' },
-};
 for (const [name, edit] of Object.entries(EDITS_TITLE)) html(`title edit ${name}`, () => call('prTitleEditHtml', pr(7), edit), () => <PrTitleEdit pr={pr(7)} edit={edit} icons={ICONS} />);
 
-const TAGS: Record<string, RepoTag> = {
-  null: null, undefined: undefined, 'no name': { name: '', color: '#fff' }, full: { name: 'api', color: '#d95926', title: '/code/api' }, 'no title': { name: 'web', color: '#00ff00' },
-  'no color': { name: 'docs', title: '/code/docs' }, 'name only': { name: 'solo' }, escaping: { name: '<b>x</b> & "y"', color: 'red"; x:"', title: 'a"b<c>&\'d' },
-};
 for (const [name, tag] of Object.entries(TAGS)) html(`repo tag ${name}`, () => call('prRepoTagHtml', tag), () => <PrRepoTag tag={tag} />);
 
 // -- Rows --

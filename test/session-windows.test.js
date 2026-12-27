@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
-const { setup } = require('../testing/session-windows-rig');
+const { setup } = require('./helpers/session-windows-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const {
   quiet, tmp, fakeDb, fakeProjects, cbmWorld, fakeLocator, setup, settingsWith, git, repo,
-} = require('../testing/knowledge-scope-rig');
+} = require('./helpers/knowledge-scope-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

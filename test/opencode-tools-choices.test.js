@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const {
   HOME, APP, STATE_HOME, liveSession, makeTools, launch, opencodeAnswers, openCodeWorld, meanwhile,
-} = require('../testing/opencode-tools-app');
+} = require('./helpers/opencode-tools-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

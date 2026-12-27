@@ -50,9 +50,38 @@ function placeMenu(menu: HTMLElement, { x, y, anchor }: MenuPosition) {
   menu.style.top = `${top}px`;
 }
 
-/** Show `items` at { x, y } (a right-click) or over/under `anchor`. `onClose` runs when it goes away. */
-function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = null }: { onClose?: (() => void) | null } = {}): HTMLElement {
-  closeEditorMenu();
+function appendSeparator(menu: HTMLElement): void {
+  if (!menu.lastElementChild || menu.lastElementChild.classList.contains('ctx-sep')) return;
+  const sep = document.createElement('div');
+  sep.className = 'ctx-sep';
+  menu.appendChild(sep);
+}
+
+/** The row of an item: its mark, its label and its hint. */
+function itemRow(item: MenuEntry): HTMLDivElement {
+  const row = document.createElement('div');
+  row.className = `ctx-item${item.disabled ? ' disabled' : ''}`;
+  row.setAttribute('role', 'menuitem');
+  if (item.disabled) row.setAttribute('aria-disabled', 'true');
+  const icon = document.createElement('span');
+  icon.className = 'ctx-icon';
+  // An element, so that the menu shows its icon column (style.css hides an empty one).
+  if (item.checked) icon.innerHTML = '<span aria-hidden="true">✓</span>';
+  const label = document.createElement('span');
+  label.className = 'ctx-label';
+  label.textContent = item.label;
+  row.append(icon, label);
+  if (item.hint) {
+    const hint = document.createElement('span');
+    hint.className = 'ctx-hint';
+    hint.textContent = item.hint;
+    row.appendChild(hint);
+  }
+  return row;
+}
+
+/** The menu's element, with the rows that can be run. */
+function buildMenu(items: MenuItem[]): { menu: HTMLDivElement; rows: HTMLElement[] } {
   const menu = document.createElement('div');
   menu.className = 'ctx-menu cm-editor-menu';
   menu.setAttribute('role', 'menu');
@@ -60,31 +89,10 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
   for (const item of items) {
     if (!item) continue;
     if (item.sep) {
-      if (menu.lastElementChild && !menu.lastElementChild.classList.contains('ctx-sep')) {
-        const sep = document.createElement('div');
-        sep.className = 'ctx-sep';
-        menu.appendChild(sep);
-      }
+      appendSeparator(menu);
       continue;
     }
-    const row = document.createElement('div');
-    row.className = `ctx-item${item.disabled ? ' disabled' : ''}`;
-    row.setAttribute('role', 'menuitem');
-    if (item.disabled) row.setAttribute('aria-disabled', 'true');
-    const icon = document.createElement('span');
-    icon.className = 'ctx-icon';
-    // An element, so that the menu shows its icon column (style.css hides an empty one).
-    if (item.checked) icon.innerHTML = '<span aria-hidden="true">✓</span>';
-    const label = document.createElement('span');
-    label.className = 'ctx-label';
-    label.textContent = item.label;
-    row.append(icon, label);
-    if (item.hint) {
-      const hint = document.createElement('span');
-      hint.className = 'ctx-hint';
-      hint.textContent = item.hint;
-      row.appendChild(hint);
-    }
+    const row = itemRow(item);
     if (!item.disabled) {
       row.addEventListener('mousedown', e => e.preventDefault());
       row.addEventListener('click', (e) => { e.stopPropagation(); closeEditorMenu(); item.run(); });
@@ -93,22 +101,28 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
     menu.appendChild(row);
   }
   if (menu.lastElementChild && menu.lastElementChild.classList.contains('ctx-sep')) menu.lastElementChild.remove();
-  placeOverlay(menu, 'menu');
-  placeMenu(menu, position);
+  return { menu, rows };
+}
 
+/** Up, Down, Enter and Escape on the menu's rows. */
+function menuKeys(rows: HTMLElement[]): (e: KeyboardEvent) => void {
   let active = -1;
   const setActive = (i: number) => {
     active = (i + rows.length) % rows.length;
     rows.forEach((row, n) => row.classList.toggle('open', n === active));
     rows[active].scrollIntoView({ block: 'nearest' });
   };
-  const onPointer = (e: Event) => { if (!menu.contains(nodeOf(e.target))) closeEditorMenu(); };
-  const onKey = (e: KeyboardEvent) => {
+  return (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEditorMenu(); }
     else if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); e.stopPropagation(); setActive(active + 1); }
     else if (e.key === 'ArrowUp' && rows.length) { e.preventDefault(); e.stopPropagation(); setActive(active - 1); }
     else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); e.stopPropagation(); rows[active].click(); }
   };
+}
+
+/** Makes `menu` the open one, closed by a click elsewhere, its keys, or the window losing the focus. */
+function watchMenu(menu: HTMLElement, onKey: (e: KeyboardEvent) => void, onClose: (() => void) | null): void {
+  const onPointer = (e: Event) => { if (!menu.contains(nodeOf(e.target))) closeEditorMenu(); };
   const onBlur = () => closeEditorMenu();
   // Heard in the sidebar's window too, while it is detached.
   let stops: (() => void)[] = [];
@@ -128,6 +142,15 @@ function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = n
       stops = [];
     },
   };
+}
+
+/** Show `items` at { x, y } (a right-click) or over/under `anchor`. `onClose` runs when it goes away. */
+function showEditorMenu(items: MenuItem[], position: MenuPosition, { onClose = null }: { onClose?: (() => void) | null } = {}): HTMLElement {
+  closeEditorMenu();
+  const { menu, rows } = buildMenu(items);
+  placeOverlay(menu, 'menu');
+  placeMenu(menu, position);
+  watchMenu(menu, menuKeys(rows), onClose);
   return menu;
 }
 

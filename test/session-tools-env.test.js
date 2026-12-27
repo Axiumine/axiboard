@@ -3,7 +3,7 @@
 // Axiboard's tools and the environment of a session: tokens only where the CLI finds them, nothing leaks, the
 // server starts again, and a session that another one starts.
 const assert = require('node:assert/strict');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 
 // --- The environment ---
 

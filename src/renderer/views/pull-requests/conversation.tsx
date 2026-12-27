@@ -11,299 +11,34 @@
 // What the legacy functions took from globals comes in through PrDeps: the
 // icons (PICONS), GitHub's HTML made safe (prSafeHtml), the diff lines of a
 // hunk (gitDiffLines) and the relative time (prRelative).
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
-import { Icon as SvgIcon } from '../../ui/Icon';
-import { Avatar } from './commits-checks';
-import { labelStyleObject } from './commits-checks-helpers';
+import { Icon, PrEditorMarkup, PrdAvatar, PrdCheckDot, PrdLabel, PrdWhen, ChangeButton, str, usePrDeps, usePrdLive } from './conversation-base';
+import { PrdMessage, PrdThread, prdEditorKey } from './conversation-message';
+import type {
+  PrCommit, PrConversation, PrDetailState, PrDrafts, PrEvent, PrHead, PrListItem, PrMessage, PrThread, PrdTab,
+} from './conversation-types';
 import { isCommit, isEvent } from './timeline-kinds';
-import { Fresh } from './paint-stamp';
-import { PrEditor } from './pr-editor';
-import type { EditorButton, PrEditorProps } from './pr-editor';
-import { usePainter } from '../../theme/react';
+import type { EditorButton } from './pr-editor';
 
-// --- What the view is given ---
-
-export type IconFn = (size?: number) => string;
-
-export type PrDeps = {
-  /** PICONS: SVG strings by name. */
-  icons: Record<string, IconFn | undefined>;
-  /** prSafeHtml: GitHub's HTML through DOMPurify (or the plain fallback). */
-  safeHtml: (html: string | null | undefined, fallbackText: string | null | undefined) => string;
-  /** gitDiffLines: the HTML of a hunk's lines; without it the hunk shows as text. */
-  diffLinesHtml?: (text: string, filename: string) => string;
-  /** prRelative: "3 days ago"; '' when the date is not one. */
-  relative: (iso: string | null | undefined, now: Date) => string;
-};
-
-const defaultRelative = (iso: string | null | undefined, now: Date): string => {
-  void now;
-  const date = new Date(iso ?? '');
-  if (!iso || Number.isNaN(date.getTime())) return '';
-  return date.toISOString().slice(0, 10);
-};
-
-const DEFAULT_DEPS: PrDeps = {
-  icons: {}, relative: defaultRelative,
-  safeHtml: (_html, fallback) => `<p class="pr-md-plain">${String(fallback).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`,
-};
-
-const PrDepsContext = createContext<PrDeps>(DEFAULT_DEPS);
-
-export function PrDepsProvider({ deps, children }: { deps: PrDeps; children: ReactNode }): ReactElement {
-  return <PrDepsContext.Provider value={deps}>{children}</PrDepsContext.Provider>;
-}
-
-const usePrDeps = (): PrDeps => useContext(PrDepsContext);
-
-// --- What the view does on a click, when it is live ---
-
-/** The handlers of the live view; none of them when the components are only rendered to markup. */
-export type PrdLive = {
-  /** A tab was clicked. */
-  tab?(key: string): void;
-  /** Review changes. */
-  review?(): void;
-  /** Retry, in the Conversation tab's error line. */
-  retry?(): void;
-  /** The "…" of a message. */
-  more?(message: PrMessage, anchor: HTMLElement): void;
-  /** "Show it", on a hidden comment. */
-  showHidden?(id: string): void;
-  /** The ☺︎ of a message. */
-  reactAdd?(message: PrMessage, anchor: HTMLElement): void;
-  /** A reaction chip. */
-  react?(message: PrMessage, content: string): void;
-  /** A resolved thread's head. */
-  threadToggle?(thread: PrThread): void;
-  /** Reply… */
-  threadReply?(thread: PrThread): void;
-  /** Resolve, Unresolve, Update with…: true once GitHub did it. */
-  change?(params: Record<string, unknown>, opts?: { tabs?: PrdTab[] }): Promise<boolean>;
-  /** Load more. */
-  timelineMore?(): void;
-  /** The gear of a sidebar section. */
-  sideEdit?(side: string, anchor: HTMLElement): void;
-  /** What the editor of `key` (of `message`, for an edit) is given besides its markup: drafts, preview, actions. */
-  editor?(opts: { key: string; message?: PrMessage }): Partial<PrEditorProps>;
-};
-
-const PrdLiveContext = createContext<PrdLive | null>(null);
-
-export function PrdLiveProvider({ live, children }: { live: PrdLive; children: ReactNode }): ReactElement {
-  return <PrdLiveContext.Provider value={live}>{children}</PrdLiveContext.Provider>;
-}
-
-export const usePrdLive = (): PrdLive | null => useContext(PrdLiveContext);
-
-/** A button whose change is asked of GitHub: it waits (disabled, is-busy) until the answer, and is back when GitHub refused. */
-function ChangeButton(props: { className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: PrdTab[]; children: ReactNode }): ReactElement {
-  // A paint of the detail gives the button back as it was before the change.
-  return <Fresh><ChangeButtonBody {...props} /></Fresh>;
-}
-
-function ChangeButtonBody({ className, act, method, params, tabs, children }: {
-  className: string; act: string; method?: string; params: Record<string, unknown>; tabs?: PrdTab[]; children: ReactNode;
-}): ReactElement {
-  const live = usePrdLive();
-  const [busy, setBusy] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
-  const run = live?.change ? (async (): Promise<void> => {
-    setBusy(true);
-    const ok = await live.change?.(params, tabs ? { tabs } : undefined);
-    if (!ok && mounted.current) setBusy(false);
-  }) : undefined;
-  return (
-    <button type="button" className={busy ? `${className} is-busy` : className} data-act={act} data-method={method} disabled={busy ? true : undefined} onClick={run}>{children}</button>
-  );
-}
-
-export type PrLabel = { id?: string; name: string; color?: string | null; description?: string | null };
-
-export type PrReaction = { content: string; count: number; mine?: boolean };
-
-export type PrMessage = {
-  kind?: string;
-  id?: string | null;
-  url?: string;
-  author?: string | null;
-  avatar?: string | null;
-  association?: string | null;
-  body?: string | null;
-  bodyHtml?: string | null;
-  state?: string | null;
-  createdAt?: string | null;
-  submittedAt?: string | null;
-  editedAt?: string | null;
-  minimized?: string | null;
-  can?: { update?: boolean; delete?: boolean; minimize?: boolean; react?: boolean };
-  reactions?: PrReaction[] | null;
-};
-
-export type PrThread = {
-  id: string;
-  path: string;
-  line?: number | null;
-  resolved?: boolean;
-  outdated?: boolean;
-  resolvedBy?: string | null;
-  reviewId?: string | null;
-  diffHunk?: string | null;
-  can: { resolve?: boolean; unresolve?: boolean; reply?: boolean };
-  comments: PrMessage[];
-};
-
-export type PrEvent = {
-  type: string;
-  actor?: string | null;
-  from?: string | null;
-  to?: string | null;
-  commit?: string | null;
-  subject?: string | null;
-  message?: string | null;
-  label?: PrLabel | null;
-  createdAt?: string | null;
-};
-
-export type PrCommit = { kind?: string; author: string; headline: string; short: string; createdAt?: string | null; checks?: string | null };
-
-export type PrListItem = {
-  number: number;
-  state?: string;
-  isDraft?: boolean;
-  author?: string;
-  base?: string;
-  comments?: number | null;
-  commitCount?: number | null;
-  changedFiles?: number | null;
-  checks?: string | null;
-  reviewDecision?: string | null;
-  mergeable?: string | null;
-  mergeStateStatus?: string | null;
-  viewerCanUpdateBranch?: boolean;
-  viewerCanClose?: boolean;
-  viewerCanReopen?: boolean;
-};
-
-export type PrReviewer = { kind?: string; login: string; name?: string; avatar?: string | null; state?: string };
-export type PrPerson = { login: string; avatar?: string | null };
-
-export type PrHead = {
-  id?: string;
-  headOid?: string;
-  author?: string;
-  state?: string;
-  comments?: number;
-  commitCount?: number;
-  checks?: string | null;
-  reviewDecision?: string | null;
-  mergeable?: string | null;
-  mergeStateStatus?: string | null;
-  can?: { update?: boolean; assign?: boolean; label?: boolean; updateBranch?: boolean; close?: boolean; reopen?: boolean };
-  reviewers?: PrReviewer[];
-  assignees?: PrPerson[];
-  labels?: PrLabel[];
-} & PrMessage;
-
-/** A message, a review, an event or a commit: told apart by `kind`. */
-export type PrTimelineItem = PrMessage & Partial<Omit<PrEvent, 'createdAt'>> & { headline?: string; short?: string; checks?: string | null };
-
-/** A tab of an open pull request that reads data of its own. */
-export type PrdTab = 'conversation' | 'commits' | 'checks' | 'viewed';
-
-export type PrConversation = {
-  loading?: boolean;
-  loadingMore?: boolean;
-  error?: string;
-  pr?: PrHead;
-  items?: PrTimelineItem[];
-  threads?: PrThread[];
-  hasNextPage?: boolean;
-};
-
-/** The parts of a pull request's view state (prdState) the builders read. */
-export type PrDetailState = {
-  tab?: string;
-  conversation?: { pr?: { comments?: number; commitCount?: number } } | null;
-  commits?: { list?: unknown; totalCount?: number } | null;
-  checks?: { list?: unknown[]; rollup?: string | null } | null;
-  openThreads: Set<string>;
-  shownHidden: Set<string>;
-  editors: Set<string>;
-};
-
-export type PrDrafts = Map<string, string>;
+export { PrDepsProvider, PrEditorMarkup, PrdAvatar, PrdLabel, PrdLiveProvider } from './conversation-base';
+export { PrdHunk, PrdMessage, PrdThread, prdEditorKey } from './conversation-message';
+export type {
+  PrCommit, PrConversation, PrDeps, PrDetailState, PrDrafts, PrEvent, PrHead, PrLabel, PrListItem, PrMessage, PrThread,
+  PrTimelineItem, PrdLive, PrdMessageProps, PrdTab,
+} from './conversation-types';
 
 // --- Constants of the legacy view ---
 
 const PR_DETAIL_TABS: [string, string][] = [['conversation', 'Conversation'], ['commits', 'Commits'], ['checks', 'Checks'], ['files', 'Files changed']];
-const PR_REACTIONS: [string, string][] = [
-  ['THUMBS_UP', '👍'], ['THUMBS_DOWN', '👎'], ['LAUGH', '😄'], ['HOORAY', '🎉'],
-  ['CONFUSED', '😕'], ['HEART', '❤️'], ['ROCKET', '🚀'], ['EYES', '👀'],
-];
-const PR_ASSOCIATIONS: Record<string, string> = {
-  OWNER: 'Owner', MEMBER: 'Member', COLLABORATOR: 'Collaborator', CONTRIBUTOR: 'Contributor',
-  FIRST_TIME_CONTRIBUTOR: 'First-time contributor', FIRST_TIMER: 'First-time contributor',
-};
-type ReviewState = { word: string; icon: string; kind: string };
-const PR_REVIEW_STATES: Record<string, ReviewState> = {
-  APPROVED: { word: 'approved these changes', icon: 'check', kind: 'ok' },
-  CHANGES_REQUESTED: { word: 'requested changes', icon: 'x', kind: 'fail' },
-  COMMENTED: { word: 'reviewed', icon: 'messages', kind: 'muted' },
-  DISMISSED: { word: 'reviewed (dismissed)', icon: 'messages', kind: 'muted' },
-  PENDING: { word: 'started a review', icon: 'messages', kind: 'muted' },
-};
 const PR_EVENT_ICONS: Record<string, string> = {
   'force-pushed': 'push', 'base-changed': 'branch', renamed: 'pencil', closed: 'x', reopened: 'refresh', merged: 'merge',
   ready: 'check', draft: 'pencil', 'review-requested': 'messages', 'review-request-removed': 'messages', 'review-dismissed': 'x',
   labeled: 'tag', unlabeled: 'tag', assigned: 'file', unassigned: 'file', 'branch-deleted': 'trash', 'branch-restored': 'branch',
 };
 
-const str = (value: unknown): string => String(value);
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// --- Icons: PICONS strings as elements, where the legacy markup has them bare ---
-
-function Icon({ name, size }: { name: string; size: number }): ReactElement | null {
-  const fn = usePrDeps().icons[name];
-  return fn ? <SvgIcon svg={fn(size)} /> : null;
-}
-
-// --- Small pieces ---
-
-export const PrdAvatar = Avatar;
-
-function PrdWhen({ iso, now }: { iso?: string | null; now: Date }): ReactElement | null {
-  const text = usePrDeps().relative(iso, now);
-  return text && iso ? <span className="pr-when" title={iso}>{text}</span> : null;
-}
-
-export function PrdLabel({ label }: { label: Omit<PrLabel, 'name'> & { name?: string } }): ReactElement {
-  const painter = usePainter();
-  return <span className="pr-label" style={painter.style(labelStyleObject(label.color))} title={label.description || label.name}>{label.name}</span>;
-}
-
-function PrdCheckDot({ state }: { state: string | null | undefined }): ReactElement | null {
-  const kind = state === 'SUCCESS' ? 'ok' : (state === 'FAILURE' || state === 'ERROR') ? 'fail' : (state === 'PENDING' || state === 'EXPECTED') ? 'wait' : null;
-  if (!kind) return null;
-  const title = { ok: 'Checks passed', fail: 'Checks failed', wait: 'Checks running' }[kind];
-  return <span className={`pr-dot pr-dot--${kind}`} title={title} aria-label={title} />;
-}
-
-// --- The editor (prEditorHtml's markup) ---
-
 export type PrEditorButton = EditorButton;
-
-/** The editor (pr-editor.tsx): markup when rendered alone, the live editor with what the view gives it (drafts, preview, actions). */
-export function PrEditorMarkup({ message, ...props }: Pick<PrEditorProps, 'editorKey' | 'text' | 'placeholder' | 'buttons' | 'cancel' | 'hint'> & { message?: PrMessage }): ReactElement {
-  const live = usePrdLive();
-  return <Fresh><PrEditor {...props} {...(live?.editor ? live.editor({ key: props.editorKey, message }) : null)} /></Fresh>;
-}
 
 // --- Tabs ---
 
@@ -340,176 +75,6 @@ export function PrdTabs({ pr, d }: { pr: PrListItem; d: PrDetailState }): ReactE
           ? <button type="button" className="ws-btn ws-btn--sm" data-act="review" onClick={live?.review ? () => live.review?.() : undefined}><Icon name="messages" size={12} /><span>Review changes</span></button>
           : null}
       </span>
-    </div>
-  );
-}
-
-// --- Messages ---
-
-function PrdAssociation({ message, prAuthor }: { message: PrMessage; prAuthor: string }): ReactElement {
-  const badges: string[] = [];
-  if (message.author && message.author === prAuthor && message.kind !== 'description') badges.push('Author');
-  const role = PR_ASSOCIATIONS[message.association ?? ''];
-  if (role) badges.push(role);
-  return <>{badges.map(b => <span key={b} className="pr-assoc">{b}</span>)}</>;
-}
-
-function PrdReactions({ message }: { message: PrMessage }): ReactElement | null {
-  const live = usePrdLive();
-  const chips = message.reactions || [];
-  if (!chips.length) return null;
-  return (
-    <div className="pr-reactions">
-      {chips.map((r) => {
-        const emoji = (PR_REACTIONS.find(([c]) => c === r.content) || [])[1] || r.content;
-        return (
-          <button
-            key={r.content}
-            type="button"
-            className={`pr-reaction${r.mine ? ' mine' : ''}`}
-            data-react={r.content}
-            data-subject={str(message.id ?? '')}
-            aria-pressed={!!r.mine}
-            disabled={message.can?.react ? undefined : true}
-            title={r.mine ? 'Take your reaction back' : 'React too'}
-            onClick={live?.react ? () => live.react?.(message, r.content) : undefined}
-          >{emoji}<span>{r.count}</span></button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The words of a message's header: "commented", "approved these changes"… */
-export function prdVerb(message: PrMessage): string {
-  if (message.kind === 'description') return 'opened this';
-  if (message.kind === 'review') return (PR_REVIEW_STATES[message.state ?? ''] || PR_REVIEW_STATES.COMMENTED).word;
-  return 'commented';
-}
-
-export function prdEditorKey(message: PrMessage): string {
-  return message.kind === 'description' ? 'edit:description' : `edit:${message.id}`;
-}
-
-export type PrdMessageProps = {
-  message: PrMessage;
-  prAuthor?: string;
-  now?: Date;
-  editing?: boolean;
-  draft?: string | null;
-  shownHidden?: boolean;
-  compact?: boolean;
-};
-
-export function PrdMessage({ message, prAuthor = '', now = new Date(), editing = false, draft = null, shownHidden = false, compact = false }: PrdMessageProps): ReactElement {
-  const deps = usePrDeps();
-  const live = usePrdLive();
-  const hidden = !!message.minimized && !shownHidden;
-  const state = message.kind === 'review' ? (PR_REVIEW_STATES[message.state ?? ''] || PR_REVIEW_STATES.COMMENTED) : null;
-  const msgId = message.id || 'description';
-  let body: ReactNode;
-  if (editing) {
-    body = (
-      <PrEditorMarkup
-        editorKey={prdEditorKey(message)}
-        text={draft ?? message.body ?? ''}
-        placeholder={message.kind === 'description' ? 'Describe the change' : 'Leave a comment'}
-        buttons={[{ act: 'save', label: message.kind === 'description' ? 'Update description' : 'Update comment', primary: true }]}
-        cancel
-        message={message}
-      />
-    );
-  } else if (hidden) {
-    body = (
-      <div className="pr-msg-hidden">
-        This comment was hidden as {str(message.minimized).replace(/_/g, ' ')}. <button type="button" className="pr-link-btn" data-act="show-hidden" data-msg={str(message.id ?? '')} onClick={live?.showHidden ? () => live.showHidden?.(str(message.id ?? '')) : undefined}>Show it</button>
-      </div>
-    );
-  } else if (message.body && message.body.trim()) {
-    body = <div className="pr-msg-body pr-md" dangerouslySetInnerHTML={{ __html: deps.safeHtml(message.bodyHtml, message.body) }} />;
-  } else {
-    body = message.kind === 'description' ? <div className="pr-msg-body pr-muted">No description provided.</div> : null;
-  }
-  return (
-    <article className={`pr-msg${compact ? ' pr-msg--compact' : ''}${message.kind === 'review' ? ' pr-msg--review' : ''}`} data-msg={msgId}>
-      <header className="pr-msg-head">
-        <PrdAvatar login={message.author} url={message.avatar} size={compact ? 18 : 22} />
-        {state ? <span className={`pr-review-icon pr-review-icon--${state.kind}`}><Icon name={state.icon} size={12} /></span> : null}
-        <span className="pr-msg-author">{message.author || 'ghost'}</span>
-        <span className="pr-msg-verb">{prdVerb(message)}</span>
-        <PrdWhen iso={message.submittedAt || message.createdAt} now={now} />
-        {message.editedAt ? <span className="pr-edited" title={`Edited ${message.editedAt}`}>edited</span> : null}
-        <PrdAssociation message={message} prAuthor={prAuthor} />
-        <span className="pr-msg-tools">
-          {message.can?.react && message.id
-            ? <button type="button" className="pr-msg-tool" data-act="react-add" data-subject={message.id} title="Add a reaction" aria-label="Add a reaction" onClick={live?.reactAdd ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.reactAdd?.(message, e.currentTarget); } : undefined}>☺︎</button>
-            : null}
-          <button type="button" className="pr-msg-tool" data-act="msg-more" data-msg={msgId} title="More" aria-label="More for this message" onClick={live?.more ? (e: MouseEvent<HTMLElement>) => { e.stopPropagation(); live.more?.(message, e.currentTarget); } : undefined}><Icon name="dots" size={12} /></button>
-        </span>
-      </header>
-      {body}
-      {editing || hidden ? null : <PrdReactions message={message} />}
-    </article>
-  );
-}
-
-// --- Threads ---
-
-export function PrdHunk({ hunk, lines = 5, path = '' }: { hunk?: string | null; lines?: number; path?: string }): ReactElement | null {
-  const deps = usePrDeps();
-  const all = String(hunk || '').split('\n');
-  const head = all[0] && all[0].startsWith('@@') ? [all[0]] : [];
-  const tail = all.slice(head.length).slice(-lines);
-  if (!tail.length) return null;
-  const text = [...head, ...tail].join('\n');
-  if (deps.diffLinesHtml) return <pre className="git-diff pr-thread-hunk" dangerouslySetInnerHTML={{ __html: deps.diffLinesHtml(text, path) }} />;
-  return <pre className="git-diff pr-thread-hunk">{text}</pre>;
-}
-
-export type PrdThreadProps = {
-  thread: PrThread;
-  prAuthor?: string;
-  now?: Date;
-  d: Pick<PrDetailState, 'openThreads' | 'shownHidden' | 'editors'>;
-  drafts: PrDrafts;
-};
-
-export function PrdThread({ thread, prAuthor = '', now = new Date(), d, drafts }: PrdThreadProps): ReactElement {
-  const live = usePrdLive();
-  const open = !thread.resolved || d.openThreads.has(thread.id);
-  const replyKey = `reply:${thread.id}`;
-  const replying = d.editors.has(replyKey);
-  const resolveBtn = thread.resolved
-    ? (thread.can.unresolve ? <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-unresolve" params={{ kind: 'thread-unresolve', threadId: thread.id }}>Unresolve conversation</ChangeButton> : null)
-    : (thread.can.resolve ? <ChangeButton className="ws-ghost ws-ghost--sm" act="thread-resolve" params={{ kind: 'thread-resolve', threadId: thread.id }}>Resolve conversation</ChangeButton> : null);
-  const reply = !open || !thread.can.reply ? null : (replying
-    ? <PrEditorMarkup editorKey={replyKey} text={drafts.get(replyKey) || ''} placeholder="Reply" buttons={[{ act: 'reply', label: 'Reply', primary: true }]} cancel />
-    : <button type="button" className="pr-reply-btn" data-act="thread-reply" onClick={live?.threadReply ? () => live.threadReply?.(thread) : undefined}>Reply…</button>);
-  return (
-    <div className={`pr-thread${thread.resolved ? ' is-resolved' : ''}`} data-thread={thread.id}>
-      <div className="pr-thread-head">
-        <button type="button" className="pr-thread-toggle" data-act="thread-toggle" aria-expanded={open} disabled={thread.resolved ? undefined : true} onClick={thread.resolved && live?.threadToggle ? () => live.threadToggle?.(thread) : undefined}>
-          {thread.resolved ? <span className="pr-chevron"><Icon name="chevronRight" size={10} /></span> : null}
-          <span className="pr-thread-path mono" title={thread.path}>{thread.path}</span>
-          {thread.line != null ? <span className="pr-thread-line">line {thread.line}</span> : null}
-        </button>
-        {thread.outdated ? <span className="pr-flag">Outdated</span> : null}
-        {thread.resolved ? <span className="pr-flag pr-flag--ok">Resolved{thread.resolvedBy ? ` by ${thread.resolvedBy}` : ''}</span> : null}
-      </div>
-      {open ? <PrdHunk hunk={thread.diffHunk} lines={5} path={thread.path} /> : null}
-      {open ? thread.comments.map((c, i) => (
-        <PrdMessage
-          key={c.id ?? i}
-          message={c}
-          prAuthor={prAuthor}
-          now={now}
-          compact
-          editing={d.editors.has(prdEditorKey(c))}
-          draft={drafts.get(prdEditorKey(c))}
-          shownHidden={d.shownHidden.has(c.id ?? '')}
-        />
-      )) : null}
-      {open ? <div className="pr-thread-actions">{reply}{replying ? null : resolveBtn}</div> : null}
     </div>
   );
 }
@@ -695,14 +260,31 @@ export type PrdConversationProps = {
   drafts: PrDrafts;
 };
 
+/** The threads of each review, in the order they came. */
+function threadsOfReviews(threads: PrThread[]): Map<string | null | undefined, PrThread[]> {
+  const byReview = new Map<string | null | undefined, PrThread[]>();
+  for (const thread of threads) {
+    const list = byReview.get(thread.reviewId) || [];
+    list.push(thread);
+    byReview.set(thread.reviewId, list);
+  }
+  return byReview;
+}
+
+/** The line of a review that is nothing but its threads' comments. */
+function ReviewLine({ message, now }: Readonly<{ message: PrMessage; now: Date }>): ReactElement {
+  return (
+    <div className="pr-event pr-event--review">
+      <span className="pr-event-icon"><Icon name="messages" size={12} /></span>
+      <span className="pr-event-text"><b>{str(message.author)}</b> reviewed</span>
+      <PrdWhen iso={message.submittedAt} now={now} />
+    </div>
+  );
+}
+
 export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: PrConversation; pr: { author?: string } } & Omit<PrdConversationProps, 'pr'>): ReactElement {
   const parts: ReactElement[] = [];
-  const threadsByReview = new Map<string | null | undefined, PrThread[]>();
-  for (const thread of conv.threads || []) {
-    const list = threadsByReview.get(thread.reviewId) || [];
-    list.push(thread);
-    threadsByReview.set(thread.reviewId, list);
-  }
+  const threadsByReview = threadsOfReviews(conv.threads || []);
   const shown = new Set<string>();
   let commits: PrCommit[] = [];
   const flush = (): void => {
@@ -720,13 +302,7 @@ export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: P
     const threads = item.kind === 'review' ? (threadsByReview.get(message.id) || []) : [];
     // A review that is nothing but its threads' comments shows them only.
     if (item.kind === 'review' && !(message.body ?? '').trim() && threads.length && message.state === 'COMMENTED') {
-      parts.push(
-        <div key={`r${parts.length}`} className="pr-event pr-event--review">
-          <span className="pr-event-icon"><Icon name="messages" size={12} /></span>
-          <span className="pr-event-text"><b>{str(message.author)}</b> reviewed</span>
-          <PrdWhen iso={message.submittedAt} now={now} />
-        </div>,
-      );
+      parts.push(<ReviewLine key={`r${parts.length}`} message={message} now={now} />);
     } else {
       parts.push(
         <PrdMessage

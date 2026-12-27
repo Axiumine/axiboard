@@ -6,7 +6,7 @@
 // (once public/session-overview-model.js) is pure and is loaded next to session-list.js, which it builds on.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { plain, constant, fn, NOW, ago, s, prefsWith, build, cardIds, allIds } = require('../testing/session-overview-model-rig');
+const { plain, constant, fn, NOW, ago, s, prefsWith, build, cardIds, allIds } = require('./helpers/session-overview-model-rig');
 
 const t = (y, m, d, h = 12) => new Date(y, m, d, h, 0).getTime();
 

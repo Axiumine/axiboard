@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-transitions.ts: the changes of id of new, forked and branched sessions, and the ids of the other CLIs.
 const srcPaths = require('../testing/paths');
-const { appFork, branchOf, startApp, DESKTOP, CHANGES_OF_ID } = require('../testing/session-transitions-rig');
+const { appFork, branchOf, startApp, DESKTOP, CHANGES_OF_ID } = require('./helpers/session-transitions-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
@@ -126,8 +126,8 @@ test('a fork from an older build that is waiting still gets its id, beside its s
 });
 
 test('an id is claimed in the same step that adds its session to the list, and the claims are reset only when the app loads', () => {
-  const main = srcPaths.code('main.ts');
-  // The launch is in app/open-terminal.ts, and the adoption in app/hc-adopt.ts, which main.js requires.
+  const main = require('../testing/main-startup').startupCode(srcPaths);
+  // The launch is in app/open-terminal.ts, and the adoption in app/hc-adopt.ts, which the startup's parts import.
   const openTerminal = srcPaths.read('src/main/app/open-terminal.ts');
   const inLaunch = (from, to) => openTerminal.slice(openTerminal.indexOf(from), openTerminal.indexOf(to, openTerminal.indexOf(from)));
   const hcAdopt = srcPaths.read('src/main/app/hc-adopt.ts');
@@ -152,7 +152,7 @@ test('an id is claimed in the same step that adds its session to the list, and t
   assert.equal((main + hcAdopt).split('hcEngine.list()').length, 2, 'the list is asked for once');
   assert.match(hcAdopt, /\n {2}function claimKeptClaudeIds\(records: [^)]*\): void \{\n/, 'it waits for nothing: not async');
   assert.equal(main.split('sessionTransitions.init(').length, 2);
-  assert.ok(main.includes('\nsessionTransitions.init('), 'while main.js loads, before any session is added');
+  assert.ok(srcPaths.code('main.ts').includes('\nconst watching = bootWatching('), 'while main.ts loads, before any session is added');
 });
 
 test("an OpenCode session gets the code graph's server that knowledge.js gives its project, at its launch and when herdr-core kept it", async () => {

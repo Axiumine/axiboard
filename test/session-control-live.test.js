@@ -4,7 +4,7 @@
 // state, and the calls that wait for it. The live sessions here have the shape
 // of session-states.js, and time is a list of timers the test fires.
 const srcPaths = require('../testing/paths');
-const { setup, settled, idle } = require('../testing/session-control-live-rig');
+const { setup, settled, idle } = require('./helpers/session-control-live-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { getEventListeners } = require('node:events');

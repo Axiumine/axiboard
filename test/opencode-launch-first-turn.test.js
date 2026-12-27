@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // opencode-launch.ts: the first turn of a session, which the app prepares while the launch script starts the service.
 const srcPaths = require('../testing/paths');
-const { prepareOpencodeLaunch, onPosix, setUp, runScript } = require('../testing/opencode-launch-rig');
+const { prepareOpencodeLaunch, onPosix, setUp, runScript } = require('./helpers/opencode-launch-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

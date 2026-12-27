@@ -3,7 +3,7 @@
 // opencode-mcp-host.ts: the connection that is lost, closed or cannot serve, and the reconnections.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { APP, settle, fakeService, makeHost, request, connected } = require('../testing/opencode-mcp-host-rig');
+const { APP, settle, fakeService, makeHost, request, connected } = require('./helpers/opencode-mcp-host-rig');
 
 test('after a loss, every 100 ms for 30 s, then slower, up to every 5 s, reading the registration each time', async () => {
   const made = makeHost({ onCreate: socket => socket.drop(1006) });

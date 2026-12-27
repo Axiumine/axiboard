@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Messages, status and claimed files, any call, show_ui and ui_reference, and the project's plan.
 const srcPaths = require('../testing/paths');
-const { MESSAGE_AT, createApp, NOT_IN_SQUAD, FAILED, createSquad } = require('../testing/session-control-app');
+const { MESSAGE_AT, createApp, NOT_IN_SQUAD, FAILED, createSquad } = require('./helpers/session-control-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

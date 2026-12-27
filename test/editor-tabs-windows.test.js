@@ -3,7 +3,7 @@
 // The editor tabs: the file windows and what the main window does with them.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup } = require('../testing/editor-tabs-rig');
+const { setup } = require('./helpers/editor-tabs-rig');
 
 /** The main window with two files of project a open, and a folder of its tree. */
 async function mainWithFiles() {

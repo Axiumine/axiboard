@@ -9,7 +9,7 @@
 // session-control-live.test.js has the details of ids, states and waits, and
 // session-control-tools.test.js those of schemas and arguments.
 const srcPaths = require('../testing/paths');
-const { SETTINGS, PROJECTS, createApp, NOT_OPEN, TURNED_OFF } = require('../testing/session-control-app');
+const { SETTINGS, PROJECTS, createApp, NOT_OPEN, TURNED_OFF } = require('./helpers/session-control-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

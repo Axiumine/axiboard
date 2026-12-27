@@ -13,7 +13,7 @@
 // event, terminal-replayed, sent after the chunks on the same path.
 const {
   plain, settle, APP, warningConsole, memoryStorage, element, createElement, reactGlobals, terminalEntry, mainWindow,
-} = require('../testing/session-window-rig');
+} = require('./helpers/session-window-rig');
 const { legacyScript } = require('../testing/renderer-classic');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the Files tab (files-tab.tsx) keeps, and the small readings of what it is given.
+// What the Files tab (files-tab.tsx) keeps, and the small readings and calls its modules share.
 import type { FileEntryAnswer, FileReadAnswer } from '../../../common/ipc/types';
 import { messageIn } from '../../../common/unknown-values';
+import { showContextMenu } from '../../ui/context-menu';
 import { isFocusable } from '../../ui/event-target';
-import { filesRootFor } from '../files-common/paths';
-import type { FilesProject } from '../files-common/paths';
 import type { EditorTabData } from '../viewer/editor-tab-data';
 import type { EditorTabPanel, EditorTabs as EditorTabsClass } from '../viewer/editor-tabs';
 import type { ViewerPanel as ViewerPanelClass } from '../viewer/viewer-panel';
@@ -37,17 +36,23 @@ const isViewer = (panel: EditorTabPanel | null | undefined): panel is ViewerPane
 export const viewerOf = (panel: EditorTabPanel | null | undefined): ViewerPanelClass | null => (isViewer(panel) ? panel : null);
 /** A call to main that threw, as the answer of one that failed. */
 export const callFailed = (err: unknown) => ({ ok: false as const, error: messageIn(err) ?? '' });
+/** A call to main: its answer, or the failure when it throws. */
+export async function asked<T>(call: () => Promise<T>): Promise<T | ReturnType<typeof callFailed> | null | undefined> {
+  try { return await call(); } catch (err) { return callFailed(err); }
+}
 export const isText = (value: string | null | undefined): value is string => !!value;
 export interface MenuItemSpec { label?: string; icon?: string; hint?: string; danger?: boolean; disabled?: boolean; sep?: boolean; head?: string; submenu?: MenuItemSpec[] | null; onClick?: () => unknown }
 
-export function focusElement(element: Element | null | undefined): void {
-  if (element && isFocusable(element)) element.focus();
+/** `item` with a part that may be missing, set as it is: what is missing stays undefined. */
+export function menuItem(item: MenuItemSpec, part: { head: string | undefined } | { onClick: (() => unknown) | undefined }): MenuItemSpec {
+  return Object.assign(item, part);
 }
 
-/** The data of a tab opened for a file in one of a project's folders; none for a file outside them. */
-export function folderTabData(project: FilesProject | null | undefined, filePath: string): EditorTabData {
-  const root = project ? filesRootFor(project, filePath) : null;
-  if (!project || !root) return {};
-  const sep = root.includes('\\') && !root.includes('/') ? '\\' : '/';
-  return { projectId: project.id, root, rel: filePath.slice(root.length + 1).split(sep).join('/') };
+/** The app's menu, given items made here (a null submenu is none, as a missing one). */
+export function showMenu(items: MenuItemSpec[], at: { x?: number; y?: number; anchor?: Element | null }): void {
+  showContextMenu(items, at);
+}
+
+export function focusElement(element: Element | null | undefined): void {
+  if (element && isFocusable(element)) element.focus();
 }

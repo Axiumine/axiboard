@@ -5,7 +5,7 @@
 // (createRpcHandler), cancelling, and reconnecting. The service, the WebSocket
 // and the timers are fakes; the answers come from the real handler.
 const srcPaths = require('../testing/paths');
-const { APP, settle, fakeService, makeHost, request, connected } = require('../testing/opencode-mcp-host-rig');
+const { APP, settle, fakeService, makeHost, request, connected } = require('./helpers/opencode-mcp-host-rig');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 

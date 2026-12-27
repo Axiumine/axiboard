@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // knowledge.ts: the brief and the sessions of a project with the graph on, installers, deletes and refreshes.
 const srcPaths = require('../testing/paths');
-const { quiet, fakeDb, fakeProjects, fakeClient, registrations, fakeLocator, setup, graphOn } = require('../testing/knowledge-index-rig');
+const { quiet, fakeDb, fakeProjects, fakeClient, registrations, fakeLocator, setup, graphOn } = require('./helpers/knowledge-index-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

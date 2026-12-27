@@ -7,87 +7,10 @@
 // live document.
 import { createElement, Fragment } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
+import { read, VOID } from './markup-tree';
+import type { ElementNode, Tree } from './markup-tree';
 
-interface TextNode { text: string }
-interface ElementNode { tag: string; attrs: [string, string][]; children: Tree[] }
-type Tree = TextNode | ElementNode;
-
-const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 const BOOLEAN = new Set(['hidden', 'disabled', 'checked', 'selected', 'multiple', 'open', 'required', 'readonly', 'autofocus']);
-const ENTITIES: Record<string, string> = { amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", nbsp: ' ' };
-
-function decode(text: string): string {
-  return text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec: string | undefined, hex: string | undefined, name: string | undefined) => {
-    if (dec) return String.fromCodePoint(Number(dec));
-    if (hex) return String.fromCodePoint(parseInt(hex, 16));
-    return (name && ENTITIES[name.toLowerCase()]) || whole;
-  });
-}
-
-const NAME = /[^\s=/>]+/y;
-
-/** Read `html` into a tree of elements and text (tags, quoted or bare attributes, void and self-closing elements, comments). */
-function read(html: string): Tree[] {
-  const root: ElementNode = { tag: '', attrs: [], children: [] };
-  const stack: ElementNode[] = [root];
-  let i = 0;
-  const top = (): ElementNode => stack[stack.length - 1] as ElementNode;
-  while (i < html.length) {
-    if (html[i] !== '<') {
-      const end = html.indexOf('<', i);
-      const stop = end < 0 ? html.length : end;
-      top().children.push({ text: decode(html.slice(i, stop)) });
-      i = stop;
-      continue;
-    }
-    if (html.startsWith('<!--', i)) {
-      const end = html.indexOf('-->', i + 4);
-      i = end < 0 ? html.length : end + 3;
-      continue;
-    }
-    if (html[i + 1] === '/') {
-      const end = html.indexOf('>', i);
-      if (stack.length > 1) stack.pop();
-      i = end < 0 ? html.length : end + 1;
-      continue;
-    }
-    NAME.lastIndex = i + 1;
-    const named = NAME.exec(html);
-    if (!named) { top().children.push({ text: '<' }); i += 1; continue; }
-    const element: ElementNode = { tag: named[0], attrs: [], children: [] };
-    i = NAME.lastIndex;
-    let selfClosing = false;
-    for (;;) {
-      while (i < html.length && /\s/.test(html[i] as string)) i += 1;
-      if (i >= html.length) break;
-      if (html[i] === '>') { i += 1; break; }
-      if (html[i] === '/' && html[i + 1] === '>') { selfClosing = true; i += 2; break; }
-      if (html[i] === '/') { i += 1; continue; }
-      NAME.lastIndex = i;
-      const attr = NAME.exec(html);
-      if (!attr) { i += 1; continue; }
-      i = NAME.lastIndex;
-      let value = '';
-      if (html[i] === '=') {
-        i += 1;
-        const quote = html[i];
-        if (quote === '"' || quote === "'") {
-          const end = html.indexOf(quote, i + 1);
-          value = html.slice(i + 1, end < 0 ? html.length : end);
-          i = end < 0 ? html.length : end + 1;
-        } else {
-          const start = i;
-          while (i < html.length && !/[\s>]/.test(html[i] as string)) i += 1;
-          value = html.slice(start, i);
-        }
-      }
-      element.attrs.push([attr[0], decode(value)]);
-    }
-    top().children.push(element);
-    if (!selfClosing && !VOID.has(element.tag.toLowerCase())) stack.push(element);
-  }
-  return root.children;
-}
 
 /** The name of a React prop for an HTML or SVG attribute (data- and aria- ones stay as they are). */
 function propName(name: string): string {
@@ -102,7 +25,7 @@ function propName(name: string): string {
 }
 
 function styleOf(text: string): CSSProperties {
-  const style: Record<string, string> = {};
+  const style: CSSProperties & Record<string, string> = {};
   for (const part of text.split(';')) {
     const at = part.indexOf(':');
     if (at < 0) continue;
@@ -110,7 +33,7 @@ function styleOf(text: string): CSSProperties {
     if (!property) continue;
     style[property.startsWith('--') ? property : property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())] = part.slice(at + 1).trim();
   }
-  return style as CSSProperties;
+  return style;
 }
 
 function propsOf(node: ElementNode, key: number): Record<string, unknown> {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
-const { haveGit, run, makeRepo, addBareOrigin, rmrf, stubExecLayer } = require('../testing/git-actions-rig');
+const { haveGit, run, makeRepo, addBareOrigin, rmrf, stubExecLayer } = require('./helpers/git-actions-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

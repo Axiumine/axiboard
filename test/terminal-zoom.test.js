@@ -338,8 +338,8 @@ test('the page loads the zoom before the terminals that use it', () => {
   assert.ok(inFile('islands-file-window.js') !== -1);
   assert.equal(inFile('viewer-panel.js'), -1);
   // R23g: the viewer imports the zoom (no module publishes page globals), so the page installs nothing for it.
-  const viewerPanel = fs.readFileSync(srcPaths.file('src/renderer/views/viewer/viewer-panel.ts'), 'utf8');
-  assert.match(viewerPanel, /import \{ createZoomWheelListener } from '\.\.\/\.\.\/terminal\/terminal-zoom';/);
+  const viewerControls = fs.readFileSync(srcPaths.file('src/renderer/views/viewer/viewer-controls.ts'), 'utf8');
+  assert.match(viewerControls, /import \{ createZoomWheelListener } from '\.\.\/\.\.\/terminal\/terminal-zoom';/);
 });
 
 test('session terminals and task logs start at the kept size and zoom', () => {

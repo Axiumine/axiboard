@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // session-cache.ts: indexing the OpenCode database.
 const srcPaths = require('../testing/paths');
-const { NO_OPENCODE_DB, makeFakeDb, writeRollout } = require('../testing/reconcile-cache-rig');
+const { NO_OPENCODE_DB, makeFakeDb, writeRollout } = require('./helpers/reconcile-cache-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

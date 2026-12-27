@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // git-graph-service.ts: the graph of a project, the details of commits, actions and the watch of a repository.
 const srcPaths = require('../testing/paths');
-const { haveGit, makeFakeDb, gitIn, makeRepo, rm, setupService } = require('../testing/git-graph-service-rig');
+const { haveGit, makeFakeDb, gitIn, makeRepo, rm, setupService } = require('./helpers/git-graph-service-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');

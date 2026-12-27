@@ -5,7 +5,7 @@
 // (before R23); since R23 the views paint them themselves (theme/paint.ts,
 // usePainter) and must give the same goldens. Each scenario
 // mounts the real component on document.body under the real theme runtime
-// (inline-paint.harness.ts) and reads the DOM, so the test does not depend on
+// (inline-paint.harness.ts, testing/inline-paint-kit.tsx) and reads the DOM, so the test does not depend on
 // HOW the colours get painted: only on what ends up on the elements.
 //
 // Per scenario: (1) mount under the app's own look; (2) switch to every theme in
@@ -22,45 +22,33 @@
 /// <reference types="node" />
 process.env.TZ = 'UTC';
 
-import { afterAll, beforeAll, expect, onTestFinished, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 // The project page reads the project helpers through projectHelpers() (R23e): here they are the ones
 // beforeAll puts on window, as the page's globals were.
 vi.mock('../views/projects/helpers-island', async (actual) => (await import('../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
 import { unmountIsland } from '../app/mount';
 import * as React from 'react';
 import { act } from 'react';
-import { createRoot } from 'react-dom/client';
-import type { Root } from 'react-dom/client';
-import fs from 'node:fs';
-import path from 'node:path';
-import { RawColors } from './react';
-import { createRequire } from 'node:module';
 import * as UsageChart from '../../../shared/src/usage-chart';
 import { repoColorMap } from '../../../shared/src/repo-colors';
 import { starTintColor } from '../../../shared/src/star-tints';
 import { computeGitGraphLayout } from '../../../shared/src/git-graph-layout';
-import { NOW, createWorld as createHelpersWorld } from '../../../testing/golden/r20a/helpers.fixtures';
+import { NOW } from '../../../testing/golden/r20a/helpers.fixtures';
 import { createWorld as createListWorld } from '../../../testing/golden/r20a/list-world';
-import { ICONS, PICONS } from '../ui/icons';
-import { escapeAttr, escapeHtml } from '../ui/utils';
-import { INLINE, THEMES, inlineColors, installThemeRuntime } from './inline-paint.harness';
-import type { ThemeWindow } from './types';
+import { INLINE } from './inline-paint.harness';
+import { installPage, kit, paintPass, render, scenario } from '../../../testing/inline-paint-kit';
+import type { Json } from '../../../testing/inline-paint-kit';
 // sidebar
 import { SessionRow as SidebarSessionRow } from '../views/sidebar/sessions/SessionRow';
 import { starIconSvg } from '../views/sidebar/sessions/model';
 import type { SessionRowData } from '../views/sidebar/sessions/model';
 import { SidebarUi } from '../views/sidebar/sessions/ui-state';
 // projects
-import { createProjectHelpers, sessionRowViewsOf } from '../views/projects/helpers';
-import type { HelpersEnv } from '../views/projects/env';
-import { createHoverPreview } from '../views/projects/hover-preview';
 import { htmlNodes } from '../views/projects/html-nodes';
-import { setListEnv, setSessionRowViews } from '../views/projects/list-env';
+import { setListEnv } from '../views/projects/list-env';
 import type { ListEnv } from '../views/projects/list-env';
 import { SessionPaneList } from '../views/projects/ProjectList';
-import { createSessionLaunches } from '../views/projects/session-launches';
 import type { PProject, PSession } from '../views/projects/types';
-import { createProjectsUi } from '../views/projects/ui-state';
 // project page
 import { TrackCard } from '../views/project-page/TrackCard';
 import { TrackSettingsRow } from '../views/project-page/TrackSettingsRow';
@@ -82,7 +70,6 @@ import { flashButtonText } from '../views/viewer/viewer-toolbar';
 // worktrees
 import { RepoTabs } from '../views/worktrees/RepoTabs';
 import { WorktreesList } from '../views/worktrees/WorktreesList';
-import { gitRepoColors, gitRepoSelectionOf, gitRepoTabLabel } from '../views/worktrees/repo-tabs';
 import type { Worktree, WorktreeRepo, WorktreesProject, WorktreesState } from '../views/worktrees/worktrees-list';
 // git graph
 import { GitGraphBranchesSection, GitGraphHeadBranches } from '../views/git-graph/control-bar';
@@ -95,155 +82,9 @@ import { KnowledgeTrace } from '../views/knowledge/trace';
 import type { TraceView } from '../views/knowledge/explore-state';
 import { knState, knViewData } from '../views/knowledge/state';
 import type { KnProject } from '../views/knowledge/state';
-import { instance, must, byName } from '../../../testing/must';
+import { instance, must } from '../../../testing/must';
 import { partly, unchecked } from '../../../testing/stand-in';
-
-const require = createRequire(import.meta.url);
-const golden = require('../../../testing/golden/index.js') as {
-  expectGolden(name: string, value: unknown, opts: { dir: string }): void;
-};
-const GOLDENS = path.join(import.meta.dirname, '../../../testing/golden/r23b/__goldens__');
-const TIMEOUT = 120_000;
-const g = byName(globalThis);
-
-type Json = Record<string, unknown>;
-
-// ---- the scenario harness ----
-
-interface Scenario {
-  /** Draws the scenario into `container` (already on document.body). */
-  mount(container: HTMLElement): Promise<void>;
-  /** An imperative writer, run once right after each mount (it writes colours as the app's own code does). */
-  after?(container: HTMLElement): void;
-  /** Only the elements whose description starts so (tag.classes) are compared. */
-  only?: string;
-}
-
-const roots = new Map<HTMLElement, Root[]>();
-/** Draw the views in the app's own colours (RawColors), for the paint() pass below. */
-let rawColors = false;
-
-/** Renders `element` into `container` inside act. */
-async function render(container: HTMLElement, element: React.ReactElement): Promise<void> {
-  const root = createRoot(container);
-  roots.set(container, [...(roots.get(container) ?? []), root]);
-  await act(async () => { root.render(rawColors ? <RawColors>{element}</RawColors> : element); });
-}
-
-async function dispose(container: HTMLElement): Promise<void> {
-  for (const root of roots.get(container) ?? []) await act(async () => { root.unmount(); });
-  roots.delete(container);
-  container.remove();
-}
-
-/** Lets React updates and MutationObserver callbacks run. */
-async function flush(): Promise<void> {
-  await act(async () => {});
-  await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
-  await act(async () => {});
-}
-
-async function mountScenario(scenario: Scenario): Promise<HTMLElement> {
-  const container = document.createElement('div');
-  document.body.appendChild(container);
-  await scenario.mount(container);
-  if (scenario.after) await act(async () => { must(scenario.after)(container); });
-  await flush();
-  return container;
-}
-
-const CARRIES_A_COLOUR = /color|background|fill=|stroke=|--repo-color|--kn-risk|--label/;
-
-async function runScenario(name: string, scenario: Scenario): Promise<void> {
-  const win = installThemeRuntime() as ThemeWindow;
-  await act(async () => { must(win.AppTheme).apply(null); });
-  const out: Record<string, string[]> = {};
-  const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !scenario.only || line.startsWith(scenario.only));
-
-  // A theme change repaints what is on the page.
-  const container = await mountScenario(scenario);
-  for (const id of THEMES) {
-    await act(async () => { must(win.AppTheme).apply(id || null); });
-    await flush();
-    out[id || 'default'] = colors(container);
-  }
-
-  // A view first drawn under a theme.
-  for (const id of THEMES) {
-    await act(async () => { must(win.AppTheme).apply(id || null); });
-    await flush();
-    const fresh = await mountScenario(scenario);
-    expect(colors(fresh), `${name}: a fresh mount under ${id || 'default'}`).toEqual(out[id || 'default']);
-    await dispose(fresh);
-  }
-
-  await dispose(container);
-  await act(async () => { must(win.AppTheme).apply(null); });
-
-  // Each scenario really gives coloured INLINE elements, and a theme changes them.
-  expect(out.default.length, `${name}: no INLINE element`).toBeGreaterThan(0);
-  // (Some INLINE elements carry no colour of their own, such as a launch chip's .pane-tag; they are in the golden as they are.)
-  expect(out.default.filter(line => CARRIES_A_COLOUR.test(line)).length, `${name}: no INLINE element with a colour`).toBeGreaterThan(0);
-  expect(THEMES).toContain('light-modern');
-  expect(out['light-modern'], `${name}: a light theme paints nothing different from default`).not.toEqual(out.default);
-
-  golden.expectGolden(`inline-paint-${name}`, out, { dir: GOLDENS });
-}
-
-const SCENARIOS: [string, Scenario][] = [];
-const scenario = (name: string, s: Scenario): void => {
-  SCENARIOS.push([name, s]);
-  test(name, { timeout: TIMEOUT }, () => runScenario(name, s));
-};
-
-// ---- the page the views read ----
-
-/** The helpers of the Projects view over the demo world of testing/golden/r20a, the way the app builds them. */
-function projectsKit() {
-  const world = createHelpersWorld(document);
-  world.projectsUi = createProjectsUi();
-  world.PICONS = PICONS;
-  world.sessionStarColor = (s: Json) => starTintColor(typeof s.starTint === 'number' ? s.starTint : undefined, String(s.sessionId));
-  world.starIconSvg = starIconSvg;
-  const env = unchecked<HelpersEnv>(world);
-  const launches = createSessionLaunches(env);
-  const hover = createHoverPreview(env);
-  const helpers = createProjectHelpers(env, launches, hover);
-  const project = (id: string): PProject => must(unchecked<{ projects: PProject[] }>(world.cachedProjectTreeAll).projects.find(p => p.id === id));
-  return { world, helpers, views: sessionRowViewsOf(helpers), project };
-}
-
-type Kit = ReturnType<typeof projectsKit>;
-let kit: Kit;
-
-beforeAll(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  installThemeRuntime();
-  g.ICONS = ICONS;
-  g.escapeAttr = escapeAttr;
-  g.escapeHtml = escapeHtml;
-  vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(NOW);
-  kit = projectsKit();
-  const { world, helpers } = kit;
-  // What the project page and the git tabs read from the page by name.
-  Object.assign(g, {
-    sessionState: helpers.sessionState, sessionEventTime: world.sessionEventTime, archivedSessionsOf: helpers.archivedSessionsOf,
-    stateDot: helpers.stateDot, groupState: helpers.groupState, trackColors: helpers.trackColors, visibleSessionCount: 4,
-    projectsUi: world.projectsUi, sessionMap: world.sessionMap, activePtyIds: world.activePtyIds, activeSessionId: null,
-    gitRepoColors, gitRepoSelectionOf, gitRepoTabLabel, pathBasename: (p: string) => p.split('/').filter(Boolean).pop() ?? p,
-  });
-  setSessionRowViews(kit.views);
-  Reflect.set(window, 'api', { platform: 'darwin', getHarnesses: () => new Promise(() => {}), getWorktreeChanges: () => Promise.resolve({}) });
-});
-
-afterAll(() => {
-  vi.useRealTimers();
-  for (const name of ['ICONS', 'escapeAttr', 'escapeHtml', 'sessionState', 'sessionEventTime', 'archivedSessionsOf', 'stateDot', 'groupState', 'trackColors',
-    'visibleSessionCount', 'projectsUi', 'sessionMap', 'activePtyIds', 'activeSessionId', 'gitRepoColors', 'gitRepoSelectionOf', 'gitRepoTabLabel', 'pathBasename']) {
-    delete g[name];
-  }
-});
+installPage();
 
 // ---- a. the Sessions tab's row: a starred session's pin ----
 
@@ -551,24 +392,4 @@ test('the INLINE list of the harness is what the scenarios read', () => {
   expect(INLINE).toContain('.session-pin');
 });
 
-// ---- the observer's pass (AppTheme.paint) over the views drawn in the app's own colours ----
-
-for (const [name, s] of SCENARIOS) {
-  // The imperative writers paint outside a render: there is no own-colours drawing of them.
-  if (s.after) continue;
-  test(`paintElement over ${name} drawn in the app's colours gives what it draws itself, under every theme`, { timeout: TIMEOUT }, async () => {
-    const win = installThemeRuntime() as ThemeWindow;
-    const want = JSON.parse(fs.readFileSync(path.join(GOLDENS, `inline-paint-${name}.json`), 'utf8')) as Record<string, string[]>;
-    const colors = (container: HTMLElement): string[] => inlineColors(container).filter(line => !s.only || line.startsWith(s.only));
-    for (const id of THEMES) {
-      await act(async () => { must(win.AppTheme).apply(id || null); });
-      rawColors = true;
-      let container: HTMLElement;
-      try { container = await mountScenario(s); } finally { rawColors = false; }
-      act(() => { must(win.AppTheme).paint(container); });
-      expect(colors(container), `${name} under ${id || 'default'}`).toEqual(want[id || 'default']);
-      await dispose(container);
-    }
-    await act(async () => { must(win.AppTheme).apply(null); });
-  });
-}
+paintPass();

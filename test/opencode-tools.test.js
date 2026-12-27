@@ -6,7 +6,7 @@
 // its folder's setting changes. The service, the host, the launch preparation,
 // OpenCode's database and the timers are fakes.
 const srcPaths = require('../testing/paths');
-const { HOME, APP, settle, liveSession, makeTools, launch } = require('../testing/opencode-tools-app');
+const { HOME, APP, settle, liveSession, makeTools, launch } = require('./helpers/opencode-tools-app');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');

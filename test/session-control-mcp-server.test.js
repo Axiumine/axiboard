@@ -4,7 +4,7 @@
 const srcPaths = require('../testing/paths');
 const {
   opened, test, within, newServer, request, toolCall, toolResult, fakeControl, createLog, until, serve, connect, rawRequest, rawMessage, exchange, post, PING, assertRefused, CHUNKED, startApp, captureServers,
-} = require('../testing/session-control-mcp-rig');
+} = require('./helpers/session-control-mcp-rig');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const net = require('node:net');

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session navigation keys of the grid (grid-view.ts), pinned as test/grid-view-cards-golden.test.js says.
 const assert = require('node:assert/strict');
-const { makePage, state, scenario, ORDER, show, done } = require('../testing/grid-view-golden-rig');
+const { makePage, state, scenario, ORDER, show, done } = require('./helpers/grid-view-golden-rig');
 
 /** The cards' boxes: a layout of {id: [left, top, width, height]} as getBoundingClientRect answers. */
 function layout(env, boxes) {

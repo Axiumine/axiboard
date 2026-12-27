@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // OpenCode: the tools come from the app, after a start through its launch script (opencode-tools.ts).
 const srcPaths = require('../testing/paths');
-const { inApp } = require('../testing/session-tools-world');
+const { inApp } = require('./helpers/session-tools-world');
 const { test: plainTest } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -180,7 +180,7 @@ inApp('an OpenCode session that herdr-core kept is tracked again at the next sta
 });
 
 void plainTest('a change of the rules saved by the panel or a phone reaches the sessions the guard already checks', (t) => {
-  const main = srcPaths.code('main.ts');
+  const main = require('../testing/main-startup').startupCode(srcPaths);
   const between = (from, to) => main.slice(main.indexOf(from), main.indexOf(to, main.indexOf(from)));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'guard-follow-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -188,19 +188,29 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
   const errors = [];
   const context = require('node:vm').createContext({
     path, require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
-    ...require(srcPaths.file('settings-patch')), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
+    ...require('../testing/main-startup').startupImports(srcPaths), ...require(srcPaths.file('launched-settings')), ...require(srcPaths.file('resolve-effective-settings')),
     getMeta: () => null, getSetting: key => store.get(key), setSetting: (key, value) => store.set(key, value), dbModule: { withImmediateTransaction: fn => fn() },
     opencodeTools: { settingsChanged() {} }, launchableHarnessIds: () => ['claude'], shellProfileIdChoices: async () => [],
-    harnessSetChanged() {}, lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
     log: { error: (...args) => errors.push(args.join(' ')) }, sessionMcpDir: () => dir,
   });
   require('node:vm').runInContext([
     between("const { SETTING_DEFAULTS } = require(", '// --- Harness enablement ---'),
     between('function effectiveSettings(', '// Task processes deliberately live outside activeSessions.'),
-    between('const settingsPatcher = createSettingsPatcher({', '// The values a setting has until it is saved'),
-    between("// The command guard's rules, for the Claude sessions", "// A session's launch, from a window"),
+    between("// The command guard's rules, for the Claude sessions", '\n  return {'),
   ].join('\n'), context);
-  const patch = value => require('node:vm').runInContext(`settingsPatcher.patch('global', ${JSON.stringify(value)})`, context);
+  // The patcher the panel and a phone save through, as app/settings-wiring.ts makes it.
+  const { settingsPatcher: patcher } = require(srcPaths.file('src/main/app/settings-wiring.ts')).createSettingsWiring({
+    ipcMain: { handle() {} }, state: {}, late: () => ({}), launchableHarnessIds: context.launchableHarnessIds,
+    harness: {
+      stopHarnessWatchers() {}, startHarnessWatchers() {}, restartProjectsWatcher() {}, reconcileCacheFromFilesystem() {},
+      notifyRendererProjectsChanged() {}, emit() {}, log: context.log,
+    },
+    patcher: {
+      ...context, guardRulesChanged: () => require('node:vm').runInContext('guardRulesChanged()', context), shellProfileIds: context.shellProfileIdChoices,
+      lspManager: { stopAll() {} }, webContents: { getAllWebContents: () => [] }, emit() {},
+    },
+  });
+  const patch = value => patcher.patch('global', value);
   const rules = path.join(dir, 'forbid.txt');
 
   return (async () => {
@@ -217,8 +227,6 @@ void plainTest('a change of the rules saved by the panel or a phone reaches the 
 });
 
 void plainTest('every way a setting is saved, and every change OpenCode records, reaches the OpenCode sessions', () => {
-  const main = srcPaths.code('main.ts');
-  const between = (from, to) => main.slice(main.indexOf(from), main.indexOf(to, main.indexOf(from)));
   const inModule = (file, from, to) => { const text = srcPaths.read(file); return text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from))); };
   for (const [where, body] of [
     // set-setting and delete-setting are in ipc/settings.ts, which main.js requires.
@@ -226,7 +234,8 @@ void plainTest('every way a setting is saved, and every change OpenCode records,
     ['delete-setting', inModule('src/main/ipc/settings.ts', "ipcMain.handle('delete-setting'", '// --- IPC: harnesses ---')],
     // remove-project is in ipc/projects.ts, which main.js requires.
     ['remove-project, which deletes its settings', inModule('src/main/ipc/projects.ts', "ipcMain.handle('remove-project'", 'notifyRendererProjectsChanged();')],
-    ['the patcher, for the panel and a phone', between('const settingsPatcher = createSettingsPatcher({', '// The values a setting has until it is saved')],
+    // The panel's and a phone's patch is in app/settings-wiring.ts.
+    ['the patcher, for the panel and a phone', inModule('src/main/app/settings-wiring.ts', 'createSettingsPatcher({', 'harnessIds:')],
   ]) assert.match(body, /(setSetting\(key, value\)|deleteSetting\(key\)|deleteSetting\('project:' \+ projectPath\));\n\s+opencodeTools\.settingsChanged\(\);/, where);
   // The watchers are in app/harness-watchers.ts, which main.js requires.
   const watchers = srcPaths.read('src/main/app/harness-watchers.ts');

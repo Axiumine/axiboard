@@ -3,7 +3,7 @@
 // The editor tabs of the viewer, pinned by goldens (test/viewer-golden.test.js says how).
 'use strict';
 const test = require('node:test');
-const { skip, check, loadIndex, makeStubs, makeApi, viewerResults, compact, shot, done, text } = require('../testing/viewer-golden-rig');
+const { skip, check, loadIndex, makeStubs, makeApi, viewerResults, compact, shot, done, text } = require('./helpers/viewer-golden-rig');
 
 // ── 11. Editor tabs ─────────────────────────────────────────────────────────
 

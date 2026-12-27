@@ -4,7 +4,7 @@
 // open behind them, and a session's file panel built on them (views/files/file-panel.ts).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { setup } = require('../testing/editor-tabs-rig');
+const { setup } = require('./helpers/editor-tabs-rig');
 
 const labels = files => {
   const { context } = setup();

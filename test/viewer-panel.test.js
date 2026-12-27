@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { setup } = require('../testing/viewer-panel-rig');
+const { setup } = require('./helpers/viewer-panel-rig');
 
 /** The children of an element, as an array. */
 const kids = element => [...element.children];

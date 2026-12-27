@@ -4027,29 +4027,6 @@
       "count": 1
     }
   },
-  "src/renderer/views/actions/tab/ActionsTab.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "complexity": {
-      "count": 5
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 4
-    },
-    "sonarjs/no-nested-template-literals": {
-      "count": 1
-    },
-    "sonarjs/no-redundant-optional": {
-      "count": 2
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 12
-    }
-  },
   "src/renderer/views/actions/tab/controller.ts": {
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1

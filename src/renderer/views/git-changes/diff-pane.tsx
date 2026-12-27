@@ -16,7 +16,7 @@ import { Hunks } from './diff-lines';
 import { present } from '../../../common/present';
 
 /** The diff on screen of an item, with the lines picked in it. */
-export interface ShownDiff {
+interface ShownDiff {
   item: Item;
   cached: DiffEntry;
   picked: Set<number>;

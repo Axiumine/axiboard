@@ -50,7 +50,7 @@ function AgentSessionsSection() {
             <Toggle id="sv-agent-sessions-guard" on={!!fieldValue('agentSessionsGuard')} />
           </Field>
           <Field slot="agentSessionsForbid" label="Commands to hold (one regular expression per line; empty for the built-in list)" wide description="Start an exception with !, a comment with #.">
-            <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={String(fieldValue('agentSessionsForbid'))}></textarea>
+            <textarea className="settings-input sv-rules" id="sv-agent-sessions-forbid" rows={6} maxLength={8000} spellCheck={false} defaultValue={textOf(fieldValue('agentSessionsForbid'))}></textarea>
           </Field>
         </>
       )}
@@ -76,10 +76,16 @@ function CliSections() {
   );
 }
 
+/** Not a type guard on purpose: the value stays unknown, which String() takes as it is. */
+const isUnset = (value: unknown): boolean => value === undefined || value === null;
+
+/** The text of a setting's value: empty with no value anywhere. */
+const textOf = (value: unknown) => (isUnset(value) ? '' : String(value));
+
 /** The text a setting's field shows. */
 function useText() {
   const { fieldValue } = useCtx();
-  return (name: string) => String(fieldValue(name));
+  return (name: string) => textOf(fieldValue(name));
 }
 
 function PermissionModeSelect() {

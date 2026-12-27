@@ -22,12 +22,17 @@ const PI_ICONS = {
 };
 
 function sourceNote(d: Dialog): string {
-  if (d.read.confident) return d.read.text ? 'Read from the terminal. Correct it here if needed.' : 'The terminal\'s prompt was empty: write the prompt here.';
-  return `${d.read.reason || 'Could not read the terminal\'s prompt.'} Write or paste the prompt here.`;
+  if (d.read.confident) return d.read.text ? 'Read from the terminal. Correct it here if needed.' : "The terminal's prompt was empty: write the prompt here.";
+  return `${d.read.reason || "Could not read the terminal's prompt."} Write or paste the prompt here.`;
 }
 
 /** Text as HTML, as utils.js's escapeHtml (a text node's serialization). */
-const esc = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\u00a0/g, '&nbsp;');
+const esc = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\u00a0/g, '&nbsp;');
 
 /**
  * Which session the prompt goes into, said plainly (the window is tied to it).
@@ -47,10 +52,22 @@ function Tools({ d, controller }: { d: Dialog; controller: PromptImproverControl
   if (d.windowMode) return null;
   return (
     <div className="pi-tools">
-      {d.expanded
-        ? <button type="button" className="cmdp-tool on pi-expand" title="Back to its size" aria-label="Back to its size" aria-pressed="true" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.shrink }}></button>
-        : <button type="button" className="cmdp-tool pi-expand" title="Expand" aria-label="Expand" aria-pressed="false" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.expand }}></button>}
-      <button type="button" className="cmdp-tool pi-window" title="Open in a window of its own" aria-label="Open in a window of its own" disabled={d.running} onClick={() => { void controller.openWindow(present(controller.dialog, 'dialog')); }} dangerouslySetInnerHTML={{ __html: icons().popOut(14) }}></button>
+      {d.expanded ? (
+        <button type="button" className="cmdp-tool on pi-expand" title="Back to its size" aria-label="Back to its size" aria-pressed="true" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.shrink }}></button>
+      ) : (
+        <button type="button" className="cmdp-tool pi-expand" title="Expand" aria-label="Expand" aria-pressed="false" onClick={() => controller.toggleExpanded(present(controller.dialog, 'dialog'))} dangerouslySetInnerHTML={{ __html: PI_ICONS.expand }}></button>
+      )}
+      <button
+        type="button"
+        className="cmdp-tool pi-window"
+        title="Open in a window of its own"
+        aria-label="Open in a window of its own"
+        disabled={d.running}
+        onClick={() => {
+          void controller.openWindow(present(controller.dialog, 'dialog'));
+        }}
+        dangerouslySetInnerHTML={{ __html: icons().popOut(14) }}
+      ></button>
     </div>
   );
 }
@@ -58,63 +75,154 @@ function Tools({ d, controller }: { d: Dialog; controller: PromptImproverControl
 /** What a phase of the dialog draws from. */
 type Phase = Readonly<{ d: Dialog; controller: PromptImproverController; live: Dialog; blocker: string | null }>;
 
-/** Before the rewrite: the prompt read from the terminal, and the button that improves it. */
-function promptPhase({ d, controller, live }: Phase) {
+/** The prompt read from the terminal, to correct, and the context it is rewritten with. */
+function promptBody({ d, live }: Phase) {
   const M = improverModel();
   const label = M.cliLabel(d.engine);
   const target = M.cliLabel(d.cli);
-  const body = (
+  return (
     <>
       <Target d={d} />
       <div className="gg-field pi-grow">
         <label className="gg-field-label" htmlFor="pi-source">{`Prompt for ${target}`}</label>
-        <textarea id="pi-source" className="gg-field-input pi-text" rows={7} spellCheck={true} disabled={d.running} defaultValue={d.original} onInput={(e) => { live.original = e.currentTarget.value; }}></textarea>
+        <textarea
+          id="pi-source"
+          className="gg-field-input pi-text"
+          rows={7}
+          spellCheck={true}
+          disabled={d.running}
+          defaultValue={d.original}
+          onInput={(e) => {
+            live.original = e.currentTarget.value;
+          }}
+        ></textarea>
         <span className="pi-note">{sourceNote(d)}</span>
       </div>
       <div className="pi-row">
         <span className="pi-how">{`${label} rewrites it with your subscription, out of sight. Context:`}</span>
-        <select className="gg-field-input pi-mode" aria-label="Context" disabled={d.running} defaultValue={d.mode} onChange={(e) => { live.mode = e.currentTarget.value; }}>
+        <select
+          className="gg-field-input pi-mode"
+          aria-label="Context"
+          disabled={d.running}
+          defaultValue={d.mode}
+          onChange={(e) => {
+            live.mode = e.currentTarget.value;
+          }}
+        >
           <option value="recent">Prompt and the last turns</option>
           <option value="none">Prompt only</option>
         </select>
       </div>
     </>
   );
-  const actions = (
+}
+
+function promptActions({ d, controller, live }: Phase) {
+  return (
     <>
-      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>{d.running ? 'Stop' : d.windowMode ? 'Close' : 'Cancel'}</button>
-      <button type="button" className="add-project-add-btn gg-dialog-primary pi-improve" disabled={d.running} onClick={() => { void controller.run(live); }}>
-        {d.running ? <><span className="gg-dialog-spinner" aria-hidden="true"></span>Improving…</> : 'Improve'}
+      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>
+        {d.running ? 'Stop' : d.windowMode ? 'Close' : 'Cancel'}
+      </button>
+      <button
+        type="button"
+        className="add-project-add-btn gg-dialog-primary pi-improve"
+        disabled={d.running}
+        onClick={() => {
+          void controller.run(live);
+        }}
+      >
+        {d.running ? (
+          <>
+            <span className="gg-dialog-spinner" aria-hidden="true"></span>Improving…
+          </>
+        ) : (
+          'Improve'
+        )}
       </button>
     </>
   );
-  return { body, actions };
 }
 
-/** After it: the improved prompt, and what to do with it. */
-function resultPhase({ d, controller, live, blocker }: Phase, improved: string, copyRef: React.RefObject<HTMLButtonElement | null>) {
+/** Before the rewrite: the prompt read from the terminal, and the button that improves it. */
+function promptPhase(phase: Phase) {
+  return { body: promptBody(phase), actions: promptActions(phase) };
+}
+
+/** The improved prompt, to correct, with the original one under it. */
+function resultBody({ d, live, blocker }: Phase, improved: string) {
   const label = improverModel().cliLabel(d.engine);
-  const body = (
+  return (
     <>
       <Target d={d} />
       <div className="gg-field pi-grow">
-        <label className="gg-field-label" htmlFor="pi-result">Improved prompt <span className="pi-meta">{`${label} · ${(d.ms / 1000).toFixed(1)} s`}</span></label>
-        <textarea id="pi-result" className="gg-field-input pi-text" rows={12} spellCheck={true} defaultValue={improved} onInput={(e) => { live.improved = e.currentTarget.value; }}></textarea>
+        <label className="gg-field-label" htmlFor="pi-result">
+          Improved prompt <span className="pi-meta">{`${label} · ${(d.ms / 1000).toFixed(1)} s`}</span>
+        </label>
+        <textarea
+          id="pi-result"
+          className="gg-field-input pi-text"
+          rows={12}
+          spellCheck={true}
+          defaultValue={improved}
+          onInput={(e) => {
+            live.improved = e.currentTarget.value;
+          }}
+        ></textarea>
       </div>
-      <details className="pi-original"><summary>Original prompt</summary><pre>{d.original}</pre></details>
+      <details className="pi-original">
+        <summary>Original prompt</summary>
+        <pre>{d.original}</pre>
+      </details>
       {blocker ? <span className="pi-note">{blocker}</span> : <span className="pi-note">Nothing is sent: check it in the terminal, then press Enter there.</span>}
     </>
   );
-  const actions = (
+}
+
+function resultActions({ controller, live, blocker }: Phase, copyRef: React.RefObject<HTMLButtonElement | null>) {
+  return (
     <>
-      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>Close</button>
-      <button type="button" className="add-project-cancel-btn pi-again" onClick={() => controller.again(live)}>Try again</button>
-      <button type="button" className="add-project-cancel-btn pi-copy" ref={copyRef} onClick={() => { void controller.apply(live, 'copy', copyRef.current); }}>Copy</button>
-      <button type="button" className={`${blocker ? 'add-project-add-btn gg-dialog-primary' : 'add-project-cancel-btn'} pi-insert`} onClick={() => { void controller.apply(live, 'insert'); }}>Insert</button>
-      <button type="button" className="add-project-add-btn gg-dialog-primary pi-replace" disabled={!!blocker} onClick={() => { void controller.apply(live, 'replace'); }}>Replace in terminal</button>
+      <button type="button" className="add-project-cancel-btn pi-cancel" onClick={() => (live.running ? controller.stop(live) : controller.close())}>
+        Close
+      </button>
+      <button type="button" className="add-project-cancel-btn pi-again" onClick={() => controller.again(live)}>
+        Try again
+      </button>
+      <button
+        type="button"
+        className="add-project-cancel-btn pi-copy"
+        ref={copyRef}
+        onClick={() => {
+          void controller.apply(live, 'copy', copyRef.current);
+        }}
+      >
+        Copy
+      </button>
+      <button
+        type="button"
+        className={`${blocker ? 'add-project-add-btn gg-dialog-primary' : 'add-project-cancel-btn'} pi-insert`}
+        onClick={() => {
+          void controller.apply(live, 'insert');
+        }}
+      >
+        Insert
+      </button>
+      <button
+        type="button"
+        className="add-project-add-btn gg-dialog-primary pi-replace"
+        disabled={!!blocker}
+        onClick={() => {
+          void controller.apply(live, 'replace');
+        }}
+      >
+        Replace in terminal
+      </button>
     </>
   );
-  return { body, actions };
+}
+
+/** After it: the improved prompt, and what to do with it. */
+function resultPhase(phase: Phase, improved: string, copyRef: React.RefObject<HTMLButtonElement | null>) {
+  return { body: resultBody(phase, improved), actions: resultActions(phase, copyRef) };
 }
 
 /** The dialog's content, drawn anew at each render() (the legacy view's innerHTML). */
@@ -124,9 +232,14 @@ function Content({ d, controller, blocker }: { d: Dialog; controller: PromptImpr
   const { body, actions } = d.improved === null ? promptPhase(phase) : resultPhase(phase, d.improved, copyRef);
   return (
     <>
-      <div className="pi-head"><h3>Improve prompt</h3><Tools d={d} controller={controller} /></div>
+      <div className="pi-head">
+        <h3>Improve prompt</h3>
+        <Tools d={d} controller={controller} />
+      </div>
       <div className="gg-dialog-body pi-body">{body}</div>
-      <div className="gg-dialog-error" role="alert" hidden={!d.error}>{d.error || ''}</div>
+      <div className="gg-dialog-error" role="alert" hidden={!d.error}>
+        {d.error || ''}
+      </div>
       <div className="add-project-actions pi-actions">{actions}</div>
     </>
   );
@@ -163,7 +276,11 @@ export function ImproverDialog({ controller, el }: { controller: PromptImproverC
   useDialogElement(el, d, snap.seq);
   if (!d) return null;
   const blocker = d.improved === null ? null : controller.host.replaceBlocker(d);
-  return <React.Fragment key={snap.seq}><Content d={d} controller={controller} blocker={blocker} /></React.Fragment>;
+  return (
+    <React.Fragment key={snap.seq}>
+      <Content d={d} controller={controller} blocker={blocker} />
+    </React.Fragment>
+  );
 }
 
 type WindowApi = {
@@ -175,18 +292,47 @@ type WindowApi = {
 };
 const windowApi = (): WindowApi => window.api;
 
+/** Draws the window from what the page handed over under `token`, unless the window closed meanwhile (`isLive`). */
+async function showHandedState(made: PromptImproverController, root: HTMLElement | null, token: string | null, isLive: () => boolean): Promise<void> {
+  let state: ImproverState | null = null;
+  try {
+    const [taken, info] = await Promise.all([
+      token ? windowApi().getPromptImproverWindowState(token) : null,
+      windowApi()
+        .getPromptImproverSettings()
+        .catch(() => null),
+    ]);
+    state = taken;
+    made.settings = (info && info.settings) || null;
+  } catch {
+    state = null;
+  }
+  if (!isLive() || !root) return;
+  if (!state || !state.sessionId) {
+    root.className = 'pi-window-empty';
+    root.textContent = 'Nothing to improve here: open Improve prompt again from the session.';
+    return;
+  }
+  document.title = state.title ? `Improve prompt · ${state.title}` : 'Improve prompt';
+  made.show(made.newDialog(state, { windowMode: true }));
+}
+
 /** prompt-improver.html: the state the page handed over, the window as the dialog. */
 export function PromptImproverWindow(): React.ReactElement | null {
   const [controller, setController] = React.useState<PromptImproverController | null>(null);
   const root = React.useMemo(() => document.getElementById('pi-window-root'), []);
   React.useEffect(() => {
     const token = (() => {
-      try { return new URLSearchParams(location.search).get('token'); } catch { return null; }
+      try {
+        return new URLSearchParams(location.search).get('token');
+      } catch {
+        return null;
+      }
     })();
     document.body.classList.add('prompt-improver-window');
     const host: ImproverHost = {
       // In a window of its own the terminal is not here: only what was read counts.
-      replaceBlocker: (d) => (d.read.confident ? null : 'The terminal\'s prompt could not be read for sure: insert or copy it.'),
+      replaceBlocker: (d) => (d.read.confident ? null : "The terminal's prompt could not be read for sure: insert or copy it."),
       apply: (request) => windowApi().applyPromptImprovement(request),
       // Never called: close() of a window of its own ends in window.close() before it reaches the host.
       /* v8 ignore next */
@@ -197,32 +343,18 @@ export function PromptImproverWindow(): React.ReactElement | null {
     // Closing the window stops a run still going.
     const onUnload = () => {
       const d = made.dialog;
-      if (d && d.running) windowApi().cancelPromptImprovement(d.sessionId).catch(() => {});
+      if (d && d.running)
+        windowApi()
+          .cancelPromptImprovement(d.sessionId)
+          .catch(() => {});
     };
     window.addEventListener('beforeunload', onUnload);
     let live = true;
-    void (async () => {
-      let state: ImproverState | null = null;
-      try {
-        const [taken, info] = await Promise.all([
-          token ? windowApi().getPromptImproverWindowState(token) : null,
-          windowApi().getPromptImproverSettings().catch(() => null),
-        ]);
-        state = taken;
-        made.settings = (info && info.settings) || null;
-      } catch {
-        state = null;
-      }
-      if (!live || !root) return;
-      if (!state || !state.sessionId) {
-        root.className = 'pi-window-empty';
-        root.textContent = 'Nothing to improve here: open Improve prompt again from the session.';
-        return;
-      }
-      document.title = state.title ? `Improve prompt · ${state.title}` : 'Improve prompt';
-      made.show(made.newDialog(state, { windowMode: true }));
-    })();
-    return () => { live = false; window.removeEventListener('beforeunload', onUnload); };
+    void showHandedState(made, root, token, () => live);
+    return () => {
+      live = false;
+      window.removeEventListener('beforeunload', onUnload);
+    };
   }, [root]);
   return controller ? <ImproverDialog controller={controller} el={root} /> : null;
 }

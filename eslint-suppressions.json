@@ -5744,9 +5744,6 @@
     "@typescript-eslint/unbound-method": {
       "count": 3
     },
-    "sonarjs/no-unenclosed-multiline-block": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 3
     }
@@ -6193,9 +6190,6 @@
     }
   },
   "src/renderer/views/prompt-improver/PromptImprover.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "no-useless-assignment": {
       "count": 1
     },
